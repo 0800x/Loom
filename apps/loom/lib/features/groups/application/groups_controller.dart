@@ -438,8 +438,9 @@ class LoomGroupsController extends ChangeNotifier {
         final totalRecipients = row['totalRecipients'];
         if (operationId is! String ||
             readCount is! int ||
-            totalRecipients is! int)
+            totalRecipients is! int) {
           continue;
+        }
         final receipt = (
           readCount: readCount.clamp(0, totalRecipients).toInt(),
           totalRecipients: totalRecipients,
@@ -463,8 +464,9 @@ class LoomGroupsController extends ChangeNotifier {
     if (_disposed ||
         LoomAppLock.instance.locked ||
         _client == null ||
-        throughSequence < 1)
+        throughSequence < 1) {
       return;
+    }
     _readReceiptTarget[groupId] = max(
       _readReceiptTarget[groupId] ?? 0,
       throughSequence,

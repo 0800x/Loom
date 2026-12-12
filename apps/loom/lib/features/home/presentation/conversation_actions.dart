@@ -522,11 +522,12 @@ class _MessageContextMenuLayout extends SingleChildLayoutDelegate {
   @override
   Offset getPositionForChild(Size size, Size childSize) {
     final source = origin;
-    if (source == null)
+    if (source == null) {
       return Offset(
         (size.width - childSize.width) / 2,
         (size.height - childSize.height) / 2,
       );
+    }
     final left = (source.center.dx - childSize.width / 2)
         .clamp(12.0, size.width - childSize.width - 12)
         .toDouble();
