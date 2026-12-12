@@ -274,9 +274,8 @@ class _DesignLabScreenState extends State<DesignLabScreen> {
               const SizedBox(height: 30),
               Text(
                 'Preview width mode: ${expanded ? 'expanded' : 'compact'}',
-                style: Theme.of(
-                  context,
-                ).textTheme.labelSmall?.copyWith(color: p.textMuted),
+                style: Theme.of(context).textTheme.labelSmall
+                    ?.copyWith(color: p.textMuted),
               ),
             ],
           ),
@@ -294,9 +293,8 @@ class _DesignLabScreenState extends State<DesignLabScreen> {
     );
     if (largeText) {
       preview = MediaQuery(
-        data: MediaQuery.of(
-          context,
-        ).copyWith(textScaler: const TextScaler.linear(1.35)),
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: const TextScaler.linear(1.35)),
         child: preview,
       );
     }

@@ -84,24 +84,21 @@ void main() {
       }
     },
   );
-  test(
-    'a generic encrypted file has a stable caption, name and attachment preview',
-    () {
-      const content = LoomMessageContent(
-        attachment: {
-          'kind': 'file',
-          'url': 'https://home.test/api/v1/attachments/a',
-          'key': 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
-          'bytes': 100,
-          'name': 'report.pdf',
-        },
-      );
-      final decoded = LoomMessageContent.decode(content.encode());
-      expect(decoded.attachment!['name'], 'report.pdf');
-      expect(decoded.replyExcerpt, 'report.pdf');
-      expect(decoded.preview, '📎');
-    },
-  );
+  test('a generic encrypted file has a stable caption, name and attachment preview', () {
+    const content = LoomMessageContent(
+      attachment: {
+        'kind': 'file',
+        'url': 'https://home.test/api/v1/attachments/a',
+        'key': 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
+        'bytes': 100,
+        'name': 'report.pdf',
+      },
+    );
+    final decoded = LoomMessageContent.decode(content.encode());
+    expect(decoded.attachment!['name'], 'report.pdf');
+    expect(decoded.replyExcerpt, 'report.pdf');
+    expect(decoded.preview, '📎');
+  });
   for (final mode in ['open', 'approval']) {
     testWidgets(
       '$mode invitation previews before joining and shows the real waiting state',

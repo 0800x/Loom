@@ -154,13 +154,12 @@ void main() {
         accessTokenProvider: () async => 'token',
         deviceProofProvider: () async => _proof(),
         contactStore: store,
-        resolver:
-            ({
-              required baseUri,
-              required accessToken,
-              required address,
-              required deviceProofProvider,
-            }) async => throw const LoomProtocolException('user_not_found'),
+        resolver: ({
+          required baseUri,
+          required accessToken,
+          required address,
+          required deviceProofProvider,
+        }) async => throw const LoomProtocolException('user_not_found'),
       );
       addTearDown(controller.dispose);
       addTearDown(store.close);
@@ -225,13 +224,12 @@ void main() {
       accessTokenProvider: () async => 'token',
       deviceProofProvider: () async => _proof(),
       contactStore: store,
-      resolver:
-          ({
-            required baseUri,
-            required accessToken,
-            required address,
-            required deviceProofProvider,
-          }) async => _resolved(address: address, identityId: 'chn:new'),
+      resolver: ({
+        required baseUri,
+        required accessToken,
+        required address,
+        required deviceProofProvider,
+      }) async => _resolved(address: address, identityId: 'chn:new'),
     );
     addTearDown(controller.dispose);
     addTearDown(store.close);
@@ -247,59 +245,55 @@ void main() {
     expect(store.findByAddress('@alice:node-b.example')!.identityId, 'chn:old');
   });
 
-  test(
-    'add is idempotent, survives reopen and rejects stale identity at save time',
-    () async {
-      final dir = Directory.systemTemp.createTempSync('loom_contacts_');
-      addTearDown(() => dir.deleteSync(recursive: true));
-      final path = '${dir.path}/contacts.sqlite3';
-      var store = LoomContactStore.openFile(path);
-      final controller = LoomPeopleController(
-        homeNodeProvider: () => 'node-a.example',
-        endpointProvider: () => Uri.parse('https://node-a.example'),
-        accessTokenProvider: () async => 'token',
-        deviceProofProvider: () async => _proof(),
-        contactStore: store,
-        resolver:
-            ({
-              required baseUri,
-              required accessToken,
-              required address,
-              required deviceProofProvider,
-            }) async => _resolved(address: address, identityId: 'chn:old'),
-      );
-      await controller.open();
-      await controller.search('alice');
-      final result = controller.results.single;
-      expect(controller.addContact(result), isTrue);
-      expect(controller.addContact(result), isTrue);
-      expect(controller.contacts, hasLength(1));
-      final original = store.findByAddress(result.canonicalAddress)!;
-      // A save in another surface happens after this result was resolved.
-      store.upsert(
-        LoomContact(
-          identityId: 'chn:verified-new',
-          username: original.username,
-          displayName: original.displayName,
-          canonicalAddress: original.canonicalAddress,
-          homeNode: original.homeNode,
-          securityState: original.securityState,
-          createdAt: original.createdAt,
-          updatedAt: original.updatedAt,
-          lastResolvedAt: original.lastResolvedAt,
-        ),
-      );
-      expect(controller.addContact(result), isFalse);
-      controller.dispose();
-      store.close();
-      store = LoomContactStore.openFile(path);
-      expect(
-        store.findByAddress(result.canonicalAddress)!.identityId,
-        'chn:verified-new',
-      );
-      store.close();
-    },
-  );
+  test('add is idempotent, survives reopen and rejects stale identity at save time', () async {
+    final dir = Directory.systemTemp.createTempSync('loom_contacts_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final path = '${dir.path}/contacts.sqlite3';
+    var store = LoomContactStore.openFile(path);
+    final controller = LoomPeopleController(
+      homeNodeProvider: () => 'node-a.example',
+      endpointProvider: () => Uri.parse('https://node-a.example'),
+      accessTokenProvider: () async => 'token',
+      deviceProofProvider: () async => _proof(),
+      contactStore: store,
+      resolver: ({
+        required baseUri,
+        required accessToken,
+        required address,
+        required deviceProofProvider,
+      }) async => _resolved(address: address, identityId: 'chn:old'),
+    );
+    await controller.open();
+    await controller.search('alice');
+    final result = controller.results.single;
+    expect(controller.addContact(result), isTrue);
+    expect(controller.addContact(result), isTrue);
+    expect(controller.contacts, hasLength(1));
+    final original = store.findByAddress(result.canonicalAddress)!;
+    // A save in another surface happens after this result was resolved.
+    store.upsert(
+      LoomContact(
+        identityId: 'chn:verified-new',
+        username: original.username,
+        displayName: original.displayName,
+        canonicalAddress: original.canonicalAddress,
+        homeNode: original.homeNode,
+        securityState: original.securityState,
+        createdAt: original.createdAt,
+        updatedAt: original.updatedAt,
+        lastResolvedAt: original.lastResolvedAt,
+      ),
+    );
+    expect(controller.addContact(result), isFalse);
+    controller.dispose();
+    store.close();
+    store = LoomContactStore.openFile(path);
+    expect(
+      store.findByAddress(result.canonicalAddress)!.identityId,
+      'chn:verified-new',
+    );
+    store.close();
+  });
 
   test('storage failure produces a retryable UI error', () async {
     final store = LoomContactStore.openInMemory();
@@ -309,13 +303,12 @@ void main() {
       accessTokenProvider: () async => 'token',
       deviceProofProvider: () async => _proof(),
       contactStore: store,
-      resolver:
-          ({
-            required baseUri,
-            required accessToken,
-            required address,
-            required deviceProofProvider,
-          }) async => _resolved(address: address),
+      resolver: ({
+        required baseUri,
+        required accessToken,
+        required address,
+        required deviceProofProvider,
+      }) async => _resolved(address: address),
     );
     addTearDown(controller.dispose);
     await controller.open();

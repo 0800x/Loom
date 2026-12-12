@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:loom_next/features/messaging/application/message_content.dart';
 import 'package:loom_design/loom_design.dart';
 import 'package:flutter/material.dart';
@@ -48,9 +49,8 @@ void main() {
       ..remove('name')
       ..remove('waveform');
     expect(
-      LoomMessageContent.decode(
-        LoomMessageContent(attachment: data).encode(),
-      ).attachment!['kind'],
+      LoomMessageContent.decode(LoomMessageContent(attachment: data).encode())
+          .attachment!['kind'],
       'audio',
     );
   });

@@ -131,9 +131,8 @@ class _MediaViewerState extends State<_MediaViewer>
     Directory? folder;
     try {
       final temp = await getTemporaryDirectory();
-      final root = await Directory(
-        '${temp.path}/loom_media_view',
-      ).create(recursive: true);
+      final root = await Directory('${temp.path}/loom_media_view')
+          .create(recursive: true);
       folder = await root.createTemp('view_');
       if (!mounted || epoch != _mediaEpoch || LoomAppLock.instance.locked) {
         return;

@@ -188,10 +188,7 @@ class _LoomGrabHandleState extends State<LoomGrabHandle>
       builder: (context, child) {
         final t = _nudge.value;
         final dy = math.sin(math.pi * t) * 5;
-        return Transform.translate(
-          offset: Offset(0, dy),
-          child: child,
-        );
+        return Transform.translate(offset: Offset(0, dy), child: child);
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 140),
@@ -245,13 +242,14 @@ class _LoomPullToDismissState extends State<LoomPullToDismiss>
   double _springFrom = 0;
   double _raw = 0;
 
-  late final AnimationController _settle = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 240),
-  )..addListener(() {
-    _offset.value = _springFrom *
-        (1 - Curves.easeOutCubic.transform(_settle.value));
-  });
+  late final AnimationController _settle =
+      AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 240),
+      )..addListener(() {
+        _offset.value =
+            _springFrom * (1 - Curves.easeOutCubic.transform(_settle.value));
+      });
 
   @override
   void dispose() {
@@ -508,10 +506,11 @@ class LoomSurfaceRoute<T> extends PopupRoute<T> {
                           child: Center(
                             child: ValueListenableBuilder<bool>(
                               valueListenable: _interactive,
-                              builder: (context, interactive, _) => LoomGrabHandle(
-                                hint: true,
-                                dragging: interactive,
-                              ),
+                              builder: (context, interactive, _) =>
+                                  LoomGrabHandle(
+                                    hint: true,
+                                    dragging: interactive,
+                                  ),
                             ),
                           ),
                         ),

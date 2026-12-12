@@ -270,9 +270,8 @@ class _SharedConversationMediaState extends State<_SharedConversationMedia> {
                   'موردی در تاریخچهٔ بارگذاری‌شده وجود ندارد',
                 ),
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: context.loom.textSecondary,
-                ),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: context.loom.textSecondary),
               ),
             )
           else

@@ -81,30 +81,36 @@ void main() {
     expect(store.failed('group').single.payload, 'encrypted-local-history');
     expect(store.outbox, isEmpty);
   });
-  test('a quarantined inbox event advances the cursor without touching state', () {
-    final store = LoomGroupStore.openInMemory();
-    addTearDown(store.close);
-    store.saveState(0, sealed(1));
-    final group = LoomGroupState.fromJson({
-      'id': 'group',
-      'title': 'Friends',
-      'epoch': 1,
-      'revision': 1,
-      'sequence': 2,
-      'members': [memberJson],
-    });
-    store.acknowledgeEcho(group, 2);
-    expect(store.quarantine('group', 5, 'Bad state: undecryptable'), isTrue);
-    expect(store.cursor('group'), 5);
-    expect(store.quarantineCount('group'), 1);
-    expect(store.quarantined('group').single.sequence, 5);
-    expect(store.quarantined('group').single.reason, 'Bad state: undecryptable');
-    // Already-past events are a no-op, and unknown groups cannot be skipped.
-    expect(store.quarantine('group', 3, 'late duplicate'), isTrue);
-    expect(store.cursor('group'), 5);
-    expect(store.quarantineCount('group'), 1);
-    expect(store.quarantine('other', 1, 'unknown group'), isFalse);
-    // The sealed state is untouched by quarantining.
-    expect(store.state!.generation, 1);
-  });
+  test(
+    'a quarantined inbox event advances the cursor without touching state',
+    () {
+      final store = LoomGroupStore.openInMemory();
+      addTearDown(store.close);
+      store.saveState(0, sealed(1));
+      final group = LoomGroupState.fromJson({
+        'id': 'group',
+        'title': 'Friends',
+        'epoch': 1,
+        'revision': 1,
+        'sequence': 2,
+        'members': [memberJson],
+      });
+      store.acknowledgeEcho(group, 2);
+      expect(store.quarantine('group', 5, 'Bad state: undecryptable'), isTrue);
+      expect(store.cursor('group'), 5);
+      expect(store.quarantineCount('group'), 1);
+      expect(store.quarantined('group').single.sequence, 5);
+      expect(
+        store.quarantined('group').single.reason,
+        'Bad state: undecryptable',
+      );
+      // Already-past events are a no-op, and unknown groups cannot be skipped.
+      expect(store.quarantine('group', 3, 'late duplicate'), isTrue);
+      expect(store.cursor('group'), 5);
+      expect(store.quarantineCount('group'), 1);
+      expect(store.quarantine('other', 1, 'unknown group'), isFalse);
+      // The sealed state is untouched by quarantining.
+      expect(store.state!.generation, 1);
+    },
+  );
 }

@@ -39,9 +39,7 @@ class _LoomMapsSettingsScreenState extends State<LoomMapsSettingsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: LoomGlassAppBar(
-      title: Text(tr(context, 'Maps', 'نقشه‌ها')),
-    ),
+    appBar: LoomGlassAppBar(title: Text(tr(context, 'Maps', 'نقشه‌ها'))),
     body: Align(
       alignment: Alignment.topCenter,
       child: ListenableBuilder(
@@ -130,8 +128,7 @@ class _LoomMapsSettingsScreenState extends State<LoomMapsSettingsScreen> {
                                 onChanged: preferences.updateServerTemplate,
                                 decoration: const InputDecoration(
                                   isDense: true,
-                                  hintText:
-                                      'https://node.example.org/tiles/{z}/{x}/{y}.png',
+                                  hintText: 'https://node.example.org/tiles/{z}/{x}/{y}.png',
                                   border: InputBorder.none,
                                 ),
                               ),
@@ -201,9 +198,8 @@ class _LoomMapsSettingsScreenState extends State<LoomMapsSettingsScreen> {
                           'OpenStreetMap and Snapp Maps need no key. Your Home Node can cache tiles for your country in advance — see the node admin panel. Google’s terms do not allow caching or redistributing their tiles, so Google is not offered as a direct source.',
                           'OpenStreetMap و اسنپ‌مپ کلید نمی‌خواهند. سرور شما می‌تواند تایل‌های کشورتان را از قبل کش کند — پنل مدیریت سرور را ببینید. شرایط استفادهٔ گوگل کش یا بازنشر تایل‌هایش را اجازه نمی‌دهد، بنابراین گوگل به‌عنوان منبع مستقیم ارائه نمی‌شود.',
                         ),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: context.loom.textSecondary,
-                        ),
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: context.loom.textSecondary),
                       ),
                     ),
                   ],
@@ -235,7 +231,11 @@ class _LoomMapsSettingsScreenState extends State<LoomMapsSettingsScreen> {
       ),
       LoomMapTileProvider.carto => (
         tr(context, 'CARTO', 'کارتو'),
-        tr(context, 'Voyager style · dark variant', 'استایل Voyager · تم تاریک'),
+        tr(
+          context,
+          'Voyager style · dark variant',
+          'استایل Voyager · تم تاریک',
+        ),
         LoomIcons.copy_outlined,
       ),
       LoomMapTileProvider.server => (
@@ -255,11 +255,7 @@ class _LoomMapsSettingsScreenState extends State<LoomMapsSettingsScreen> {
       subtitle: detail,
       showDivider: provider != LoomMapTileProvider.values.last,
       trailing: selected
-          ? Icon(
-              LoomIcons.check,
-              size: 20,
-              color: context.loom.primary,
-            )
+          ? Icon(LoomIcons.check, size: 20, color: context.loom.primary)
           : null,
       onTap: () => preferences.select(provider),
     );
@@ -279,10 +275,7 @@ class _LoomMapsSettingsScreenState extends State<LoomMapsSettingsScreen> {
           right: LoomSpacing.sm,
           bottom: LoomSpacing.sm,
         ),
-        child: Text(
-          title,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
+        child: Text(title, style: Theme.of(context).textTheme.titleMedium),
       ),
       if (detail != null)
         Padding(
@@ -293,9 +286,8 @@ class _LoomMapsSettingsScreenState extends State<LoomMapsSettingsScreen> {
           ),
           child: Text(
             detail,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: context.loom.textSecondary,
-            ),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: context.loom.textSecondary),
           ),
         ),
       child,
@@ -324,11 +316,7 @@ class _LoomMapsSettingsScreenState extends State<LoomMapsSettingsScreen> {
       );
       return;
     }
-    final base = endpoint.replace(
-      path: '',
-      query: '',
-      fragment: '',
-    );
+    final base = endpoint.replace(path: '', query: '', fragment: '');
     _server.text = '${base.toString()}/tiles/{z}/{x}/{y}.png';
     LoomMapTilePreferences.instance.updateServerTemplate(_server.text);
   }

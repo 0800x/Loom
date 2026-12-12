@@ -73,9 +73,8 @@ abstract final class LoomNearbyMessageReceipts {
               'nr_${await LoomNearbyMessageReceipt.ciphertextDigest(receipt.encode())}';
           await const LoomLegacyDtnCustodyWriter().persist(
             applicationSupportPath: applicationSupportPath,
-            destinationNodeDomain: LoomAddress.parseCanonical(
-              peer.address,
-            ).homeNode,
+            destinationNodeDomain: LoomAddress.parseCanonical(peer.address)
+                .homeNode,
             senderAddress: ownAddress,
             conversationId: message.conversationId,
             clientId: receiptId,

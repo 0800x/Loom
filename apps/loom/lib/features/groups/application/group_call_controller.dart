@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:typed_data';
+
 import 'package:loom_calls/loom_calls.dart' show LoomCallVerification;
 import 'package:loom_crypto_bridge/loom_crypto_bridge.dart';
 import 'package:loom_models/loom_models.dart';
 import 'package:loom_protocol/loom_protocol.dart';
 import 'package:flutter/widgets.dart';
+
 import '../../calls/application/call_platform_bridge.dart';
 import '../../media/application/playback_controller.dart';
 import 'groups_controller.dart';

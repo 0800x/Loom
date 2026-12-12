@@ -162,14 +162,22 @@ class _LoomImageEditorState extends State<_LoomImageEditor> {
           _crop.top > 0 ||
           _crop.right < 1 ||
           _crop.bottom < 1) {
-        final x = (_crop.left * current.width).floor().clamp(0, current.width - 1);
-        final y = (_crop.top * current.height).floor().clamp(0, current.height - 1);
-        final w = (_crop.width * current.width)
-            .ceil()
-            .clamp(1, current.width - x);
-        final h = (_crop.height * current.height)
-            .ceil()
-            .clamp(1, current.height - y);
+        final x = (_crop.left * current.width).floor().clamp(
+          0,
+          current.width - 1,
+        );
+        final y = (_crop.top * current.height).floor().clamp(
+          0,
+          current.height - 1,
+        );
+        final w = (_crop.width * current.width).ceil().clamp(
+          1,
+          current.width - x,
+        );
+        final h = (_crop.height * current.height).ceil().clamp(
+          1,
+          current.height - y,
+        );
         current = img.copyCrop(current, x: x, y: y, width: w, height: h);
       }
       if (!_adjustNeutral) {
@@ -257,14 +265,11 @@ class _LoomImageEditorState extends State<_LoomImageEditor> {
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         elevation: 0,
-        title: Text(
-          switch (_tool) {
-            _EditorTool.crop => tr(context, 'Crop', 'برش'),
-            _EditorTool.adjust => tr(context, 'Adjust', 'تنظیمات'),
-            _EditorTool.transform => tr(context, 'Edit image', 'ویرایش عکس'),
-          },
-          style: const TextStyle(color: Colors.white, fontSize: 16),
-        ),
+        title: Text(switch (_tool) {
+          _EditorTool.crop => tr(context, 'Crop', 'برش'),
+          _EditorTool.adjust => tr(context, 'Adjust', 'تنظیمات'),
+          _EditorTool.transform => tr(context, 'Edit image', 'ویرایش عکس'),
+        }, style: const TextStyle(color: Colors.white, fontSize: 16)),
         leading: IconButton(
           tooltip: tr(context, 'Cancel', 'انصراف'),
           onPressed: _saving ? null : () => Navigator.maybePop(context),
@@ -308,7 +313,12 @@ class _LoomImageEditorState extends State<_LoomImageEditor> {
                     ? Padding(
                         padding: const EdgeInsets.all(24),
                         child: Text(
-                          _error ?? tr(context, 'Image unavailable', 'عکس موجود نیست'),
+                          _error ??
+                              tr(
+                                context,
+                                'Image unavailable',
+                                'عکس موجود نیست',
+                              ),
                           textAlign: TextAlign.center,
                           style: const TextStyle(color: Colors.white70),
                         ),
@@ -343,7 +353,12 @@ class _LoomImageEditorState extends State<_LoomImageEditor> {
   }
 
   Widget _buildToolRail(LoomPalette p) {
-    Widget railButton(IconData icon, String label, bool active, VoidCallback tap) {
+    Widget railButton(
+      IconData icon,
+      String label,
+      bool active,
+      VoidCallback tap,
+    ) {
       return InkWell(
         onTap: _saving ? null : tap,
         borderRadius: BorderRadius.circular(14),
@@ -426,9 +441,7 @@ class _LoomImageEditorState extends State<_LoomImageEditor> {
               final (label, aspect) = presets[index];
               final active = _cropAspect == aspect;
               return Material(
-                color: active
-                    ? p.primary
-                    : Colors.white.withValues(alpha: .12),
+                color: active ? p.primary : Colors.white.withValues(alpha: .12),
                 borderRadius: BorderRadius.circular(20),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(20),
@@ -633,7 +646,10 @@ class _CropLayer extends StatelessWidget {
           behavior: HitTestBehavior.translucent,
           onPanUpdate: (details) {
             var next = crop.shift(details.delta);
-            final left = next.left.clamp(bounds.left, bounds.right - next.width);
+            final left = next.left.clamp(
+              bounds.left,
+              bounds.right - next.width,
+            );
             final top = next.top.clamp(bounds.top, bounds.bottom - next.height);
             next = Rect.fromLTWH(left, top, next.width, next.height);
             onChanged(next);
@@ -658,15 +674,12 @@ class _CropLayer extends StatelessWidget {
             },
             child: GestureDetector(
               behavior: HitTestBehavior.translucent,
-              onPanUpdate: (details) =>
-                  _drag(handle, details.delta, bounds),
+              onPanUpdate: (details) => _drag(handle, details.delta, bounds),
               child: Container(
                 width: 56,
                 height: 56,
                 margin: const EdgeInsets.all(4),
-                decoration: const BoxDecoration(
-                  color: Colors.transparent,
-                ),
+                decoration: const BoxDecoration(color: Colors.transparent),
                 alignment: switch (handle) {
                   _CropHandlePosition.topLeft => Alignment.topLeft,
                   _CropHandlePosition.topRight => Alignment.topRight,
@@ -692,11 +705,7 @@ class _CropLayer extends StatelessWidget {
     return layer;
   }
 
-  void _drag(
-    _CropHandlePosition handle,
-    Offset delta,
-    Rect bounds,
-  ) {
+  void _drag(_CropHandlePosition handle, Offset delta, Rect bounds) {
     Rect next = switch (handle) {
       _CropHandlePosition.topLeft => Rect.fromLTRB(
         crop.left + delta.dx,
@@ -752,7 +761,12 @@ class _CropLayer extends StatelessWidget {
               next.right,
               next.bottom,
             ),
-            _ => Rect.fromLTRB(next.left, next.top, next.right, next.top + targetHeight),
+            _ => Rect.fromLTRB(
+              next.left,
+              next.top,
+              next.right,
+              next.top + targetHeight,
+            ),
           };
         } else {
           final targetWidth = next.height / aspect!;
@@ -764,7 +778,12 @@ class _CropLayer extends StatelessWidget {
               next.right,
               next.bottom,
             ),
-            _ => Rect.fromLTRB(next.left, next.top, next.left + targetWidth, next.bottom),
+            _ => Rect.fromLTRB(
+              next.left,
+              next.top,
+              next.left + targetWidth,
+              next.bottom,
+            ),
           };
         }
       }
@@ -787,12 +806,9 @@ class _CropMaskPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final outer = Path()
-      ..addRect(Rect.fromLTWH(0, 0, size.width, size.height));
+    final outer = Path()..addRect(Rect.fromLTWH(0, 0, size.width, size.height));
     final inner = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(rect, const Radius.circular(4)),
-      );
+      ..addRRect(RRect.fromRectAndRadius(rect, const Radius.circular(4)));
     canvas.drawPath(
       Path.combine(PathOperation.difference, outer, inner),
       Paint()..color = color,

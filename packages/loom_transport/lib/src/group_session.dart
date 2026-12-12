@@ -339,7 +339,9 @@ class LoomGroupSession {
       if (fresh.sequence != store.cursor(groupId) ||
           fresh.revision != old.revision)
         throw StateError('Group changed; synchronize before editing');
-      final actor = old.members.where((m) => m.deviceId == deviceId).firstOrNull;
+      final actor = old.members
+          .where((m) => m.deviceId == deviceId)
+          .firstOrNull;
       if (actor == null) throw StateError('No longer a group member');
       if (actor.role == 'member')
         throw StateError('Group administrator required');
@@ -515,10 +517,7 @@ class LoomGroupSession {
   /// It is omitted from local history, but it still advances the MLS sender
   /// ratchet. Persist that transition with the exact delivery request so a
   /// timeout can be retried safely and the sender's inbox echo is recognized.
-  Future<void> sendEphemeral(
-    String groupId,
-    Map<String, Object?> content,
-  ) {
+  Future<void> sendEphemeral(String groupId, Map<String, Object?> content) {
     final normalized = Map<String, Object?>.from(
       jsonDecode(jsonEncode(content)) as Map,
     );
@@ -644,11 +643,7 @@ class LoomGroupSession {
           // events still apply. Structural problems (welcome/commit/sequence
           // gaps) keep failing loudly — they need a proper resync.
           if (event['kind'] != 'message' ||
-              !store.quarantine(
-                groupId,
-                event['sequence'] as int,
-                '$error',
-              )) {
+              !store.quarantine(groupId, event['sequence'] as int, '$error')) {
             rethrow;
           }
         }
@@ -762,7 +757,9 @@ class LoomGroupSession {
       final actor = previous!.members
           .where((m) => m.deviceId == sender)
           .firstOrNull;
-      if (actor == null || sender != event['senderDeviceId'] || actor.role == 'member')
+      if (actor == null ||
+          sender != event['senderDeviceId'] ||
+          actor.role == 'member')
         throw StateError('Unauthorized group commit');
     }
     _guard();

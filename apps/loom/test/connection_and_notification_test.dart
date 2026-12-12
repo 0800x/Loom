@@ -25,9 +25,7 @@ void main() {
         loomTlsHandshakeCode,
       );
       expect(
-        loomConnectionErrorCode(
-          StateError('HandshakeException: boom'),
-        ),
+        loomConnectionErrorCode(StateError('HandshakeException: boom')),
         loomTlsHandshakeCode,
       );
     });
@@ -41,10 +39,7 @@ void main() {
     });
 
     test('leaves unrelated errors alone', () {
-      expect(
-        loomConnectionErrorCode(StateError('identity mismatch')),
-        isNull,
-      );
+      expect(loomConnectionErrorCode(StateError('identity mismatch')), isNull);
     });
   });
 
@@ -54,15 +49,15 @@ void main() {
     ) async {
       late String label;
       await tester.pumpWidget(
-        host(const Locale('en'), Builder(
-          builder: (context) {
-            label = loomConnectionErrorLabel(
-              context,
-              loomTlsHandshakeCode,
-            );
-            return const SizedBox.shrink();
-          },
-        )),
+        host(
+          const Locale('en'),
+          Builder(
+            builder: (context) {
+              label = loomConnectionErrorLabel(context, loomTlsHandshakeCode);
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
       );
       expect(label, contains('certificate'));
       expect(label, contains('Import'));
@@ -73,15 +68,15 @@ void main() {
     ) async {
       late String label;
       await tester.pumpWidget(
-        host(const Locale('fa'), Builder(
-          builder: (context) {
-            label = loomConnectionErrorLabel(
-              context,
-              loomTlsHandshakeCode,
-            );
-            return const SizedBox.shrink();
-          },
-        )),
+        host(
+          const Locale('fa'),
+          Builder(
+            builder: (context) {
+              label = loomConnectionErrorLabel(context, loomTlsHandshakeCode);
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
       );
       expect(label, contains('گواهی'));
     });
@@ -98,13 +93,9 @@ void main() {
       addTearDown(() => directory.delete(recursive: true));
       final store = LoomNotificationPreferencesStore(directory: directory);
       expect((await store.load()).stayConnected, false);
-      await store.save(
-        const LoomNotificationPreferences(stayConnected: true),
-      );
+      await store.save(const LoomNotificationPreferences(stayConnected: true));
       expect((await store.load()).stayConnected, true);
-      await store.save(
-        const LoomNotificationPreferences(stayConnected: false),
-      );
+      await store.save(const LoomNotificationPreferences(stayConnected: false));
       expect((await store.load()).stayConnected, false);
     });
 

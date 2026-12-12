@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:loom_design/loom_design.dart';
 import 'package:loom_next/features/messaging/application/media_preparation.dart';
 import 'package:loom_next/features/messaging/application/message_content.dart';
@@ -52,59 +53,55 @@ void main() {
       isEmpty,
     );
   });
-  test(
-    'keyboard transparent PNG remains transparent and survives message decoding',
-    () async {
-      final folder = await Directory.systemTemp.createTemp('sticker_test_');
-      try {
-        final pixels = image.Image(width: 16, height: 16, numChannels: 4);
-        pixels.setPixelRgba(8, 8, 10, 20, 30, 255);
-        final bytes = image.encodePng(pixels);
-        final source = await File(
-          '${folder.path}/sticker.png',
-        ).writeAsBytes(bytes);
-        expect(
-          await LoomMediaPreparation.keyboardSticker(source, 'image/png'),
-          true,
-        );
-        final prepared = await LoomMediaPreparation.prepare(
-          source,
-          'image',
-          sticker: true,
-        );
-        expect(await prepared.file.readAsBytes(), bytes);
-        await prepared.dispose();
-        expect(await source.exists(), true);
-        final message = LoomMessageContent(
-          attachment: {
-            'kind': 'image',
-            'sticker': true,
-            'mime': 'image/png',
-            'url':
-                'https://example.org/api/v1/attachments/att_${List.filled(64, 'a').join()}',
-            'key': 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
-            'bytes': bytes.length,
-          },
-        );
-        expect(
-          LoomMessageContent.decode(message.encode()).attachment!['sticker'],
-          true,
-        );
-        final opaque = await File('${folder.path}/photo.png').writeAsBytes(
-          image.encodePng(
-            image.fill(
-              image.Image(width: 16, height: 16, numChannels: 4),
-              color: image.ColorRgba8(10, 20, 30, 255),
-            ),
+  test('keyboard transparent PNG remains transparent and survives message decoding', () async {
+    final folder = await Directory.systemTemp.createTemp('sticker_test_');
+    try {
+      final pixels = image.Image(width: 16, height: 16, numChannels: 4);
+      pixels.setPixelRgba(8, 8, 10, 20, 30, 255);
+      final bytes = image.encodePng(pixels);
+      final source = await File('${folder.path}/sticker.png')
+          .writeAsBytes(bytes);
+      expect(
+        await LoomMediaPreparation.keyboardSticker(source, 'image/png'),
+        true,
+      );
+      final prepared = await LoomMediaPreparation.prepare(
+        source,
+        'image',
+        sticker: true,
+      );
+      expect(await prepared.file.readAsBytes(), bytes);
+      await prepared.dispose();
+      expect(await source.exists(), true);
+      final message = LoomMessageContent(
+        attachment: {
+          'kind': 'image',
+          'sticker': true,
+          'mime': 'image/png',
+          'url':
+              'https://example.org/api/v1/attachments/att_${List.filled(64, 'a').join()}',
+          'key': 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
+          'bytes': bytes.length,
+        },
+      );
+      expect(
+        LoomMessageContent.decode(message.encode()).attachment!['sticker'],
+        true,
+      );
+      final opaque = await File('${folder.path}/photo.png').writeAsBytes(
+        image.encodePng(
+          image.fill(
+            image.Image(width: 16, height: 16, numChannels: 4),
+            color: image.ColorRgba8(10, 20, 30, 255),
           ),
-        );
-        expect(
-          await LoomMediaPreparation.keyboardSticker(opaque, 'image/png'),
-          false,
-        );
-      } finally {
-        await folder.delete(recursive: true);
-      }
-    },
-  );
+        ),
+      );
+      expect(
+        await LoomMediaPreparation.keyboardSticker(opaque, 'image/png'),
+        false,
+      );
+    } finally {
+      await folder.delete(recursive: true);
+    }
+  });
 }

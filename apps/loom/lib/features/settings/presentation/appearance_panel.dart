@@ -1,5 +1,6 @@
 import 'package:loom_design/loom_design.dart';
 import 'package:flutter/material.dart';
+
 import '../../../app/appearance_preferences.dart';
 import '../../../app/chat_wallpaper.dart';
 import '../../../app/loom_strings.dart';
@@ -96,9 +97,8 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel>
               const SizedBox(height: 4),
               Text(
                 detail,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: context.loom.textSecondary,
-                ),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: context.loom.textSecondary),
               ),
             ],
             const SizedBox(height: LoomSpacing.sm),

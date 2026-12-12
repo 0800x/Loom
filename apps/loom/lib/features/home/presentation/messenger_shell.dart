@@ -1,5 +1,6 @@
 import '../../messaging/presentation/location_status.dart';
 import '../../messaging/presentation/map_launcher.dart';
+
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
@@ -1162,9 +1163,8 @@ class _ChatListState extends State<_ChatList> {
                         ),
                         child: AnimatedSwitcher(
                           duration:
-                              LoomAccessibility.fromContext(
-                                context,
-                              ).reduceMotion
+                              LoomAccessibility.fromContext(context)
+                                  .reduceMotion
                               ? Duration.zero
                               : const Duration(milliseconds: 240),
                           switchInCurve: Curves.linear,
@@ -1742,9 +1742,8 @@ class _EmptyFolderState extends StatelessWidget {
       Text(
         loomChatFolderDescription(context, folder),
         textAlign: TextAlign.center,
-        style: Theme.of(
-          context,
-        ).textTheme.bodySmall?.copyWith(color: context.loom.textSecondary),
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: context.loom.textSecondary),
       ),
       const SizedBox(height: LoomSpacing.md),
       Wrap(
@@ -1799,9 +1798,8 @@ class _EmptyChats extends StatelessWidget {
               'یک هویت واقعی لوم پیدا کنید و گفتگوی رمزگذاری‌شده شروع کنید.',
             ),
             textAlign: TextAlign.center,
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(color: context.loom.textSecondary),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: context.loom.textSecondary),
           ),
           const SizedBox(height: LoomSpacing.md),
           FilledButton.icon(
@@ -1980,9 +1978,8 @@ class _LiveMessageBubble extends StatelessWidget {
                   message.record.metadata['groupSenderLabel'] as String,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.labelSmall?.copyWith(color: context.loom.primary),
+                  style: Theme.of(context).textTheme.labelSmall
+                      ?.copyWith(color: context.loom.primary),
                 ),
                 if (content != null) content!,
               ],
@@ -2400,9 +2397,8 @@ class _SettingsPane extends StatelessWidget {
                   Expanded(
                     child: Text(
                       LoomStrings.of(context).settings,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                   ),
                   _RoundAction(
@@ -2544,9 +2540,8 @@ class _SettingsPane extends StatelessWidget {
                       2 => tr(context, 'Account', 'حساب'),
                       _ => tr(context, 'Advanced', 'پیشرفته'),
                     },
-                    style: Theme.of(
-                      context,
-                    ).textTheme.labelLarge?.copyWith(color: palette.primary),
+                    style: Theme.of(context).textTheme.labelLarge
+                        ?.copyWith(color: palette.primary),
                   ),
                 ),
                 LoomSettingsGroup(
@@ -2593,9 +2588,8 @@ class _SettingsPane extends StatelessWidget {
               Center(
                 child: Text(
                   'Loom · v$loomReleaseVersion',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.labelSmall?.copyWith(color: palette.textMuted),
+                  style: Theme.of(context).textTheme.labelSmall
+                      ?.copyWith(color: palette.textMuted),
                 ),
               ),
             ],

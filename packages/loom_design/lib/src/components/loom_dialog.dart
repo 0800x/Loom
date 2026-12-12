@@ -124,9 +124,7 @@ Future<T?> showLoomChoiceDialog<T>({
               onPressed: () => Navigator.pop(dialog),
               child: Text(
                 cancelLabel ??
-                    MaterialLocalizations.of(
-                      dialog,
-                    ).cancelButtonLabel,
+                    MaterialLocalizations.of(dialog).cancelButtonLabel,
               ),
             ),
           ),

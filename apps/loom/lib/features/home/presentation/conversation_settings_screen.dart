@@ -41,10 +41,7 @@ class _LoomConversationSettingsScreenState
             children: [
               _headerCard(context, title, isGroup),
               if (isGroup) ...[
-                _sectionTitle(
-                  context,
-                  tr(context, 'Group', 'گروه'),
-                ),
+                _sectionTitle(context, tr(context, 'Group', 'گروه')),
                 LoomSettingsGroup(
                   children: [
                     LoomSettingsRow(
@@ -90,9 +87,7 @@ class _LoomConversationSettingsScreenState
                     trailing: Switch(
                       value: !conversation.isMuted,
                       onChanged: (_) => unawaited(
-                        _run(
-                          conversation.isMuted ? 'unmute' : 'mute',
-                        ),
+                        _run(conversation.isMuted ? 'unmute' : 'mute'),
                       ),
                     ),
                     onTap: () => unawaited(
@@ -209,10 +204,7 @@ class _LoomConversationSettingsScreenState
       padding: const EdgeInsets.only(bottom: LoomSpacing.lg),
       child: Row(
         children: [
-          LoomAvatar(
-            label: title,
-            size: 56,
-          ),
+          LoomAvatar(label: title, size: 56),
           const SizedBox(width: LoomSpacing.md),
           Expanded(
             child: Column(
@@ -229,9 +221,8 @@ class _LoomConversationSettingsScreenState
                   isGroup
                       ? tr(context, 'Group conversation', 'گفتگوی گروهی')
                       : tr(context, 'Direct conversation', 'گفتگوی مستقیم'),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: context.loom.textSecondary,
-                  ),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: context.loom.textSecondary),
                 ),
               ],
             ),

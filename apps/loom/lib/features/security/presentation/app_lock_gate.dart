@@ -354,9 +354,8 @@ class _LoomAppLockSettingsState extends State<LoomAppLockSettings>
             'Locks when you leave the app. Protects stored identity keys and sessions, hides screenshots, and clears opened messages. Reading and signed receipts resume after unlock.',
             'با خروج از برنامه قفل می‌شود. کلیدهای هویت و نشست را محافظت و اسکرین‌شات را مسدود می‌کند و متن پیام‌های بازشده را پاک می‌کند. خواندن پیام و رسیدهای امضاشده پس از بازکردن قفل ادامه می‌یابند.',
           ),
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: context.loom.textSecondary),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: context.loom.textSecondary),
         ),
       ),
       if (lock.enabled)

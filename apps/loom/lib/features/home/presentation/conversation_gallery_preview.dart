@@ -110,10 +110,7 @@ class _GallerySelectionPreviewState extends State<_GallerySelectionPreview> {
                   IconButton(
                     tooltip: tr(context, 'Close', 'بستن'),
                     onPressed: () => Navigator.pop(context),
-                    icon: const Icon(
-                      LoomIcons.close,
-                      color: Colors.white,
-                    ),
+                    icon: const Icon(LoomIcons.close, color: Colors.white),
                   ),
                   Expanded(
                     child: Text(
@@ -158,10 +155,7 @@ class _GallerySelectionPreviewState extends State<_GallerySelectionPreview> {
                 itemBuilder: (context, index) {
                   final item = _items[index];
                   return FutureBuilder<File?>(
-                    future: _files.putIfAbsent(
-                      index,
-                      () => item.resolve(),
-                    ),
+                    future: _files.putIfAbsent(index, () => item.resolve()),
                     builder: (context, snapshot) {
                       if (snapshot.connectionState != ConnectionState.done) {
                         return const Center(
@@ -276,12 +270,8 @@ class _GallerySelectionPreviewState extends State<_GallerySelectionPreview> {
                               filled: true,
                               fillColor: Colors.white.withValues(alpha: .08),
                               border: _previewPillBorder(Colors.white24),
-                              enabledBorder: _previewPillBorder(
-                                Colors.white24,
-                              ),
-                              focusedBorder: _previewPillBorder(
-                                Colors.white54,
-                              ),
+                              enabledBorder: _previewPillBorder(Colors.white24),
+                              focusedBorder: _previewPillBorder(Colors.white54),
                             ),
                           ),
                         ),

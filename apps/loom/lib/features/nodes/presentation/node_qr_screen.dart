@@ -1,10 +1,14 @@
 import 'dart:io';
+
 import 'package:loom_design/loom_design.dart';
+
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+
 import '../../../app/loom_strings.dart';
 import '../application/node_share_link.dart';
 import '../application/node_directory_controller.dart';

@@ -242,17 +242,15 @@ void main() {
       await sessions[1].sync();
       expect(stores[0].history(id).length, 1);
       expect(stores[1].history(id).length, 2);
-      expect(
-        (await open(id, stores[1].history(id).last.payload))['content'],
-        {'control': {'op': 'typing'}},
-      );
+      expect((await open(id, stores[1].history(id).last.payload))['content'], {
+        'control': {'op': 'typing'},
+      });
       await sessions[1].send(id, {'text': 'after typing'});
       await sessions[1].sync();
       await sessions[0].sync();
-      expect(
-        (await open(id, stores[0].history(id).last.payload))['content'],
-        {'text': 'after typing'},
-      );
+      expect((await open(id, stores[0].history(id).last.payload))['content'], {
+        'text': 'after typing',
+      });
       final mutable = <String, Object?>{'text': 'immutable snapshot'};
       final send = sessions[0].send(id, mutable);
       mutable['text'] = 'changed after send';

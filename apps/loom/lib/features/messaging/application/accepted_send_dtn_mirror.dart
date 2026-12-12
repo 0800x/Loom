@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import '../../accounts/application/account_workspace.dart';
 
 import 'package:loom_models/loom_models.dart';
@@ -10,26 +11,27 @@ import 'package:flutter/foundation.dart';
 import '../../onboarding/application/onboarding_controller.dart';
 import 'offline_device_directory_cache.dart';
 
-typedef LoomAcceptedSendMessagesProvider =
-    List<LoomMessageRecord> Function(String conversationId);
+typedef LoomAcceptedSendMessagesProvider = List<LoomMessageRecord> Function(
+  String conversationId,
+);
 
-typedef LoomAcceptedSendDtnWriter =
-    Future<void> Function({
-      required String destinationNodeDomain,
-      required String senderAddress,
-      required List<LoomDeviceKeyBundle> recipientDevices,
-      required String conversationId,
-      required String clientId,
-      required LoomMessageType type,
-      required String ciphertext,
-      required String protocolVersion,
-      String? replyToMessageId,
-      DateTime? createdAt,
-      required Map<String, Object?> metadata,
-    });
+typedef LoomAcceptedSendDtnWriter = Future<void> Function({
+  required String destinationNodeDomain,
+  required String senderAddress,
+  required List<LoomDeviceKeyBundle> recipientDevices,
+  required String conversationId,
+  required String clientId,
+  required LoomMessageType type,
+  required String ciphertext,
+  required String protocolVersion,
+  String? replyToMessageId,
+  DateTime? createdAt,
+  required Map<String, Object?> metadata,
+});
 
-typedef LoomAcceptedSendRouteResolver =
-    Future<LoomAcceptedSendRoute?> Function(LoomConversation conversation);
+typedef LoomAcceptedSendRouteResolver = Future<LoomAcceptedSendRoute?> Function(
+  LoomConversation conversation,
+);
 
 final class LoomAcceptedSendRoute {
   const LoomAcceptedSendRoute({
@@ -274,9 +276,8 @@ final class LoomAcceptedSendDtnMirror {
       );
       if (peer == null || peer.devices.isEmpty) return null;
       return LoomAcceptedSendRoute(
-        destinationNodeDomain: LoomAddress.parseCanonical(
-          peer.address,
-        ).homeNode,
+        destinationNodeDomain: LoomAddress.parseCanonical(peer.address)
+            .homeNode,
         recipientDevices: peer.devices,
       );
     } finally {

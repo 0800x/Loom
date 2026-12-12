@@ -286,18 +286,18 @@ class LoomGroupStore {
   bool quarantine(String groupId, int sequence, String reason) =>
       _transaction(() {
         if (sequence <= cursor(groupId)) return true;
-        if (_db
-            .select('SELECT 1 FROM mls_catalogue WHERE id=?', [groupId])
-            .isEmpty)
+        if (_db.select('SELECT 1 FROM mls_catalogue WHERE id=?', [
+          groupId,
+        ]).isEmpty)
           return false;
         _db.execute(
           'INSERT INTO mls_quarantine VALUES(?,?,?,?) ON CONFLICT(group_id,sequence) DO UPDATE SET reason=excluded.reason,recorded_at=excluded.recorded_at',
           [groupId, sequence, reason, DateTime.now().toUtc().toIso8601String()],
         );
-        _db.execute(
-          'UPDATE mls_catalogue SET cursor=? WHERE id=?',
-          [sequence, groupId],
-        );
+        _db.execute('UPDATE mls_catalogue SET cursor=? WHERE id=?', [
+          sequence,
+          groupId,
+        ]);
         return true;
       });
 
@@ -317,10 +317,11 @@ class LoomGroupStore {
       )
       .toList();
   int quarantineCount(String groupId) =>
-      _db.select(
-        'SELECT COUNT(*) value FROM mls_quarantine WHERE group_id=?',
-        [groupId],
-      ).firstOrNull?['value'] as int? ?? 0;
+      _db.select('SELECT COUNT(*) value FROM mls_quarantine WHERE group_id=?', [
+            groupId,
+          ]).firstOrNull?['value']
+          as int? ??
+      0;
 
   /// Self echoes were already advanced by send/commit; only their cursor moves.
   void acknowledgeEcho(LoomGroupState group, int sequence) => _transaction(() {

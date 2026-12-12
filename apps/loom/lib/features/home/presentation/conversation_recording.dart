@@ -10,9 +10,8 @@ class _NativeVoiceBackend implements VoiceRecorderBackend {
   Future<void> start() async {
     await LoomPlaybackController.pauseAll();
     final temp = await getTemporaryDirectory();
-    final root = await Directory(
-      '${temp.path}/loom_media_record',
-    ).create(recursive: true);
+    final root = await Directory('${temp.path}/loom_media_record')
+        .create(recursive: true);
     _folder = await root.createTemp('voice_');
     final file = File('${_folder!.path}/voice.m4a');
     await recorder.start(
@@ -93,9 +92,8 @@ class _VideoNoteBackend implements VoiceRecorderBackend {
   Future<void> start() async {
     await LoomPlaybackController.pauseAll();
     final temp = await getTemporaryDirectory();
-    final root = await Directory(
-      '${temp.path}/loom_media_record',
-    ).create(recursive: true);
+    final root = await Directory('${temp.path}/loom_media_record')
+        .create(recursive: true);
     _folder = await root.createTemp('video_');
     // Android requires persistent recording to let CameraController switch
     // camera descriptions without terminating the active capture.
@@ -939,9 +937,8 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
                       ? 'ضبط ویدیو ممکن نشد یا کوتاه بود؛ مجوز دوربین و میکروفون را بررسی کنید.'
                       : 'ضبط ممکن نشد یا خیلی کوتاه بود؛ مجوز میکروفون را بررسی کنید.',
                 ),
-                style: Theme.of(
-                  context,
-                ).textTheme.labelSmall?.copyWith(color: p.critical),
+                style: Theme.of(context).textTheme.labelSmall
+                    ?.copyWith(color: p.critical),
               ),
             ),
           LoomGlassComposer(

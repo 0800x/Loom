@@ -625,9 +625,9 @@ class _LoomAppState extends State<LoomApp> with SingleTickerProviderStateMixin {
                           ),
                           style: Theme.of(context).textTheme.titleSmall
                               ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onErrorContainer,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onErrorContainer,
                               ),
                         ),
                         const SizedBox(height: 2),
@@ -637,9 +637,9 @@ class _LoomAppState extends State<LoomApp> with SingleTickerProviderStateMixin {
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onErrorContainer,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onErrorContainer,
                               ),
                         ),
                       ],

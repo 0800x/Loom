@@ -815,9 +815,8 @@ class _TypingIndicator extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(
-                context,
-              ).textTheme.labelSmall?.copyWith(color: context.loom.textMuted),
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: context.loom.textMuted),
             ),
           ),
         ],

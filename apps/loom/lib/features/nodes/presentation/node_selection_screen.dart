@@ -45,12 +45,10 @@ class _NodeSelectionScreenState extends State<NodeSelectionScreen> {
               (node.region?.toLowerCase().contains(q) ?? false);
           if (!queryMatch) return false;
           return switch (selectedFilter) {
-            1 =>
-              false, // Nearby discovery requires explicit permission/capability work in Phase 8.
+            1 => false, // Nearby discovery requires explicit permission/capability work in Phase 8.
             2 => node.operatorCountry == 'IR' || node.networkLocation == 'IR',
             3 => node.operatorCountry != 'IR' && node.networkLocation != 'IR',
-            4 =>
-              false, // Saved-node persistence arrives with the local store in Phase 3.
+            4 => false, // Saved-node persistence arrives with the local store in Phase 3.
             _ => true,
           };
         })
@@ -343,9 +341,8 @@ class _NodeSelectionScreenState extends State<NodeSelectionScreen> {
                           context,
                           controller.errorMessage!,
                         ),
-                        style: Theme.of(
-                          context,
-                        ).textTheme.labelSmall?.copyWith(color: p.critical),
+                        style: Theme.of(context).textTheme.labelSmall
+                            ?.copyWith(color: p.critical),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),

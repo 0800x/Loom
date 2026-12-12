@@ -149,13 +149,12 @@ final class _Harness {
       signerFactory: (_, __) async => const _Signer(),
       roundExecutor: ({required runtime, required signer, required bearer}) =>
           this.runtime.roundBlocker.future,
-      messageGatewayRoundExecutor:
-          ({
-            required runtime,
-            required signer,
-            required bearer,
-            required gateway,
-          }) async => 0,
+      messageGatewayRoundExecutor: ({
+        required runtime,
+        required signer,
+        required bearer,
+        required gateway,
+      }) async => 0,
       supportPathProvider: () async => '/unused',
       roundPause: const Duration(days: 1),
     );

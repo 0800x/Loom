@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 
 /// Display-space video-note framing constants. The circular preview and player

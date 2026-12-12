@@ -100,7 +100,9 @@ class _LocationShareSheetState extends State<_LocationShareSheet> {
                               Text(
                                 tr(
                                   context,
-                                  widget.live ? 'Live location' : 'Share location',
+                                  widget.live
+                                      ? 'Live location'
+                                      : 'Share location',
                                   widget.live ? 'موقعیت زنده' : 'اشتراک موقعیت',
                                 ),
                                 style: Theme.of(context).textTheme.titleMedium
@@ -128,9 +130,8 @@ class _LocationShareSheetState extends State<_LocationShareSheet> {
                             ? 'تا وقتی لوم باز است به‌روز می‌شود؛ با قفل یا خروج متوقف می‌شود.'
                             : 'ارسال موقعیت قابل باز کردن در نقشه برای مخاطب',
                       ),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: p.textSecondary,
-                      ),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: p.textSecondary),
                     ),
                     if (widget.live) ...[
                       const SizedBox(height: 12),
@@ -138,51 +139,58 @@ class _LocationShareSheetState extends State<_LocationShareSheet> {
                         children: [
                           for (var i = 0; i < _durations.length; i++) ...[
                             if (i > 0) const SizedBox(width: 8),
-                            Expanded(child: Builder(builder: (context) {
-                              final entry = _durations[i];
-                              final selected = _duration == entry.$1;
-                              return Material(
-                                color: selected
-                                    ? p.primary.withAlphaFraction(.14)
-                                    : p.surfaceMuted,
-                                borderRadius: BorderRadius.circular(12),
-                                child: InkWell(
-                                  borderRadius: BorderRadius.circular(12),
-                                  onTap: () =>
-                                      setState(() => _duration = entry.$1),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 9,
-                                    ),
-                                    decoration: BoxDecoration(
+                            Expanded(
+                              child: Builder(
+                                builder: (context) {
+                                  final entry = _durations[i];
+                                  final selected = _duration == entry.$1;
+                                  return Material(
+                                    color: selected
+                                        ? p.primary.withAlphaFraction(.14)
+                                        : p.surfaceMuted,
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: InkWell(
                                       borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(
-                                        color: selected
-                                            ? p.primary
-                                            : Colors.transparent,
-                                      ),
-                                    ),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          tr(context, entry.$2, entry.$3),
-                                          textAlign: TextAlign.center,
-                                          style: Theme.of(
-                                            context,
-                                          ).textTheme.labelMedium?.copyWith(
-                                            fontWeight: FontWeight.w600,
+                                      onTap: () =>
+                                          setState(() => _duration = entry.$1),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 9,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                          border: Border.all(
                                             color: selected
                                                 ? p.primary
-                                                : p.textPrimary,
+                                                : Colors.transparent,
                                           ),
                                         ),
-                                      ],
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              tr(context, entry.$2, entry.$3),
+                                              textAlign: TextAlign.center,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .labelMedium
+                                                  ?.copyWith(
+                                                    fontWeight: FontWeight.w600,
+                                                    color: selected
+                                                        ? p.primary
+                                                        : p.textPrimary,
+                                                  ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                ),
-                              );
-                            })),
+                                  );
+                                },
+                              ),
+                            ),
                           ],
                         ],
                       ),
@@ -192,8 +200,10 @@ class _LocationShareSheetState extends State<_LocationShareSheet> {
                       style: FilledButton.styleFrom(
                         minimumSize: const Size.fromHeight(46),
                       ),
-                      onPressed: () =>
-                          Navigator.pop(context, widget.live ? _duration : Duration.zero),
+                      onPressed: () => Navigator.pop(
+                        context,
+                        widget.live ? _duration : Duration.zero,
+                      ),
                       icon: Icon(
                         widget.live
                             ? LoomIcons.near_me_outlined
@@ -205,7 +215,9 @@ class _LocationShareSheetState extends State<_LocationShareSheet> {
                           widget.live
                               ? 'Share live location'
                               : 'Send current location',
-                          widget.live ? 'اشتراک موقعیت زنده' : 'ارسال موقعیت فعلی',
+                          widget.live
+                              ? 'اشتراک موقعیت زنده'
+                              : 'ارسال موقعیت فعلی',
                         ),
                       ),
                     ),
@@ -278,8 +290,7 @@ class _LocationMapState extends State<_LocationMap> {
                   final source = LoomMapTilePreferences.instance.resolve(
                     dark: dark,
                   );
-                  final effective =
-                      dark && source.darkUrlTemplate != null
+                  final effective = dark && source.darkUrlTemplate != null
                       ? source.darkUrlTemplate!
                       : source.urlTemplate;
                   return ColorFiltered(
@@ -325,45 +336,45 @@ class _LocationMapState extends State<_LocationMap> {
                   );
                 },
               ),
-            MarkerLayer(
-              markers: [
-                Marker(
-                  point: widget.point,
-                  width: 56,
-                  height: 56,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: context.loom.primary.withValues(alpha: .2),
-                      shape: BoxShape.circle,
-                    ),
-                    padding: const EdgeInsets.all(9),
+              MarkerLayer(
+                markers: [
+                  Marker(
+                    point: widget.point,
+                    width: 56,
+                    height: 56,
                     child: Container(
                       decoration: BoxDecoration(
-                        color: context.loom.primary,
+                        color: context.loom.primary.withValues(alpha: .2),
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 3),
                       ),
-                      child: const Icon(
-                        LoomIcons.person,
-                        size: 22,
-                        color: Colors.white,
+                      padding: const EdgeInsets.all(9),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: context.loom.primary,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 3),
+                        ),
+                        child: const Icon(
+                          LoomIcons.person,
+                          size: 22,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
-            RichAttributionWidget(
-              attributions: [
-                TextSourceAttribution(
-                  LoomMapTilePreferences.instance.resolve().attribution,
-                  onTap: () => launchUrl(
-                    Uri.parse('https://www.openstreetmap.org/copyright'),
+                ],
+              ),
+              RichAttributionWidget(
+                attributions: [
+                  TextSourceAttribution(
+                    LoomMapTilePreferences.instance.resolve().attribution,
+                    onTap: () => launchUrl(
+                      Uri.parse('https://www.openstreetmap.org/copyright'),
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ],
+                ],
+              ),
+            ],
           ),
         ),
         if (_tilesFailed)
@@ -385,9 +396,8 @@ class _LocationMapState extends State<_LocationMap> {
                       'Map tiles unavailable · ${widget.point.latitude.toStringAsFixed(5)}, ${widget.point.longitude.toStringAsFixed(5)}',
                       'نقشه بارگیری نشد · ${widget.point.latitude.toStringAsFixed(5)}, ${widget.point.longitude.toStringAsFixed(5)}',
                     ),
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: context.loom.textPrimary,
-                    ),
+                    style: Theme.of(context).textTheme.labelSmall
+                        ?.copyWith(color: context.loom.textPrimary),
                   ),
                 ),
               ),
@@ -730,9 +740,8 @@ class _RichMessageContentState extends State<_RichMessageContent> {
                     fit: StackFit.expand,
                     children: [
                       TickerMode(
-                        enabled: !LoomAccessibility.fromContext(
-                          context,
-                        ).reduceMotion,
+                        enabled: !LoomAccessibility.fromContext(context)
+                            .reduceMotion,
                         child: Image.memory(
                           _bytes!,
                           fit: media['sticker'] == true
@@ -877,9 +886,8 @@ class _RichMessageContentState extends State<_RichMessageContent> {
                         fileName.isEmpty ? kindLabel : fileName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(
-                          context,
-                        ).textTheme.titleSmall?.copyWith(color: foreground),
+                        style: Theme.of(context).textTheme.titleSmall
+                            ?.copyWith(color: foreground),
                       )
                     else
                       SizedBox(
@@ -892,9 +900,8 @@ class _RichMessageContentState extends State<_RichMessageContent> {
                     Text(
                       label == null ? details : '$details · $label',
                       maxLines: 2,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.labelSmall?.copyWith(color: foreground),
+                      style: Theme.of(context).textTheme.labelSmall
+                          ?.copyWith(color: foreground),
                     ),
                   ],
                 ),
@@ -919,9 +926,8 @@ class _RichMessageContentState extends State<_RichMessageContent> {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: context.loom.textPrimary,
-                    ),
+                    style: Theme.of(context).textTheme.labelSmall
+                        ?.copyWith(color: context.loom.textPrimary),
                   ),
                 ),
                 if (fileName.isNotEmpty && media['kind'] != 'video_note')
@@ -932,9 +938,8 @@ class _RichMessageContentState extends State<_RichMessageContent> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: context.loom.textSecondary,
-                      ),
+                      style: Theme.of(context).textTheme.labelSmall
+                          ?.copyWith(color: context.loom.textSecondary),
                     ),
                   ),
                 if (label != null)
@@ -943,9 +948,8 @@ class _RichMessageContentState extends State<_RichMessageContent> {
                     child: Text(
                       label,
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: context.loom.textPrimary,
-                      ),
+                      style: Theme.of(context).textTheme.labelSmall
+                          ?.copyWith(color: context.loom.textPrimary),
                     ),
                   ),
               ],
@@ -968,12 +972,11 @@ class _RichMessageContentState extends State<_RichMessageContent> {
         widget.message.record.senderAddress.toLowerCase() ==
         widget.messaging?.onboarding.receipt?.address.toLowerCase();
     final p = context.loom;
-    final remainingMin =
-        live && location['stopped'] != true
+    final remainingMin = live && location['stopped'] != true
         ? (((location['until'] as int? ?? 0) -
-                  DateTime.now().millisecondsSinceEpoch) /
-              60000)
-            .ceil()
+                      DateTime.now().millisecondsSinceEpoch) /
+                  60000)
+              .ceil()
         : 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1047,9 +1050,8 @@ class _RichMessageContentState extends State<_RichMessageContent> {
                     child: Text(
                       '${point.latitude.toStringAsFixed(4)}, '
                       '${point.longitude.toStringAsFixed(4)}',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: p.textPrimary,
-                      ),
+                      style: Theme.of(context).textTheme.labelSmall
+                          ?.copyWith(color: p.textPrimary),
                     ),
                   ),
                 ),

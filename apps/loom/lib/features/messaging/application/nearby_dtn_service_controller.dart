@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import '../../accounts/application/account_workspace.dart';
 
 import 'package:loom_crypto_bridge/loom_crypto_bridge.dart';
@@ -46,26 +47,24 @@ abstract interface class LoomNearbyRecipientProbeRuntime {
   set recipientProbeAcceptor(LoomNearbyRecipientProbeAcceptor? value);
 }
 
-typedef LoomNearbyDtnRuntimeFactory =
-    LoomNearbyDtnRuntimePort Function(String applicationSupportPath);
-typedef LoomNearbyDtnSignerFactory =
-    Future<LoomDirectTransportSigner> Function(
-      String identityId,
-      String deviceId,
-    );
-typedef LoomNearbyDtnRoundExecutor =
-    Future<LoomNearbyDtnRoundResult> Function({
-      required LoomNearbyDtnRuntimePort runtime,
-      required LoomDirectTransportSigner signer,
-      required LoomNearbyBearer bearer,
-    });
-typedef LoomNearbyMessageGatewayRoundExecutor =
-    Future<int> Function({
-      required LoomNearbyDtnRuntimePort runtime,
-      required LoomDirectTransportSigner signer,
-      required LoomNearbyBearer bearer,
-      required LoomNearbyLegacyMessageGateway gateway,
-    });
+typedef LoomNearbyDtnRuntimeFactory = LoomNearbyDtnRuntimePort Function(
+  String applicationSupportPath,
+);
+typedef LoomNearbyDtnSignerFactory = Future<LoomDirectTransportSigner> Function(
+  String identityId,
+  String deviceId,
+);
+typedef LoomNearbyDtnRoundExecutor = Future<LoomNearbyDtnRoundResult> Function({
+  required LoomNearbyDtnRuntimePort runtime,
+  required LoomDirectTransportSigner signer,
+  required LoomNearbyBearer bearer,
+});
+typedef LoomNearbyMessageGatewayRoundExecutor = Future<int> Function({
+  required LoomNearbyDtnRuntimePort runtime,
+  required LoomDirectTransportSigner signer,
+  required LoomNearbyBearer bearer,
+  required LoomNearbyLegacyMessageGateway gateway,
+});
 typedef LoomNearbyLocalInboxChanged = Future<void> Function();
 
 /// Product lifecycle owner for user-enabled Nearby DTN mode.

@@ -102,40 +102,43 @@ void main() {
     );
   });
 
-  test('offline round advertises without scanning and holds the window', () async {
-    final radio = _ScriptedRadio();
-    final runner = LoomProximityGatewayRoundRunner(
-      clock: () => DateTime.utc(2026, 11, 8, 12),
-      rendezvousIdFactory: () => 'offline-rendezvous-0123456789',
-    );
-    final watch = Stopwatch()..start();
-    final result = await runner.run(
-      radio: radio,
-      bearer: LoomNearbyBearer.bluetoothLowEnergy,
-      signer: await _Signer.create(),
-      recipientIdentityId: 'chn:recipient-test',
-      recipientDeviceId: 'device-recipient-012345',
-      recipientNodeId: 'node:test-node-012345',
-      recipientNodeDomain: 'chat.example.test',
-      acceptLegacyDelivery: (_) async => false,
-      hasInternetUpstream: false,
-      advertisementLifetime: const Duration(milliseconds: 150),
-      scanTimeout: const Duration(seconds: 30),
-    );
-    watch.stop();
+  test(
+    'offline round advertises without scanning and holds the window',
+    () async {
+      final radio = _ScriptedRadio();
+      final runner = LoomProximityGatewayRoundRunner(
+        clock: () => DateTime.utc(2026, 11, 8, 12),
+        rendezvousIdFactory: () => 'offline-rendezvous-0123456789',
+      );
+      final watch = Stopwatch()..start();
+      final result = await runner.run(
+        radio: radio,
+        bearer: LoomNearbyBearer.bluetoothLowEnergy,
+        signer: await _Signer.create(),
+        recipientIdentityId: 'chn:recipient-test',
+        recipientDeviceId: 'device-recipient-012345',
+        recipientNodeId: 'node:test-node-012345',
+        recipientNodeDomain: 'chat.example.test',
+        acceptLegacyDelivery: (_) async => false,
+        hasInternetUpstream: false,
+        advertisementLifetime: const Duration(milliseconds: 150),
+        scanTimeout: const Duration(seconds: 30),
+      );
+      watch.stop();
 
-    expect(radio.advertiseCalls, 1);
-    expect(radio.scanCalls, 0);
-    expect(radio.session.closed, isTrue);
-    expect(
-      radio.advertisement!.rendezvousId,
-      'pg1-offline-rendezvous-0123456789',
-    );
-    // The accept window must span the full declared lifetime.
-    expect(watch.elapsedMilliseconds, greaterThanOrEqualTo(140));
-    expect(result.discoveredCandidates, 0);
-    expect(result.inboundSessions, 0);
-  });
+      expect(radio.advertiseCalls, 1);
+      expect(radio.scanCalls, 0);
+      expect(radio.session.closed, isTrue);
+      expect(
+        radio.advertisement!.rendezvousId,
+        'pg1-offline-rendezvous-0123456789',
+      );
+      // The accept window must span the full declared lifetime.
+      expect(watch.elapsedMilliseconds, greaterThanOrEqualTo(140));
+      expect(result.discoveredCandidates, 0);
+      expect(result.inboundSessions, 0);
+    },
+  );
 
   test('offline round yields the radio when a priority signal fires', () async {
     final radio = _ScriptedRadio();

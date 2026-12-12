@@ -1,8 +1,11 @@
 import 'dart:convert';
+
 import '../../accounts/application/account_workspace.dart';
+
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+
 import 'avatar_photo.dart';
 
 /// Durable per-identity profile cache and outbox. Network writes are explicit.

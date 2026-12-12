@@ -24,9 +24,7 @@ void main() {
               LoomPlaybackHost(navigatorKey: navigator, child: child!),
           // The compact bar is hosted by the shell/dock in the real app;
           // the contract under test lives in the bar widget itself.
-          home: const Scaffold(
-            body: SafeArea(child: LoomCompactPlaybackBar()),
-          ),
+          home: const Scaffold(body: SafeArea(child: LoomCompactPlaybackBar())),
         ),
       );
       await tester.pumpAndSettle();
@@ -37,8 +35,7 @@ void main() {
         expect(
           identical(tester.widget(find.text('Playing track')), title),
           isTrue,
-          reason:
-              'Progress must not reconstruct the title/artwork/transport subtree',
+          reason: 'Progress must not reconstruct the title/artwork/transport subtree',
         );
       }
       expect(find.byType(LinearProgressIndicator), findsOneWidget);

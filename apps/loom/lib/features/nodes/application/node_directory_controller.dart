@@ -69,8 +69,7 @@ class LoomNodeDirectoryController extends ChangeNotifier {
       state = LoomNodeDirectoryState.ready;
     } catch (error) {
       state = LoomNodeDirectoryState.error;
-      errorMessage =
-          loomConnectionErrorCode(error) ?? loomSafeErrorText(error);
+      errorMessage = loomConnectionErrorCode(error) ?? loomSafeErrorText(error);
     }
     notifyListeners();
   }
@@ -104,8 +103,7 @@ class LoomNodeDirectoryController extends ChangeNotifier {
       _selectedNodeFreshlyVerified = true;
     } catch (error) {
       _selectedNodeFreshlyVerified = false;
-      errorMessage =
-          loomConnectionErrorCode(error) ?? loomSafeErrorText(error);
+      errorMessage = loomConnectionErrorCode(error) ?? loomSafeErrorText(error);
     }
     notifyListeners();
   }
@@ -153,8 +151,7 @@ class LoomNodeDirectoryController extends ChangeNotifier {
     } catch (error) {
       _selectedNodeFreshlyVerified = false;
       state = LoomNodeDirectoryState.error;
-      errorMessage =
-          loomConnectionErrorCode(error) ?? loomSafeErrorText(error);
+      errorMessage = loomConnectionErrorCode(error) ?? loomSafeErrorText(error);
     }
     notifyListeners();
   }

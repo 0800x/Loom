@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:loom_next/features/messaging/application/encrypted_media.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,9 +18,8 @@ void main() {
       );
       final recorder = AudioRecorder();
       final temp = await getTemporaryDirectory();
-      final folder = await Directory(
-        '${temp.path}/loom_native_record_test',
-      ).create(recursive: true);
+      final folder = await Directory('${temp.path}/loom_native_record_test')
+          .create(recursive: true);
       final file = File('${folder.path}/voice.m4a');
       try {
         expect(

@@ -51,21 +51,21 @@ String loomConnectionErrorLabel(BuildContext context, String stored) {
       return tr(
         context,
         "This device doesn't trust this server's security certificate yet. "
-        'Import the certificate file the server admin gave you '
-        '(“Trust local HTTPS certificate”), or double-check the address — '
-        'it must match the address the certificate was issued for.',
+            'Import the certificate file the server admin gave you '
+            '(“Trust local HTTPS certificate”), or double-check the address — '
+            'it must match the address the certificate was issued for.',
         'این گوشی هنوز به گواهی امنیتی این سرور اعتماد ندارد. '
-        'فایل گواهی را که مدیر سرور به شما داده وارد کنید '
-        '(«اعتماد به گواهی HTTPS محلی») یا نشانی را دقیق بررسی کنید — '
-        'باید با همان نشانی‌ای که گواهی برایش صادر شده یکسان باشد.',
+            'فایل گواهی را که مدیر سرور به شما داده وارد کنید '
+            '(«اعتماد به گواهی HTTPS محلی») یا نشانی را دقیق بررسی کنید — '
+            'باید با همان نشانی‌ای که گواهی برایش صادر شده یکسان باشد.',
       );
     case loomNetworkUnreachableCode:
       return tr(
         context,
         "Couldn't reach this server. Check your internet connection and the "
-        'server address, then try again.',
+            'server address, then try again.',
         'اتصال به این سرور برقرار نشد. اینترنت و نشانی سرور را بررسی کنید و '
-        'دوباره تلاش کنید.',
+            'دوباره تلاش کنید.',
       );
     case loomTimeoutCode:
       return tr(

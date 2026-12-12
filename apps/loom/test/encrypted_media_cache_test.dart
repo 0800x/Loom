@@ -82,9 +82,9 @@ void main() {
         );
         expect(result, clear);
       }, createHttpClient: (_) => throw StateError('Network must not be used'));
-      final files = await Directory(
-        '${temp.path}/loom_media_encrypted',
-      ).list().toList();
+      final files = await Directory('${temp.path}/loom_media_encrypted')
+          .list()
+          .toList();
       expect(files, hasLength(1));
       expect(await (files.single as File).readAsBytes(), sealed.bytes);
     },

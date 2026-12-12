@@ -2,12 +2,11 @@ import 'package:loom_models/loom_models.dart';
 import 'package:loom_protocol/loom_protocol.dart';
 import 'package:loom_storage/loom_storage.dart';
 
-typedef LoomOfflineBundleVerifier =
-    Future<LoomDeviceKeyBundle> Function({
-      required LoomDeviceKeyBundle bundle,
-      required String identityId,
-      required String identityPublicKey,
-    });
+typedef LoomOfflineBundleVerifier = Future<LoomDeviceKeyBundle> Function({
+  required LoomDeviceKeyBundle bundle,
+  required String identityId,
+  required String identityPublicKey,
+});
 
 /// Reads previously authenticated device-directory material from durable local
 /// storage so direct-message encryption can proceed without a live Node lookup.

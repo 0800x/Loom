@@ -34,26 +34,23 @@ void main() {
     muted: muted,
     visible: visible,
   );
-  test(
-    'new incoming messages ring once; loading history and refreshing never rings',
-    () {
-      final policy = LoomMessageNotificationPolicy(startedAt: start);
-      expect(notify(policy, message('new')), isTrue);
-      expect(notify(policy, message('new')), isFalse);
-      expect(
-        notify(
-          policy,
-          message('old', at: start.subtract(const Duration(days: 1))),
-        ),
-        isFalse,
-      );
-      expect(
-        notify(policy, message('read', state: LoomDeliveryState.read)),
-        isFalse,
-      );
-      expect(notify(policy, message('own', sender: '@ALICE:home')), isFalse);
-    },
-  );
+  test('new incoming messages ring once; loading history and refreshing never rings', () {
+    final policy = LoomMessageNotificationPolicy(startedAt: start);
+    expect(notify(policy, message('new')), isTrue);
+    expect(notify(policy, message('new')), isFalse);
+    expect(
+      notify(
+        policy,
+        message('old', at: start.subtract(const Duration(days: 1))),
+      ),
+      isFalse,
+    );
+    expect(
+      notify(policy, message('read', state: LoomDeliveryState.read)),
+      isFalse,
+    );
+    expect(notify(policy, message('own', sender: '@ALICE:home')), isFalse);
+  });
   test(
     'muted and currently visible messages stay silent after switching chats',
     () {
@@ -65,37 +62,33 @@ void main() {
       expect(notify(policy, message('other')), isTrue);
     },
   );
-  test(
-    'native notification bridge uses a generic body and restores the pending conversation',
-    () async {
-      final calls = <MethodCall>[];
-      final messenger =
-          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-      messenger.setMockMethodCallHandler(
+  test('native notification bridge uses a generic body and restores the pending conversation', () async {
+    final calls = <MethodCall>[];
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(LoomMessageNotificationBridge.channel, (
+      call,
+    ) async {
+      calls.add(call);
+      return call.method == 'prepare' ? 'invited-group' : null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(
         LoomMessageNotificationBridge.channel,
-        (call) async {
-          calls.add(call);
-          return call.method == 'prepare' ? 'invited-group' : null;
-        },
-      );
-      addTearDown(
-        () => messenger.setMockMethodCallHandler(
-          LoomMessageNotificationBridge.channel,
-          null,
-        ),
-      );
-      final opened = <String>[];
-      final bridge = LoomMessageNotificationBridge();
-      await bridge.initialize(opened.add);
-      await bridge.show('invited-group', 'Friends');
-      await bridge.clear('invited-group');
-      expect(opened, ['invited-group']);
-      expect(calls[1].arguments, {
-        'conversationId': 'invited-group',
-        'title': 'Friends',
-        'body': 'New encrypted message',
-      });
-      expect(calls.last.method, 'clearMessage');
-    },
-  );
+        null,
+      ),
+    );
+    final opened = <String>[];
+    final bridge = LoomMessageNotificationBridge();
+    await bridge.initialize(opened.add);
+    await bridge.show('invited-group', 'Friends');
+    await bridge.clear('invited-group');
+    expect(opened, ['invited-group']);
+    expect(calls[1].arguments, {
+      'conversationId': 'invited-group',
+      'title': 'Friends',
+      'body': 'New encrypted message',
+    });
+    expect(calls.last.method, 'clearMessage');
+  });
 }

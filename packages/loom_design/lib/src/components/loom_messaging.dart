@@ -391,15 +391,13 @@ class LoomMessageBubble extends StatelessWidget {
           if (editedLabel != null)
             Text(
               editedLabel!,
-              style: Theme.of(
-                context,
-              ).textTheme.labelSmall?.copyWith(color: secondary),
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: secondary),
             ),
           Text(
             receipt?.time ?? time,
-            style: Theme.of(
-              context,
-            ).textTheme.labelSmall?.copyWith(color: secondary),
+            style: Theme.of(context).textTheme.labelSmall
+                ?.copyWith(color: secondary),
           ),
           if (receipt != null)
             Tooltip(
@@ -419,9 +417,8 @@ class LoomMessageBubble extends StatelessWidget {
                   receipt.state == LoomDeliveryState.failed))
             Text(
               receipt.semanticLabel,
-              style: Theme.of(
-                context,
-              ).textTheme.labelSmall?.copyWith(color: secondary),
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: secondary),
             ),
         ],
       );
@@ -467,9 +464,8 @@ class LoomMessageBubble extends StatelessWidget {
                       quotedText!,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodySmall?.copyWith(color: p.textPrimary),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: p.textPrimary),
                     ),
                   ],
                 ),
@@ -479,9 +475,8 @@ class LoomMessageBubble extends StatelessWidget {
         text: text,
         onLinkTap: onLinkTap,
         selectable: onActions == null && onReply == null,
-        style: Theme.of(
-          context,
-        ).textTheme.bodyMedium?.copyWith(color: p.textPrimary),
+        style: Theme.of(context).textTheme.bodyMedium
+            ?.copyWith(color: p.textPrimary),
       );
       Widget body;
       if (content == null) {

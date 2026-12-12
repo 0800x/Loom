@@ -1,6 +1,8 @@
 import 'dart:async';
+
 import 'package:loom_design/loom_design.dart';
 import 'package:flutter/material.dart';
+
 import '../../../app/loom_strings.dart';
 import '../application/local_avatar_store.dart';
 import 'own_avatar.dart';

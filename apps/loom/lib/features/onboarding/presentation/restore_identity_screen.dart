@@ -1,4 +1,5 @@
 import 'package:loom_design/loom_design.dart';
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -157,9 +158,8 @@ class _RestoreIdentityScreenState extends State<RestoreIdentityScreen>
       localError = null;
     });
     try {
-      final ok = await LoomOnboardingScope.of(
-        context,
-      ).restoreIdentityWords(words.text);
+      final ok = await LoomOnboardingScope.of(context)
+          .restoreIdentityWords(words.text);
       if (!mounted || !ok) {
         return;
       }

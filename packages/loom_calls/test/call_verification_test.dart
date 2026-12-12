@@ -15,10 +15,12 @@ void main() {
   });
 
   test('DTLS fingerprint derivation is order-independent and symmetric', () async {
-    const localSdp = 'v=0\r\n'
+    const localSdp =
+        'v=0\r\n'
         'a=fingerprint:sha-256 AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99'
         ':AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99\r\n';
-    const remoteSdp = 'v=0\r\n'
+    const remoteSdp =
+        'v=0\r\n'
         'a=fingerprint:sha-256 11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00'
         ':11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00\r\n';
     final caller = await LoomCallVerification.fromDtlsFingerprints(
@@ -34,7 +36,8 @@ void main() {
     expect(caller!.digits, callee!.digits);
     expect(caller.emoji, callee.emoji);
     // A different remote certificate yields a different code.
-    const tamperedSdp = 'v=0\r\n'
+    const tamperedSdp =
+        'v=0\r\n'
         'a=fingerprint:sha-256 FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF'
         ':FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF\r\n';
     final mitm = await LoomCallVerification.fromDtlsFingerprints(

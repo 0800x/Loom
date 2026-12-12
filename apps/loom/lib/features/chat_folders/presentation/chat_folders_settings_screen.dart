@@ -104,9 +104,8 @@ class _LoomChatFoldersSettingsScreenState
                           'هنوز پوشه‌ای اضافه نشده است. تا وقتی پوشه‌ای نسازید، گفتگوها در یک فهرست ساده می‌مانند.',
                         ),
                         textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: context.loom.textSecondary,
-                        ),
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(color: context.loom.textSecondary),
                       ),
                     )
                   else
@@ -448,9 +447,8 @@ class _IntroCard extends StatelessWidget {
           'پوشه‌ها اختیاری‌اند. فقط دسته‌هایی را اضافه کنید که واقعاً می‌خواهید.',
         ),
         textAlign: TextAlign.center,
-        style: Theme.of(
-          context,
-        ).textTheme.bodyMedium?.copyWith(color: context.loom.textSecondary),
+        style: Theme.of(context).textTheme.bodyMedium
+            ?.copyWith(color: context.loom.textSecondary),
       ),
     ],
   );
@@ -543,10 +541,8 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text,
-    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-      color: context.loom.primary,
-      fontWeight: FontWeight.w700,
-    ),
+    style: Theme.of(context).textTheme.titleSmall
+        ?.copyWith(color: context.loom.primary, fontWeight: FontWeight.w700),
   );
 }
 

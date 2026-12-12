@@ -462,280 +462,283 @@ class _LoomGroupCallScreenState extends State<LoomGroupCallScreen> {
       grabberOffset: 60,
       onDismiss: () => Navigator.maybePop(context),
       child: Scaffold(
-      appBar: LoomGlassAppBar(
-        leading: active
-            ? IconButton(
-                tooltip: tr(context, 'Minimize call', 'کوچک کردن تماس'),
-                icon: const Icon(LoomIcons.keyboard_arrow_down_rounded),
-                onPressed: () => Navigator.maybePop(context),
-              )
-            : null,
-        title: active && calls.connectedAt != null
-            ? _GroupCallTitleWithDuration(
-                title: group?.title ?? tr(context, 'Group call', 'تماس گروه'),
-                calls: calls,
-              )
-            : Text(
-                group?.title ?? tr(context, 'Group call', 'تماس گروه'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+        appBar: LoomGlassAppBar(
+          leading: active
+              ? IconButton(
+                  tooltip: tr(context, 'Minimize call', 'کوچک کردن تماس'),
+                  icon: const Icon(LoomIcons.keyboard_arrow_down_rounded),
+                  onPressed: () => Navigator.maybePop(context),
+                )
+              : null,
+          title: active && calls.connectedAt != null
+              ? _GroupCallTitleWithDuration(
+                  title: group?.title ?? tr(context, 'Group call', 'تماس گروه'),
+                  calls: calls,
+                )
+              : Text(
+                  group?.title ?? tr(context, 'Group call', 'تماس گروه'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+          actions: [
+            if (!active)
+              IconButton(
+                tooltip: tr(context, 'Refresh', 'تازه‌سازی'),
+                onPressed: _loading ? null : _refresh,
+                icon: const Icon(LoomIcons.refresh),
               ),
-        actions: [
-          if (!active)
-            IconButton(
-              tooltip: tr(context, 'Refresh', 'تازه‌سازی'),
-              onPressed: _loading ? null : _refresh,
-              icon: const Icon(LoomIcons.refresh),
-            ),
-          if (active && admin)
-            PopupMenuButton<String>(
-              icon: const Icon(LoomIcons.more_vert_rounded),
-              tooltip: tr(context, 'Manage call', 'مدیریت تماس'),
-              onSelected: calls.busy
-                  ? null
-                  : (action) {
-                      if (action == 'mode') {
-                        unawaited(
-                          _control(
-                            'set_mode',
-                            mode: call?.mode == 'open' ? 'approval' : 'open',
-                          ),
-                        );
-                      } else if (action == 'lock') {
-                        unawaited(
-                          _control(
-                            'set_join_locked',
-                            locked: call?.joinLocked != true,
-                          ),
-                        );
-                      } else {
-                        unawaited(_control('end'));
-                      }
-                    },
-              itemBuilder: (c) => [
-                PopupMenuItem(
-                  value: 'mode',
-                  child: Text(
-                    call?.mode == 'open'
-                        ? tr(
-                            c,
-                            'Require permission to speak',
-                            'صحبت با اجازهٔ مدیر',
-                          )
-                        : tr(
-                            c,
-                            'Allow everyone to speak',
-                            'همه بتوانند صحبت کنند',
-                          ),
-                  ),
-                ),
-                PopupMenuItem(
-                  value: 'lock',
-                  child: Text(
-                    call?.joinLocked == true
-                        ? tr(c, 'Unlock entry', 'باز کردن ورود')
-                        : tr(c, 'Lock entry', 'قفل کردن ورود'),
-                  ),
-                ),
-                PopupMenuItem(
-                  value: 'end',
-                  child: Text(
-                    tr(c, 'End call for everyone', 'پایان تماس برای همه'),
-                    style: TextStyle(color: c.loom.critical),
-                  ),
-                ),
-              ],
-            ),
-        ],
-      ),
-      body: SafeArea(
-        child: active && call != null
-            ? Column(
-                children: [
-                  if (calls.phase == LoomGroupCallPhase.connected &&
-                      calls.encryptionDigits != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: _GroupCallVerificationChip(
-                        digits: calls.encryptionDigits!,
-                        emoji: calls.encryptionEmoji ?? const [],
-                      ),
+            if (active && admin)
+              PopupMenuButton<String>(
+                icon: const Icon(LoomIcons.more_vert_rounded),
+                tooltip: tr(context, 'Manage call', 'مدیریت تماس'),
+                onSelected: calls.busy
+                    ? null
+                    : (action) {
+                        if (action == 'mode') {
+                          unawaited(
+                            _control(
+                              'set_mode',
+                              mode: call?.mode == 'open' ? 'approval' : 'open',
+                            ),
+                          );
+                        } else if (action == 'lock') {
+                          unawaited(
+                            _control(
+                              'set_join_locked',
+                              locked: call?.joinLocked != true,
+                            ),
+                          );
+                        } else {
+                          unawaited(_control('end'));
+                        }
+                      },
+                itemBuilder: (c) => [
+                  PopupMenuItem(
+                    value: 'mode',
+                    child: Text(
+                      call?.mode == 'open'
+                          ? tr(
+                              c,
+                              'Require permission to speak',
+                              'صحبت با اجازهٔ مدیر',
+                            )
+                          : tr(
+                              c,
+                              'Allow everyone to speak',
+                              'همه بتوانند صحبت کنند',
+                            ),
                     ),
-                  Expanded(
-                    child: LoomGroupCallSurface(
-                      call: call,
-                      ownId: calls.ownParticipantId,
-                      admin: admin,
-                      owner: role == 'owner',
-                      joining:
-                          calls.phase == LoomGroupCallPhase.joining ||
-                          calls.media?.connected != true,
-                      busy: calls.busy,
-                      microphone: calls.media?.microphoneEnabled ?? false,
-                      camera: calls.media?.cameraEnabled ?? false,
-                      speaker: calls.speakerEnabled,
-                      speakers: calls.media?.speakers ?? {},
-                      video: (id) => calls.media?.video(id),
-                      error: calls.error,
-                      onMicrophone: () => unawaited(calls.toggleMicrophone()),
-                      onCamera: () => unawaited(calls.toggleCamera()),
-                      onSwitchCamera: () => unawaited(calls.switchCamera()),
-                      onSpeaker: calls.media?.supportsSpeakerphone == true
-                          ? () => unawaited(calls.toggleSpeaker())
-                          : null,
-                      onLeave: () => unawaited(calls.leave()),
-                      onControl: (a, p) => unawaited(_control(a, target: p)),
+                  ),
+                  PopupMenuItem(
+                    value: 'lock',
+                    child: Text(
+                      call?.joinLocked == true
+                          ? tr(c, 'Unlock entry', 'باز کردن ورود')
+                          : tr(c, 'Lock entry', 'قفل کردن ورود'),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'end',
+                    child: Text(
+                      tr(c, 'End call for everyone', 'پایان تماس برای همه'),
+                      style: TextStyle(color: c.loom.critical),
                     ),
                   ),
                 ],
-              )
-            : Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: LoomSizing.formMax,
-                  ),
-                  child: ListView(
-                    padding: const EdgeInsets.all(24),
-                    children: [
-                      const SizedBox(height: 32),
-                      const Icon(LoomIcons.groups_outlined, size: 64),
-                      const SizedBox(height: 20),
-                      Text(
-                        tr(
-                          context,
-                          'Group voice & video',
-                          'تماس صوتی و تصویری گروه',
+              ),
+          ],
+        ),
+        body: SafeArea(
+          child: active && call != null
+              ? Column(
+                  children: [
+                    if (calls.phase == LoomGroupCallPhase.connected &&
+                        calls.encryptionDigits != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: _GroupCallVerificationChip(
+                          digits: calls.encryptionDigits!,
+                          emoji: calls.encryptionEmoji ?? const [],
                         ),
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.headlineSmall,
                       ),
-                      const SizedBox(height: 16),
-                      Text(
-                        tr(
-                          context,
-                          'Join with your microphone and camera off. Turn them on when you are ready.',
-                          'با میکروفن و دوربین خاموش وارد می‌شوید. هر وقت آماده بودید آن‌ها را روشن کنید.',
-                        ),
-                        textAlign: TextAlign.center,
+                    Expanded(
+                      child: LoomGroupCallSurface(
+                        call: call,
+                        ownId: calls.ownParticipantId,
+                        admin: admin,
+                        owner: role == 'owner',
+                        joining:
+                            calls.phase == LoomGroupCallPhase.joining ||
+                            calls.media?.connected != true,
+                        busy: calls.busy,
+                        microphone: calls.media?.microphoneEnabled ?? false,
+                        camera: calls.media?.cameraEnabled ?? false,
+                        speaker: calls.speakerEnabled,
+                        speakers: calls.media?.speakers ?? {},
+                        video: (id) => calls.media?.video(id),
+                        error: calls.error,
+                        onMicrophone: () => unawaited(calls.toggleMicrophone()),
+                        onCamera: () => unawaited(calls.toggleCamera()),
+                        onSwitchCamera: () => unawaited(calls.switchCamera()),
+                        onSpeaker: calls.media?.supportsSpeakerphone == true
+                            ? () => unawaited(calls.toggleSpeaker())
+                            : null,
+                        onLeave: () => unawaited(calls.leave()),
+                        onControl: (a, p) => unawaited(_control(a, target: p)),
                       ),
-                      const SizedBox(height: 24),
-                      if (_loading || _entering)
-                        const Center(child: CircularProgressIndicator())
-                      else if (_error != null || calls.error != null)
-                        LoomFeedbackSurface(
-                          message: groupCallError(
-                            context,
-                            calls.error ?? _error!,
-                          ),
-                          actionLabel: tr(context, 'Retry', 'تلاش مجدد'),
-                          onAction: _loading || _entering ? null : _refresh,
-                        ),
-                      if (!_loading && _lobby?.available == false)
+                    ),
+                  ],
+                )
+              : Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: LoomSizing.formMax,
+                    ),
+                    child: ListView(
+                      padding: const EdgeInsets.all(24),
+                      children: [
+                        const SizedBox(height: 32),
+                        const Icon(LoomIcons.groups_outlined, size: 64),
+                        const SizedBox(height: 20),
                         Text(
                           tr(
                             context,
-                            'Group calls need to be enabled on your home server.',
-                            'تماس گروه باید روی سرور خانه فعال شود.',
+                            'Group voice & video',
+                            'تماس صوتی و تصویری گروه',
                           ),
                           textAlign: TextAlign.center,
-                        ),
-                      if (!_loading &&
-                          _lobby?.available == true &&
-                          call?.phase == 'active') ...[
-                        Text(
-                          '${call!.participants.length} ${tr(context, 'in this call', 'نفر در تماس')}',
-                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.headlineSmall,
                         ),
                         const SizedBox(height: 16),
-                        FilledButton.icon(
-                          onPressed: calls.isActive || calls.busy || _entering
-                              ? null
-                              : () => unawaited(_enter()),
-                          icon: const Icon(LoomIcons.call_outlined),
-                          label: Text(tr(context, 'Join call', 'ورود به تماس')),
+                        Text(
+                          tr(
+                            context,
+                            'Join with your microphone and camera off. Turn them on when you are ready.',
+                            'با میکروفن و دوربین خاموش وارد می‌شوید. هر وقت آماده بودید آن‌ها را روشن کنید.',
+                          ),
+                          textAlign: TextAlign.center,
                         ),
-                      ] else if (!_loading &&
-                          _lobby?.available == true &&
-                          admin) ...[
-                        DropdownButtonFormField<String>(
-                          initialValue: _mode,
-                          decoration: InputDecoration(
-                            labelText: tr(
+                        const SizedBox(height: 24),
+                        if (_loading || _entering)
+                          const Center(child: CircularProgressIndicator())
+                        else if (_error != null || calls.error != null)
+                          LoomFeedbackSurface(
+                            message: groupCallError(
                               context,
-                              'Who can speak?',
-                              'چه کسی می‌تواند صحبت کند؟',
+                              calls.error ?? _error!,
+                            ),
+                            actionLabel: tr(context, 'Retry', 'تلاش مجدد'),
+                            onAction: _loading || _entering ? null : _refresh,
+                          ),
+                        if (!_loading && _lobby?.available == false)
+                          Text(
+                            tr(
+                              context,
+                              'Group calls need to be enabled on your home server.',
+                              'تماس گروه باید روی سرور خانه فعال شود.',
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        if (!_loading &&
+                            _lobby?.available == true &&
+                            call?.phase == 'active') ...[
+                          Text(
+                            '${call!.participants.length} ${tr(context, 'in this call', 'نفر در تماس')}',
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 16),
+                          FilledButton.icon(
+                            onPressed: calls.isActive || calls.busy || _entering
+                                ? null
+                                : () => unawaited(_enter()),
+                            icon: const Icon(LoomIcons.call_outlined),
+                            label: Text(
+                              tr(context, 'Join call', 'ورود به تماس'),
                             ),
                           ),
-                          items: [
-                            DropdownMenuItem(
-                              value: 'open',
-                              child: Text(tr(context, 'Everyone', 'همه')),
+                        ] else if (!_loading &&
+                            _lobby?.available == true &&
+                            admin) ...[
+                          DropdownButtonFormField<String>(
+                            initialValue: _mode,
+                            decoration: InputDecoration(
+                              labelText: tr(
+                                context,
+                                'Who can speak?',
+                                'چه کسی می‌تواند صحبت کند؟',
+                              ),
                             ),
-                            DropdownMenuItem(
-                              value: 'approval',
-                              child: Text(
+                            items: [
+                              DropdownMenuItem(
+                                value: 'open',
+                                child: Text(tr(context, 'Everyone', 'همه')),
+                              ),
+                              DropdownMenuItem(
+                                value: 'approval',
+                                child: Text(
+                                  tr(
+                                    context,
+                                    'With admin approval',
+                                    'با اجازهٔ مدیر',
+                                  ),
+                                ),
+                              ),
+                            ],
+                            onChanged: _entering || calls.busy
+                                ? null
+                                : (v) => setState(() => _mode = v ?? 'open'),
+                          ),
+                          const SizedBox(height: 20),
+                          FilledButton.icon(
+                            onPressed: calls.isActive || calls.busy || _entering
+                                ? null
+                                : () => unawaited(_enter(kind: 'audio')),
+                            icon: const Icon(LoomIcons.call_outlined),
+                            label: Text(
+                              tr(context, 'Start voice call', 'شروع تماس صوتی'),
+                            ),
+                          ),
+                          if (_lobby!.video) ...[
+                            const SizedBox(height: 12),
+                            OutlinedButton.icon(
+                              onPressed:
+                                  calls.isActive || calls.busy || _entering
+                                  ? null
+                                  : () => unawaited(_enter(kind: 'video')),
+                              icon: const Icon(LoomIcons.videocam_outlined),
+                              label: Text(
                                 tr(
                                   context,
-                                  'With admin approval',
-                                  'با اجازهٔ مدیر',
+                                  'Start video call',
+                                  'شروع تماس تصویری',
                                 ),
                               ),
                             ),
                           ],
-                          onChanged: _entering || calls.busy
-                              ? null
-                              : (v) => setState(() => _mode = v ?? 'open'),
-                        ),
-                        const SizedBox(height: 20),
-                        FilledButton.icon(
-                          onPressed: calls.isActive || calls.busy || _entering
-                              ? null
-                              : () => unawaited(_enter(kind: 'audio')),
-                          icon: const Icon(LoomIcons.call_outlined),
-                          label: Text(
-                            tr(context, 'Start voice call', 'شروع تماس صوتی'),
-                          ),
-                        ),
-                        if (_lobby!.video) ...[
-                          const SizedBox(height: 12),
-                          OutlinedButton.icon(
-                            onPressed: calls.isActive || calls.busy || _entering
-                                ? null
-                                : () => unawaited(_enter(kind: 'video')),
-                            icon: const Icon(LoomIcons.videocam_outlined),
-                            label: Text(
-                              tr(
-                                context,
-                                'Start video call',
-                                'شروع تماس تصویری',
-                              ),
+                        ] else if (!_loading && _lobby?.available == true)
+                          Text(
+                            tr(
+                              context,
+                              'There is no active call. An admin can start one.',
+                              'تماسی در جریان نیست. مدیر گروه می‌تواند تماس را شروع کند.',
                             ),
+                            textAlign: TextAlign.center,
                           ),
-                        ],
-                      ] else if (!_loading && _lobby?.available == true)
-                        Text(
-                          tr(
-                            context,
-                            'There is no active call. An admin can start one.',
-                            'تماسی در جریان نیست. مدیر گروه می‌تواند تماس را شروع کند.',
+                        if (calls.isActive && !active)
+                          Text(
+                            tr(
+                              context,
+                              'Leave your current call first.',
+                              'اول از تماس فعلی خارج شوید.',
+                            ),
+                            textAlign: TextAlign.center,
                           ),
-                          textAlign: TextAlign.center,
-                        ),
-                      if (calls.isActive && !active)
-                        Text(
-                          tr(
-                            context,
-                            'Leave your current call first.',
-                            'اول از تماس فعلی خارج شوید.',
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-      ),
+        ),
       ),
     );
   }
@@ -1303,10 +1306,7 @@ class _GroupCallTitleWithDurationState
 /// exported MLS group call key; mismatching values mean the media path is
 /// intercepted and the call should be ended.
 class _GroupCallVerificationChip extends StatelessWidget {
-  const _GroupCallVerificationChip({
-    required this.digits,
-    required this.emoji,
-  });
+  const _GroupCallVerificationChip({required this.digits, required this.emoji});
 
   final String digits;
   final List<String> emoji;

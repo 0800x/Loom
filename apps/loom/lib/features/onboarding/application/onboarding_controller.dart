@@ -727,8 +727,7 @@ class LoomOnboardingController extends ChangeNotifier {
     }
     final normalized = username.trim().toLowerCase();
     if (!RegExp(r'^[a-z0-9_][a-z0-9_.-]{2,31}$').hasMatch(normalized)) {
-      errorMessage =
-          'Username must be 3–32 characters using lowercase letters, numbers, _, . or -.';
+      errorMessage = 'Username must be 3–32 characters using lowercase letters, numbers, _, . or -.';
       status = LoomOnboardingStatus.error;
       notifyListeners();
       return false;
@@ -817,9 +816,7 @@ class LoomOnboardingController extends ChangeNotifier {
       _identityCore.discardPendingIdentity();
       pendingIdentity = null;
       if (!_isCurrent(epoch)) return false;
-      errorMessage = error is LoomProtocolException
-          ? error.message
-          : 'Could not validate the recovery backup. Check the original 24 words and try again after unlocking.';
+      errorMessage = error is LoomProtocolException ? error.message : 'Could not validate the recovery backup. Check the original 24 words and try again after unlocking.';
       status = LoomOnboardingStatus.error;
       notifyListeners();
       return false;
@@ -976,12 +973,9 @@ class LoomOnboardingController extends ChangeNotifier {
         ? error.message
         : error.toString();
     return switch (message) {
-      'username_taken' =>
-        'This username is already registered on this Node. Use Restore identity or choose another username.',
-      'identity_already_registered' =>
-        'This Loom account already exists on this Node. Use Restore identity or sign in instead.',
-      'registration_requires_approval' =>
-        'This Node requires operator approval before an account can be created.',
+      'username_taken' => 'This username is already registered on this Node. Use Restore identity or choose another username.',
+      'identity_already_registered' => 'This Loom account already exists on this Node. Use Restore identity or sign in instead.',
+      'registration_requires_approval' => 'This Node requires operator approval before an account can be created.',
       'registration_closed' => 'Account registration is closed on this Node.',
       _ => message,
     };

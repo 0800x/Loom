@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:loom_design/loom_design.dart';
 import 'package:flutter/material.dart';
+
 import '../../../app/loom_strings.dart';
 
 /// Modern live-location status card.
@@ -213,10 +214,8 @@ class _LoomLocationStatusState extends State<LoomLocationStatus>
                   const SizedBox(width: 4),
                   Text(
                     tr(context, '$remaining min', '$remaining دقیقه'),
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: accent,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: Theme.of(context).textTheme.labelSmall
+                        ?.copyWith(color: accent, fontWeight: FontWeight.w600),
                   ),
                 ],
               ),

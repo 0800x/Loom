@@ -80,9 +80,8 @@ class LoomWallpaperStore extends ChangeNotifier {
   Future<void> load() => _loading ??= _load();
   Future<void> _load() async {
     try {
-      root = await Directory(
-        '${(await _directory()).path}/loom-wallpapers',
-      ).create(recursive: true);
+      root = await Directory('${(await _directory()).path}/loom-wallpapers')
+          .create(recursive: true);
       final json = jsonDecode(
         await File('${root!.path}/preferences.json').readAsString(),
       );

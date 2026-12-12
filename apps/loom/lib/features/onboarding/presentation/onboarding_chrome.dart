@@ -70,9 +70,8 @@ class LoomOnboardingShell extends StatelessWidget {
                       const SizedBox(height: 6),
                       Text(
                         subtitle,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: context.loom.textSecondary,
-                        ),
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(color: context.loom.textSecondary),
                       ),
                       const SizedBox(height: LoomSpacing.md),
                     ],

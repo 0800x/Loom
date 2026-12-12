@@ -1,6 +1,7 @@
 import 'package:loom_models/loom_models.dart';
 import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
+
 import '../../profile/application/avatar_photo.dart';
 
 /// Strip metadata, center-crop, and limit both pixels and MLS plaintext size.

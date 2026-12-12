@@ -227,9 +227,8 @@ class _Section extends StatelessWidget {
         padding: const EdgeInsetsDirectional.only(start: 6, bottom: 8),
         child: Text(
           title,
-          style: Theme.of(
-            context,
-          ).textTheme.labelLarge?.copyWith(color: context.loom.textSecondary),
+          style: Theme.of(context).textTheme.labelLarge
+              ?.copyWith(color: context.loom.textSecondary),
         ),
       ),
       Material(
@@ -280,9 +279,8 @@ class _AccountTile extends StatelessWidget {
                         entry.label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -299,9 +297,8 @@ class _AccountTile extends StatelessWidget {
                         textDirection: entry.address == null
                             ? null
                             : TextDirection.ltr,
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: p.textSecondary,
-                        ),
+                        style: Theme.of(context).textTheme.labelSmall
+                            ?.copyWith(color: p.textSecondary),
                       ),
                     ],
                   ),

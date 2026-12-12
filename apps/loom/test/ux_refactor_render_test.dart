@@ -9,6 +9,7 @@ import 'package:loom_next/features/home/presentation/messenger_shell.dart';
 import 'package:loom_next/features/messaging/presentation/location_status.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'widget_smoke_test.dart' show host;
 import 'support/ux_evidence.dart';
 
@@ -160,9 +161,8 @@ void main() {
             child: host(
               Builder(
                 builder: (context) => MediaQuery(
-                  data: MediaQuery.of(
-                    context,
-                  ).copyWith(textScaler: const TextScaler.linear(1.5)),
+                  data: MediaQuery.of(context)
+                      .copyWith(textScaler: const TextScaler.linear(1.5)),
                   child: const MessengerShell(preview: true),
                 ),
               ),

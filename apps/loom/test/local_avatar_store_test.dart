@@ -6,73 +6,70 @@ import 'package:loom_next/features/profile/application/local_avatar_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test(
-    'legacy local avatar becomes a durable upload and a late fetch cannot erase an edit',
-    () async {
-      final directory = await Directory.systemTemp.createTemp(
-        'loom-profile-sync-',
-      );
-      addTearDown(() => directory.delete(recursive: true));
-      const png =
-          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
-      final file = File(
-        '${directory.path}/profile-avatars/${base64Url.encode(utf8.encode('account'))}.json',
-      );
-      await file.parent.create(recursive: true);
-      await file.writeAsString(
-        jsonEncode({'version': 1, 'png': png, 'color': 2}),
-      );
-      final store = LoomLocalAvatarStore(
-        'account',
-        directory: () async => directory,
-      );
-      addTearDown(store.dispose);
-      await store.load();
-      expect(store.pendingUpload, isTrue);
-      await store.synchronize(
-        fetch: () async =>
-            throw StateError('legacy photo must not be overwritten'),
-        upload: (body) async {
-          expect((body['avatar'] as Map)['png'], png);
-          return {...body, 'revision': 'r1'};
-        },
-        fallbackName: 'Alice',
-        force: true,
-      );
-      expect(store.pendingUpload, isFalse);
-      expect(store.revision, 'r1');
-      final started = Completer<void>();
-      final response = Completer<Map<String, Object?>>();
-      final fetching = store.synchronize(
-        fetch: () {
-          started.complete();
-          return response.future;
-        },
-        upload: (_) async => throw StateError('clean profile must fetch'),
-        fallbackName: 'Alice',
-        force: true,
-      );
-      await started.future;
-      await store.setColor(5);
-      response.complete({
-        'displayName': 'Old name',
-        'avatar': {'png': null, 'color': 0},
-        'revision': 'old',
-      });
-      await fetching;
-      expect(store.colorIndex, 5);
-      expect(store.photo, base64Decode(png));
-      expect(store.pendingUpload, isTrue);
-      final restored = LoomLocalAvatarStore(
-        'account',
-        directory: () async => directory,
-      );
-      addTearDown(restored.dispose);
-      await restored.load();
-      expect(restored.pendingUpload, isTrue);
-      expect(restored.colorIndex, 5);
-    },
-  );
+  test('legacy local avatar becomes a durable upload and a late fetch cannot erase an edit', () async {
+    final directory = await Directory.systemTemp.createTemp(
+      'loom-profile-sync-',
+    );
+    addTearDown(() => directory.delete(recursive: true));
+    const png =
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+    final file = File(
+      '${directory.path}/profile-avatars/${base64Url.encode(utf8.encode('account'))}.json',
+    );
+    await file.parent.create(recursive: true);
+    await file.writeAsString(
+      jsonEncode({'version': 1, 'png': png, 'color': 2}),
+    );
+    final store = LoomLocalAvatarStore(
+      'account',
+      directory: () async => directory,
+    );
+    addTearDown(store.dispose);
+    await store.load();
+    expect(store.pendingUpload, isTrue);
+    await store.synchronize(
+      fetch: () async =>
+          throw StateError('legacy photo must not be overwritten'),
+      upload: (body) async {
+        expect((body['avatar'] as Map)['png'], png);
+        return {...body, 'revision': 'r1'};
+      },
+      fallbackName: 'Alice',
+      force: true,
+    );
+    expect(store.pendingUpload, isFalse);
+    expect(store.revision, 'r1');
+    final started = Completer<void>();
+    final response = Completer<Map<String, Object?>>();
+    final fetching = store.synchronize(
+      fetch: () {
+        started.complete();
+        return response.future;
+      },
+      upload: (_) async => throw StateError('clean profile must fetch'),
+      fallbackName: 'Alice',
+      force: true,
+    );
+    await started.future;
+    await store.setColor(5);
+    response.complete({
+      'displayName': 'Old name',
+      'avatar': {'png': null, 'color': 0},
+      'revision': 'old',
+    });
+    await fetching;
+    expect(store.colorIndex, 5);
+    expect(store.photo, base64Decode(png));
+    expect(store.pendingUpload, isTrue);
+    final restored = LoomLocalAvatarStore(
+      'account',
+      directory: () async => directory,
+    );
+    addTearDown(restored.dispose);
+    await restored.load();
+    expect(restored.pendingUpload, isTrue);
+    expect(restored.colorIndex, 5);
+  });
 
   test(
     'photo and color survive reload, remain account scoped, and remove durably',

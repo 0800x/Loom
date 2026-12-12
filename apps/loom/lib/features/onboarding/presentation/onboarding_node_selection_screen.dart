@@ -304,9 +304,9 @@ class _LoomOnboardingNodeSelectionScreenState
     }
     setState(() => domainError = null);
     await _select(
-      () => LoomNodeDirectoryScope.of(
-        context,
-      ).discoverAndSelectDomain(manualDomain.text),
+      () =>
+          LoomNodeDirectoryScope.of(context)
+              .discoverAndSelectDomain(manualDomain.text),
     );
   }
 
@@ -588,9 +588,8 @@ class _LoomOnboardingNodeSelectionScreenState
                   'The server list is empty. Enter your server address above or try refreshing.',
                   'فهرست سرورها خالی است. نشانی سرور را در بالا وارد کنید یا فهرست را دوباره دریافت کنید.',
                 ),
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: palette.textMuted),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: palette.textMuted),
               ),
             )
           else
@@ -611,9 +610,8 @@ class _LoomOnboardingNodeSelectionScreenState
                   'Showing the first 30 servers — search by entering an address.',
                   '۳۰ سرور اول نمایش داده شده — برای جستجو نشانی را وارد کنید.',
                 ),
-                style: Theme.of(
-                  context,
-                ).textTheme.labelSmall?.copyWith(color: palette.textMuted),
+                style: Theme.of(context).textTheme.labelSmall
+                    ?.copyWith(color: palette.textMuted),
                 textAlign: TextAlign.center,
               ),
             ),
@@ -670,9 +668,8 @@ class _NodeChoice extends StatelessWidget {
                 children: [
                   Text(
                     node.name,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                   Directionality(
                     textDirection: TextDirection.ltr,
@@ -694,9 +691,8 @@ class _NodeChoice extends StatelessWidget {
                             'Local server · ${_registration(context, node.registration)}',
                             'سرور مستقل · ${_registration(context, node.registration)}',
                           ),
-                    style: Theme.of(
-                      context,
-                    ).textTheme.labelSmall?.copyWith(color: palette.textMuted),
+                    style: Theme.of(context).textTheme.labelSmall
+                        ?.copyWith(color: palette.textMuted),
                   ),
                 ],
               ),
