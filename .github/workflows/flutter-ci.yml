@@ -180,9 +180,19 @@ jobs:
                       failed.add(event.get('testID'))
 
           for test_id in sorted(failed, key=lambda value: (value is None, value or 0)):
-              print(f'FAILED TEST {test_id}: {names.get(test_id, "<name not reported>")}')
-              for detail in errors.get(test_id, []):
-                  print(detail)
+              details = ' | '.join(
+                  detail.replace('\n', ' / ').strip()
+                  for detail in errors.get(test_id, [])
+                  if detail.strip()
+              )
+              message = (
+                  f'FAILED TEST {test_id}: '
+                  f'{names.get(test_id, "<name not reported>")}'
+              )
+              if details:
+                  message += f' — {details}'
+              print(message[:3500])
+          print(f'Failed test count: {len(failed)}')
           if not failed:
               print('Flutter test exited nonzero without JSON test failure events.')
           PY
