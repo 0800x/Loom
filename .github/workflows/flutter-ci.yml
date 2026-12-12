@@ -142,7 +142,25 @@ jobs:
           fi
       - name: Test
         working-directory: ${{ matrix.project }}
-        run: flutter test
+        shell: bash
+        run: |
+          set +e
+          test_output="$(flutter test --reporter expanded 2>&1)"
+          test_status=$?
+          set -e
+          printf '%s\n' "$test_output"
+          if [[ $test_status -ne 0 ]]; then
+            while IFS= read -r line; do
+              escaped=${line//'%'/'%25'}
+              escaped=${escaped//$'\r'/'%0D'}
+              escaped=${escaped//$'\n'/'%0A'}
+              escaped=${escaped//':'/'%3A'}
+              escaped=${escaped//','/'%2C'}
+              echo "::error title=Flutter test failure detail::$escaped"
+            done < <(printf '%s\n' "$test_output" | tr '\r' '\n' | grep -v '✅' | tail -n 45)
+            printf 'Flutter test exit status: %s\n\n%s\n' "$test_status" "$test_output" >> "$GITHUB_STEP_SUMMARY"
+            exit "$test_status"
+          fi
 
   mls-native-integration:
     name: Native MLS and production group controller
