@@ -405,8 +405,9 @@ final class LoomV2MessagingRuntime {
     int maxPackets = 8,
   }) {
     _requireOpen();
-    return _internetGatewayEncounter(signer)
-        .forwardOverLink(link: link, signer: signer, maxPackets: maxPackets);
+    return _internetGatewayEncounter(
+      signer,
+    ).forwardOverLink(link: link, signer: signer, maxPackets: maxPackets);
   }
 
   /// Schedules a single-flight Destination Node drain. Repeated kicks while a

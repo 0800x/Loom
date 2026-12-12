@@ -161,8 +161,9 @@ void main() {
             child: host(
               Builder(
                 builder: (context) => MediaQuery(
-                  data: MediaQuery.of(context)
-                      .copyWith(textScaler: const TextScaler.linear(1.5)),
+                  data: MediaQuery.of(
+                    context,
+                  ).copyWith(textScaler: const TextScaler.linear(1.5)),
                   child: const MessengerShell(preview: true),
                 ),
               ),

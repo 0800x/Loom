@@ -95,9 +95,13 @@ class LoomCallVerification {
   static Future<LoomCallVerification> fromGroupCallKey(
     String callId,
     List<int> key,
-  ) => derive(
-    utf8.encode('Loom-GroupCallVerify-v1:$callId\n').followedBy(key).toList(),
-  );
+  ) =>
+      derive(
+        utf8
+            .encode('Loom-GroupCallVerify-v1:$callId\n')
+            .followedBy(key)
+            .toList(),
+      );
 
   static String? _dtlsFingerprint(String? sdp) {
     if (sdp == null) return null;

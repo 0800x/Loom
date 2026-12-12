@@ -78,7 +78,8 @@ void main() {
                               id: 'peer',
                               accountId: 'b',
                               deviceId: 'db',
-                              name: 'Iris Lane · آیریس با نام خانوادگی بسیار طولانی',
+                              name:
+                                  'Iris Lane · آیریس با نام خانوادگی بسیار طولانی',
                               role: 'member',
                               state: 'connected',
                               subscribe: true,

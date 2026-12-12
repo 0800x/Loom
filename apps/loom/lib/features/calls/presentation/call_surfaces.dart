@@ -538,13 +538,15 @@ class _MiniCallBar extends StatelessWidget {
                       _peerLabel(calls),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelLarge
-                          ?.copyWith(fontWeight: FontWeight.w700),
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     Text(
                       _stateOrDuration(context, state),
-                      style: Theme.of(context).textTheme.labelSmall
-                          ?.copyWith(color: context.loom.connectivity),
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: context.loom.connectivity,
+                      ),
                     ),
                   ],
                 ),

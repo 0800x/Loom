@@ -188,8 +188,10 @@ class _WelcomeStep extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               detail,
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: context.loom.textSecondary, height: 1.5),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: context.loom.textSecondary,
+                height: 1.5,
+              ),
             ),
           ],
         ),

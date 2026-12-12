@@ -128,7 +128,8 @@ class _LoomMapsSettingsScreenState extends State<LoomMapsSettingsScreen> {
                                 onChanged: preferences.updateServerTemplate,
                                 decoration: const InputDecoration(
                                   isDense: true,
-                                  hintText: 'https://node.example.org/tiles/{z}/{x}/{y}.png',
+                                  hintText:
+                                      'https://node.example.org/tiles/{z}/{x}/{y}.png',
                                   border: InputBorder.none,
                                 ),
                               ),
@@ -198,8 +199,9 @@ class _LoomMapsSettingsScreenState extends State<LoomMapsSettingsScreen> {
                           'OpenStreetMap and Snapp Maps need no key. Your Home Node can cache tiles for your country in advance — see the node admin panel. Google’s terms do not allow caching or redistributing their tiles, so Google is not offered as a direct source.',
                           'OpenStreetMap و اسنپ‌مپ کلید نمی‌خواهند. سرور شما می‌تواند تایل‌های کشورتان را از قبل کش کند — پنل مدیریت سرور را ببینید. شرایط استفادهٔ گوگل کش یا بازنشر تایل‌هایش را اجازه نمی‌دهد، بنابراین گوگل به‌عنوان منبع مستقیم ارائه نمی‌شود.',
                         ),
-                        style: Theme.of(context).textTheme.bodySmall
-                            ?.copyWith(color: context.loom.textSecondary),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: context.loom.textSecondary,
+                        ),
                       ),
                     ),
                   ],
@@ -286,8 +288,9 @@ class _LoomMapsSettingsScreenState extends State<LoomMapsSettingsScreen> {
           ),
           child: Text(
             detail,
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: context.loom.textSecondary),
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: context.loom.textSecondary),
           ),
         ),
       child,

@@ -42,8 +42,9 @@ class LoomProfileQrScreen extends StatelessWidget {
                       'برای دریافت نشانی عمومی لوم من، این QR را اسکن کنید.',
                     ),
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium
-                        ?.copyWith(color: context.loom.textSecondary),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: context.loom.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: LoomSpacing.lg),
                   if (address.isNotEmpty) ...[
@@ -120,8 +121,9 @@ class LoomProfileQrScreen extends StatelessWidget {
                       'این QR فقط نشانی عمومی لوم شما را دارد و هرگز شامل کلمات بازیابی، رمز عبور یا کلید خصوصی نیست.',
                     ),
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: context.loom.textMuted),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: context.loom.textMuted,
+                    ),
                   ),
                 ],
               ),

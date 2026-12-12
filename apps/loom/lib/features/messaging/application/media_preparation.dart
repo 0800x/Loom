@@ -167,8 +167,9 @@ class LoomMediaPreparation {
         if ((await file.length() < length || kind == 'video_note') &&
             file.path != source.path) {
           final temp = await (temporaryDirectory ?? getTemporaryDirectory)();
-          final root = await Directory('${temp.path}/loom_media_prepare')
-              .create(recursive: true);
+          final root = await Directory(
+            '${temp.path}/loom_media_prepare',
+          ).create(recursive: true);
           final folder = await root.createTemp('video_');
           try {
             final copy = await file.copy('${folder.path}/video.mp4');
@@ -230,8 +231,9 @@ class LoomMediaPreparation {
         height: frame.height,
       ));
       final temp = await (temporaryDirectory ?? getTemporaryDirectory)();
-      final folder = await Directory('${temp.path}/loom_media_prepare')
-          .create(recursive: true);
+      final folder = await Directory(
+        '${temp.path}/loom_media_prepare',
+      ).create(recursive: true);
       final unique = await folder.createTemp('photo_');
       final file = File('${unique.path}/photo.jpg');
       try {

@@ -299,8 +299,9 @@ void main() {
               GlobalCupertinoLocalizations.delegate,
             ],
             builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(context)
-                  .copyWith(textScaler: const TextScaler.linear(1.5)),
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: const TextScaler.linear(1.5)),
               child: child!,
             ),
             home: Scaffold(

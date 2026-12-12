@@ -420,8 +420,9 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
             'Incoming calls appear in Loom while the app is running. Calls cannot arrive while the app is fully closed.',
             'تماس‌های ورودی هنگام اجرای برنامه داخل لوم نمایش داده می‌شوند. هنگام بسته بودن کامل برنامه تماس دریافت نمی‌شود.',
           ),
-          style: Theme.of(context).textTheme.bodySmall
-              ?.copyWith(color: context.loom.textSecondary),
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(color: context.loom.textSecondary),
         ),
       ),
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
@@ -549,8 +550,10 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
             const SizedBox(height: LoomSpacing.md),
             Text(
               tr(context, 'Loom', 'لوم'),
-              style: Theme.of(context).textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -.3),
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                letterSpacing: -.3,
+              ),
             ),
             const SizedBox(height: LoomSpacing.sm),
             Row(
@@ -827,8 +830,9 @@ class _SectionTitle extends StatelessWidget {
     padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 10),
     child: Text(
       text,
-      style: Theme.of(context).textTheme.labelLarge
-          ?.copyWith(color: context.loom.primary),
+      style: Theme.of(
+        context,
+      ).textTheme.labelLarge?.copyWith(color: context.loom.primary),
     ),
   );
 }
@@ -841,8 +845,9 @@ class _Notice extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text,
-    style: Theme.of(context).textTheme.bodySmall
-        ?.copyWith(color: context.loom.textSecondary),
+    style: Theme.of(
+      context,
+    ).textTheme.bodySmall?.copyWith(color: context.loom.textSecondary),
   );
 }
 
@@ -1520,14 +1525,16 @@ class _StorageLegendRow extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: p.textSecondary),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: p.textSecondary),
             ),
           ),
           Text(
             value,
-            style: Theme.of(context).textTheme.labelMedium
-                ?.copyWith(fontWeight: FontWeight.w600),
+            style: Theme.of(
+              context,
+            ).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600),
           ),
         ],
       ),

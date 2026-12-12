@@ -18,8 +18,9 @@ void main() {
       );
       final recorder = AudioRecorder();
       final temp = await getTemporaryDirectory();
-      final folder = await Directory('${temp.path}/loom_native_record_test')
-          .create(recursive: true);
+      final folder = await Directory(
+        '${temp.path}/loom_native_record_test',
+      ).create(recursive: true);
       final file = File('${folder.path}/voice.m4a');
       try {
         expect(

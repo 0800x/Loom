@@ -108,8 +108,9 @@ void main() {
     expect(LoomMessageContent.decode('older message').text, 'older message');
     const text = '${LoomMessageContent.prefix}typed by the user';
     expect(
-      LoomMessageContent.decode(const LoomMessageContent(text: text).encode())
-          .text,
+      LoomMessageContent.decode(
+        const LoomMessageContent(text: text).encode(),
+      ).text,
       text,
     );
   });
@@ -161,21 +162,24 @@ void main() {
       );
     },
   );
-  test('foreign/cleartext/path-injection media endpoint rejected before network', () async {
-    for (final url in [
-      'http://a.test/api/v1/attachments/att_${List.filled(64, 'a').join()}',
-      'https://other.test/api/v1/attachments/att_${List.filled(64, 'a').join()}',
-      'https://a.test/api/v1/attachments/../../secrets',
-      'https://a.test/api/v1/attachments/att_${List.filled(64, 'a').join()}?redirect=x',
-    ]) {
-      await expectLater(
-        LoomEncryptedMedia.download({
-          'url': url,
-          'key': '',
-          'bytes': 2,
-        }, 'a.test'),
-        throwsFormatException,
-      );
-    }
-  });
+  test(
+    'foreign/cleartext/path-injection media endpoint rejected before network',
+    () async {
+      for (final url in [
+        'http://a.test/api/v1/attachments/att_${List.filled(64, 'a').join()}',
+        'https://other.test/api/v1/attachments/att_${List.filled(64, 'a').join()}',
+        'https://a.test/api/v1/attachments/../../secrets',
+        'https://a.test/api/v1/attachments/att_${List.filled(64, 'a').join()}?redirect=x',
+      ]) {
+        await expectLater(
+          LoomEncryptedMedia.download({
+            'url': url,
+            'key': '',
+            'bytes': 2,
+          }, 'a.test'),
+          throwsFormatException,
+        );
+      }
+    },
+  );
 }

@@ -102,8 +102,9 @@ void main() {
     test('corrupt files fall back to defaults', () async {
       final directory = await Directory.systemTemp.createTemp('loom-notif');
       addTearDown(() => directory.delete(recursive: true));
-      await File('${directory.path}/loom-notifications.json')
-          .writeAsString('{not json');
+      await File(
+        '${directory.path}/loom-notifications.json',
+      ).writeAsString('{not json');
       final store = LoomNotificationPreferencesStore(directory: directory);
       expect((await store.load()).stayConnected, false);
     });

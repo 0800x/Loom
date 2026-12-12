@@ -362,8 +362,9 @@ class _ConversationPaneState extends State<_ConversationPane>
           composer.clear();
         }
         if (messageScroll.hasClients) {
-          final reduceMotion = LoomAccessibility.fromContext(context)
-              .reduceMotion;
+          final reduceMotion = LoomAccessibility.fromContext(
+            context,
+          ).reduceMotion;
           if (reduceMotion) {
             messageScroll.jumpTo(0);
           } else {
@@ -422,8 +423,9 @@ class _ConversationPaneState extends State<_ConversationPane>
         Platform.isAndroid &&
         content.uri.startsWith('content://')) {
       try {
-        data = await const MethodChannel('loom/keyboard_media')
-            .invokeMethod<Uint8List>('readKeyboardImage', {'uri': content.uri});
+        data = await const MethodChannel(
+          'loom/keyboard_media',
+        ).invokeMethod<Uint8List>('readKeyboardImage', {'uri': content.uri});
       } catch (_) {}
       if (!mounted ||
           widget.conversation?.id != target.id ||
@@ -454,8 +456,9 @@ class _ConversationPaneState extends State<_ConversationPane>
     bool staged = false;
     try {
       final temp = await getTemporaryDirectory();
-      final root = await Directory('${temp.path}/loom_media_keyboard')
-          .create(recursive: true);
+      final root = await Directory(
+        '${temp.path}/loom_media_keyboard',
+      ).create(recursive: true);
       final folder = await root.createTemp('insert_');
       final ext = content.mimeType == 'image/gif'
           ? 'gif'
@@ -1820,8 +1823,9 @@ class _ConversationPaneState extends State<_ConversationPane>
                             ),
                             prefixIcon: const Icon(LoomIcons.search_rounded),
                             suffixIcon: IconButton(
-                              tooltip: MaterialLocalizations.of(context)
-                                  .closeButtonLabel,
+                              tooltip: MaterialLocalizations.of(
+                                context,
+                              ).closeButtonLabel,
                               icon: const Icon(LoomIcons.close_rounded),
                               onPressed: () => setState(() {
                                 composerFocus.unfocus();
@@ -2330,9 +2334,9 @@ class _ConversationPaneState extends State<_ConversationPane>
                                               reply.text,
                                               maxLines: 2,
                                               overflow: TextOverflow.ellipsis,
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .bodySmall,
+                                              style: Theme.of(
+                                                context,
+                                              ).textTheme.bodySmall,
                                             ),
                                           ],
                                         ),
@@ -2420,9 +2424,9 @@ class _ConversationPaneState extends State<_ConversationPane>
                                                   .text,
                                               maxLines: 2,
                                               overflow: TextOverflow.ellipsis,
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .bodySmall,
+                                              style: Theme.of(
+                                                context,
+                                              ).textTheme.bodySmall,
                                             ),
                                           ],
                                         ),

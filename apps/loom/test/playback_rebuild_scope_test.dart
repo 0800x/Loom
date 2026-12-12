@@ -35,7 +35,8 @@ void main() {
         expect(
           identical(tester.widget(find.text('Playing track')), title),
           isTrue,
-          reason: 'Progress must not reconstruct the title/artwork/transport subtree',
+          reason:
+              'Progress must not reconstruct the title/artwork/transport subtree',
         );
       }
       expect(find.byType(LinearProgressIndicator), findsOneWidget);

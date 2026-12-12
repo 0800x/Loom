@@ -556,8 +556,9 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
                 tr(context, 'Send', 'ارسال'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
               ),
             ),
             if (_mobile) Flexible(child: _buildAlbumChip(p)),

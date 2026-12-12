@@ -46,8 +46,9 @@ class ProfileQuickAction extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.labelMedium
-                ?.copyWith(color: p.primary),
+            style: Theme.of(
+              context,
+            ).textTheme.labelMedium?.copyWith(color: p.primary),
           ),
         ],
       ),
@@ -76,8 +77,9 @@ class ProfileSection extends StatelessWidget {
           padding: const EdgeInsetsDirectional.only(start: 6, bottom: 8),
           child: Text(
             title,
-            style: Theme.of(context).textTheme.labelLarge
-                ?.copyWith(color: context.loom.textSecondary),
+            style: Theme.of(
+              context,
+            ).textTheme.labelLarge?.copyWith(color: context.loom.textSecondary),
           ),
         ),
         LoomSettingsGroup(children: children),
@@ -146,8 +148,9 @@ class ProfileInfoRow extends StatelessWidget {
                       SelectableText(
                         value,
                         maxLines: 1,
-                        style: Theme.of(context).textTheme.bodyMedium
-                            ?.copyWith(fontWeight: FontWeight.w600),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ],
                   ),
@@ -191,8 +194,9 @@ class ProfileIdentityValue extends StatelessWidget {
         children: [
           Text(
             label,
-            style: Theme.of(context).textTheme.labelMedium
-                ?.copyWith(color: p.textSecondary),
+            style: Theme.of(
+              context,
+            ).textTheme.labelMedium?.copyWith(color: p.textSecondary),
           ),
           const SizedBox(height: 6),
           SelectableText(

@@ -25,9 +25,8 @@ abstract final class LoomSqliteEncryption {
     if (bytes.length != 32) {
       throw const FormatException('The SQLCipher key must contain 256 bits');
     }
-    _keyHex = bytes
-        .map((value) => value.toRadixString(16).padLeft(2, '0'))
-        .join();
+    _keyHex =
+        bytes.map((value) => value.toRadixString(16).padLeft(2, '0')).join();
     _required = requireCipher;
     bytes.fillRange(0, bytes.length, 0);
   }

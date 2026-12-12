@@ -259,7 +259,8 @@ class _LoomNearbyDiagnosticsScreenState
             try {
               if (mounted) {
                 setState(
-                  () => _status = 'Gateway connected. Verifying lease and receiving encrypted messages…',
+                  () => _status =
+                      'Gateway connected. Verifying lease and receiving encrypted messages…',
                 );
               }
               final delivered = await _lastMile.runRecipient(
@@ -364,7 +365,8 @@ class _LoomNearbyDiagnosticsScreenState
         try {
           if (mounted) {
             setState(
-              () => _status = 'Connecting to a candidate and requesting a recipient-authorized lease…',
+              () => _status =
+                  'Connecting to a candidate and requesting a recipient-authorized lease…',
             );
           }
           final link = await _radios.adapterFor(bearer).connect(candidate);

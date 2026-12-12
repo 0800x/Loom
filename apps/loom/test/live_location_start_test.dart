@@ -47,33 +47,36 @@ Position point() => Position(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => LoomAppLock.instance.initialize());
-  test('concurrent starts emit one session, and stopping emits one terminal update', () async {
-    final nodes = LoomNodeDirectoryController();
-    final onboarding = LoomOnboardingController(nodes: nodes);
-    final messaging = LiveMessaging(onboarding);
-    final starting = messaging.startLiveLocation(
-      'group',
-      const Duration(minutes: 15),
-    );
-    await Future<void>.delayed(Duration.zero);
-    expect(
-      await messaging.startLiveLocation('group', const Duration(minutes: 15)),
-      isFalse,
-    );
-    messaging.fix.complete(point());
-    expect(await starting, isTrue);
-    expect(messaging.fixes, 1);
-    expect(messaging.sent.length, 1);
-    final session = messaging.liveSessionId;
-    await messaging.stopLiveLocation();
-    await messaging.stopLiveLocation();
-    expect(messaging.sent.length, 2);
-    expect(messaging.sent.last.location!['session'], session);
-    expect(messaging.sent.last.location!['stopped'], true);
-    messaging.dispose();
-    onboarding.dispose();
-    nodes.dispose();
-  });
+  test(
+    'concurrent starts emit one session, and stopping emits one terminal update',
+    () async {
+      final nodes = LoomNodeDirectoryController();
+      final onboarding = LoomOnboardingController(nodes: nodes);
+      final messaging = LiveMessaging(onboarding);
+      final starting = messaging.startLiveLocation(
+        'group',
+        const Duration(minutes: 15),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(
+        await messaging.startLiveLocation('group', const Duration(minutes: 15)),
+        isFalse,
+      );
+      messaging.fix.complete(point());
+      expect(await starting, isTrue);
+      expect(messaging.fixes, 1);
+      expect(messaging.sent.length, 1);
+      final session = messaging.liveSessionId;
+      await messaging.stopLiveLocation();
+      await messaging.stopLiveLocation();
+      expect(messaging.sent.length, 2);
+      expect(messaging.sent.last.location!['session'], session);
+      expect(messaging.sent.last.location!['stopped'], true);
+      messaging.dispose();
+      onboarding.dispose();
+      nodes.dispose();
+    },
+  );
   test(
     'the freshly confirmed map position does not trigger another GPS request',
     () async {

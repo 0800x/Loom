@@ -25,16 +25,19 @@ List<Point> project(List<Point> data) => projectLoomLiveLocations(
       Point(anchor.id, anchor.order, anchor.sender, latest.point),
 );
 void main() {
-  test('updates preserve the original anchor among ordinary messages and other senders', () {
-    final result = project([
-      Point('later', 3, 'alice', fix(30)),
-      Point('first', 1, 'alice', fix(10)),
-      const Point('text', 2, 'alice', null),
-      Point('bob', 4, 'bob', fix(40)),
-    ]);
-    expect(result.map((p) => p.id), ['first', 'text', 'bob']);
-    expect(result.first.point!['at'], 30);
-  });
+  test(
+    'updates preserve the original anchor among ordinary messages and other senders',
+    () {
+      final result = project([
+        Point('later', 3, 'alice', fix(30)),
+        Point('first', 1, 'alice', fix(10)),
+        const Point('text', 2, 'alice', null),
+        Point('bob', 4, 'bob', fix(40)),
+      ]);
+      expect(result.map((p) => p.id), ['first', 'text', 'bob']);
+      expect(result.first.point!['at'], 30);
+    },
+  );
   test(
     'a delayed GPS update cannot revive a stopped share or extend its expiry',
     () {

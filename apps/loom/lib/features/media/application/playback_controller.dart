@@ -230,8 +230,9 @@ class LoomPlaybackController extends ChangeNotifier
       return null;
     }
     final temp = await getTemporaryDirectory();
-    final root = await Directory('${temp.path}/loom_music_library')
-        .create(recursive: true);
+    final root = await Directory(
+      '${temp.path}/loom_music_library',
+    ).create(recursive: true);
     final folder = await root.createTemp('track_');
     try {
       final copy = await file.copy('${folder.path}/track.m4a');
@@ -685,8 +686,9 @@ class LoomPlaybackController extends ChangeNotifier
         await LoomMediaAudioRoute.prepare();
         MediaKit.ensureInitialized();
         final temp = await getTemporaryDirectory();
-        final root = await Directory('${temp.path}/loom_media_playback')
-            .create(recursive: true);
+        final root = await Directory(
+          '${temp.path}/loom_media_playback',
+        ).create(recursive: true);
         final folder = await root.createTemp('session_');
         _file = File(
           '${folder.path}/media${RegExp(r'\.[a-zA-Z0-9]{1,8}$').firstMatch(source.path)?.group(0) ?? '.bin'}',

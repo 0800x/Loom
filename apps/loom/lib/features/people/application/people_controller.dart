@@ -12,12 +12,13 @@ import '../../profile/application/local_avatar_store.dart';
 
 enum LoomPeopleState { idle, loading, ready, empty, error }
 
-typedef LoomPeopleResolver = Future<LoomResolvedUserSecurity> Function({
-  required Uri baseUri,
-  required String accessToken,
-  required String address,
-  required LoomDeviceRequestProofProvider deviceProofProvider,
-});
+typedef LoomPeopleResolver =
+    Future<LoomResolvedUserSecurity> Function({
+      required Uri baseUri,
+      required String accessToken,
+      required String address,
+      required LoomDeviceRequestProofProvider deviceProofProvider,
+    });
 
 class LoomResolvedPerson {
   const LoomResolvedPerson({
@@ -246,7 +247,8 @@ class LoomPeopleController extends ChangeNotifier {
       final existing = store.findByAddress(person.canonicalAddress);
       if (person.securityState == LoomContactSecurityState.changed ||
           (existing != null && existing.identityId != person.identityId)) {
-        errorMessage = 'This address now resolves to a different identity. Verify the identity change before replacing the saved contact.';
+        errorMessage =
+            'This address now resolves to a different identity. Verify the identity change before replacing the saved contact.';
         state = LoomPeopleState.error;
         notifyListeners();
         return false;

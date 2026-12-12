@@ -49,8 +49,9 @@ void main() {
       ..remove('name')
       ..remove('waveform');
     expect(
-      LoomMessageContent.decode(LoomMessageContent(attachment: data).encode())
-          .attachment!['kind'],
+      LoomMessageContent.decode(
+        LoomMessageContent(attachment: data).encode(),
+      ).attachment!['kind'],
       'audio',
     );
   });

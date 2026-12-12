@@ -126,19 +126,22 @@ void main() {
     expect(await store.load('identity-a'), LoomRecoveryBackupStatus.deferred);
   });
 
-  test('export reads committed material and zeroes entropy without identity mutation', () async {
-    final core = _RecoveryCore();
-    core.entropy[31] = 1;
-    final backup = await readCommittedLoomRecoveryBackup(
-      identityCore: core,
-      expectedIdentityId: 'identity-a',
-    );
-    expect(backup.words, hasLength(24));
-    expect(backup.words.first, 'abandon');
-    expect(core.entropy, everyElement(0));
-    expect(core.mutations, 0);
-    expect(core.reads, 2);
-  });
+  test(
+    'export reads committed material and zeroes entropy without identity mutation',
+    () async {
+      final core = _RecoveryCore();
+      core.entropy[31] = 1;
+      final backup = await readCommittedLoomRecoveryBackup(
+        identityCore: core,
+        expectedIdentityId: 'identity-a',
+      );
+      expect(backup.words, hasLength(24));
+      expect(backup.words.first, 'abandon');
+      expect(core.entropy, everyElement(0));
+      expect(core.mutations, 0);
+      expect(core.reads, 2);
+    },
+  );
 
   test(
     'a changed identity aborts export and zeroes the read entropy',

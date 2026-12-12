@@ -392,8 +392,9 @@ class _LoomGroupsScreenState extends State<LoomGroupsScreen>
         throw StateError(messaging.errorMessage ?? 'Unable to open chat');
       }
       if (!widget.managementOnly) groups.setActiveGroup(null);
-      await Navigator.of(context)
-          .pushNamed('/messenger', arguments: conversation.id);
+      await Navigator.of(
+        context,
+      ).pushNamed('/messenger', arguments: conversation.id);
       if (mounted && !widget.managementOnly) groups.setActiveGroup(_selected);
     } catch (_) {
       if (mounted) {
@@ -967,9 +968,9 @@ class _LoomGroupsScreenState extends State<LoomGroupsScreen>
                                               ),
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .labelSmall,
+                                              style: Theme.of(
+                                                context,
+                                              ).textTheme.labelSmall,
                                             ),
                                           if (message.reply != null)
                                             Container(
@@ -1026,9 +1027,9 @@ class _LoomGroupsScreenState extends State<LoomGroupsScreen>
                                                     maxLines: 2,
                                                     overflow:
                                                         TextOverflow.ellipsis,
-                                                    style: Theme.of(context)
-                                                        .textTheme
-                                                        .bodySmall,
+                                                    style: Theme.of(
+                                                      context,
+                                                    ).textTheme.bodySmall,
                                                   ),
                                                 ],
                                               ),

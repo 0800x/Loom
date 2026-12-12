@@ -4,9 +4,8 @@ import 'android_ble_radio_adapter.dart';
 import 'android_wifi_aware_radio_adapter.dart';
 import 'android_wifi_direct_radio_adapter.dart';
 
-typedef LoomNearbyPermissionRequester = Future<bool> Function(
-  LoomNearbyBearer bearer,
-);
+typedef LoomNearbyPermissionRequester =
+    Future<bool> Function(LoomNearbyBearer bearer);
 
 /// Product permission policy for heterogeneous Nearby bearers.
 ///

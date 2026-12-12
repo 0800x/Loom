@@ -375,8 +375,9 @@ class _CallRow extends StatelessWidget {
                     entry.peerDisplayName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodyLarge
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Row(
@@ -412,8 +413,9 @@ class _CallRow extends StatelessWidget {
                   ),
                   Text(
                     _rowTimestamp(context, entry.startedAt),
-                    style: Theme.of(context).textTheme.labelSmall
-                        ?.copyWith(color: palette.textMuted),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.labelSmall?.copyWith(color: palette.textMuted),
                   ),
                 ],
               ),
@@ -451,8 +453,9 @@ class _DetailLine extends StatelessWidget {
           width: 96,
           child: Text(
             label,
-            style: Theme.of(context).textTheme.labelMedium
-                ?.copyWith(color: context.loom.textSecondary),
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: context.loom.textSecondary,
+            ),
           ),
         ),
         Expanded(child: Text(value)),
@@ -507,8 +510,9 @@ String _rowTimestamp(BuildContext context, DateTime value) {
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
   final day = DateTime(local.year, local.month, local.day);
-  final time = MaterialLocalizations.of(context)
-      .formatTimeOfDay(TimeOfDay.fromDateTime(local));
+  final time = MaterialLocalizations.of(
+    context,
+  ).formatTimeOfDay(TimeOfDay.fromDateTime(local));
   if (day == today) return time;
   if (day == today.subtract(const Duration(days: 1))) {
     return '${tr(context, 'Yesterday', 'دیروز')} · $time';

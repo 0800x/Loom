@@ -7,9 +7,8 @@ LoomMlsSealedState sealed(int generation) =>
 LoomGroupOutbox pending(String id, {bool commit = false}) => LoomGroupOutbox(
   id: id,
   groupId: 'group',
-  path: commit
-      ? '/api/v1/groups/group/commits'
-      : '/api/v1/groups/group/messages',
+  path:
+      commit ? '/api/v1/groups/group/commits' : '/api/v1/groups/group/messages',
   body: {'operationId': id, 'ciphertext': 'opaque'},
   checkpoint: commit ? sealed(1) : null,
   localPayload: 'encrypted-local-history',
@@ -23,64 +22,82 @@ const memberJson = {
   'mlsSignature': 'signature',
 };
 void main() {
-  test('state CAS commits with each queued message; a pending commit blocks new staging', () {
-    final store = LoomGroupStore.openInMemory();
-    addTearDown(store.close);
-    store.saveState(0, sealed(1));
-    store.stage(1, sealed(2), pending('one'));
-    expect(store.version, 2);
-    expect(store.state!.generation, 2);
-    expect(store.outbox.single.body, {
-      'operationId': 'one',
-      'ciphertext': 'opaque',
-    });
-    // Application messages may queue up while the device is offline.
-    store.stage(2, sealed(3), pending('two'));
-    expect(store.version, 3);
-    expect(store.state!.generation, 3);
-    expect(store.outbox.length, 2);
-    // The state CAS still rejects stale writers.
-    expect(() => store.saveState(1, sealed(9)), throwsStateError);
-    expect(store.state!.generation, 3);
-    store.acknowledge('one', sequence: 4);
-    store.acknowledge('two', sequence: 5);
-    // A commit may be staged on top of queued messages, but while it is
-    // pending nothing else may be staged: its acknowledgement rewrites the
-    // sealed state.
-    store.stage(3, sealed(4), pending('commit', commit: true));
-    expect(store.outbox.single.checkpoint, isNotNull);
-    expect(() => store.stage(4, sealed(5), pending('three')), throwsStateError);
-    expect(store.version, 4);
-  });
-  test('acknowledgement records self echo and encrypted history in the same transaction', () {
-    final store = LoomGroupStore.openInMemory();
-    addTearDown(store.close);
-    store.stage(0, sealed(1), pending('one'));
-    store.acknowledge('one', sequence: 4);
-    expect(store.outbox, isEmpty);
-    expect(store.isOwnOperation('group', 4, 'one'), isTrue);
-    expect(store.history('group').single.payload, 'encrypted-local-history');
-    expect(() => store.isOwnOperation('group', 4, 'altered'), throwsStateError);
-  });
-  test('an authoritative rejected commit restores checkpoint with a new database version', () {
-    final store = LoomGroupStore.openInMemory();
-    addTearDown(store.close);
-    store.saveState(0, sealed(1));
-    store.stage(1, sealed(2), pending('commit', commit: true));
-    store.rejectCommit('commit', 2);
-    expect(store.version, 3);
-    expect(store.state!.generation, 1);
-    expect(store.outbox, isEmpty);
-  });
-  test('a rejected old-epoch message retains advanced ratchet state and a retry draft', () {
-    final store = LoomGroupStore.openInMemory();
-    addTearDown(store.close);
-    store.stage(0, sealed(1), pending('one'));
-    store.rejectMessage('one');
-    expect(store.state!.generation, 1);
-    expect(store.failed('group').single.payload, 'encrypted-local-history');
-    expect(store.outbox, isEmpty);
-  });
+  test(
+    'state CAS commits with each queued message; a pending commit blocks new staging',
+    () {
+      final store = LoomGroupStore.openInMemory();
+      addTearDown(store.close);
+      store.saveState(0, sealed(1));
+      store.stage(1, sealed(2), pending('one'));
+      expect(store.version, 2);
+      expect(store.state!.generation, 2);
+      expect(store.outbox.single.body, {
+        'operationId': 'one',
+        'ciphertext': 'opaque',
+      });
+      // Application messages may queue up while the device is offline.
+      store.stage(2, sealed(3), pending('two'));
+      expect(store.version, 3);
+      expect(store.state!.generation, 3);
+      expect(store.outbox.length, 2);
+      // The state CAS still rejects stale writers.
+      expect(() => store.saveState(1, sealed(9)), throwsStateError);
+      expect(store.state!.generation, 3);
+      store.acknowledge('one', sequence: 4);
+      store.acknowledge('two', sequence: 5);
+      // A commit may be staged on top of queued messages, but while it is
+      // pending nothing else may be staged: its acknowledgement rewrites the
+      // sealed state.
+      store.stage(3, sealed(4), pending('commit', commit: true));
+      expect(store.outbox.single.checkpoint, isNotNull);
+      expect(
+        () => store.stage(4, sealed(5), pending('three')),
+        throwsStateError,
+      );
+      expect(store.version, 4);
+    },
+  );
+  test(
+    'acknowledgement records self echo and encrypted history in the same transaction',
+    () {
+      final store = LoomGroupStore.openInMemory();
+      addTearDown(store.close);
+      store.stage(0, sealed(1), pending('one'));
+      store.acknowledge('one', sequence: 4);
+      expect(store.outbox, isEmpty);
+      expect(store.isOwnOperation('group', 4, 'one'), isTrue);
+      expect(store.history('group').single.payload, 'encrypted-local-history');
+      expect(
+        () => store.isOwnOperation('group', 4, 'altered'),
+        throwsStateError,
+      );
+    },
+  );
+  test(
+    'an authoritative rejected commit restores checkpoint with a new database version',
+    () {
+      final store = LoomGroupStore.openInMemory();
+      addTearDown(store.close);
+      store.saveState(0, sealed(1));
+      store.stage(1, sealed(2), pending('commit', commit: true));
+      store.rejectCommit('commit', 2);
+      expect(store.version, 3);
+      expect(store.state!.generation, 1);
+      expect(store.outbox, isEmpty);
+    },
+  );
+  test(
+    'a rejected old-epoch message retains advanced ratchet state and a retry draft',
+    () {
+      final store = LoomGroupStore.openInMemory();
+      addTearDown(store.close);
+      store.stage(0, sealed(1), pending('one'));
+      store.rejectMessage('one');
+      expect(store.state!.generation, 1);
+      expect(store.failed('group').single.payload, 'encrypted-local-history');
+      expect(store.outbox, isEmpty);
+    },
+  );
   test(
     'a quarantined inbox event advances the cursor without touching state',
     () {

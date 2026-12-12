@@ -173,8 +173,9 @@ class LoomSetupHeader extends StatelessWidget {
                     onPressed: canPop
                         ? () => Navigator.maybePop(context)
                         : null,
-                    tooltip: MaterialLocalizations.of(context)
-                        .backButtonTooltip,
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).backButtonTooltip,
                     icon: const LoomDirectionalIcon(
                       LoomIcons.arrow_back_rounded,
                     ),

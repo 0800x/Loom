@@ -36,8 +36,9 @@ class LoomEncryptedMedia {
     Future<Directory> Function()? temporaryDirectory,
   ) async {
     final temp = await (temporaryDirectory ?? getTemporaryDirectory)();
-    final root = await Directory('${temp.path}/loom_media_encrypted')
-        .create(recursive: true);
+    final root = await Directory(
+      '${temp.path}/loom_media_encrypted',
+    ).create(recursive: true);
     final hash = await Sha256().hash(utf8.encode(uri.toString()));
     final name = hash.bytes
         .map((v) => v.toRadixString(16).padLeft(2, '0'))

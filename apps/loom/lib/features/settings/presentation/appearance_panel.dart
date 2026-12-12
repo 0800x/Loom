@@ -97,8 +97,9 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel>
               const SizedBox(height: 4),
               Text(
                 detail,
-                style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: context.loom.textSecondary),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: context.loom.textSecondary,
+                ),
               ),
             ],
             const SizedBox(height: LoomSpacing.sm),

@@ -76,8 +76,9 @@ class NodeDetailScreen extends StatelessWidget {
                 if (controller.errorMessage != null)
                   Text(
                     controller.errorMessage!,
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: p.critical),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: p.critical),
                   ),
                 _Section(
                   title: tr(context, 'Node identity', 'هویت Node'),
@@ -296,8 +297,9 @@ class NodeDetailScreen extends StatelessWidget {
                     'Scan or share the server QR. Its fingerprint is checked against signed discovery before selection.',
                     'QR سرور را اسکن یا اشتراک‌گذاری کنید؛ اثرانگشت آن پیش از انتخاب با کشف امضاشده بررسی می‌شود.',
                   ),
-                  style: Theme.of(context).textTheme.labelSmall
-                      ?.copyWith(color: p.textMuted),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelSmall?.copyWith(color: p.textMuted),
                 ),
               ],
             ),

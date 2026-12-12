@@ -339,9 +339,9 @@ class _LoomActiveCallScreenState extends State<LoomActiveCallScreen> {
                                           ? _EndedControls(
                                               key: const ValueKey('ended'),
                                               state: state,
-                                              onClose: () =>
-                                                  Navigator.of(context)
-                                                      .maybePop(),
+                                              onClose: () => Navigator.of(
+                                                context,
+                                              ).maybePop(),
                                             )
                                           : _LiveControls(
                                               key: const ValueKey('live'),

@@ -77,8 +77,9 @@ void main() {
   );
 
   test('damaged preferences do not block subsequent saves', () async {
-    await File('${directory.path}/loom-appearance.json')
-        .writeAsString('{broken');
+    await File(
+      '${directory.path}/loom-appearance.json',
+    ).writeAsString('{broken');
     expect(await store.load(), isNull);
     await store.save(
       const LoomAppearancePreferences(

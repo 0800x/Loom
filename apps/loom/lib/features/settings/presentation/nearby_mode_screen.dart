@@ -317,8 +317,10 @@ class _LoomNearbyModeScreenState extends State<LoomNearbyModeScreen>
               'When enabled, Loom keeps a user-visible Nearby foreground lifetime and exchanges opaque DTN packets over supported Bluetooth LE, Wi-Fi Direct and Wi-Fi Aware links. Relay peers never receive message plaintext or account identifiers from discovery beacons.',
               'وقتی فعال باشد، لوم یک سرویس قابل‌مشاهده Nearby نگه می‌دارد و بسته‌های رمز‌شده DTN را از مسیرهای پشتیبانی‌شده Bluetooth LE، Wi-Fi Direct و Wi-Fi Aware جابه‌جا می‌کند. همتاهای رله متن پیام یا شناسه حساب را از اعلان‌های کشف دریافت نمی‌کنند.',
             ),
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: context.loom.textSecondary, height: 1.5),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: context.loom.textSecondary,
+              height: 1.5,
+            ),
           ),
           if (widget.controller.errorMessage != null &&
               widget.controller.errorMessage!.isNotEmpty) ...[
@@ -389,8 +391,9 @@ class _LoomNearbyModeScreenState extends State<LoomNearbyModeScreen>
           ),
           child: Text(
             detail,
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: context.loom.textSecondary),
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: context.loom.textSecondary),
           ),
         ),
       child,

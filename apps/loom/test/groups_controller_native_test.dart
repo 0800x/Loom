@@ -49,13 +49,15 @@ void main() {
         );
         final stderr = <String>[];
         node.stderr.transform(utf8.decoder).listen(stderr.add);
-        final config = jsonDecode(
-          await node.stdout
-              .transform(utf8.decoder)
-              .transform(const LineSplitter())
-              .first
-              .timeout(const Duration(seconds: 15)),
-        ) as Map;
+        final config =
+            jsonDecode(
+                  await node.stdout
+                      .transform(utf8.decoder)
+                      .transform(const LineSplitter())
+                      .first
+                      .timeout(const Duration(seconds: 15)),
+                )
+                as Map;
         final fixtures = config['fixtures'] as List;
         final bundles = fixtures
             .map(
@@ -163,7 +165,8 @@ void main() {
           expect(
             controllers[1].activeGroupId,
             isNull,
-            reason: 'Mark as read does not suppress future closed-chat notifications',
+            reason:
+                'Mark as read does not suppress future closed-chat notifications',
           );
           expect(controllers[1].unreadCounts[id], 0);
           expect(controllers[1].messages[id]!.single.createdAt, isNotNull);

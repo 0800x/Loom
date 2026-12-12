@@ -98,8 +98,7 @@ Future<T?> showLoomAnchoredMenu<T>({
     items: items,
     elevation: elevation,
     color: color ?? Theme.of(context).colorScheme.surfaceContainer,
-    shape:
-        shape ??
+    shape: shape ??
         RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
     useRootNavigator: useRootNavigator,
   );

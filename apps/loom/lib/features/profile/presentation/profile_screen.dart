@@ -242,8 +242,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ? 'پیش‌نمایش طراحی · تغییرات روی همین دستگاه می‌مانند.'
                             : 'برای شخصی‌سازی پروفایل وارد حساب شوید.',
                       ),
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(color: context.loom.textSecondary),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: context.loom.textSecondary,
+                      ),
                     ),
                   ),
                 ProfileSection(

@@ -221,8 +221,9 @@ class _LoomConversationSettingsScreenState
                   isGroup
                       ? tr(context, 'Group conversation', 'گفتگوی گروهی')
                       : tr(context, 'Direct conversation', 'گفتگوی مستقیم'),
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: context.loom.textSecondary),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: context.loom.textSecondary,
+                  ),
                 ),
               ],
             ),

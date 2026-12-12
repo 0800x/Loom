@@ -109,8 +109,9 @@ class _IdentityCreationScreenState extends State<IdentityCreationScreen> {
                     enableSuggestions: false,
                     autofillHints: const [AutofillHints.newUsername],
                     validator: (value) =>
-                        RegExp(r'^[a-z0-9_][a-z0-9_.-]{2,31}$')
-                            .hasMatch((value ?? '').trim().toLowerCase())
+                        RegExp(
+                          r'^[a-z0-9_][a-z0-9_.-]{2,31}$',
+                        ).hasMatch((value ?? '').trim().toLowerCase())
                         ? null
                         : tr(
                             context,

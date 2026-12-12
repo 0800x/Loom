@@ -232,8 +232,8 @@ final class _ScriptedRadio implements LoomNearbyRadioAdapter {
 
   @override
   Set<LoomNearbyBearer> get supportedBearers => const <LoomNearbyBearer>{
-    LoomNearbyBearer.bluetoothLowEnergy,
-  };
+        LoomNearbyBearer.bluetoothLowEnergy,
+      };
 
   @override
   Future<LoomNearbyAdvertisingSession> advertise(

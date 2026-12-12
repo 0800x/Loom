@@ -522,8 +522,10 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
                 child: Text(
                   tr(context, 'CONTACTS', 'مخاطبین'),
-                  style: Theme.of(context).textTheme.labelMedium
-                      ?.copyWith(color: p.textMuted, letterSpacing: .8),
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: p.textMuted,
+                    letterSpacing: .8,
+                  ),
                 ),
               ),
               if (contacts.isEmpty)
@@ -585,8 +587,9 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
                     ),
                     child: Text(
                       _initial(contacts[i].displayName),
-                      style: Theme.of(context).textTheme.labelLarge
-                          ?.copyWith(color: p.primary),
+                      style: Theme.of(
+                        context,
+                      ).textTheme.labelLarge?.copyWith(color: p.primary),
                     ),
                   ),
                 _PersonRow(

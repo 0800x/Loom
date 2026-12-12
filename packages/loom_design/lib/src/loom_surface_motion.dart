@@ -51,47 +51,47 @@ class LoomContainerTransform extends StatelessWidget {
   final bool curvedStretch;
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-    animation: animation,
-    child: RepaintBoundary(child: child),
-    builder: (context, child) {
-      final reduced = LoomAccessibility.fromContext(context).reduceMotion;
-      final t = reduced
-          ? 1.0
-          : linear
-          ? animation.value
-          : const LoomSpringCurve().transform(animation.value);
-      final rect = Rect.lerp(origin, destination, t)!;
-      final sx = rect.width / destination.width;
-      final sy = rect.height / destination.height;
-      return Positioned.fromRect(
-        rect: destination,
-        child: Transform(
-          alignment: Alignment.topLeft,
-          transform: Matrix4.identity()
-            ..translateByDouble(
-              rect.left - destination.left,
-              rect.top - destination.top,
-              0,
-              1,
-            )
-            ..scaleByDouble(sx, sy, 1, 1),
-          child: ClipPath(
-            clipper: LoomSurfaceClipper(
-              progress: t,
-              curvedStretch: curvedStretch,
-              radius: Radius.elliptical(
-                (sourceRadius + (radius - sourceRadius) * t) /
-                    math.max(sx, .001),
-                (sourceRadius + (radius - sourceRadius) * t) /
-                    math.max(sy, .001),
+        animation: animation,
+        child: RepaintBoundary(child: child),
+        builder: (context, child) {
+          final reduced = LoomAccessibility.fromContext(context).reduceMotion;
+          final t = reduced
+              ? 1.0
+              : linear
+                  ? animation.value
+                  : const LoomSpringCurve().transform(animation.value);
+          final rect = Rect.lerp(origin, destination, t)!;
+          final sx = rect.width / destination.width;
+          final sy = rect.height / destination.height;
+          return Positioned.fromRect(
+            rect: destination,
+            child: Transform(
+              alignment: Alignment.topLeft,
+              transform: Matrix4.identity()
+                ..translateByDouble(
+                  rect.left - destination.left,
+                  rect.top - destination.top,
+                  0,
+                  1,
+                )
+                ..scaleByDouble(sx, sy, 1, 1),
+              child: ClipPath(
+                clipper: LoomSurfaceClipper(
+                  progress: t,
+                  curvedStretch: curvedStretch,
+                  radius: Radius.elliptical(
+                    (sourceRadius + (radius - sourceRadius) * t) /
+                        math.max(sx, .001),
+                    (sourceRadius + (radius - sourceRadius) * t) /
+                        math.max(sy, .001),
+                  ),
+                ),
+                child: child,
               ),
             ),
-            child: child,
-          ),
-        ),
+          );
+        },
       );
-    },
-  );
 }
 
 /// Keeps the cached child intact while the outline stretches and settles.
@@ -242,14 +242,13 @@ class _LoomPullToDismissState extends State<LoomPullToDismiss>
   double _springFrom = 0;
   double _raw = 0;
 
-  late final AnimationController _settle =
-      AnimationController(
-        vsync: this,
-        duration: const Duration(milliseconds: 240),
-      )..addListener(() {
-        _offset.value =
-            _springFrom * (1 - Curves.easeOutCubic.transform(_settle.value));
-      });
+  late final AnimationController _settle = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 240),
+  )..addListener(() {
+      _offset.value =
+          _springFrom * (1 - Curves.easeOutCubic.transform(_settle.value));
+    });
 
   @override
   void dispose() {
@@ -433,8 +432,8 @@ class LoomSurfaceRoute<T> extends PopupRoute<T> {
                 width,
                 height,
               );
-        final overlayBox = Navigator.of(context).overlay?.context
-            .findRenderObject();
+        final overlayBox =
+            Navigator.of(context).overlay?.context.findRenderObject();
         final source = origin == null
             ? Rect.fromCenter(
                 center: destination.bottomCenter,
@@ -442,8 +441,8 @@ class LoomSurfaceRoute<T> extends PopupRoute<T> {
                 height: 48,
               )
             : overlayBox is RenderBox
-            ? overlayBox.globalToLocal(origin!.topLeft) & origin!.size
-            : origin!;
+                ? overlayBox.globalToLocal(origin!.topLeft) & origin!.size
+                : origin!;
         return Stack(
           children: [
             ValueListenableBuilder<bool>(
@@ -508,9 +507,9 @@ class LoomSurfaceRoute<T> extends PopupRoute<T> {
                               valueListenable: _interactive,
                               builder: (context, interactive, _) =>
                                   LoomGrabHandle(
-                                    hint: true,
-                                    dragging: interactive,
-                                  ),
+                                hint: true,
+                                dragging: interactive,
+                              ),
                             ),
                           ),
                         ),

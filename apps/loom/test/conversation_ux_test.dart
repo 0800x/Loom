@@ -52,9 +52,9 @@ class _DelayedMessaging extends LoomMessagingSessionController {
     String clientId,
   ) async {
     deletedClientId = clientId;
-    visibleMessages[conversationId] = visibleMessagesFor(conversationId)
-        .where((m) => m.record.clientId != clientId)
-        .toList();
+    visibleMessages[conversationId] = visibleMessagesFor(
+      conversationId,
+    ).where((m) => m.record.clientId != clientId).toList();
     notifyListeners();
   }
 

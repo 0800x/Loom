@@ -130,8 +130,9 @@ class _LocationShareSheetState extends State<_LocationShareSheet> {
                             ? 'تا وقتی لوم باز است به‌روز می‌شود؛ با قفل یا خروج متوقف می‌شود.'
                             : 'ارسال موقعیت قابل باز کردن در نقشه برای مخاطب',
                       ),
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(color: p.textSecondary),
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodySmall?.copyWith(color: p.textSecondary),
                     ),
                     if (widget.live) ...[
                       const SizedBox(height: 12),
@@ -396,8 +397,9 @@ class _LocationMapState extends State<_LocationMap> {
                       'Map tiles unavailable · ${widget.point.latitude.toStringAsFixed(5)}, ${widget.point.longitude.toStringAsFixed(5)}',
                       'نقشه بارگیری نشد · ${widget.point.latitude.toStringAsFixed(5)}, ${widget.point.longitude.toStringAsFixed(5)}',
                     ),
-                    style: Theme.of(context).textTheme.labelSmall
-                        ?.copyWith(color: context.loom.textPrimary),
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: context.loom.textPrimary,
+                    ),
                   ),
                 ),
               ),
@@ -740,8 +742,9 @@ class _RichMessageContentState extends State<_RichMessageContent> {
                     fit: StackFit.expand,
                     children: [
                       TickerMode(
-                        enabled: !LoomAccessibility.fromContext(context)
-                            .reduceMotion,
+                        enabled: !LoomAccessibility.fromContext(
+                          context,
+                        ).reduceMotion,
                         child: Image.memory(
                           _bytes!,
                           fit: media['sticker'] == true
@@ -886,8 +889,9 @@ class _RichMessageContentState extends State<_RichMessageContent> {
                         fileName.isEmpty ? kindLabel : fileName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleSmall
-                            ?.copyWith(color: foreground),
+                        style: Theme.of(
+                          context,
+                        ).textTheme.titleSmall?.copyWith(color: foreground),
                       )
                     else
                       SizedBox(
@@ -900,8 +904,9 @@ class _RichMessageContentState extends State<_RichMessageContent> {
                     Text(
                       label == null ? details : '$details · $label',
                       maxLines: 2,
-                      style: Theme.of(context).textTheme.labelSmall
-                          ?.copyWith(color: foreground),
+                      style: Theme.of(
+                        context,
+                      ).textTheme.labelSmall?.copyWith(color: foreground),
                     ),
                   ],
                 ),
@@ -926,8 +931,9 @@ class _RichMessageContentState extends State<_RichMessageContent> {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.labelSmall
-                        ?.copyWith(color: context.loom.textPrimary),
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: context.loom.textPrimary,
+                    ),
                   ),
                 ),
                 if (fileName.isNotEmpty && media['kind'] != 'video_note')
@@ -938,8 +944,9 @@ class _RichMessageContentState extends State<_RichMessageContent> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.labelSmall
-                          ?.copyWith(color: context.loom.textSecondary),
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: context.loom.textSecondary,
+                      ),
                     ),
                   ),
                 if (label != null)
@@ -948,8 +955,9 @@ class _RichMessageContentState extends State<_RichMessageContent> {
                     child: Text(
                       label,
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.labelSmall
-                          ?.copyWith(color: context.loom.textPrimary),
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: context.loom.textPrimary,
+                      ),
                     ),
                   ),
               ],
@@ -1050,8 +1058,9 @@ class _RichMessageContentState extends State<_RichMessageContent> {
                     child: Text(
                       '${point.latitude.toStringAsFixed(4)}, '
                       '${point.longitude.toStringAsFixed(4)}',
-                      style: Theme.of(context).textTheme.labelSmall
-                          ?.copyWith(color: p.textPrimary),
+                      style: Theme.of(
+                        context,
+                      ).textTheme.labelSmall?.copyWith(color: p.textPrimary),
                     ),
                   ),
                 ),
