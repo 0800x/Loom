@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   format:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'arena/27405abf-loom'
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'restore/v0.3.0-alpha.1-final'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
