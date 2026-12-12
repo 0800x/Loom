@@ -1,0 +1,64 @@
+name: Flutter failure triage
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  focused-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.0'
+          channel: stable
+      - run: flutter pub get
+        working-directory: packages/loom_design
+      - run: flutter pub get
+        working-directory: apps/loom
+      - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      - name: Run previously failing test files with short per-test deadlines
+        working-directory: apps/loom
+        shell: bash
+        run: |
+          set +e
+          flutter test --reporter json --timeout 45s \
+            test/account_switcher_test.dart \
+            test/conversation_ux_test.dart \
+            test/playback_separation_test.dart > "$RUNNER_TEMP/triage.jsonl" 2>&1
+          test_status=$?
+          set -e
+          python3 - "$RUNNER_TEMP/triage.jsonl" <<'PY'
+          import json
+          import sys
+
+          names = {}
+          errors = {}
+          failed = set()
+          with open(sys.argv[1], encoding='utf-8', errors='replace') as stream:
+              for line in stream:
+                  try:
+                      event = json.loads(line)
+                  except json.JSONDecodeError:
+                      continue
+                  if event.get('type') == 'testStart':
+                      test = event.get('test', {})
+                      names[test.get('id')] = test.get('name', '<unnamed test>')
+                  elif event.get('type') == 'error':
+                      test_id = event.get('testID')
+                      failed.add(test_id)
+                      errors.setdefault(test_id, []).append(event.get('error', ''))
+                      if event.get('stackTrace'):
+                          errors[test_id].append(event['stackTrace'])
+                  elif event.get('type') == 'testDone' and event.get('result') == 'error':
+                      failed.add(event.get('testID'))
+
+          for test_id in sorted(failed, key=lambda value: (value is None, value or 0)):
+              details = ' | '.join(part.replace('\n', ' / ') for part in errors.get(test_id, []))
+              print(f'FAILED TEST {test_id}: {names.get(test_id, "<unnamed>")} — {details[:2500]}')
+          print(f'Failed test count: {len(failed)}')
+          PY
+          exit "$test_status"
