@@ -39,20 +39,58 @@ jobs:
         shell: bash
         run: |
           set +e
-          test_output="$(flutter test --reporter expanded 2>&1)"
+          test_log="$RUNNER_TEMP/chat-ux-test-output.jsonl"
+          failures_file="$RUNNER_TEMP/chat-ux-test-failures.txt"
+          flutter test --reporter json > "$test_log" 2>&1
           test_status=$?
           set -e
-          printf '%s\n' "$test_output"
           if [[ $test_status -ne 0 ]]; then
+            python3 - "$test_log" > "$failures_file" <<'PY'
+          import json
+          import sys
+
+          names = {}
+          errors = {}
+          failed = set()
+          with open(sys.argv[1], encoding='utf-8', errors='replace') as stream:
+              for line in stream:
+                  try:
+                      event = json.loads(line)
+                  except json.JSONDecodeError:
+                      continue
+                  kind = event.get('type')
+                  if kind == 'testStart':
+                      test = event.get('test', {})
+                      names[test.get('id')] = test.get('name', '<unnamed test>')
+                  elif kind == 'error':
+                      test_id = event.get('testID')
+                      failed.add(test_id)
+                      errors.setdefault(test_id, []).append(
+                          event.get('error', 'Unknown test error')
+                      )
+                      if event.get('stackTrace'):
+                          errors[test_id].append(event['stackTrace'])
+                  elif kind == 'testDone' and event.get('result') == 'error':
+                      failed.add(event.get('testID'))
+
+          for test_id in sorted(failed, key=lambda value: (value is None, value or 0)):
+              print(f'FAILED TEST {test_id}: {names.get(test_id, "<name not reported>")}')
+              for detail in errors.get(test_id, []):
+                  print(detail)
+          if not failed:
+              print('Flutter test exited nonzero without JSON test failure events.')
+          PY
+            cat "$failures_file"
             while IFS= read -r line; do
               escaped=${line//'%'/'%25'}
               escaped=${escaped//$'\r'/'%0D'}
               escaped=${escaped//$'\n'/'%0A'}
               escaped=${escaped//':'/'%3A'}
               escaped=${escaped//','/'%2C'}
-              echo "::error title=Flutter test detail::$escaped"
-            done < <(printf '%s\n' "$test_output" | tr '\r' '\n' | grep -v '✅' | tail -n 45)
-            printf 'Flutter test exit status: %s\n\n%s\n' "$test_status" "$test_output" >> "$GITHUB_STEP_SUMMARY"
+              echo "::error title=Flutter test failure detail::$escaped"
+            done < "$failures_file"
+            printf 'Flutter test exit status: %s\n\n' "$test_status" >> "$GITHUB_STEP_SUMMARY"
+            cat "$failures_file" >> "$GITHUB_STEP_SUMMARY"
             exit "$test_status"
           fi
       - name: Capture deterministic chat layouts
