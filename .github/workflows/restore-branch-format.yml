@@ -25,7 +25,13 @@ jobs:
           channel: stable
           cache: true
       - name: Format all Flutter and Dart sources
-        run: dart format apps/loom apps/loom_node_ui packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          for project in apps/loom apps/loom_node_ui packages/*; do
+            [[ -f "$project/pubspec.yaml" ]] || continue
+            (cd "$project" && dart format .)
+          done
       - name: Commit formatting changes
         run: |
           if git diff --quiet; then
