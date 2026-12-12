@@ -24,11 +24,36 @@ jobs:
         with:
           name: chat-ux-format
           path: chat-ux-format.patch
-      - run: flutter analyze --fatal-infos && flutter test
+      - name: Analyze design package
         working-directory: packages/loom_design
+        run: flutter analyze --fatal-infos
+      - name: Test design package
+        working-directory: packages/loom_design
+        run: flutter test
       - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
-      - run: flutter analyze --fatal-infos && flutter test
+      - name: Analyze app
         working-directory: apps/loom
+        run: flutter analyze --fatal-infos
+      - name: Test app
+        working-directory: apps/loom
+        shell: bash
+        run: |
+          set +e
+          test_output="$(flutter test 2>&1)"
+          test_status=$?
+          set -e
+          printf '%s\n' "$test_output"
+          if [[ $test_status -ne 0 ]]; then
+            while IFS= read -r line; do
+              escaped=${line//'%'/'%25'}
+              escaped=${escaped//$'\r'/'%0D'}
+              escaped=${escaped//$'\n'/'%0A'}
+              escaped=${escaped//':'/'%3A'}
+              escaped=${escaped//','/'%2C'}
+              echo "::error title=Flutter test detail::$escaped"
+            done < <(printf '%s\n' "$test_output" | tr '\r' '\n' | tail -n 35)
+            exit "$test_status"
+          fi
       - name: Capture deterministic chat layouts
         run: flutter test test/conversation_redesign_test.dart
         working-directory: apps/loom

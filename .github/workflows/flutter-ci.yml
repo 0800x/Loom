@@ -136,7 +136,8 @@ jobs:
               escaped=${escaped//':'/'%3A'}
               escaped=${escaped//','/'%2C'}
               echo "::error title=Flutter analysis detail::$escaped"
-            done < <(printf '%s\n' "$analyze_output" | tail -n 20)
+            done < <(printf '%s\n' "$analyze_output" | tr '\r' '\n' | grep -E '(^|[[:space:]])(error|warning|info) •|[0-9]+ issues? found|Exception|Error:' | head -n 30)
+            printf 'Flutter analyze exit status: %s\n\n%s\n' "$analyze_status" "$analyze_output" >> "$GITHUB_STEP_SUMMARY"
             exit "$analyze_status"
           fi
       - name: Test
