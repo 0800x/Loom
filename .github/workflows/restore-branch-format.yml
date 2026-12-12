@@ -19,9 +19,19 @@ jobs:
         with:
           ref: ${{ github.head_ref || github.ref_name }}
           fetch-depth: 0
-      - uses: dart-lang/setup-dart@v1
+      - uses: subosito/flutter-action@v2
         with:
-          sdk: '3.13.2'
+          flutter-version: '3.47.0'
+          channel: stable
+          cache: true
+      - name: Resolve package language versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          for project in apps/loom apps/loom_node_ui packages/*; do
+            [[ -f "$project/pubspec.yaml" ]] || continue
+            (cd "$project" && flutter pub get)
+          done
       - name: Format all Flutter and Dart sources
         shell: bash
         run: |
