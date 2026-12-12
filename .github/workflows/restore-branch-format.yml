@@ -1,8 +1,6 @@
 name: Temporary Loom restore-branch formatter
 
 on:
-  push:
-    branches: [arena/27405abf-loom]
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened]
@@ -12,12 +10,12 @@ permissions:
 
 jobs:
   format:
-    if: github.repository == github.event.repository.full_name && ((github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'arena/27405abf-loom') || (github.event_name == 'push' && github.ref_name == 'arena/27405abf-loom'))
+    if: github.repository == github.event.repository.full_name && github.event.pull_request.head.ref == 'arena/27405abf-loom'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ github.head_ref || github.ref_name }}
+          ref: ${{ github.event.pull_request.head.ref }}
           fetch-depth: 0
       - uses: subosito/flutter-action@v2
         with:
@@ -50,4 +48,4 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add apps/loom apps/loom_node_ui packages
           git commit -m "style: format restored Loom 0.3 sources"
-          git push origin "HEAD:${{ github.head_ref || github.ref_name }}"
+          git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
