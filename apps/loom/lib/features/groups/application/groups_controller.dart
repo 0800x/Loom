@@ -473,8 +473,9 @@ class LoomGroupsController extends ChangeNotifier {
     );
     if (_readReceiptTarget[groupId]! <=
             (_publishedReadSequence[groupId] ?? 0) ||
-        !_readReceiptSending.add(groupId))
+        !_readReceiptSending.add(groupId)) {
       return;
+    }
     final epoch = _epoch;
     unawaited(() async {
       try {
