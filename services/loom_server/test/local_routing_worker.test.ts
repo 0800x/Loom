@@ -38,6 +38,7 @@ test('acceptance and routing intent roll back together; duplicate retries repair
     assert.equal(f.store.pendingMessageRoutes(10).length, 1);
     f.store.db.exec('DELETE FROM message_route_jobs'); // old installation's interrupted acceptance
     assert.deepEqual(f.store.createMessage('alice', f.input('once')), receipt);
+    assert.throws(() => f.store.createMessage('alice', { ...f.input('once'), ciphertext: 'different-payload' }), /client_id_conflict/);
     assert.equal(f.store.pendingMessageRoutes(10).length, 1);
     assert.equal(f.store.stats().messages, 1);
     f.store.completeMessageRoute(String(receipt.messageId));

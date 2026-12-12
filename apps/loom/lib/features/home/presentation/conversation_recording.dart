@@ -71,9 +71,11 @@ class _NativeVoiceBackend implements VoiceRecorderBackend {
 class _VideoNoteBackend implements VoiceRecorderBackend {
   CameraController? camera;
   Directory? _folder;
+  Future<void>? _cameraSwitch;
   final cameraSelection = LoomVideoNoteCameraSelection();
   @override
   Future<bool> permission() async {
+    await cameraSelection.loadPreference();
     final devices = await availableCameras();
     final selected = cameraSelection.updateDevices(devices);
     if (selected == null) return false;
@@ -95,7 +97,45 @@ class _VideoNoteBackend implements VoiceRecorderBackend {
       '${temp.path}/loom_media_record',
     ).create(recursive: true);
     _folder = await root.createTemp('video_');
-    await camera!.startVideoRecording();
+    // Android requires persistent recording to let CameraController switch
+    // camera descriptions without terminating the active capture.
+    await camera!.startVideoRecording(enablePersistentRecording: true);
+  }
+
+  Future<bool> switchCamera() async {
+    if (_cameraSwitch != null) return false;
+    final current = camera;
+    if (current == null ||
+        !current.value.isInitialized ||
+        !current.value.isRecordingVideo) {
+      return false;
+    }
+    final lens = cameraSelection.alternateLens;
+    if (lens == null) return false;
+    final target = cameraSelection.selectLens(lens);
+    if (target == null) return false;
+    // Publish the in-flight operation before yielding so stop/cancel serialize
+    // behind it instead of racing the platform camera session.
+    final switching = current.setDescription(target);
+    _cameraSwitch = switching;
+    try {
+      // This is the camera plugin's in-place switch API. Never dispose or
+      // recreate the controller here: doing so can truncate the active take.
+      await switching;
+      unawaited(cameraSelection.savePreference());
+      return true;
+    } catch (_) {
+      cameraSelection.selectLens(current.description.lensDirection);
+      return false;
+    } finally {
+      if (identical(_cameraSwitch, switching)) _cameraSwitch = null;
+    }
+  }
+
+  Future<void> _waitForCameraSwitch() async {
+    try {
+      await _cameraSwitch;
+    } catch (_) {}
   }
 
   @override
@@ -103,6 +143,7 @@ class _VideoNoteBackend implements VoiceRecorderBackend {
 
   @override
   Future<void> pause() async {
+    await _waitForCameraSwitch();
     try {
       await camera?.pauseVideoRecording();
     } catch (_) {}
@@ -110,6 +151,7 @@ class _VideoNoteBackend implements VoiceRecorderBackend {
 
   @override
   Future<void> resume() async {
+    await _waitForCameraSwitch();
     try {
       await camera?.resumeVideoRecording();
     } catch (_) {}
@@ -117,6 +159,7 @@ class _VideoNoteBackend implements VoiceRecorderBackend {
 
   @override
   Future<File?> stop() async {
+    await _waitForCameraSwitch();
     final capture = await camera!.stopVideoRecording();
     final source = File(capture.path);
     try {
@@ -140,6 +183,7 @@ class _VideoNoteBackend implements VoiceRecorderBackend {
 
   @override
   Future<void> cancel() async {
+    await _waitForCameraSwitch();
     final current = camera;
     camera = null;
     try {
@@ -205,6 +249,7 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
   int _gestureEpoch = 0;
   bool _previewAllowed = true;
   bool _retaking = false;
+  bool _switchingCamera = false;
   LoomCallSessionController? _calls;
   bool _video = false;
   bool _held = false;
@@ -513,13 +558,44 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
                                 active: _voice.phase == VoicePhase.draft,
                               )
                             : camera?.value.isInitialized == true
-                            ? FittedBox(
-                                fit: BoxFit.cover,
-                                child: SizedBox(
-                                  width: 480,
-                                  height: 480 * camera!.value.aspectRatio,
-                                  child: CameraPreview(camera),
-                                ),
+                            ? Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  FittedBox(
+                                    fit: BoxFit.cover,
+                                    child: SizedBox(
+                                      width: 480,
+                                      height: 480 * camera!.value.aspectRatio,
+                                      child: CameraPreview(camera),
+                                    ),
+                                  ),
+                                  if (capturing && alternateLens != null)
+                                    Positioned(
+                                      top: 8,
+                                      right: 8,
+                                      child: IconButton.filledTonal(
+                                        tooltip: tr(
+                                          context,
+                                          'Switch camera',
+                                          'تعویض دوربین',
+                                        ),
+                                        onPressed: _switchingCamera
+                                            ? null
+                                            : () => unawaited(_switchCamera()),
+                                        icon: _switchingCamera
+                                            ? const SizedBox.square(
+                                                dimension: 20,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                      strokeWidth: 2,
+                                                    ),
+                                              )
+                                            : const Icon(
+                                                LoomIcons.cameraswitch_outlined,
+                                              ),
+                                      ),
+                                    ),
+                                ],
                               )
                             : const ColoredBox(
                                 color: Colors.black,
@@ -552,13 +628,19 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
                                   'Review before sending',
                                   'قبل از ارسال بازبینی کنید',
                                 )
-                              : '${paused ? tr(context, 'Paused', 'متوقف') : capturing ? tr(context, 'Recording', 'در حال ضبط') : tr(context, 'Video draft', 'پیش‌نویس ویدیو')} · ${mediaTime(_voice.duration)}',
+                              : '${paused
+                                    ? tr(context, 'Paused', 'متوقف')
+                                    : capturing
+                                    ? tr(context, 'Recording', 'در حال ضبط')
+                                    : tr(context, 'Video draft', 'پیش‌نویس ویدیو')} · ${mediaTime(_voice.duration)}',
                           textAlign: TextAlign.center,
                           maxLines: 2,
                           style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.w500,
-                            shadows: [Shadow(color: Colors.black45, blurRadius: 8)],
+                            shadows: [
+                              Shadow(color: Colors.black45, blurRadius: 8),
+                            ],
                           ),
                         ),
                       ),
@@ -579,14 +661,12 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
                                 onPressed: _retaking
                                     ? null
                                     : () => _retake(lens: alternateLens),
-                                icon: const Icon(LoomIcons.cameraswitch_outlined),
+                                icon: const Icon(
+                                  LoomIcons.cameraswitch_outlined,
+                                ),
                                 label: Text(
                                   alternateLens == CameraLensDirection.back
-                                      ? tr(
-                                          context,
-                                          'Rear camera',
-                                          'دوربین پشت',
-                                        )
+                                      ? tr(context, 'Rear camera', 'دوربین پشت')
                                       : tr(
                                           context,
                                           'Front camera',
@@ -631,7 +711,8 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
                                   ? LoomIcons.play_arrow_rounded
                                   : LoomIcons.pause_rounded,
                               onTap: () => unawaited(
-                                  paused ? _voice.resume() : _voice.pause()),
+                                paused ? _voice.resume() : _voice.pause(),
+                              ),
                             ),
                             const SizedBox(width: 10),
                             _OverlayActionButton(
@@ -671,6 +752,29 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
         lifecycle != AppLifecycleState.detached;
   }
 
+  Future<void> _switchCamera() async {
+    if (_switchingCamera || !_video || !_voice.capturing) return;
+    setState(() => _switchingCamera = true);
+    try {
+      final switched = await _camera.switchCamera();
+      if (!switched && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              tr(
+                context,
+                'This camera cannot be switched while recording',
+                'در این دستگاه هنگام ضبط نمی‌توان دوربین را عوض کرد',
+              ),
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _switchingCamera = false);
+    }
+  }
+
   Future<void> _retake({CameraLensDirection? lens}) async {
     if (_retaking || !_video || _voice.phase != VoicePhase.draft) return;
     final epoch = _gestureEpoch;
@@ -681,7 +785,10 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
       if (!_canRetake(epoch) || _voice.phase != VoicePhase.draft) return;
       await _voice.cancel();
       if (!_canRetake(epoch)) return;
-      if (lens != null) _camera.cameraSelection.preferredLens = lens;
+      if (lens != null) {
+        _camera.cameraSelection.preferredLens = lens;
+        await _camera.cameraSelection.savePreference();
+      }
       _previewAllowed = true;
       await _voice.start(locked: true);
     } finally {
@@ -754,10 +861,7 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
               onPressed: _cancel,
               icon: const Icon(LoomIcons.close),
             ),
-            _RecordingPulse(
-              color: p.critical,
-              paused: _voice.paused,
-            ),
+            _RecordingPulse(color: p.critical, paused: _voice.paused),
             const SizedBox(width: 6),
             Text(
               mediaTime(_voice.duration),
@@ -768,32 +872,32 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
               ),
             ),
             const SizedBox(width: 10),
-          // Live input level: the already-captured peaks painted as bars,
-          // so the composer shows what is actually being recorded. The widget
-          // listens to the draft controller directly and repaints at the
-          // native amplitude cadence (~8 Hz) instead of the 1 Hz text guard.
-          Expanded(
-            child: _LiveWaveform(controller: _voice, color: p.critical),
-          ),
-          if (phase == VoicePhase.locked || phase == VoicePhase.paused) ...[
-            const SizedBox(width: 6),
-            _RecordActionButton(
-              tooltip: _voice.paused
-                  ? tr(context, 'Resume', 'ادامه')
-                  : tr(context, 'Pause', 'توقف موقت'),
-              icon: _voice.paused
-                  ? LoomIcons.play_arrow_rounded
-                  : LoomIcons.pause_rounded,
-              onTap: () => unawaited(
-                  _voice.paused ? _voice.resume() : _voice.pause()),
+            // Live input level: the already-captured peaks painted as bars,
+            // so the composer shows what is actually being recorded. The widget
+            // listens to the draft controller directly and repaints at the
+            // native amplitude cadence (~8 Hz) instead of the 1 Hz text guard.
+            Expanded(
+              child: _LiveWaveform(controller: _voice, color: p.critical),
             ),
-            const SizedBox(width: 8),
-            _RecordActionButton(
-              tooltip: tr(context, 'Stop and review', 'توقف و بازبینی'),
-              icon: LoomIcons.stop,
-              onTap: () => unawaited(_voice.stop()),
-            ),
-          ] else ...[
+            if (phase == VoicePhase.locked || phase == VoicePhase.paused) ...[
+              const SizedBox(width: 6),
+              _RecordActionButton(
+                tooltip: _voice.paused
+                    ? tr(context, 'Resume', 'ادامه')
+                    : tr(context, 'Pause', 'توقف موقت'),
+                icon: _voice.paused
+                    ? LoomIcons.play_arrow_rounded
+                    : LoomIcons.pause_rounded,
+                onTap: () =>
+                    unawaited(_voice.paused ? _voice.resume() : _voice.pause()),
+              ),
+              const SizedBox(width: 8),
+              _RecordActionButton(
+                tooltip: tr(context, 'Stop and review', 'توقف و بازبینی'),
+                icon: LoomIcons.stop,
+                onTap: () => unawaited(_voice.stop()),
+              ),
+            ] else ...[
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
@@ -1047,9 +1151,7 @@ class _RecordActionButton extends StatelessWidget {
       message: tooltip,
       child: Material(
         color: p.critical.withValues(alpha: .14),
-        shape: const CircleBorder(
-          side: BorderSide(color: Colors.transparent),
-        ),
+        shape: const CircleBorder(side: BorderSide(color: Colors.transparent)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -1085,9 +1187,7 @@ class _OverlayActionButton extends StatelessWidget {
       message: tooltip,
       child: Material(
         color: solid ? p.critical : Colors.white.withValues(alpha: .16),
-        shape: const CircleBorder(
-          side: BorderSide(color: Colors.transparent),
-        ),
+        shape: const CircleBorder(side: BorderSide(color: Colors.transparent)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,

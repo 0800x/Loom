@@ -52,7 +52,7 @@ class ComposedCandidateTests(unittest.TestCase):
             })
         manifest = {
             "product": "Loom",
-            "version": candidate.release.version()["version"],
+            "version": candidate.COMPOSED_VERSION,
             "revision": revision,
             "tree": "e" * 40,
             "platform": platform,

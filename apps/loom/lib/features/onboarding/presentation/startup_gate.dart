@@ -18,12 +18,14 @@ class LoomStartupGate extends StatefulWidget {
     required this.controller,
     required this.onThemeChanged,
     required this.onLocaleChanged,
+    this.onUseAnotherAccount,
     super.key,
   });
 
   final LoomOnboardingController controller;
   final ValueChanged<LoomThemeMode> onThemeChanged;
   final ValueChanged<Locale> onLocaleChanged;
+  final Future<void> Function()? onUseAnotherAccount;
 
   @override
   State<LoomStartupGate> createState() => _LoomStartupGateState();
@@ -239,7 +241,7 @@ class _LoomStartupGateState extends State<LoomStartupGate> {
     if (widget.controller.committedIdentity != null) {
       // A retained identity belongs to an existing account, including after
       // explicit sign-out. Never steer it into creating a replacement identity.
-      return const LoomSignInScreen();
+      return LoomSignInScreen(onUseAnotherAccount: widget.onUseAnotherAccount);
     }
     return WelcomeScreen(
       onThemeChanged: widget.onThemeChanged,

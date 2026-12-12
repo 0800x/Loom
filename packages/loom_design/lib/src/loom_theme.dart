@@ -122,6 +122,8 @@ class LoomPalette extends ThemeExtension<LoomPalette> {
 }
 
 abstract final class LoomTheme {
+  /// Consistent read-receipt blue, independent of the user's accent palette.
+  static const Color readReceiptBlue = Color(0xFF3390EC);
   // Porcelain — airy warm light. Text pairs keep AAA body contrast on all
   // surfaces; the terracotta primary keeps the Loom brand warm and human.
   static const LoomPalette _light = LoomPalette(

@@ -257,16 +257,22 @@ export class PostgresStore {
     if (!(await this.pool.query(`SELECT 1 FROM conversation_members WHERE conversation_id=$1 AND account_id=$2`, [input.conversationId, accountId])).rows[0]) throw new Error('conversation_not_found');
     const kind = (await this.pool.query(`SELECT kind FROM conversations WHERE id=$1`, [input.conversationId])).rows[0];
     if (kind?.kind === 'group') throw new Error('group_encryption_unavailable');
-    const existing = (await this.pool.query(`SELECT id,client_id,server_order,created_at FROM messages WHERE sender_account_id=$1 AND client_id=$2`, [accountId, input.clientId])).rows[0];
-    if (existing) {
-      await this.pool.query(`INSERT INTO message_route_jobs(message_id,next_attempt_at) VALUES($1,$2) ON CONFLICT DO NOTHING`, [existing.id, new Date().toISOString()]);
-      return { messageId: existing.id, clientId: existing.client_id, serverOrder: Number(existing.server_order), createdAt: new Date(String(existing.created_at)).toISOString() };
-    }
     const messageId = `msg_${randomUUID()}`;
     const createdAt = new Date().toISOString();
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
+      // Serialize retries sharing an idempotency key before checking or inserting.
+      // The prior read-then-insert sequence raced under concurrent retries and
+      // could turn a successful-but-timed-out send into a unique-key failure.
+      await client.query(`SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))`, [accountId, input.clientId]);
+      const existing = (await client.query(`SELECT id,client_id,conversation_id,type,ciphertext,protocol_version,reply_to_message_id,server_order,created_at FROM messages WHERE sender_account_id=$1 AND client_id=$2`, [accountId, input.clientId])).rows[0];
+      if (existing) {
+        if (existing.conversation_id !== input.conversationId || existing.type !== input.type || existing.ciphertext !== input.ciphertext || existing.protocol_version !== input.protocolVersion || (existing.reply_to_message_id ?? null) !== (input.replyToMessageId ?? null)) throw new Error('client_id_conflict');
+        await client.query(`INSERT INTO message_route_jobs(message_id,next_attempt_at) VALUES($1,$2) ON CONFLICT DO NOTHING`, [existing.id, new Date().toISOString()]);
+        await client.query('COMMIT');
+        return { messageId: existing.id, clientId: existing.client_id, serverOrder: Number(existing.server_order), createdAt: new Date(String(existing.created_at)).toISOString() };
+      }
       const inserted = (await client.query(`INSERT INTO messages(id,conversation_id,sender_account_id,client_id,type,ciphertext,protocol_version,reply_to_message_id,metadata_json,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10) RETURNING server_order`, [messageId, input.conversationId, accountId, input.clientId, input.type, input.ciphertext, input.protocolVersion, input.replyToMessageId ?? null, JSON.stringify(input.metadata ?? {}), createdAt])).rows[0];
       const serverOrder = Number(inserted.server_order);
       await client.query(`INSERT INTO message_route_jobs(message_id,next_attempt_at) VALUES($1,$2)`, [messageId, createdAt]);
@@ -310,8 +316,22 @@ export class PostgresStore {
 
   async markRead(accountId: string, conversationId: string, throughOrder: number): Promise<void> {
     if (!Number.isSafeInteger(throughOrder) || throughOrder < 0) throw new Error('invalid_read_order');
-    if (!(await this.pool.query(`SELECT 1 FROM conversation_members WHERE conversation_id=$1 AND account_id=$2`, [conversationId, accountId])).rows[0]) throw new Error('conversation_not_found');
-    await this.pool.query(`INSERT INTO reads(conversation_id,account_id,through_order) VALUES($1,$2,$3) ON CONFLICT(conversation_id,account_id) DO UPDATE SET through_order=GREATEST(reads.through_order,EXCLUDED.through_order)`, [conversationId, accountId, throughOrder]);
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      if (!(await client.query(`SELECT 1 FROM conversation_members WHERE conversation_id=$1 AND account_id=$2`, [conversationId, accountId])).rows[0]) throw new Error('conversation_not_found');
+      await client.query(`INSERT INTO reads(conversation_id,account_id,through_order) VALUES($1,$2,$3) ON CONFLICT(conversation_id,account_id) DO UPDATE SET through_order=GREATEST(reads.through_order,EXCLUDED.through_order)`, [conversationId, accountId, throughOrder]);
+      const incoming = (await client.query(`SELECT m.id,m.client_id,m.sender_account_id,m.conversation_id FROM events e JOIN accounts a ON lower('@'||a.username)=lower(split_part(e.payload_json->>'senderAddress',':',1)) JOIN messages m ON m.sender_account_id=a.id AND m.client_id=e.payload_json->>'clientId' WHERE e.account_id=$1 AND e.kind='message.created' AND e.payload_json->>'conversationId'=$2 AND (e.payload_json->>'serverOrder')::BIGINT<=$3 AND m.sender_account_id<>$4`, [accountId, conversationId, throughOrder, accountId])).rows;
+      for (const message of incoming) {
+        const eventId = `recipient-read:${message.id}`;
+        if ((await client.query(`SELECT 1 FROM events WHERE event_id=$1`, [eventId])).rows[0]) continue;
+        await client.query(`INSERT INTO account_event_sequences(account_id,next_order) VALUES($1,2) ON CONFLICT(account_id) DO UPDATE SET next_order=account_event_sequences.next_order+1`, [message.sender_account_id]);
+        const order = (await client.query(`SELECT next_order-1 value FROM account_event_sequences WHERE account_id=$1`, [message.sender_account_id])).rows[0];
+        await client.query(`INSERT INTO events(event_id,account_id,kind,event_order,payload_json,created_at) VALUES($1,$2,'message.read',$3,$4::jsonb,$5) ON CONFLICT(event_id) DO NOTHING`, [eventId, message.sender_account_id, order.value, JSON.stringify({clientId: message.client_id, messageId: message.id, conversationId: message.conversation_id}), new Date().toISOString()]);
+      }
+      await client.query('COMMIT');
+    } catch (error) { await client.query('ROLLBACK'); throw error; }
+    finally { client.release(); }
   }
 
   async touchPresence(accountId: string, now = new Date()): Promise<void> {

@@ -1,5 +1,9 @@
 # Repository checks
 
+For the complete local pre-merge suite, run `bash scripts/validate.sh` from the
+repository root; it requires Flutter/Dart, Rust, Go, Node/npm, Docker, and SQLite
+headers. For focused changes, run the relevant package command below.
+
 Read README.md, docs/README.md, docs/security-and-operations.md,
 docs/architecture-v2.md and docs/compatibility.md before security changes.
 

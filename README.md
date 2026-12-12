@@ -7,7 +7,7 @@
 
 Encrypted messaging · Self-hosted Home Nodes · Android Nearby
 
-**Repository version:** 0.6.0 (alpha, unpublished) · **License:** GPL-3.0-only
+**Repository version:** 0.6.1 (alpha, unpublished) · **License:** GPL-3.0-only
 
 [Get started](#get-started) · [Host a Home Node](#host-a-home-node) · [Documentation](docs/README.md) · [Screenshots](#screenshots) · [Persian guide](#persian-home-node-guide) · [Telegram](https://t.me/LoomMessanger)
 </div>
@@ -26,11 +26,20 @@ Android devices encountered along the way.
 
 | Conversations | Connectivity | Client experience |
 | --- | --- | --- |
-| Direct messages, photos, files, stickers and voice notes | Self-hosted Home Nodes | Android and desktop clients |
+| Direct messages, photos, files, stickers and voice/video notes | Self-hosted Home Nodes | Android and desktop clients |
 | MLS groups and invitations on a shared Home Node | Verified node federation | English and Persian |
 | Voice and video calls | Verified local-network delivery | Right-to-left and left-to-right layouts |
 | Music and video attachments | Android Nearby store / carry / forward | Light, dark and OLED themes |
 | Account recovery and device linking | Optional TURN and group-call media services | Mobile and desktop interfaces |
+
+### Messaging and media controls
+
+Long-press a message for reply, reactions and message actions; select multiple
+messages to copy or forward them together. Video notes can switch between the
+front and rear camera during a recording. Loom remembers the last selected
+camera on that device for the next recording. Music attachments show in-chat
+play/pause state, elapsed time and a seekable progress track, alongside the
+system media controls when supported.
 
 Calls need a live network path. Group calls need the optional media service.
 Nearby depends on supported Android hardware, OS support, permissions, compatible
@@ -134,7 +143,7 @@ renders the component gallery for development.
 4. Add a contact and start a conversation, or create a group on your Home Node.
 5. Test messages and calls between devices on different networks before inviting other users.
 
-The repository currently identifies version **0.6.0** as an unpublished
+The repository currently identifies version **0.6.1** as an unpublished
 alpha snapshot. The Home Node bootstrap is available directly from the
 repository's **main** branch and pins a specific source revision; it does not
 require a versioned release asset. Client binaries and release availability
@@ -363,6 +372,12 @@ flutter run
 Flutter 3.44+ and Dart 3.12+ are required. Native cryptographic libraries
 require Rust. Android builds also need the Android SDK, NDK and Java.
 
+For the repository-wide pre-merge checks (client, server, protocol packages,
+native libraries and Node Manager), run `bash scripts/validate.sh` from the root.
+It also runs the real Node deployment fixture and requires Docker, SQLite
+headers, Rust, Go, Node.js and the Flutter/Dart toolchains. The smaller
+`flutter analyze` and `flutter test` commands above are for app-only iteration.
+
 | Target | Architecture | Packaging / status |
 | --- | --- | --- |
 | Android client | ARMv7, ARM64, x86_64 | Separate APKs; optional universal APK through the build script |
@@ -433,7 +448,7 @@ Third-party components retain their own licenses.
 خودتان را روی VPS یا سرور شخصی اجرا کنید، اطلاعات حساب و پیوست‌ها را نگه دارید
 و کاربران را از طریق لینک یا QR به نود متصل کنید.
 
-**وضعیت پروژه:** نسخهٔ مخزن `0.6.0` و در مرحلهٔ آلفاست. این نسخه
+**وضعیت پروژه:** نسخهٔ مخزن `0.6.1` و در مرحلهٔ آلفاست. این نسخه
 هنوز ممیزی امنیتی مستقل ندارد؛ برای آزمایش و استفادهٔ غیرحیاتی مناسب‌تر است.
 از عبارت «رمزگذاری‌شده» نباید نتیجه گرفت که ناشناس هستید یا اپراتور هیچ
 اطلاعاتی نمی‌بیند. زمان اتصال، حساب و فرادادهٔ مسیریابی همچنان قابل مشاهده‌اند.

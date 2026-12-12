@@ -89,6 +89,39 @@ Widget _surface(Widget child, {Locale locale = const Locale('en')}) => host(
 );
 
 void main() {
+  testWidgets('mobile chat profile opens as an anchored surface', (
+    tester,
+  ) async {
+    usePhoneViewport(tester);
+    final nodes = LoomNodeDirectoryController();
+    final onboarding = LoomOnboardingController(nodes: nodes);
+    final messaging = _DelayedMessaging(onboarding: onboarding);
+    addTearDown(nodes.dispose);
+    addTearDown(onboarding.dispose);
+    addTearDown(messaging.dispose);
+    await tester.pumpWidget(
+      _surface(
+        LoomMessagingSessionScope(
+          controller: messaging,
+          child: const MessengerShell(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sara').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Conversation menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Conversation details'));
+    await tester.pumpAndSettle();
+    expect(find.text('Loom address'), findsOneWidget);
+    expect(find.text('@maya:example.org'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(LoomGlassComposer), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'device deletion requires confirmation and calls the selected message or chat',
     (tester) async {
@@ -300,6 +333,13 @@ void main() {
         'Hello from Sara',
       );
       await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      await tester.longPress(find.text('Hello from Sara'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Select message'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 selected'), findsOneWidget);
+      await tester.tap(find.byTooltip('Cancel selection'));
       await tester.pumpAndSettle();
       await tester.longPress(find.text('Hello from Sara'));
       await tester.pumpAndSettle();

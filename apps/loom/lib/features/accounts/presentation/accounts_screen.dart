@@ -80,9 +80,7 @@ class _LoomAccountsScreenState extends State<LoomAccountsScreen> {
     final state = _state;
     return Scaffold(
       backgroundColor: p.background,
-      appBar: LoomGlassAppBar(
-        title: Text(tr(context, 'Accounts', 'حساب‌ها')),
-      ),
+      appBar: LoomGlassAppBar(title: Text(tr(context, 'Accounts', 'حساب‌ها'))),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -106,14 +104,38 @@ class _LoomAccountsScreenState extends State<LoomAccountsScreen> {
               ? Center(
                   child: Padding(
                     padding: const EdgeInsets.all(32),
-                    child: Text(
-                      tr(
-                        context,
-                        'Your accounts appear here once a second one is added.',
-                        'حساب‌ها پس از افزودن حساب دوم اینجا نمایش داده می‌شوند.',
-                      ),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: p.textSecondary),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          tr(
+                            context,
+                            'Keep more than one Loom account on this device. Each account gets separate chats and keys.',
+                            'چند حساب لوم را روی این دستگاه نگه دارید. گفتگوها و کلیدهای هر حساب جدا هستند.',
+                          ),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: p.textSecondary),
+                        ),
+                        const SizedBox(height: 16),
+                        OutlinedButton.icon(
+                          onPressed: _adding ? null : _add,
+                          icon: _adding
+                              ? const SizedBox.square(
+                                  dimension: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(LoomIcons.add_rounded),
+                          label: Text(
+                            tr(
+                              context,
+                              'Add another account',
+                              'افزودن حساب دیگر',
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 )
@@ -121,11 +143,7 @@ class _LoomAccountsScreenState extends State<LoomAccountsScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                   children: [
                     _Section(
-                      title: tr(
-                        context,
-                        'On this device',
-                        'روی این دستگاه',
-                      ),
+                      title: tr(context, 'On this device', 'روی این دستگاه'),
                       children: [
                         for (var i = 0; i < state.accounts.length; i++)
                           _AccountTile(
@@ -175,11 +193,7 @@ class _LoomAccountsScreenState extends State<LoomAccountsScreen> {
                                 ),
                               const SizedBox(width: 12),
                               Text(
-                                tr(
-                                  context,
-                                  'Add account',
-                                  'افزودن حساب',
-                                ),
+                                tr(context, 'Add account', 'افزودن حساب'),
                                 style: Theme.of(context).textTheme.bodyMedium
                                     ?.copyWith(
                                       fontWeight: FontWeight.w600,
@@ -275,14 +289,19 @@ class _AccountTile extends StatelessWidget {
                         entry.address ??
                             (active
                                 ? tr(context, 'Current account', 'حساب فعلی')
-                                : tr(context, 'On this device', 'روی این دستگاه')),
+                                : tr(
+                                    context,
+                                    'On this device',
+                                    'روی این دستگاه',
+                                  )),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         textDirection: entry.address == null
                             ? null
                             : TextDirection.ltr,
-                        style: Theme.of(context).textTheme.labelSmall
-                            ?.copyWith(color: p.textSecondary),
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: p.textSecondary,
+                        ),
                       ),
                     ],
                   ),

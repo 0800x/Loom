@@ -928,13 +928,16 @@ class _LoomAppState extends State<LoomApp> with SingleTickerProviderStateMixin {
                             controller: onboarding,
                             onThemeChanged: _setTheme,
                             onLocaleChanged: _setLocale,
+                            onUseAnotherAccount: startAddAccount,
                           ),
                           '/nodes': (_) =>
                               const LoomOnboardingNodeSelectionScreen(),
                           '/node-detail': (_) => const NodeDetailScreen(),
                           '/identity': (_) => const IdentityCreationScreen(),
                           '/restore': (_) => const RestoreIdentityScreen(),
-                          '/sign-in': (_) => const LoomSignInScreen(),
+                          '/sign-in': (_) => LoomSignInScreen(
+                            onUseAnotherAccount: startAddAccount,
+                          ),
                           '/link-device': (_) => const LinkDeviceScreen(),
                           '/recovery': (_) => const RecoveryScreen(),
                           '/recovery-verify': (_) =>

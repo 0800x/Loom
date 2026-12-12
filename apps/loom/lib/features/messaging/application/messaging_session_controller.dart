@@ -296,6 +296,7 @@ class LoomMessagingSessionController extends ChangeNotifier
   final _typing = <String, Map<String, DateTime>>{};
   Timer? _typingSweeper;
   final _lastTypingSent = <String, DateTime>{};
+  final _typingInFlight = <String>{};
   String? _typingSignature;
 
   /// Ephemeral typing state published on its own listenable. Typing frames
@@ -343,7 +344,9 @@ class LoomMessagingSessionController extends ChangeNotifier
     final peers = _typing.putIfAbsent(conversationId, () => {});
     final now = DateTime.now();
     for (final entry in typing.entries) {
-      if (now.difference(entry.value) < const Duration(seconds: 30)) {
+      // Typing frames expire after six seconds; re-reading an old encrypted
+      // frame from history must never resurrect a stale indicator.
+      if (now.difference(entry.value) < const Duration(seconds: 6)) {
         peers[labelFor(entry.key)] = entry.value;
       }
     }
@@ -361,7 +364,8 @@ class LoomMessagingSessionController extends ChangeNotifier
     _typingSignature = signature;
     typingPeers.value = Map.unmodifiable(
       _typing.map(
-        (conversationId, peers) => MapEntry(conversationId, Map.unmodifiable(peers)),
+        (conversationId, peers) =>
+            MapEntry(conversationId, Map.unmodifiable(peers)),
       ),
     );
   }
@@ -1767,9 +1771,11 @@ class LoomMessagingSessionController extends ChangeNotifier
     }
     final now = DateTime.now();
     final last = _lastTypingSent[conversationId];
-    if (last != null && now.difference(last) < const Duration(seconds: 3)) {
+    if (_typingInFlight.contains(conversationId) ||
+        (last != null && now.difference(last) < const Duration(seconds: 5))) {
       return;
     }
+    _typingInFlight.add(conversationId);
     _lastTypingSent[conversationId] = now;
     try {
       if (_groups?.groups.any((g) => g.id == conversationId) == true) {
@@ -1798,6 +1804,8 @@ class LoomMessagingSessionController extends ChangeNotifier
       );
     } catch (_) {
       // Typing is fire-and-forget by design.
+    } finally {
+      _typingInFlight.remove(conversationId);
     }
   }
 

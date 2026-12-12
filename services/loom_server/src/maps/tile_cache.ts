@@ -1,6 +1,7 @@
 import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import type { ServerResponse } from 'node:http';
+import { releaseVersion } from '../release_metadata.ts';
 
 const TILE_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -263,7 +264,7 @@ export class LoomTileCacheService {
       const upstream = await fetch(url, {
         signal: controller.signal,
         redirect: 'error',
-        headers: { 'user-agent': 'Loom-Home-Node/0.6.0 (+https://github.com/0800x/Loom)' },
+        headers: { 'user-agent': `Loom-Home-Node/${releaseVersion} (+https://github.com/0800x/Loom)` },
       });
       if (!upstream.ok) return null;
       const buffer = new Uint8Array(await upstream.arrayBuffer());

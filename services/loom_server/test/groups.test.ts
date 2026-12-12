@@ -150,6 +150,26 @@ test('message retries return the same receipt, payload collisions and stale epoc
     assert.equal((await f.store.inbox(f.sessions[1],'group-1',0)).events.length,2);
   }finally{f.db.close();}
 });
+test('group read cursors are member-bound, monotonic, and expose per-message recipient receipts',async()=>{
+  const f=fixture();try{
+    await f.create();
+    const first=await f.store.send(f.sessions[0],'group-1',{operationId:'receipt-one',epoch:1,ciphertext:wire});
+    const second=await f.store.send(f.sessions[0],'group-1',{operationId:'receipt-two',epoch:1,ciphertext:wire});
+    assert.deepEqual((await f.store.readReceipts(f.sessions[0],'group-1')).receipts.slice(0,2).map(r=>[r.operationId,r.readCount,r.totalRecipients]),[
+      ['receipt-two',0,1],['receipt-one',0,1],
+    ]);
+    await assert.rejects(f.store.markRead(f.sessions[2],'group-1',first.sequence),/group_not_member/);
+    await assert.rejects(f.store.markRead(f.sessions[1],'group-1',second.sequence+1),/invalid_group_read_sequence/);
+    await f.store.markRead(f.sessions[1],'group-1',second.sequence);
+    await f.store.markRead(f.sessions[1],'group-1',first.sequence);
+    const receipts=(await f.store.readReceipts(f.sessions[0],'group-1')).receipts;
+    assert.deepEqual(receipts.slice(0,2).map(r=>[r.operationId,r.readCount,r.totalRecipients]),[
+      ['receipt-two',1,1],['receipt-one',1,1],
+    ]);
+    assert.equal((await f.store.readReceipts(f.sessions[1],'group-1')).receipts.length,0,'members only query their own sent-message receipts');
+  }finally{f.db.close();}
+});
+
 test('concurrent commits have one CAS winner; removed member gets removal only',async()=>{
   const f=fixture();try{
     await f.create();

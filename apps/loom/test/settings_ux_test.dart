@@ -83,6 +83,42 @@ void main() {
     }
   }
 
+  testWidgets('calls settings distinguish server-gated group calls', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      host(
+        page(LoomSettingsSection.calls, const Locale('en')),
+        LoomThemeMode.dark,
+        const Locale('en'),
+      ),
+    );
+    expect(find.text('One-to-one calls'), findsOneWidget);
+    expect(find.text('Group calls and SFU'), findsOneWidget);
+    expect(find.text('Requires server support'), findsOneWidget);
+  });
+
+  testWidgets('Windows notification limitations stay in the section body', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    await tester.pumpWidget(
+      host(
+        page(LoomSettingsSection.notifications, const Locale('en')),
+        LoomThemeMode.dark,
+        const Locale('en'),
+      ),
+    );
+    expect(find.text('Notifications'), findsOneWidget);
+    expect(
+      find.text(
+        'Incoming calls appear in Loom while the app is running. Calls cannot arrive while the app is fully closed.',
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('theme choices still apply immediately', (tester) async {
     LoomThemeMode? selected;
     await tester.pumpWidget(

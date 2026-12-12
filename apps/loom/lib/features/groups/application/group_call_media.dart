@@ -296,6 +296,7 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
       return track != null
           ? lk.VideoTrackRenderer(
               track,
+              fit: lk.VideoViewFit.cover,
               mirrorMode: lk.VideoViewMirrorMode.mirror,
             )
           : null;
@@ -310,7 +311,11 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
         .firstOrNull
         ?.track;
     return track != null
-        ? lk.VideoTrackRenderer(track, mirrorMode: lk.VideoViewMirrorMode.off)
+        ? lk.VideoTrackRenderer(
+            track,
+            fit: lk.VideoViewFit.cover,
+            mirrorMode: lk.VideoViewMirrorMode.off,
+          )
         : null;
   }
 

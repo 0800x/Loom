@@ -113,14 +113,11 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
 
   String _title(BuildContext context) => switch (section) {
     LoomSettingsSection.privacy => tr(context, 'Privacy', 'حریم خصوصی'),
-    LoomSettingsSection.notifications =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.windows
-          ? tr(
-              context,
-              'Incoming calls appear in Loom while the app is running. Calls cannot arrive while the app is fully closed.',
-              'تماس‌های ورودی هنگام اجرای برنامه داخل لوم نمایش داده می‌شوند. هنگام بسته بودن کامل برنامه تماس دریافت نمی‌شود.',
-            )
-          : tr(context, 'Notifications', 'اعلان‌ها'),
+    LoomSettingsSection.notifications => tr(
+      context,
+      'Notifications',
+      'اعلان‌ها',
+    ),
     LoomSettingsSection.storage => tr(
       context,
       'Data & Storage',
@@ -345,7 +342,7 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
     _StatusRow(
       icon: LoomIcons.groups_outlined,
       title: tr(context, 'Group calls and SFU', 'تماس گروهی و SFU'),
-      value: tr(context, 'Planned', 'برنامه‌ریزی‌شده'),
+      value: tr(context, 'Requires server support', 'نیازمند پشتیبانی سرور'),
     ),
     const SizedBox(height: LoomSpacing.md),
     FilledButton.icon(
@@ -413,6 +410,20 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
     ],
     const SizedBox(height: 24),
     _SectionTitle(tr(context, 'Calls', 'تماس‌ها')),
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows)
+      Padding(
+        padding: const EdgeInsets.only(bottom: LoomSpacing.sm),
+        child: Text(
+          tr(
+            context,
+            'Incoming calls appear in Loom while the app is running. Calls cannot arrive while the app is fully closed.',
+            'تماس‌های ورودی هنگام اجرای برنامه داخل لوم نمایش داده می‌شوند. هنگام بسته بودن کامل برنامه تماس دریافت نمی‌شود.',
+          ),
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(color: context.loom.textSecondary),
+        ),
+      ),
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
       LoomSettingsRow(
         icon: LoomIcons.notifications_none_rounded,
@@ -447,13 +458,21 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
       const _StayConnectedToggle(),
       _StatusRow(
         icon: LoomIcons.notifications_off_outlined,
-        title: tr(context, 'Push messages and calls', 'پیام و تماس از طریق Push'),
+        title: tr(
+          context,
+          'Push messages and calls',
+          'پیام و تماس از طریق Push',
+        ),
         value: tr(context, 'Not available yet', 'هنوز فعال نیست'),
       ),
     ] else
       _StatusRow(
         icon: LoomIcons.notifications_off_outlined,
-        title: tr(context, 'Push messages and calls', 'پیام و تماس از طریق Push'),
+        title: tr(
+          context,
+          'Push messages and calls',
+          'پیام و تماس از طریق Push',
+        ),
         value: tr(context, 'Not available yet', 'هنوز فعال نیست'),
       ),
   ];
@@ -547,9 +566,7 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
                   decoration: BoxDecoration(
                     color: p.primary.withValues(alpha: .12),
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: p.primary.withValues(alpha: .25),
-                    ),
+                    border: Border.all(color: p.primary.withValues(alpha: .25)),
                   ),
                   child: Text(
                     'v$loomReleaseVersion',
@@ -570,9 +587,7 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
                   decoration: BoxDecoration(
                     color: p.warning.withValues(alpha: .10),
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: p.warning.withValues(alpha: .25),
-                    ),
+                    border: Border.all(color: p.warning.withValues(alpha: .25)),
                   ),
                   child: Text(
                     tr(context, loomReleaseChannel, 'آلفا'),
@@ -657,9 +672,8 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
         title: tr(context, 'Telegram channel', 'کانال تلگرام'),
         subtitle: 't.me/LoomMessanger',
         showDivider: true,
-        onTap: () => unawaited(
-          _launchExternal(context, 'https://t.me/LoomMessanger'),
-        ),
+        onTap: () =>
+            unawaited(_launchExternal(context, 'https://t.me/LoomMessanger')),
       ),
       LoomSettingsRow(
         icon: LoomIcons.open_in_new,
@@ -721,7 +735,10 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _ValueRow(label: tr(context, 'Version', 'نسخه'), value: version),
+                _ValueRow(
+                  label: tr(context, 'Version', 'نسخه'),
+                  value: version,
+                ),
                 _ValueRow(
                   label: tr(context, 'Build number', 'شمارهٔ بیلد'),
                   value: build,
@@ -1085,10 +1102,7 @@ class _StayConnectedToggleState extends State<_StayConnectedToggle> {
               'پس از بستن برنامه هم پیام دریافت کنید',
             ),
       showDivider: true,
-      trailing: Switch(
-        value: on,
-        onChanged: _working ? null : _toggle,
-      ),
+      trailing: Switch(value: on, onChanged: _working ? null : _toggle),
       onTap: () => _toggle(!on),
     );
   }

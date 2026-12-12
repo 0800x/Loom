@@ -9,6 +9,8 @@ class _ConversationHeader extends StatelessWidget {
     required this.onProfile,
     required this.onSearch,
     required this.onMenu,
+    this.profileOriginKey,
+    this.menuOriginKey,
     this.onBack,
     this.onCall,
     this.status,
@@ -21,6 +23,7 @@ class _ConversationHeader extends StatelessWidget {
   final String? status;
   final Widget avatar;
   final VoidCallback? onBack, onProfile, onSearch, onCall;
+  final Key? profileOriginKey, menuOriginKey;
   final ValueChanged<String> onMenu;
   final models.LoomConversation? conversation;
   final bool archived;
@@ -54,6 +57,7 @@ class _ConversationHeader extends StatelessWidget {
       Expanded(
         child: _glass(
           InkWell(
+            key: profileOriginKey,
             onTap: onProfile,
             borderRadius: BorderRadius.circular(32),
             child: Padding(
@@ -123,6 +127,7 @@ class _ConversationHeader extends StatelessWidget {
             ),
             _LoomMenuButton(
               label: tr(context, 'Conversation menu', 'منوی گفتگو'),
+              anchorKey: menuOriginKey,
               heading: name,
               onSelected: onMenu,
               // Intentionally slim: everything else lives in the chat
@@ -165,11 +170,13 @@ class _ConversationHeader extends StatelessWidget {
 class _LoomMenuButton extends StatefulWidget {
   const _LoomMenuButton({
     required this.label,
+    this.anchorKey,
     required this.heading,
     required this.items,
     required this.onSelected,
   });
   final String label, heading;
+  final Key? anchorKey;
   final List<(String, IconData, String)> items;
   final ValueChanged<String> onSelected;
   @override
@@ -278,9 +285,15 @@ class _LoomMenuButtonState extends State<_LoomMenuButton>
           ),
       ],
       builder: (context, controller, _) => IconButton(
+        key: widget.anchorKey,
         tooltip: label,
         focusNode: _anchorFocus,
-        icon: const Icon(LoomIcons.more_vert_rounded),
+        icon: AnimatedRotation(
+          turns: controller.isOpen ? .125 : 0,
+          duration: _motionDuration(context, 160),
+          curve: LoomMotion.emphasized,
+          child: const Icon(LoomIcons.more_vert_rounded),
+        ),
         onPressed: () =>
             controller.isOpen ? controller.close() : controller.open(),
       ),

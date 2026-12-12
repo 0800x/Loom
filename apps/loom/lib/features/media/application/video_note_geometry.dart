@@ -1,8 +1,9 @@
 import 'dart:math' as math;
 import 'package:flutter/services.dart';
 
-/// Upright display-space crop; the native encoder applies the same centered
-/// cover crop after reading the source rotation metadata.
+/// Display-space video-note framing constants. The circular preview and player
+/// cover-crop their source to a square viewport; Android encoding also writes
+/// a fixed 4:3, rotation-free output for consistent playback geometry.
 class LoomVideoNoteGeometry {
   static const aspectRatio = 4 / 3;
   static Size circularPreviewSize(Size available) {

@@ -124,8 +124,15 @@ test('same-Node direct ciphertext routes without enabling federation or network 
     assert.equal(stale.online, false);
     assert.equal(stale.lastSeenAt, seen.toISOString());
     assert.equal(accounts.conversationPresence(bob.accountId, created.conversationId, config.publicDomain, seen).available, false, 'non-member cannot inspect a conversation');
+    assert.throws(() => accounts.markRead(alice.accountId, String(payload.conversationId), Number(payload.serverOrder)), /conversation_not_found/);
     accounts.markRead(bob.accountId, String(payload.conversationId), Number(payload.serverOrder));
     assert.equal(accounts.listConversations(bob.accountId).find(c => c.id === payload.conversationId)?.unreadCount, 0);
+    let readEvents = accounts.sync(alice.accountId, null, 200).events.filter(event => event.kind === 'message.read');
+    assert.equal(readEvents.length, 1);
+    assert.equal(readEvents[0].payload.clientId, 'alice-direct-1');
+    accounts.markRead(bob.accountId, String(payload.conversationId), Number(payload.serverOrder));
+    readEvents = accounts.sync(alice.accountId, null, 200).events.filter(event => event.kind === 'message.read');
+    assert.equal(readEvents.length, 1, 'marking the same cursor twice does not duplicate read ticks');
 
     const queue = await routing.listQueue();
     assert.equal(queue.length, 0);

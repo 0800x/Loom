@@ -20,6 +20,7 @@ jobs:
       matrix:
         package:
           - packages/loom_models
+          - packages/loom_identity
           - packages/loom_protocol
           - packages/loom_federation
           - packages/loom_storage

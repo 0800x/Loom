@@ -321,8 +321,9 @@ export class SqliteStore {
     if (!member) throw new Error('conversation_not_found');
     const kind = this.db.prepare(`SELECT kind FROM conversations WHERE id=?`).get(input.conversationId) as Record<string, unknown> | undefined;
     if (kind?.kind === 'group') throw new Error('group_encryption_unavailable');
-    const existing = this.db.prepare(`SELECT id,client_id,server_order,created_at FROM messages WHERE sender_account_id=? AND client_id=?`).get(accountId, input.clientId) as Record<string, unknown> | undefined;
+    const existing = this.db.prepare(`SELECT id,client_id,conversation_id,type,ciphertext,protocol_version,reply_to_message_id,server_order,created_at FROM messages WHERE sender_account_id=? AND client_id=?`).get(accountId, input.clientId) as Record<string, unknown> | undefined;
     if (existing) {
+      if (existing.conversation_id !== input.conversationId || existing.type !== input.type || existing.ciphertext !== input.ciphertext || existing.protocol_version !== input.protocolVersion || (existing.reply_to_message_id ?? null) !== (input.replyToMessageId ?? null)) throw new Error('client_id_conflict');
       this.db.prepare(`INSERT OR IGNORE INTO message_route_jobs(message_id,next_attempt_at) VALUES(?,?)`).run(existing.id, new Date().toISOString());
       return { messageId: existing.id, clientId: existing.client_id, serverOrder: Number(existing.server_order), createdAt: existing.created_at };
     }
@@ -375,9 +376,21 @@ export class SqliteStore {
 
   markRead(accountId: string, conversationId: string, throughOrder: number): void {
     if (!Number.isSafeInteger(throughOrder) || throughOrder < 0) throw new Error('invalid_read_order');
-    const member = this.db.prepare(`SELECT 1 ok FROM conversation_members WHERE conversation_id=? AND account_id=?`).get(conversationId, accountId);
-    if (!member) throw new Error('conversation_not_found');
-    this.db.prepare(`INSERT INTO reads(conversation_id,account_id,through_order) VALUES(?,?,?) ON CONFLICT(conversation_id,account_id) DO UPDATE SET through_order=MAX(reads.through_order,excluded.through_order)`).run(conversationId, accountId, throughOrder);
+    this.withTransaction(() => {
+      const member = this.db.prepare(`SELECT 1 ok FROM conversation_members WHERE conversation_id=? AND account_id=?`).get(conversationId, accountId);
+      if (!member) throw new Error('conversation_not_found');
+      this.db.prepare(`INSERT INTO reads(conversation_id,account_id,through_order) VALUES(?,?,?) ON CONFLICT(conversation_id,account_id) DO UPDATE SET through_order=MAX(reads.through_order,excluded.through_order)`).run(conversationId, accountId, throughOrder);
+      // Read cursors update the reader's unread count; message.read is the
+      // separate, idempotent receipt that lets the sender paint blue ticks.
+      const incoming = this.db.prepare(`SELECT m.id,m.client_id,m.sender_account_id,m.conversation_id FROM events e JOIN accounts a ON lower('@'||a.username)=lower(substr(json_extract(e.payload_json,'$.senderAddress'),1,instr(json_extract(e.payload_json,'$.senderAddress'),':')-1)) JOIN messages m ON m.sender_account_id=a.id AND m.client_id=json_extract(e.payload_json,'$.clientId') WHERE e.account_id=? AND e.kind='message.created' AND json_extract(e.payload_json,'$.conversationId')=? AND CAST(json_extract(e.payload_json,'$.serverOrder') AS INTEGER)<=? AND m.sender_account_id<>?`).all(accountId, conversationId, throughOrder, accountId) as Array<Record<string, unknown>>;
+      for (const message of incoming) {
+        const sender = String(message.sender_account_id);
+        const eventId = `recipient-read:${message.id}`;
+        if (this.db.prepare(`SELECT 1 FROM events WHERE event_id=?`).get(eventId)) continue;
+        const next = this.db.prepare(`SELECT COALESCE(MAX(event_order),0)+1 value FROM events WHERE account_id=?`).get(sender) as Record<string, unknown>;
+        this.db.prepare(`INSERT INTO events(event_id,account_id,kind,event_order,payload_json,created_at) VALUES(?,?,'message.read',?,?,?)`).run(eventId, sender, Number(next.value), JSON.stringify({clientId: message.client_id, messageId: message.id, conversationId: message.conversation_id}), new Date().toISOString());
+      }
+    });
   }
 
   touchPresence(accountId: string, now = new Date()): void {

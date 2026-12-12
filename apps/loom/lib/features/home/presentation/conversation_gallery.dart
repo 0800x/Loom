@@ -1,5 +1,7 @@
 part of 'messenger_shell.dart';
 
+enum _GalleryMediaFilter { all, photos, videos }
+
 class _GalleryItem {
   const _GalleryItem({
     required this.id,
@@ -62,6 +64,7 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
   bool _loading = true, _pageLoading = false, _more = true;
   bool _previewing = false;
   bool _multiSelect = false;
+  _GalleryMediaFilter _mediaFilter = _GalleryMediaFilter.all;
   bool _singleSending = false;
   _GalleryItem? _previewItem;
   Future<File?>? _previewFile;
@@ -124,7 +127,14 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
       if (!mounted || generation != _generation) return;
       _permission = permission;
       if (!permission.hasAccess) {
-        setState(() => _loading = false);
+        setState(() {
+          // Never keep showing cached thumbnails after photo access is revoked.
+          _albums = [];
+          _album = null;
+          _assets.clear();
+          _loading = false;
+          _more = false;
+        });
         return;
       }
       final albums = await PhotoManager.getAssetPathList(
@@ -495,8 +505,10 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
                               ?.copyWith(color: context.loom.critical),
                         ),
                       ),
-                    if (MediaQuery.viewInsetsOf(context).bottom == 0)
+                    if (MediaQuery.viewInsetsOf(context).bottom == 0) ...[
                       _buildActionRow(),
+                      _buildMediaFilters(),
+                    ],
                     _buildGrid(selected),
                     if (selected.isNotEmpty) _buildTray(selected),
                     if (batch.sending)
@@ -622,23 +634,67 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
     );
   }
 
-  /// Every action lives in one uniform, horizontally scrollable row so all of
-  /// them stay reachable on narrow screens.
+  /// Compact attachment shortcuts preserve space for the media itself.
   Widget _buildActionRow() {
     return SizedBox(
-      height: 90,
+      height: 50,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 12, 4),
         child: Row(
           children: [
             for (final tile in _actionTiles())
               Padding(
-                padding: const EdgeInsetsDirectional.only(end: 8),
-                child: SizedBox(width: 78, height: 78, child: tile),
+                padding: const EdgeInsetsDirectional.only(end: 7),
+                child: SizedBox(width: 100, height: 40, child: tile),
               ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildMediaFilters() {
+    final p = context.loom;
+    final filters = <(_GalleryMediaFilter, String, String)>[
+      (_GalleryMediaFilter.all, 'All', 'همه'),
+      (_GalleryMediaFilter.photos, 'Photos', 'عکس‌ها'),
+      (_GalleryMediaFilter.videos, 'Videos', 'ویدیوها'),
+    ];
+    return SizedBox(
+      height: 46,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsetsDirectional.fromSTEB(12, 3, 12, 5),
+        children: [
+          for (final (filter, english, persian) in filters)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: ChoiceChip(
+                label: Text(tr(context, english, persian)),
+                selected: _mediaFilter == filter,
+                showCheckmark: false,
+                onSelected: batch.sending
+                    ? null
+                    : (_) => setState(() => _mediaFilter = filter),
+                selectedColor: p.primary.withValues(alpha: .16),
+                labelStyle: TextStyle(
+                  color: _mediaFilter == filter ? p.primary : p.textSecondary,
+                  fontWeight: _mediaFilter == filter
+                      ? FontWeight.w700
+                      : FontWeight.w500,
+                  fontSize: 12,
+                ),
+                side: BorderSide(
+                  color: _mediaFilter == filter
+                      ? p.primary.withValues(alpha: .35)
+                      : p.border.withValues(alpha: .5),
+                ),
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -713,6 +769,15 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
     if (_loading) {
       return const Expanded(child: Center(child: CircularProgressIndicator()));
     }
+    final visibleAssets = _assets
+        .where((asset) {
+          return switch (_mediaFilter) {
+            _GalleryMediaFilter.all => true,
+            _GalleryMediaFilter.photos => asset.type == AssetType.image,
+            _GalleryMediaFilter.videos => asset.type == AssetType.video,
+          };
+        })
+        .toList(growable: false);
     return Expanded(
       child: LayoutBuilder(
         builder: (context, bounds) {
@@ -728,10 +793,31 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
               controller: _galleryScroll,
               slivers: [
                 if (_assets.isEmpty)
-                  SliverToBoxAdapter(child: _buildEmptyState()),
+                  SliverToBoxAdapter(child: _buildEmptyState())
+                else if (visibleAssets.isEmpty)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.all(28),
+                      child: Center(
+                        child: Text(
+                          tr(
+                            context,
+                            _mediaFilter == _GalleryMediaFilter.photos
+                                ? 'No photos in this album.'
+                                : 'No videos in this album.',
+                            _mediaFilter == _GalleryMediaFilter.photos
+                                ? 'در این آلبوم عکسی نیست.'
+                                : 'در این آلبوم ویدیویی نیست.',
+                          ),
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(color: context.loom.textMuted),
+                        ),
+                      ),
+                    ),
+                  ),
                 SliverGrid(
                   delegate: SliverChildBuilderDelegate((context, index) {
-                    final asset = _assets[index];
+                    final asset = visibleAssets[index];
                     return _GalleryThumb(
                       key: ValueKey(asset.id),
                       asset: asset,
@@ -765,7 +851,7 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
                         ),
                       ),
                     );
-                  }, childCount: _assets.length),
+                  }, childCount: visibleAssets.length),
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: columns,
                     crossAxisSpacing: 6,
@@ -1075,7 +1161,7 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
   }
 }
 
-/// Uniform 78px attachment action tile with a 22px icon and an 11px label.
+/// Compact horizontal shortcut that keeps more of the gallery visible.
 class _GalleryActionTile extends StatelessWidget {
   const _GalleryActionTile({
     required this.icon,
@@ -1098,21 +1184,20 @@ class _GalleryActionTile extends StatelessWidget {
       radius: 14,
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Center(
-        child: Column(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 22, color: enabled ? p.primary : p.textMuted),
-            const SizedBox(height: 5),
-            Text(
-              label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                fontSize: 11,
-                height: 1.15,
-                color: enabled ? p.textSecondary : p.textMuted,
+            Icon(icon, size: 18, color: enabled ? p.primary : p.textMuted),
+            const SizedBox(width: 7),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  fontSize: 11.5,
+                  color: enabled ? p.textSecondary : p.textMuted,
+                ),
               ),
             ),
           ],

@@ -156,6 +156,17 @@ class LoomGroupClient {
       request('POST', '${_group(id)}/messages', body);
   Future<Map<String, Object?>> inbox(String id, int after) =>
       request('GET', '${_group(id)}/inbox?after=$after');
+  Future<void> markRead(String id, int throughSequence) async {
+    await request('POST', '${_group(id)}/read', {
+      'throughSequence': throughSequence,
+    });
+  }
+
+  Future<List<Map<String, Object?>>> readReceipts(String id) async =>
+      ((await request('GET', '${_group(id)}/read-receipts'))['receipts']
+              as List)
+          .map((value) => Map<String, Object?>.from(value as Map))
+          .toList(growable: false);
   Future<Map<String, Object?>> claim(String deviceId) => request(
     'POST',
     '/api/v1/groups/key-packages/${Uri.encodeComponent(deviceId)}/claim',

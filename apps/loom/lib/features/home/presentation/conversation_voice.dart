@@ -363,26 +363,12 @@ class _RoundVideoMessageState extends State<_RoundVideoMessage>
                     return Stack(
                       fit: StackFit.expand,
                       children: [
-                        // Round video notes must never crop their content:
-                        // the video letterboxes inside the circular frame on
-                        // a soft dark gradient instead of cover-filling and
-                        // cutting off the sides (Telegram-style notes are
-                        // square-normalized, so nothing is letterboxed there).
-                        if (widget.round)
-                          const DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: RadialGradient(
-                                colors: [
-                                  Color.fromRGBO(255, 255, 255, .07),
-                                  Colors.black,
-                                ],
-                              ),
-                            ),
-                          )
-                        else
-                          const ColoredBox(color: Colors.black),
+                        // Video notes are edge-to-edge circular thumbnails:
+                        // center-crop like a camera preview instead of
+                        // letterboxing the clip with dark wedges.
+                        const ColoredBox(color: Colors.black),
                         FittedBox(
-                          fit: BoxFit.contain,
+                          fit: widget.round ? BoxFit.cover : BoxFit.contain,
                           child: SizedBox(
                             width: value.size.width,
                             height: value.size.height,

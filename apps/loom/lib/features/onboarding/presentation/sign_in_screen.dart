@@ -10,9 +10,14 @@ import 'onboarding_chrome.dart';
 import 'onboarding_flow.dart';
 
 class LoomSignInScreen extends StatefulWidget {
-  const LoomSignInScreen({this.localIdentityProbe, super.key});
+  const LoomSignInScreen({
+    this.localIdentityProbe,
+    this.onUseAnotherAccount,
+    super.key,
+  });
 
   final Future<bool> Function()? localIdentityProbe;
+  final Future<void> Function()? onUseAnotherAccount;
 
   @override
   State<LoomSignInScreen> createState() => _LoomSignInScreenState();
@@ -31,6 +36,7 @@ class _LoomSignInScreenState extends State<LoomSignInScreen> {
   bool hasLocalIdentity = false;
   bool nodePrefilled = false;
   bool submitting = false;
+  bool switchingAccount = false;
   String? localError;
 
   @override
@@ -110,8 +116,33 @@ class _LoomSignInScreenState extends State<LoomSignInScreen> {
     super.dispose();
   }
 
+  Future<void> _useAnotherAccount() async {
+    final action = widget.onUseAnotherAccount;
+    if (action == null || submitting || switchingAccount) return;
+    setState(() {
+      switchingAccount = true;
+      localError = null;
+    });
+    try {
+      await action();
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          localError = tr(
+            context,
+            'Could not open a separate account space. Your current account was not changed.',
+            'فضای حساب جداگانه باز نشد. حساب فعلی شما تغییر نکرد.',
+          );
+        });
+      }
+    } finally {
+      if (mounted) setState(() => switchingAccount = false);
+    }
+  }
+
   Future<void> _signIn() async {
     if (submitting ||
+        switchingAccount ||
         checkingIdentity ||
         identityCheckFailed ||
         !(_form.currentState?.validate() ?? false)) {
@@ -179,7 +210,9 @@ class _LoomSignInScreenState extends State<LoomSignInScreen> {
   Widget build(BuildContext context) {
     final controller = LoomOnboardingScope.of(context);
     final busy =
-        submitting || controller.status == LoomOnboardingStatus.registering;
+        submitting ||
+        switchingAccount ||
+        controller.status == LoomOnboardingStatus.registering;
     final lockedNode =
         controller.nodes.selectedNodeVerified &&
         controller.nodes.selectedNode != null;
@@ -345,6 +378,21 @@ class _LoomSignInScreenState extends State<LoomSignInScreen> {
               ),
             ),
           ),
+          if (hasLocalIdentity && widget.onUseAnotherAccount != null) ...[
+            const SizedBox(height: LoomSpacing.xs),
+            TextButton.icon(
+              onPressed: busy ? null : _useAnotherAccount,
+              icon: const Icon(LoomIcons.person_add_alt_1_rounded),
+              label: Text(
+                tr(
+                  context,
+                  'Sign in to another account on this device',
+                  'ورود به حساب دیگری در این دستگاه',
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ],
           ...[
             const SizedBox(height: LoomSpacing.xs),
             TextButton(

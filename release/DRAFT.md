@@ -1,6 +1,14 @@
-# Loom 0.6.0 — Alpha Preview
+# Loom 0.6.1 — Alpha Preview
 
-Loom 0.6.0 is a major alpha update across the Flutter clients, Android integration, messaging and MLS flows, reverse DTN delivery, the Node Home Node runtime, maps, and the release pipeline.
+Loom 0.6.1 is the current alpha snapshot, carrying forward the 0.6.0 feature set with account sign-in recovery, a refreshed Home Node landing page, and client UX refinements.
+
+## 0.6.1 updates
+
+- Added a direct path to a separate, isolated account workspace when a device already has another Loom identity, avoiding accidental replacement of the existing identity.
+- Made account creation available from the empty account switcher state.
+- Refreshed the Home Node landing page with clearer status and connection cards, improved mobile hierarchy, and a more contemporary surface treatment.
+- Expanded pull-request coverage to run the `loom_identity` package tests.
+- Synchronized product metadata to app version `0.6.1+35`.
 
 > **Release status:** Alpha preview for testing. This is not a stable release or an independent security audit. Keep recovery exports and do not rely on alpha builds for critical communications.
 

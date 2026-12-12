@@ -61,10 +61,11 @@ class LoomChatRow extends StatelessWidget {
     final avatarKey = GlobalKey();
     final previewColor = typing ? p.connectivity : p.textSecondary;
     final radius = BorderRadius.circular(LoomRadii.control);
-    final compact =
-        LoomChatLayoutScope.of(context) == LoomChatDensity.compact;
+    final compact = LoomChatLayoutScope.of(context) == LoomChatDensity.compact;
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: compact ? 1 : LoomSpacing.xxs / 2),
+      padding: EdgeInsets.symmetric(
+        vertical: compact ? 1 : LoomSpacing.xxs / 2,
+      ),
       child: Semantics(
         selected: selected,
         child: LoomPressable(
@@ -245,7 +246,7 @@ class _DeliveryIcon extends StatelessWidget {
       LoomDeliveryState.none => LoomIcons.check_rounded,
     };
     final color = switch (state) {
-      LoomDeliveryState.read => p.info,
+      LoomDeliveryState.read => LoomTheme.readReceiptBlue,
       LoomDeliveryState.failed => p.critical,
       _ => neutral ?? p.textMuted,
     };
@@ -274,6 +275,7 @@ class LoomMessageBubble extends StatelessWidget {
     this.transportLabel,
     this.onActions,
     this.onReply,
+    this.onTap,
     this.replyLabel = 'Reply',
     this.quotedText,
     this.quotedAuthor,
@@ -302,6 +304,7 @@ class LoomMessageBubble extends StatelessWidget {
   final String? transportLabel;
   final VoidCallback? onActions;
   final VoidCallback? onReply;
+  final VoidCallback? onTap;
   final String replyLabel;
   final String? quotedText;
   final String? quotedAuthor;
@@ -369,9 +372,7 @@ class LoomMessageBubble extends StatelessWidget {
         bottomLeft: Radius.circular(mine ? 22 : 8),
         bottomRight: Radius.circular(mine ? 8 : 22),
       );
-      final reduceMotion = LoomAccessibility.fromContext(
-        context,
-      ).reduceMotion;
+      final reduceMotion = LoomAccessibility.fromContext(context).reduceMotion;
       final metadata = Wrap(
         alignment: WrapAlignment.end,
         crossAxisAlignment: WrapCrossAlignment.center,
@@ -390,13 +391,15 @@ class LoomMessageBubble extends StatelessWidget {
           if (editedLabel != null)
             Text(
               editedLabel!,
-              style: Theme.of(context).textTheme.labelSmall
-                  ?.copyWith(color: secondary),
+              style: Theme.of(
+                context,
+              ).textTheme.labelSmall?.copyWith(color: secondary),
             ),
           Text(
             receipt?.time ?? time,
-            style: Theme.of(context).textTheme.labelSmall
-                ?.copyWith(color: secondary),
+            style: Theme.of(
+              context,
+            ).textTheme.labelSmall?.copyWith(color: secondary),
           ),
           if (receipt != null)
             Tooltip(
@@ -416,8 +419,9 @@ class LoomMessageBubble extends StatelessWidget {
                   receipt.state == LoomDeliveryState.failed))
             Text(
               receipt.semanticLabel,
-              style: Theme.of(context).textTheme.labelSmall
-                  ?.copyWith(color: secondary),
+              style: Theme.of(
+                context,
+              ).textTheme.labelSmall?.copyWith(color: secondary),
             ),
         ],
       );
@@ -428,12 +432,16 @@ class LoomMessageBubble extends StatelessWidget {
               child: Container(
                 width: double.infinity,
                 margin: const EdgeInsets.only(bottom: 6),
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
-                  color: (mine ? p.textPrimary : p.primary).withValues(
-                    alpha: .12,
+                  color: Color.alphaBlend(
+                    (mine ? p.textPrimary : p.primary).withValues(alpha: .09),
+                    p.surfaceElevated,
                   ),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(11),
                   border: BorderDirectional(
                     start: BorderSide(
                       color: mine ? p.textPrimary : p.primary,
@@ -459,8 +467,9 @@ class LoomMessageBubble extends StatelessWidget {
                       quotedText!,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(color: p.textPrimary),
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodySmall?.copyWith(color: p.textPrimary),
                     ),
                   ],
                 ),
@@ -470,8 +479,9 @@ class LoomMessageBubble extends StatelessWidget {
         text: text,
         onLinkTap: onLinkTap,
         selectable: onActions == null && onReply == null,
-        style: Theme.of(context).textTheme.bodyMedium
-            ?.copyWith(color: p.textPrimary),
+        style: Theme.of(
+          context,
+        ).textTheme.bodyMedium?.copyWith(color: p.textPrimary),
       );
       Widget body;
       if (content == null) {
@@ -573,99 +583,101 @@ class LoomMessageBubble extends StatelessWidget {
               child: LoomSwipeToReply(
                 onReply: onReply,
                 child: _QuickTapHost(
+                  onTap: onTap,
                   onQuickTaps: onQuickTaps,
                   emojiOf: quickReactionEmoji,
                   child: GestureDetector(
-                  onLongPress: onActions,
-                  onSecondaryTap: onActions,
-                  child: LoomPressable(
-                    child: AnimatedContainer(
-                    duration: reduceMotion
-                        ? Duration.zero
-                        : LoomMotion.component,
-                    curve: LoomMotion.standard,
-                    constraints: BoxConstraints(
-                      maxWidth: maxWidth,
-                      minHeight: onActions != null || onReply != null ? 48 : 0,
-                    ),
-                    margin: EdgeInsets.only(
-                      top: grouped
-                          ? 2
-                          : compact
-                          ? 2
-                          : 8,
-                      bottom: 2,
-                    ),
-                    padding: content == null
-                        ? EdgeInsets.symmetric(
-                            horizontal: compact ? 12 : 14,
-                            vertical: compact ? 6 : 10,
-                          )
-                        : presentation == LoomMessagePresentation.voice
-                        ? const EdgeInsets.fromLTRB(10, 6, 6, 0)
-                        : EdgeInsets.zero,
-                    decoration: BoxDecoration(
-                      // Outgoing bubbles carry a soft accent gradient, like
-                      // modern messengers; incoming ones sit on a hairline
-                      // bordered elevated surface so they stay defined over
-                      // wallpapers in both light and dark themes.
-                      gradient:
-                          mine && !round && !sticker
-                          ? LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Color.alphaBlend(
-                                  p.primary.withValues(alpha: .27),
-                                  p.surfaceElevated,
-                                ),
-                                Color.alphaBlend(
-                                  p.primary.withValues(alpha: .15),
-                                  p.surfaceElevated,
-                                ),
-                              ],
-                            )
-                          : null,
-                      color:
-                          round || sticker
-                          ? Colors.transparent
-                          : mine
-                          ? null
-                          : p.surfaceElevated,
-                      borderRadius: radius,
-                      border: highlighted
-                          ? Border.all(color: p.info, width: 2)
-                          : !mine && !round && !sticker
-                          ? Border.all(
-                              color: p.border.withValues(alpha: .6),
-                            )
-                          : null,
-                      boxShadow:
-                          round || sticker
-                          ? null
-                          : [
-                              BoxShadow(
-                                color: p.shadow.withValues(alpha: .30),
-                                blurRadius: 14,
-                                spreadRadius: -6,
-                                offset: const Offset(0, 5),
-                              ),
-                            ],
-                    ),
-                    clipBehavior: round || sticker ? Clip.none : Clip.antiAlias,
-                    child: DefaultTextStyle.merge(
-                      style: TextStyle(color: foreground),
-                      child: IconTheme.merge(
-                        data: IconThemeData(color: foreground),
-                        child: body,
+                    onLongPress: onActions,
+                    onSecondaryTap: onActions,
+                    child: LoomPressable(
+                      child: AnimatedContainer(
+                        duration: reduceMotion
+                            ? Duration.zero
+                            : LoomMotion.component,
+                        curve: LoomMotion.standard,
+                        constraints: BoxConstraints(
+                          maxWidth: maxWidth,
+                          minHeight: onActions != null || onReply != null
+                              ? 48
+                              : 0,
+                        ),
+                        margin: EdgeInsets.only(
+                          top: grouped
+                              ? 2
+                              : compact
+                              ? 2
+                              : 8,
+                          bottom: 2,
+                        ),
+                        padding: content == null
+                            ? EdgeInsets.symmetric(
+                                horizontal: compact ? 12 : 14,
+                                vertical: compact ? 6 : 10,
+                              )
+                            : presentation == LoomMessagePresentation.voice
+                            ? const EdgeInsets.fromLTRB(10, 6, 6, 0)
+                            : EdgeInsets.zero,
+                        decoration: BoxDecoration(
+                          // Outgoing bubbles carry a soft accent gradient, like
+                          // modern messengers; incoming ones sit on a hairline
+                          // bordered elevated surface so they stay defined over
+                          // wallpapers in both light and dark themes.
+                          gradient: mine && !round && !sticker
+                              ? LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Color.alphaBlend(
+                                      p.primary.withValues(alpha: .27),
+                                      p.surfaceElevated,
+                                    ),
+                                    Color.alphaBlend(
+                                      p.primary.withValues(alpha: .15),
+                                      p.surfaceElevated,
+                                    ),
+                                  ],
+                                )
+                              : null,
+                          color: round || sticker
+                              ? Colors.transparent
+                              : mine
+                              ? null
+                              : p.surfaceElevated,
+                          borderRadius: radius,
+                          border: highlighted
+                              ? Border.all(color: p.info, width: 2)
+                              : !mine && !round && !sticker
+                              ? Border.all(
+                                  color: p.border.withValues(alpha: .6),
+                                )
+                              : null,
+                          boxShadow: round || sticker
+                              ? null
+                              : [
+                                  BoxShadow(
+                                    color: p.shadow.withValues(alpha: .30),
+                                    blurRadius: 14,
+                                    spreadRadius: -6,
+                                    offset: const Offset(0, 5),
+                                  ),
+                                ],
+                        ),
+                        clipBehavior: round || sticker
+                            ? Clip.none
+                            : Clip.antiAlias,
+                        child: DefaultTextStyle.merge(
+                          style: TextStyle(color: foreground),
+                          child: IconTheme.merge(
+                            data: IconThemeData(color: foreground),
+                            child: body,
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-        ),
             if (footer != null) footer!,
           ],
         ),
@@ -693,11 +705,13 @@ final class _MessageDeliveryPresentation {
 class _QuickTapHost extends StatefulWidget {
   const _QuickTapHost({
     required this.child,
+    this.onTap,
     this.onQuickTaps,
     this.emojiOf,
   });
 
   final Widget child;
+  final VoidCallback? onTap;
   final ValueChanged<int>? onQuickTaps;
   final String? Function(int tapCount)? emojiOf;
 
@@ -723,6 +737,10 @@ class _QuickTapHostState extends State<_QuickTapHost>
   }
 
   void _handleTap() {
+    if (widget.onTap != null) {
+      widget.onTap!.call();
+      return;
+    }
     if (widget.onQuickTaps == null) return;
     _taps++;
     _timer?.cancel();
@@ -760,7 +778,9 @@ class _QuickTapHostState extends State<_QuickTapHost>
   Widget build(BuildContext context) {
     return GestureDetector(
       behavior: HitTestBehavior.deferToChild,
-      onTapUp: widget.onQuickTaps == null ? null : (_) => _handleTap(),
+      onTapUp: widget.onTap == null && widget.onQuickTaps == null
+          ? null
+          : (_) => _handleTap(),
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -777,8 +797,7 @@ class _QuickTapHostState extends State<_QuickTapHost>
                       return const SizedBox.shrink();
                     }
                     final t = _burst.value;
-                    final scale =
-                        0.4 + 1.05 * Curves.easeOutBack.transform(t);
+                    final scale = 0.4 + 1.05 * Curves.easeOutBack.transform(t);
                     return Center(
                       child: Opacity(
                         opacity: (1 - Curves.easeIn.transform(t)).clamp(0, 1),

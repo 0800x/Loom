@@ -55,7 +55,8 @@ class LoomPlaybackController extends ChangeNotifier
     _positionClock ??= Timer.periodic(const Duration(milliseconds: 50), (_) {
       if (!playing || _blocked) return;
       final elapsed = DateTime.now().difference(_positionAnchorTime);
-      var next = _positionAnchor +
+      var next =
+          _positionAnchor +
           Duration(microseconds: (elapsed.inMicroseconds * speed).round());
       if (duration > Duration.zero && next > duration) next = duration;
       if ((next - timeline.value).abs() >= const Duration(milliseconds: 40)) {
@@ -385,7 +386,8 @@ class LoomPlaybackController extends ChangeNotifier
     String subtitle = '',
     String? id,
   }) async {
-    final trackId = id ?? 'files:${file.absolute.path.hashCode.toRadixString(36)}';
+    final trackId =
+        id ?? 'files:${file.absolute.path.hashCode.toRadixString(36)}';
     final registered = await registerMusic(file, trackId, title, subtitle);
     await open(
       file,
@@ -743,6 +745,11 @@ class LoomPlaybackController extends ChangeNotifier
           return;
         }
         await player.play();
+        // Read back the transport snapshot immediately as well as listening to
+        // streams. Some backends emit their first `playing`/duration tick
+        // before the next Flutter frame, which otherwise leaves the chat row
+        // looking paused until a later notification arrives.
+        _syncPlayerSnapshot(player);
         // Claim OS audio focus now that playback actually started; other
         // apps (and calls) then duck or pause us correctly.
         unawaited(_activateAudioSession());
@@ -757,6 +764,16 @@ class LoomPlaybackController extends ChangeNotifier
         }
       }
     });
+  }
+
+  void _syncPlayerSnapshot(Player player) {
+    if (!identical(_player, player)) return;
+    final state = player.state;
+    playing = state.playing;
+    position = state.position;
+    if (state.duration > Duration.zero) duration = state.duration;
+    _resetPositionAnchor(position);
+    notifyListeners();
   }
 
   Future<void> toggle() async {
@@ -777,7 +794,9 @@ class LoomPlaybackController extends ChangeNotifier
       if (_blocked || focusRequest != _focusEpoch) {
         return;
       }
-      await _player?.playOrPause();
+      final player = _player;
+      await player?.playOrPause();
+      if (player != null) _syncPlayerSnapshot(player);
       unawaited(_activateAudioSession());
     } catch (_) {
       error = 'playback_failed';

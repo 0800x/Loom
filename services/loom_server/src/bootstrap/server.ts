@@ -758,6 +758,11 @@ export class LoomNodeServer {
         }
         if (parts.length === 2 && parts[1] === 'messages' && method === 'POST') return json(response, 201, await this.groups.send(session, parts[0], await readJson(request, this.config.maxRequestBytes)));
         if (parts.length === 2 && parts[1] === 'inbox' && method === 'GET') return json(response, 200, await this.groups.inbox(session, parts[0], Number(url.searchParams.get('after') ?? '0')));
+        if (parts.length === 2 && parts[1] === 'read' && method === 'POST') {
+          const body = await readJson(request, 4096);
+          return json(response, 200, await this.groups.markRead(session, parts[0], Number(body.throughSequence)));
+        }
+        if (parts.length === 2 && parts[1] === 'read-receipts' && method === 'GET') return json(response, 200, await this.groups.readReceipts(session, parts[0]));
         return json(response, 404, { error: 'not_found' });
       }
       if (method === 'POST' && url.pathname === '/api/v1/messages') {
@@ -1039,7 +1044,7 @@ export class LoomNodeServer {
       const notFound = ['conversation_not_found', 'registration_request_not_found', 'federation_peer_not_found', 'user_not_found', 'federation_recipient_not_found', 'device_not_found', 'call_conversation_not_found', 'device_link_not_found', 'device_link_expired'];
       const unauthorized = ['invalid_credentials', 'invalid_refresh_token', 'device_request_proof_required', 'device_key_bundle_required', 'invalid_device_request_signature', 'stale_device_request', 'device_link_token_mismatch'];
       const forbidden = ['federation_disabled', 'federation_peer_not_trusted', 'federation_peer_not_allowed', 'federation_node_blocked', 'group_encryption_unavailable', 'voice_calls_disabled', 'video_calls_disabled', 'device_not_authorized', 'device_request_session_mismatch', 'calls_disabled', 'call_target_identity_mismatch', 'call_sender_identity_mismatch', 'invalid_call_federation_signature', 'device_link_account_mismatch', 'device_link_target_mismatch'];
-      const conflict = ['username_taken', 'identity_already_registered', 'registration_request_exists', 'registration_request_not_pending', 'federation_replay_detected', 'federation_peer_identity_changed', 'federation_node_key_changed', 'device_key_change_requires_rotation', 'device_request_replay_detected', 'device_link_exists', 'device_link_limit'];
+      const conflict = ['username_taken', 'identity_already_registered', 'registration_request_exists', 'registration_request_not_pending', 'federation_replay_detected', 'federation_peer_identity_changed', 'federation_node_key_changed', 'device_key_change_requires_rotation', 'device_request_replay_detected', 'device_link_exists', 'device_link_limit', 'client_id_conflict'];
       const unavailable = ['turn_required', 'turn_credentials_unavailable'];
       const status = bad.includes(code) ? 400 : notFound.includes(code) ? 404 : unauthorized.includes(code) ? 401 : forbidden.includes(code) ? 403 : conflict.includes(code) ? 409 : unavailable.includes(code) ? 503 : 500;
       if (status === 500) console.error('[loom-node] request failed', error);
