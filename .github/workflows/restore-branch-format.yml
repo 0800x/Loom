@@ -19,11 +19,9 @@ jobs:
         with:
           ref: ${{ github.head_ref || github.ref_name }}
           fetch-depth: 0
-      - uses: subosito/flutter-action@v2
+      - uses: dart-lang/setup-dart@v1
         with:
-          flutter-version: '3.47.0'
-          channel: stable
-          cache: true
+          sdk: '3.13.2'
       - name: Format all Flutter and Dart sources
         shell: bash
         run: |
