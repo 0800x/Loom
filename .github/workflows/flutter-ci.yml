@@ -104,7 +104,7 @@ jobs:
               escaped=${escaped//':'/'%3A'}
               escaped=${escaped//','/'%2C'}
               echo "::error title=Settings regression detail::$escaped"
-            done < <(printf '%s\n' "$settings_output" | tail -n 40)
+            done < <(printf '%s\n' "$settings_output" | tr '\r' '\n' | tail -n 20)
             exit "$settings_status"
           fi
           flutter analyze --fatal-infos lib/features/settings/presentation/settings_detail_screen.dart lib/features/home/presentation/messenger_shell.dart lib/features/calls/presentation/calls_screen.dart lib/features/security/presentation/app_lock_gate.dart lib/features/settings/presentation/nearby_mode_screen.dart lib/features/settings/presentation/nearby_diagnostics_screen.dart lib/features/chat_folders/presentation/chat_folders_settings_screen.dart test/settings_ux_test.dart ../../packages/loom_design/lib/src/components/loom_settings.dart
