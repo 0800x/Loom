@@ -409,7 +409,7 @@ class LoomAudioTile extends StatelessWidget {
             : 0.0;
         final elapsed = active ? p.position : duration ?? Duration.zero;
         final playSize = music && !embedded ? 36.0 : 44.0;
-        final coverSize = 64.0;
+        const coverSize = 64.0;
         final play = IconButton(
           tooltip: tr(
             context,
