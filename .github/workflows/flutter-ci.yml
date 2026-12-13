@@ -41,7 +41,25 @@ jobs:
         run: dart analyze --fatal-infos
       - name: Test
         working-directory: ${{ matrix.package }}
-        run: dart test
+        shell: bash
+        run: |
+          set +e
+          test_output="$(dart test --reporter expanded 2>&1)"
+          test_status=$?
+          set -e
+          printf '%s\n' "$test_output"
+          if [[ $test_status -ne 0 ]]; then
+            while IFS= read -r line; do
+              escaped=${line//'%'/'%25'}
+              escaped=${escaped//$'\r'/'%0D'}
+              escaped=${escaped//$'\n'/'%0A'}
+              escaped=${escaped//':'/'%3A'}
+              escaped=${escaped//','/'%2C'}
+              echo "::error title=Dart test failure detail::$escaped"
+            done < <(printf '%s\n' "$test_output" | tail -n 60)
+            printf 'Dart test exit status: %s\n\n%s\n' "$test_status" "$test_output" >> "$GITHUB_STEP_SUMMARY"
+            exit "$test_status"
+          fi
 
   flutter-analysis-tests:
     name: Flutter validate (${{ matrix.project }})

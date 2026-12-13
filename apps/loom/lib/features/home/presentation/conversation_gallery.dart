@@ -1213,8 +1213,9 @@ class _GalleryActionTile extends StatelessWidget {
               width: 34,
               height: 34,
               decoration: BoxDecoration(
-                color: (enabled ? p.primary : p.textMuted)
-                    .withValues(alpha: .12),
+                color: (enabled ? p.primary : p.textMuted).withValues(
+                  alpha: .12,
+                ),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
