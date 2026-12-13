@@ -383,6 +383,23 @@ class LoomMessageBubble extends StatelessWidget {
             bottomLeft: Radius.circular(mine ? LoomRadii.surface : 6),
             bottomRight: Radius.circular(mine ? 6 : LoomRadii.surface),
           );
+          final dark = Theme.of(context).brightness == Brightness.dark;
+          final bubbleColor = mine
+              ? dark
+                    ? Color.alphaBlend(
+                        p.primary.withValues(alpha: .20),
+                        const Color(0xFF263441),
+                      )
+                    : Color.alphaBlend(
+                        p.primary.withValues(alpha: .10),
+                        p.surfaceElevated,
+                      )
+              : dark
+                  ? Color.alphaBlend(
+                      p.info.withValues(alpha: .08),
+                      p.surfaceElevated,
+                    )
+                  : p.surfaceElevated;
           final reduceMotion =
               LoomAccessibility.fromContext(context).reduceMotion;
           final metadata = Wrap(
@@ -444,65 +461,52 @@ class LoomMessageBubble extends StatelessWidget {
               ? null
               : InkWell(
                   onTap: onQuoteTap,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
-                    child: Container(
-                      width: content == null ? null : double.infinity,
-                      constraints: const BoxConstraints(minHeight: 42),
-                      margin: const EdgeInsets.only(bottom: 8),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 11,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: p.surfaceElevated.withValues(alpha: .48),
-                        // BorderDirectional draws the Telegram-style quote
-                        // accent as well as the subtle outline. Clip to the
-                        // rounded shape above; BoxDecoration cannot combine
-                        // non-uniform border colors with borderRadius.
-                        border: BorderDirectional(
-                          start: BorderSide(
-                            color: mine ? p.textPrimary : p.primary,
-                            width: 3,
-                          ),
-                          top: BorderSide(
-                            color: p.border.withValues(alpha: .38),
-                          ),
-                          end: BorderSide(
-                            color: p.border.withValues(alpha: .38),
-                          ),
-                          bottom: BorderSide(
-                            color: p.border.withValues(alpha: .38),
-                          ),
+                  borderRadius: BorderRadius.circular(4),
+                  child: Container(
+                    width: content == null ? null : double.infinity,
+                    constraints: const BoxConstraints(minHeight: 38),
+                    margin: const EdgeInsets.only(bottom: 6),
+                    padding: const EdgeInsetsDirectional.only(
+                      start: 10,
+                      top: 3,
+                      bottom: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      // A slim reply marker keeps the quoted text readable
+                      // without rendering a second card inside the message.
+                      border: BorderDirectional(
+                        start: BorderSide(
+                          color: mine ? p.primary : p.info,
+                          width: 2.5,
                         ),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (quotedAuthor != null)
-                            Text(
-                              quotedAuthor!,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelMedium
-                                  ?.copyWith(
-                                    color: mine ? p.textPrimary : p.primary,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                            ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (quotedAuthor != null)
                           Text(
-                            quotedText!,
-                            maxLines: 2,
+                            quotedAuthor!,
+                            maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context)
                                 .textTheme
-                                .bodySmall
-                                ?.copyWith(color: p.textPrimary),
+                                .labelMedium
+                                ?.copyWith(
+                                  color: mine ? p.primary : p.info,
+                                  fontWeight: FontWeight.w700,
+                                ),
                           ),
-                        ],
-                      ),
+                        Text(
+                          quotedText!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(color: p.textSecondary),
+                        ),
+                      ],
                     ),
                   ),
                 );
@@ -648,28 +652,21 @@ class LoomMessageBubble extends StatelessWidget {
                                     ? const EdgeInsets.fromLTRB(10, 6, 6, 0)
                                     : EdgeInsets.zero,
                             decoration: BoxDecoration(
-                              // The glass pane supplies the fill; this outer
-                              // decoration retains only the directional outline.
-                              gradient: null,
-                              color: Colors.transparent,
+                              color: round || sticker
+                                  ? Colors.transparent
+                                  : bubbleColor,
                               borderRadius: radius,
                               border: highlighted
                                   ? Border.all(color: p.info, width: 2)
-                                  : !mine && !round && !sticker
-                                      ? Border.all(
-                                          color: p.border.withValues(alpha: .6),
-                                        )
-                                      : null,
-                              boxShadow: round || sticker
+                                  : round || sticker
                                   ? null
-                                  : [
-                                      BoxShadow(
-                                        color: p.shadow.withValues(alpha: .20),
-                                        blurRadius: 10,
-                                        spreadRadius: -6,
-                                        offset: const Offset(0, 5),
-                                      ),
-                                    ],
+                                  : Border.all(
+                                      color: mine
+                                          ? p.primary.withValues(alpha: .32)
+                                          : p.borderStrong.withValues(
+                                              alpha: .55,
+                                            ),
+                                    ),
                             ),
                             clipBehavior:
                                 round || sticker ? Clip.none : Clip.antiAlias,
@@ -677,22 +674,7 @@ class LoomMessageBubble extends StatelessWidget {
                               style: TextStyle(color: foreground),
                               child: IconTheme.merge(
                                 data: IconThemeData(color: foreground),
-                                child: round || sticker
-                                    ? body
-                                    : LoomGlassSurface(
-                                        strength: LoomGlassStrength.strong,
-                                        radius: LoomRadii.surface,
-                                        liveBackdrop: true,
-                                        tint: mine
-                                            ? Color.alphaBlend(
-                                                p.primary.withValues(
-                                                  alpha: .24,
-                                                ),
-                                                p.surfaceElevated,
-                                              )
-                                            : p.surfaceElevated,
-                                        child: body,
-                                      ),
+                                child: body,
                               ),
                             ),
                           ),
