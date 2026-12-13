@@ -45,9 +45,11 @@ void main() {
         ),
       ),
     );
-    for (var attempt = 0;
-        attempt < 10 && find.text('Add another account').evaluate().isEmpty;
-        attempt++) {
+    for (
+      var attempt = 0;
+      attempt < 10 && find.text('Add another account').evaluate().isEmpty;
+      attempt++
+    ) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 500)),
       );
