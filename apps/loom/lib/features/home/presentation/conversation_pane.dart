@@ -2291,12 +2291,13 @@ class _ConversationPaneState extends State<_ConversationPane>
                                       minHeight: 58,
                                     ),
                                     child: Padding(
-                                      padding: const EdgeInsetsDirectional.fromSTEB(
-                                        12,
-                                        6,
-                                        6,
-                                        6,
-                                      ),
+                                      padding:
+                                          const EdgeInsetsDirectional.fromSTEB(
+                                            12,
+                                            6,
+                                            6,
+                                            6,
+                                          ),
                                       child: Row(
                                         children: [
                                           Container(
