@@ -334,10 +334,28 @@ jobs:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
       - uses: subosito/flutter-action@v2
+        if: matrix.platform != 'windows'
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+      - name: Install checksum-verified Flutter SDK on Windows
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $manifest = Invoke-RestMethod 'https://storage.googleapis.com/flutter_infra_release/releases/releases_windows.json'
+          $release = $manifest.releases | Where-Object { $_.version -eq $env:FLUTTER_VERSION -and $_.channel -eq 'stable' } | Select-Object -First 1
+          if (-not $release -or -not $release.archive -or -not $release.sha256) { throw "No verified stable Flutter release found for $env:FLUTTER_VERSION" }
+          $archive = Join-Path $env:RUNNER_TEMP "flutter-$env:FLUTTER_VERSION.zip"
+          $install = Join-Path $env:RUNNER_TEMP 'flutter-sdk'
+          Invoke-WebRequest -Uri "https://storage.googleapis.com/flutter_infra_release/releases/$($release.archive)" -OutFile $archive
+          $actual = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $release.sha256.ToLowerInvariant()) { throw "Flutter SDK SHA-256 mismatch: expected $($release.sha256), got $actual" }
+          Expand-Archive -Path $archive -DestinationPath $install
+          Remove-Item $archive -Force
+          $flutterBin = Join-Path (Join-Path $install 'flutter') 'bin'
+          Add-Content -Path $env:GITHUB_PATH -Value $flutterBin
+          & (Join-Path $flutterBin 'flutter.bat') --version
       - name: Select the required macOS SDK
         if: matrix.platform == 'macos'
         shell: bash
