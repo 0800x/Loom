@@ -246,7 +246,18 @@ jobs:
           export LOOM_ANDROID_PROJECT_DIR="$PWD/android"
           mkdir -p "$HOME/.gradle/init.d"
           cp ../../scripts/prepare-android-package-config.gradle "$HOME/.gradle/init.d/loom-package-config.gradle"
-          flutter build apk --release --split-per-abi --split-debug-info="$RUNNER_TEMP/loom-symbols/android"
+          build_log="$RUNNER_TEMP/loom-android-build.log"
+          if ! flutter build apk --release --split-per-abi --split-debug-info="$RUNNER_TEMP/loom-symbols/android" >"$build_log" 2>&1; then
+            tail -n 160 "$build_log"
+            {
+              echo '### Android APK build diagnostics'
+              echo '```'
+              tail -n 160 "$build_log"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          tail -n 30 "$build_log"
           dart --packages=.dart_tool/package_config.json ../../scripts/check-native-package-config.dart .dart_tool/package_config.json
       - name: Verify included native libraries and signing
         env:
