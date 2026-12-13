@@ -10,6 +10,7 @@ import '../loom_icons.dart';
 import '../loom_surface_motion.dart';
 import '../loom_chat_layout.dart';
 import '../loom_accessibility.dart';
+import '../loom_glass.dart';
 import '../loom_interactions.dart';
 import '../loom_theme.dart';
 import '../loom_tokens.dart';
@@ -364,7 +365,7 @@ class LoomMessageBubble extends StatelessWidget {
                   ? Colors.white
                   : p.textPrimary;
           final secondary = foreground.withValues(alpha: .85);
-          final maxWidth = (bounds.maxWidth * .86)
+          final maxWidth = (bounds.maxWidth * .80)
               .clamp(
                 0.0,
                 presentation == LoomMessagePresentation.voice
@@ -373,10 +374,14 @@ class LoomMessageBubble extends StatelessWidget {
               )
               .toDouble();
           final radius = BorderRadius.only(
-            topLeft: Radius.circular(grouped && !mine ? 8 : 22),
-            topRight: Radius.circular(grouped && mine ? 8 : 22),
-            bottomLeft: Radius.circular(mine ? 22 : 8),
-            bottomRight: Radius.circular(mine ? 8 : 22),
+            topLeft: Radius.circular(
+              grouped && !mine ? 6 : LoomRadii.surface,
+            ),
+            topRight: Radius.circular(
+              grouped && mine ? 6 : LoomRadii.surface,
+            ),
+            bottomLeft: Radius.circular(mine ? LoomRadii.surface : 6),
+            bottomRight: Radius.circular(mine ? 6 : LoomRadii.surface),
           );
           final reduceMotion =
               LoomAccessibility.fromContext(context).reduceMotion;
@@ -440,23 +445,29 @@ class LoomMessageBubble extends StatelessWidget {
               : InkWell(
                   onTap: onQuoteTap,
                   child: Container(
-                    width: double.infinity,
-                    margin: const EdgeInsets.only(bottom: 6),
+                    width: content == null ? null : double.infinity,
+                    constraints: const BoxConstraints(minHeight: 42),
+                    margin: const EdgeInsets.only(bottom: 8),
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
+                      horizontal: 11,
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: Color.alphaBlend(
-                        (mine ? p.textPrimary : p.primary)
-                            .withValues(alpha: .09),
-                        p.surfaceElevated,
-                      ),
-                      borderRadius: BorderRadius.circular(11),
+                      color: p.surfaceElevated.withValues(alpha: .48),
+                      borderRadius: BorderRadius.circular(14),
                       border: BorderDirectional(
                         start: BorderSide(
                           color: mine ? p.textPrimary : p.primary,
                           width: 3,
+                        ),
+                        top: BorderSide(
+                          color: p.border.withValues(alpha: .38),
+                        ),
+                        end: BorderSide(
+                          color: p.border.withValues(alpha: .38),
+                        ),
+                        bottom: BorderSide(
+                          color: p.border.withValues(alpha: .38),
                         ),
                       ),
                     ),
@@ -631,31 +642,10 @@ class LoomMessageBubble extends StatelessWidget {
                                     ? const EdgeInsets.fromLTRB(10, 6, 6, 0)
                                     : EdgeInsets.zero,
                             decoration: BoxDecoration(
-                              // Outgoing bubbles carry a soft accent gradient, like
-                              // modern messengers; incoming ones sit on a hairline
-                              // bordered elevated surface so they stay defined over
-                              // wallpapers in both light and dark themes.
-                              gradient: mine && !round && !sticker
-                                  ? LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: [
-                                        Color.alphaBlend(
-                                          p.primary.withValues(alpha: .27),
-                                          p.surfaceElevated,
-                                        ),
-                                        Color.alphaBlend(
-                                          p.primary.withValues(alpha: .15),
-                                          p.surfaceElevated,
-                                        ),
-                                      ],
-                                    )
-                                  : null,
-                              color: round || sticker
-                                  ? Colors.transparent
-                                  : mine
-                                      ? null
-                                      : p.surfaceElevated,
+                              // The glass pane supplies the fill; this outer
+                              // decoration retains only the directional outline.
+                              gradient: null,
+                              color: Colors.transparent,
                               borderRadius: radius,
                               border: highlighted
                                   ? Border.all(color: p.info, width: 2)
@@ -668,8 +658,8 @@ class LoomMessageBubble extends StatelessWidget {
                                   ? null
                                   : [
                                       BoxShadow(
-                                        color: p.shadow.withValues(alpha: .30),
-                                        blurRadius: 14,
+                                        color: p.shadow.withValues(alpha: .20),
+                                        blurRadius: 10,
                                         spreadRadius: -6,
                                         offset: const Offset(0, 5),
                                       ),
@@ -681,7 +671,22 @@ class LoomMessageBubble extends StatelessWidget {
                               style: TextStyle(color: foreground),
                               child: IconTheme.merge(
                                 data: IconThemeData(color: foreground),
-                                child: body,
+                                child: round || sticker
+                                    ? body
+                                    : LoomGlassSurface(
+                                        strength: LoomGlassStrength.strong,
+                                        radius: LoomRadii.surface,
+                                        liveBackdrop: true,
+                                        tint: mine
+                                            ? Color.alphaBlend(
+                                                p.primary.withValues(
+                                                  alpha: .24,
+                                                ),
+                                                p.surfaceElevated,
+                                              )
+                                            : p.surfaceElevated,
+                                        child: body,
+                                      ),
                               ),
                             ),
                           ),

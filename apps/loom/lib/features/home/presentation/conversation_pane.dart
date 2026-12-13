@@ -2278,86 +2278,104 @@ class _ConversationPaneState extends State<_ConversationPane>
                                   10,
                                   0,
                                 ),
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: Color.alphaBlend(
-                                      context.loom.primary.withValues(
-                                        alpha: .07,
-                                      ),
-                                      context.loom.surfaceElevated,
-                                    ),
-                                    borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(
-                                      color: context.loom.primary.withValues(
-                                        alpha: .12,
-                                      ),
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: context.loom.shadow.withValues(
-                                          alpha: .10,
-                                        ),
-                                        blurRadius: 12,
-                                        offset: const Offset(0, 3),
-                                      ),
-                                    ],
+                                child: LoomGlassSurface(
+                                  strength: LoomGlassStrength.standard,
+                                  radius: 18,
+                                  liveBackdrop: true,
+                                  tint: Color.alphaBlend(
+                                    context.loom.primary.withValues(alpha: .10),
+                                    context.loom.surfaceElevated,
                                   ),
-                                  padding: const EdgeInsetsDirectional.only(
-                                    start: 12,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Icon(
-                                        LoomIcons.reply_rounded,
-                                        color: context.loom.primary,
-                                        size: 20,
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      minHeight: 58,
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsetsDirectional.fromSTEB(
+                                        12,
+                                        6,
+                                        6,
+                                        6,
                                       ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              tr(
-                                                context,
-                                                'Replying to $replyAuthor',
-                                                'در پاسخ به $replyAuthor',
-                                              ),
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .labelMedium
-                                                  ?.copyWith(
-                                                    color: context.loom.primary,
-                                                  ),
+                                      child: Row(
+                                        children: [
+                                          Container(
+                                            width: 34,
+                                            height: 34,
+                                            decoration: BoxDecoration(
+                                              color: context.loom.primary
+                                                  .withValues(alpha: .12),
+                                              borderRadius:
+                                                  BorderRadius.circular(11),
                                             ),
-                                            Text(
-                                              reply.text,
-                                              maxLines: 2,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: Theme.of(
-                                                context,
-                                              ).textTheme.bodySmall,
+                                            child: Icon(
+                                              LoomIcons.reply_rounded,
+                                              color: context.loom.primary,
+                                              size: 19,
                                             ),
-                                          ],
-                                        ),
-                                      ),
-                                      IconButton(
-                                        tooltip: tr(
-                                          context,
-                                          'Cancel reply',
-                                          'لغو پاسخ',
-                                        ),
-                                        onPressed: () => setState(
-                                          () => widget.drafts.replies.remove(
-                                            conversation?.id,
                                           ),
-                                        ),
-                                        icon: const Icon(
-                                          LoomIcons.close_rounded,
-                                        ),
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: Column(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  tr(
+                                                    context,
+                                                    'Replying to $replyAuthor',
+                                                    'در پاسخ به $replyAuthor',
+                                                  ),
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: Theme.of(context)
+                                                      .textTheme
+                                                      .labelMedium
+                                                      ?.copyWith(
+                                                        color: context
+                                                            .loom
+                                                            .primary,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                      ),
+                                                ),
+                                                Text(
+                                                  reply.text,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: Theme.of(context)
+                                                      .textTheme
+                                                      .bodySmall
+                                                      ?.copyWith(
+                                                        color: context
+                                                            .loom
+                                                            .textSecondary,
+                                                      ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          IconButton(
+                                            tooltip: tr(
+                                              context,
+                                              'Cancel reply',
+                                              'لغو پاسخ',
+                                            ),
+                                            onPressed: () => setState(
+                                              () => widget.drafts.replies
+                                                  .remove(conversation?.id),
+                                            ),
+                                            icon: const Icon(
+                                              LoomIcons.close_rounded,
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                    ],
+                                    ),
                                   ),
                                 ),
                               ),

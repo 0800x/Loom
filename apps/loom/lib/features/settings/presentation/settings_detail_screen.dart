@@ -1087,7 +1087,6 @@ class _StayConnectedToggleState extends State<_StayConnectedToggle> {
     final on = _enabled == true;
     return LoomSettingsRow(
       icon: LoomIcons.sync_rounded,
-      iconColor: context.loom.connectivity,
       title: tr(context, 'Stay connected', 'اتصال همیشگی'),
       subtitle: _enabled == null
           ? tr(context, 'Checking…', 'در حال بررسی…')

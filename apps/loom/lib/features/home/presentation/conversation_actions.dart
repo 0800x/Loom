@@ -384,12 +384,10 @@ Future<String?> _chooseMessageAction(
           safeTop: safe.top + 12,
           safeBottom: safe.bottom + 12,
         ),
-        child: Material(
-          color: context.loom.surfaceElevated,
-          elevation: 18,
-          shadowColor: Colors.black.withValues(alpha: .3),
-          borderRadius: BorderRadius.circular(22),
-          clipBehavior: Clip.antiAlias,
+        child: LoomGlassSurface(
+          strength: LoomGlassStrength.strong,
+          radius: 22,
+          liveBackdrop: true,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 360, maxHeight: 560),
             child: SingleChildScrollView(

@@ -144,6 +144,7 @@ class LoomGlassSurface extends StatelessWidget {
     this.padding = EdgeInsets.zero,
     this.blur = true,
     this.liveBackdrop = false,
+    this.tint,
     super.key,
   });
 
@@ -155,6 +156,9 @@ class LoomGlassSurface extends StatelessWidget {
 
   /// Chrome over moving content uses the compositor backdrop directly.
   final bool liveBackdrop;
+
+  /// Optional material tint for surfaces such as accent-colored chat bubbles.
+  final Color? tint;
 
   @override
   Widget build(BuildContext context) {
@@ -186,8 +190,8 @@ class LoomGlassSurface extends StatelessWidget {
         recipe.blur * LoomGlassRecipes.reducedBlurFactor,
       LoomGlassQuality.disabled => 0.0,
     };
-    final surfaceColor =
-        strength == LoomGlassStrength.strong ? p.surfaceElevated : p.surface;
+    final surfaceColor = tint ??
+        (strength == LoomGlassStrength.strong ? p.surfaceElevated : p.surface);
     final shadowOpacity = switch (strength) {
       LoomGlassStrength.weak => 0.0,
       LoomGlassStrength.standard =>

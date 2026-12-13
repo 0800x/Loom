@@ -237,9 +237,55 @@ class _LoomMenuButtonState extends State<_LoomMenuButton>
       },
       useRootOverlay: true,
       consumeOutsideTap: true,
+      menuChildren: [
+        LoomGlassSurface(
+          strength: LoomGlassStrength.strong,
+          radius: LoomRadii.control,
+          liveBackdrop: true,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (heading.isNotEmpty)
+                LoomMenuStagger(
+                  index: 0,
+                  animation: _reveal,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text(
+                      heading,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
+                  ),
+                ),
+              for (final (index, item) in items.indexed)
+                LoomMenuStagger(
+                  index: heading.isNotEmpty ? index + 1 : index,
+                  animation: _reveal,
+                  child: LoomPressable(
+                    child: MenuItemButton(
+                      focusNode: index == 0 ? _firstFocus : null,
+                      onPressed: () => onSelected(item.$1),
+                      style: const ButtonStyle(
+                        minimumSize: WidgetStatePropertyAll(
+                          Size(0, LoomSizing.minTouch),
+                        ),
+                      ),
+                      leadingIcon: Icon(item.$2, size: LoomIconSize.standard),
+                      child: Text(item.$3, softWrap: true),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
       style: MenuStyle(
-        backgroundColor: WidgetStatePropertyAll(context.loom.surfaceElevated),
+        backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
         surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        elevation: const WidgetStatePropertyAll(0.0),
         minimumSize: WidgetStatePropertyAll(
           Size(maxWidth < 220 ? maxWidth : 220, 0),
         ),
@@ -250,40 +296,6 @@ class _LoomMenuButtonState extends State<_LoomMenuButton>
           ),
         ),
       ),
-      menuChildren: [
-        if (heading.isNotEmpty)
-          LoomMenuStagger(
-            index: 0,
-            animation: _reveal,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(
-                heading,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelMedium,
-              ),
-            ),
-          ),
-        for (final (index, item) in items.indexed)
-          LoomMenuStagger(
-            index: heading.isNotEmpty ? index + 1 : index,
-            animation: _reveal,
-            child: LoomPressable(
-              child: MenuItemButton(
-                focusNode: index == 0 ? _firstFocus : null,
-                onPressed: () => onSelected(item.$1),
-                style: const ButtonStyle(
-                  minimumSize: WidgetStatePropertyAll(
-                    Size(0, LoomSizing.minTouch),
-                  ),
-                ),
-                leadingIcon: Icon(item.$2, size: LoomIconSize.standard),
-                child: Text(item.$3, softWrap: true),
-              ),
-            ),
-          ),
-      ],
       builder: (context, controller, _) => IconButton(
         key: widget.anchorKey,
         tooltip: label,

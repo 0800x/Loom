@@ -8,7 +8,6 @@ class _VoiceMessage extends StatefulWidget {
     this.mine = false,
     this.title,
     this.music = false,
-    this.contextLabel = '',
     this.waveform = const [],
   });
   final String messageId;
@@ -16,7 +15,6 @@ class _VoiceMessage extends StatefulWidget {
   final bool mine;
   final String? title;
   final bool music;
-  final String contextLabel;
   final List<double> waveform;
   final Uint8List bytes;
   @override
@@ -67,7 +65,7 @@ class _VoiceMessageState extends State<_VoiceMessage> {
           file,
           widget.messageId,
           widget.title ?? 'Music',
-          widget.contextLabel,
+          '',
         );
         if (!mounted || LoomAppLock.instance.locked) {
           await _remove();
@@ -117,7 +115,8 @@ class _VoiceMessageState extends State<_VoiceMessage> {
                   foreground: widget.mine ? context.loom.textPrimary : null,
                   title:
                       widget.title ?? tr(context, 'Voice message', 'پیام صوتی'),
-                  subtitle: widget.music ? widget.contextLabel : '',
+                  subtitle: '',
+                  embedded: widget.music,
                   waveform: widget.waveform,
                 )
               : _failed

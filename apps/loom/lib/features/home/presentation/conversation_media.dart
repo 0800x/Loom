@@ -722,7 +722,6 @@ class _RichMessageContentState extends State<_RichMessageContent> {
               duration: duration,
               title: media['music'] == true ? media['name'] as String? : null,
               music: media['music'] == true,
-              contextLabel: widget.message.record.senderAddress,
               waveform:
                   (media['waveform'] as List?)
                       ?.map((v) => (v as num).toDouble())

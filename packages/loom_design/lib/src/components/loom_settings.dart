@@ -12,14 +12,16 @@ class LoomSettingsGroup extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: context.loom.surface,
-      clipBehavior: Clip.antiAlias,
-      borderRadius: BorderRadius.circular(LoomRadii.surface),
-      child: Column(mainAxisSize: MainAxisSize.min, children: children),
-    );
-  }
+  Widget build(BuildContext context) => LoomGlassSurface(
+        strength: LoomGlassStrength.strong,
+        radius: LoomRadii.surface,
+        child: Material(
+          type: MaterialType.transparency,
+          clipBehavior: Clip.antiAlias,
+          borderRadius: BorderRadius.circular(LoomRadii.surface),
+          child: Column(mainAxisSize: MainAxisSize.min, children: children),
+        ),
+      );
 }
 
 class LoomSettingsRow extends StatelessWidget {
@@ -45,7 +47,7 @@ class LoomSettingsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.loom;
-    final accent = iconColor ?? _settingsIconColor(icon, p);
+    final accent = iconColor ?? _settingsIconColor(icon);
     return Semantics(
       button: onTap != null,
       child: InkWell(
@@ -68,10 +70,14 @@ class LoomSettingsRow extends StatelessWidget {
                   width: LoomSizing.settingsIconSlot,
                   height: LoomSizing.settingsIconSlot,
                   decoration: BoxDecoration(
-                    color: accent.withAlphaFraction(LoomOpacity.mutedTint),
+                    color: accent,
                     borderRadius: BorderRadius.circular(LoomRadii.compact),
                   ),
-                  child: Icon(icon, size: LoomIconSize.standard, color: accent),
+                  child: Icon(
+                    icon,
+                    size: LoomIconSize.standard,
+                    color: Colors.white,
+                  ),
                 ),
                 const SizedBox(width: LoomSpacing.sm),
                 Expanded(
@@ -133,31 +139,69 @@ class LoomGlassSheet extends StatelessWidget {
       );
 }
 
-Color _settingsIconColor(IconData icon, LoomPalette p) {
-  // Sections map to semantic palette roles, so tints follow the active
-  // accent and theme instead of a fixed set of swatches.
-  if (icon == LoomIcons.logout_rounded) {
-    return p.critical;
+Color _settingsIconColor(IconData icon) {
+  // Telegram-inspired settings chrome: every row gets a confident, colored
+  // tile with a white glyph. A stable icon-to-color mapping keeps the palette
+  // lively without changing as the user switches themes or accent colors.
+  const colors = <Color>[
+    Color(0xFF3390EC), // Telegram blue
+    Color(0xFF24A89A), // teal
+    Color(0xFF8B70D6), // violet
+    Color(0xFFD9871C), // amber
+    Color(0xFF49A35A), // green
+    Color(0xFFD85B67), // coral
+    Color(0xFF238DA6), // cyan
+    Color(0xFF5577CC), // indigo
+    Color(0xFFC6538C), // rose
+  ];
+  if (icon == LoomIcons.logout_rounded ||
+      icon == LoomIcons.cleaning_services_outlined) {
+    return colors[5];
   }
   if (icon == LoomIcons.lock_outline_rounded ||
-      icon == LoomIcons.devices_outlined) {
-    return p.connectivity;
+      icon == LoomIcons.fingerprint_rounded ||
+      icon == LoomIcons.shield_outlined) {
+    return colors[0];
+  }
+  if (icon == LoomIcons.devices_outlined ||
+      icon == LoomIcons.near_me_outlined ||
+      icon == LoomIcons.bluetooth_disabled ||
+      icon == LoomIcons.hub_outlined) {
+    return colors[1];
   }
   if (icon == LoomIcons.storage_outlined ||
-      icon == LoomIcons.near_me_outlined) {
-    return p.connectivity;
+      icon == LoomIcons.folder_outlined ||
+      icon == LoomIcons.dns_outlined) {
+    return colors[6];
   }
-  if (icon == LoomIcons.folder_outlined || icon == LoomIcons.language_rounded) {
-    return p.warning;
+  if (icon == LoomIcons.language_rounded ||
+      icon == LoomIcons.translate_rounded ||
+      icon == LoomIcons.settings_outlined) {
+    return colors[3];
   }
-  if (icon == LoomIcons.palette_outlined) {
-    return p.secondary;
+  if (icon == LoomIcons.palette_outlined ||
+      icon == LoomIcons.wallpaper_rounded ||
+      icon == LoomIcons.science_outlined) {
+    return colors[2];
   }
-  if (icon == LoomIcons.info_outline_rounded) {
-    return p.info;
+  if (icon == LoomIcons.info_outline_rounded ||
+      icon == LoomIcons.analytics_outlined ||
+      icon == LoomIcons.copy_outlined) {
+    return colors[7];
   }
-  // Identity, notifications and anything unlisted keep the primary voice.
-  return p.primary;
+  if (icon == LoomIcons.notifications_none_rounded ||
+      icon == LoomIcons.notifications_off_outlined ||
+      icon == LoomIcons.ad_units_outlined) {
+    return colors[4];
+  }
+  if (icon == LoomIcons.call_outlined ||
+      icon == LoomIcons.sync_rounded ||
+      icon == LoomIcons.send_rounded) {
+    return colors[8];
+  }
+  // Stable fallback for less common rows, rather than tinting those rows with
+  // the current app accent and making the settings palette feel inconsistent.
+  return colors[icon.codePoint % colors.length];
 }
 
 /// A calm opaque surface for settings; navigation retains the glass treatment.

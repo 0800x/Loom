@@ -462,26 +462,6 @@ class LoomPlaybackController extends ChangeNotifier
 
   Future<void> _setupSystem() => _systemSetup ??= _initializeSystem();
 
-  bool _permissionNudged = false;
-
-  /// Asks the native bridge for POST_NOTIFICATIONS once per process when
-  /// music starts with system notifications disabled, so the media card can
-  /// actually appear. Fire-and-forget: playback never waits for it.
-  Future<void> _requestNotificationPermission() async {
-    if (!Platform.isAndroid || _permissionNudged) return;
-    _permissionNudged = true;
-    try {
-      const channel = MethodChannel('loom/notifications');
-      final status = await channel.invokeMethod<Map<Object?, Object?>>(
-        'status',
-      );
-      if (status?['enabled'] == true) return;
-      await channel.invokeMethod<void>('enable');
-    } catch (_) {
-      _permissionNudged = false;
-    }
-  }
-
   Future<void> _initializeSystem() async {
     if (_voiceSession || (!Platform.isAndroid && !Platform.isIOS)) return;
     _session = await AudioSession.instance;
@@ -679,9 +659,6 @@ class LoomPlaybackController extends ChangeNotifier
             // OEM quirk) the in-app player must still work. Retry next open.
             _systemSetup = null;
           }
-          // Android 13+ hides the media card (lockscreen player, headset
-          // controls) while POST_NOTIFICATIONS is denied — ask once.
-          unawaited(_requestNotificationPermission());
         }
         await LoomMediaAudioRoute.prepare();
         MediaKit.ensureInitialized();

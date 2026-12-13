@@ -2421,12 +2421,12 @@ class _SettingsPane extends StatelessWidget {
               const SizedBox(height: 18),
 
               // ── Profile hero ───────────────────────────────────────────
-              Material(
-                color: palette.surface,
-                borderRadius: BorderRadius.circular(LoomRadii.surface),
-                clipBehavior: Clip.antiAlias,
+              LoomGlassSurface(
+                strength: LoomGlassStrength.strong,
+                radius: LoomRadii.surface,
                 child: InkWell(
                   key: const ValueKey('settings-profile-card'),
+                  borderRadius: BorderRadius.circular(LoomRadii.surface),
                   onTap: () => Navigator.pushNamed(context, '/profile'),
                   child: Padding(
                     padding: const EdgeInsets.all(14),

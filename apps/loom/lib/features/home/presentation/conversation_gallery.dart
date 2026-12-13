@@ -637,18 +637,26 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
   /// Compact attachment shortcuts preserve space for the media itself.
   Widget _buildActionRow() {
     return SizedBox(
-      height: 50,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 12, 4),
-        child: Row(
-          children: [
-            for (final tile in _actionTiles())
-              Padding(
-                padding: const EdgeInsetsDirectional.only(end: 7),
-                child: SizedBox(width: 100, height: 40, child: tile),
-              ),
-          ],
+      height: 84,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        child: LoomGlassSurface(
+          strength: LoomGlassStrength.standard,
+          radius: 24,
+          liveBackdrop: true,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final tile in _actionTiles())
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 6),
+                    child: SizedBox(width: 76, height: 66, child: tile),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -662,39 +670,54 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
       (_GalleryMediaFilter.videos, 'Videos', 'ویدیوها'),
     ];
     return SizedBox(
-      height: 46,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsetsDirectional.fromSTEB(12, 3, 12, 5),
-        children: [
-          for (final (filter, english, persian) in filters)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: 8),
-              child: ChoiceChip(
-                label: Text(tr(context, english, persian)),
-                selected: _mediaFilter == filter,
-                showCheckmark: false,
-                onSelected: batch.sending
-                    ? null
-                    : (_) => setState(() => _mediaFilter = filter),
-                selectedColor: p.primary.withValues(alpha: .16),
-                labelStyle: TextStyle(
-                  color: _mediaFilter == filter ? p.primary : p.textSecondary,
-                  fontWeight: _mediaFilter == filter
-                      ? FontWeight.w700
-                      : FontWeight.w500,
-                  fontSize: 12,
+      height: 52,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        child: LoomGlassSurface(
+          strength: LoomGlassStrength.weak,
+          radius: 22,
+          liveBackdrop: true,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.zero,
+            children: [
+              for (final (filter, english, persian) in filters)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 8),
+                  child: ChoiceChip(
+                    label: Text(tr(context, english, persian)),
+                    selected: _mediaFilter == filter,
+                    showCheckmark: false,
+                    onSelected: batch.sending
+                        ? null
+                        : (_) => setState(() => _mediaFilter = filter),
+                    selectedColor: p.primary.withValues(alpha: .18),
+                    backgroundColor: p.surfaceElevated.withValues(alpha: .32),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    labelStyle: TextStyle(
+                      color: _mediaFilter == filter
+                          ? p.primary
+                          : p.textSecondary,
+                      fontWeight: _mediaFilter == filter
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                      fontSize: 12,
+                    ),
+                    side: BorderSide(
+                      color: _mediaFilter == filter
+                          ? p.primary.withValues(alpha: .35)
+                          : p.border.withValues(alpha: .5),
+                    ),
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
                 ),
-                side: BorderSide(
-                  color: _mediaFilter == filter
-                      ? p.primary.withValues(alpha: .35)
-                      : p.border.withValues(alpha: .5),
-                ),
-                visualDensity: VisualDensity.compact,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-            ),
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -1178,24 +1201,39 @@ class _GalleryActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.loom;
-    Widget tile = LoomGlassSurface(
-      blur: false,
-      strength: LoomGlassStrength.weak,
-      radius: 14,
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Center(
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
+    Widget tile = Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: enabled ? onTap : null,
+        borderRadius: BorderRadius.circular(18),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 18, color: enabled ? p.primary : p.textMuted),
-            const SizedBox(width: 7),
-            Flexible(
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: (enabled ? p.primary : p.textMuted)
+                    .withValues(alpha: .12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                icon,
+                size: 19,
+                color: enabled ? p.primary : p.textMuted,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
               child: Text(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  fontSize: 11.5,
+                  fontSize: 10.5,
+                  height: 1.1,
                   color: enabled ? p.textSecondary : p.textMuted,
                 ),
               ),
@@ -1207,14 +1245,7 @@ class _GalleryActionTile extends StatelessWidget {
     if (tooltip != null) {
       tile = Tooltip(message: tooltip!, child: tile);
     }
-    return Opacity(
-      opacity: enabled ? 1 : .55,
-      child: InkWell(
-        onTap: enabled ? onTap : null,
-        borderRadius: BorderRadius.circular(14),
-        child: tile,
-      ),
-    );
+    return Opacity(opacity: enabled ? 1 : .55, child: tile);
   }
 }
 

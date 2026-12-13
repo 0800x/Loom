@@ -189,7 +189,7 @@ abstract final class LoomGlassRecipes {
   static const double reducedOpacityBoost = 0.10;
 
   /// Live blur chrome keeps a readability floor over moving content.
-  static const double liveTintFloor = 0.52;
+  static const double liveTintFloor = 0.60;
 }
 
 extension LoomColorAlpha on Color {

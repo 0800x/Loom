@@ -370,6 +370,7 @@ class LoomAudioTile extends StatelessWidget {
     this.foreground,
     this.music = false,
     this.compact = false,
+    this.embedded = false,
     this.artworkBytes,
     super.key,
   });
@@ -379,7 +380,7 @@ class LoomAudioTile extends StatelessWidget {
   final List<double> waveform;
   final Duration? duration;
   final Color? foreground;
-  final bool music, compact;
+  final bool music, compact, embedded;
   final Uint8List? artworkBytes;
   @override
   Widget build(BuildContext context) {
@@ -407,18 +408,21 @@ class LoomAudioTile extends StatelessWidget {
               )
             : 0.0;
         final elapsed = active ? p.position : duration ?? Duration.zero;
-        final playSize = music ? 36.0 : 44.0;
+        final playSize = music && !embedded ? 36.0 : 44.0;
+        final coverSize = 64.0;
         final play = IconButton(
           tooltip: tr(
             context,
             active && p.playing ? 'Pause' : 'Play',
             active && p.playing ? 'مکث' : 'پخش',
           ),
-          iconSize: music ? 20 : 24,
+          iconSize: music && !embedded ? 20 : 24,
           style: IconButton.styleFrom(
-            foregroundColor: music ? Colors.white : color,
-            // Frosted glass over the artwork instead of a flat black disc.
-            backgroundColor: music
+            foregroundColor: music && !embedded ? Colors.white : color,
+            // A dark player cover gets a bright frosted control; in a chat
+            // bubble, inherit the bubble's own foreground instead of creating
+            // a second high-contrast card treatment.
+            backgroundColor: music && !embedded
                 ? Colors.white.withValues(alpha: .24)
                 : color.withValues(alpha: .12),
             // Keep the cover art clean: a stroked halo looked like an extra
@@ -523,9 +527,13 @@ class LoomAudioTile extends StatelessWidget {
           child: AnimatedContainer(
             duration: _motionDuration(context, 240),
             curve: Curves.easeInOutCubicEmphasized,
-            margin: const EdgeInsets.symmetric(vertical: 4),
-            padding: music ? const EdgeInsets.all(12) : EdgeInsets.zero,
-            decoration: music
+            margin: embedded
+                ? EdgeInsets.zero
+                : const EdgeInsets.symmetric(vertical: 4),
+            padding: music && !embedded
+                ? const EdgeInsets.all(12)
+                : EdgeInsets.zero,
+            decoration: music && !embedded
                 ? BoxDecoration(
                     borderRadius: BorderRadius.circular(18),
                     gradient: LinearGradient(
@@ -553,9 +561,9 @@ class LoomAudioTile extends StatelessWidget {
                 : null,
             child: Row(
               children: [
-                if (music)
+                if (music && !embedded)
                   SizedBox.square(
-                    dimension: 64,
+                    dimension: coverSize,
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
@@ -571,8 +579,8 @@ class LoomAudioTile extends StatelessWidget {
                               borderRadius: BorderRadius.circular(14),
                               child: Image.memory(
                                 artworkBytes!,
-                                width: 64,
-                                height: 64,
+                                width: coverSize,
+                                height: coverSize,
                                 cacheWidth: 160,
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, _, _) =>
@@ -583,7 +591,7 @@ class LoomAudioTile extends StatelessWidget {
                         else
                           _Cover(
                             file: track?.artwork,
-                            size: 64,
+                            size: coverSize,
                             playing: active && p.playing,
                           ),
                         play,
