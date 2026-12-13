@@ -121,21 +121,23 @@ jobs:
         shell: bash
         run: |
           set +e
-          format_output="$(dart format --output=none --set-exit-if-changed . 2>&1)"
+          format_output="$(dart format . 2>&1)"
           format_status=$?
           set -e
           printf '%s\n' "$format_output"
-          if [[ $format_status -ne 0 ]]; then
+          if [[ $format_status -ne 0 ]] || [[ -n "$(git diff --name-only)" ]]; then
+            printf 'Dart formatting preview (apply these changes to the source branch):\n\n' >> "$GITHUB_STEP_SUMMARY"
+            git diff --unified=1 | tee "$RUNNER_TEMP/dart-format.patch" >> "$GITHUB_STEP_SUMMARY"
             while IFS= read -r line; do
               escaped=${line//'%'/'%25'}
               escaped=${escaped//$'\r'/'%0D'}
               escaped=${escaped//$'\n'/'%0A'}
               escaped=${escaped//':'/'%3A'}
               escaped=${escaped//','/'%2C'}
-              echo "::error title=Dart formatting detail::$escaped"
-            done < <(printf '%s\n' "$format_output" | tail -n 60)
+              echo "::error title=Dart formatting patch::$escaped"
+            done < <(git diff --unified=1 | head -n 50)
             printf 'Dart format exit status: %s\n\n%s\n' "$format_status" "$format_output" >> "$GITHUB_STEP_SUMMARY"
-            exit "$format_status"
+            exit 1
           fi
       - name: Analyze
         working-directory: ${{ matrix.project }}
