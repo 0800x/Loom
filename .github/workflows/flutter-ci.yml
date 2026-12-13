@@ -135,7 +135,7 @@ jobs:
               escaped=${escaped//':'/'%3A'}
               escaped=${escaped//','/'%2C'}
               echo "::error title=Dart formatting patch::$escaped"
-            done < <(git diff --unified=1 | head -n 50)
+            done < <(git diff --unified=1 | head -n 250)
             printf 'Dart format exit status: %s\n\n%s\n' "$format_status" "$format_output" >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi

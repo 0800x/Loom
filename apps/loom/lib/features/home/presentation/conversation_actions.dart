@@ -425,7 +425,12 @@ Future<String?> _chooseMessageAction(
                       ),
                     Container(
                       margin: const EdgeInsets.fromLTRB(4, 0, 4, 6),
-                      padding: const EdgeInsetsDirectional.fromSTEB(10, 8, 10, 8),
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        10,
+                        8,
+                        10,
+                        8,
+                      ),
                       decoration: BoxDecoration(
                         color: context.loom.surfaceMuted.withValues(alpha: .75),
                         borderRadius: BorderRadius.circular(13),
