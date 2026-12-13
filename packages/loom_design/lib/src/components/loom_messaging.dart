@@ -492,7 +492,7 @@ class LoomMessageBubble extends StatelessWidget {
           final messageText = _LinkedMessageText(
             text: text,
             onLinkTap: onLinkTap,
-            selectable: onActions == null && onReply == null,
+            selectable: onActions == null && onReply == null && onTap == null,
             style: Theme.of(context)
                 .textTheme
                 .bodyMedium

@@ -55,7 +55,8 @@ jobs:
           run_target account test/account_switcher_test.dart || focused_status=1
           run_target conversation test/conversation_ux_test.dart || focused_status=1
           run_target playback test/playback_separation_test.dart || focused_status=1
-          python3 - "$RUNNER_TEMP/account.jsonl" "$RUNNER_TEMP/conversation.jsonl" "$RUNNER_TEMP/playback.jsonl" > "$RUNNER_TEMP/focused-failures.txt" <<'PY'
+          run_target reactions test/quick_reactions_test.dart || focused_status=1
+          python3 - "$RUNNER_TEMP/account.jsonl" "$RUNNER_TEMP/conversation.jsonl" "$RUNNER_TEMP/playback.jsonl" "$RUNNER_TEMP/reactions.jsonl" > "$RUNNER_TEMP/focused-failures.txt" <<'PY'
           import json
           import sys
 
@@ -96,7 +97,7 @@ jobs:
                   print(f'FAILED TEST {test_id}: {names.get(test_id, "<unnamed>")} — {details[:2500]}')
           print(f'Focused tests started: {total_started}')
           print(f'Failed focused test count: {total_failed}')
-          if total_started < 3:
+          if total_started < 4:
               print('Focused test selection mismatch: one or more requested test files did not run.')
               total_failed += 1
           PY
