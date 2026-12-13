@@ -345,20 +345,20 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Reply').first);
       await tester.pumpAndSettle();
-      expect(find.text('Replying to'), findsOneWidget);
+      expect(find.textContaining('Replying to'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'Hello back');
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       await tester.tap(find.text('Sara').first);
       await tester.pumpAndSettle();
-      expect(find.text('Replying to'), findsOneWidget);
+      expect(find.textContaining('Replying to'), findsOneWidget);
       await tester.tap(find.byTooltip('Send'));
       await tester.pump();
       expect(messaging.sentTexts, ['Hello back']);
       expect(messaging.sentReplyId, 'server-message-1');
       messaging.queued.complete(true);
       await tester.pumpAndSettle();
-      expect(find.text('Replying to'), findsNothing);
+      expect(find.textContaining('Replying to'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );

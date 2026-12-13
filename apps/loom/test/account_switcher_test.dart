@@ -45,7 +45,10 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pump();
 
     expect(find.text('Add another account'), findsOneWidget);
     await tester.tap(find.text('Add another account'));

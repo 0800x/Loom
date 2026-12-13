@@ -1624,6 +1624,7 @@ class _ConversationPaneState extends State<_ConversationPane>
               builder: (_) => LoomConversationSettingsScreen(
                 conversation: conversation,
                 messaging: messaging,
+                onDeleted: widget.onBack,
               ),
             ),
           );

@@ -178,9 +178,8 @@ Future<bool> _manageConversation(
       case 'unread':
         await messaging.markConversationUnread(id);
       case 'delete':
-        if (await _confirmLocalDeletion(context, chat: true)) {
-          await messaging.deleteLocalConversation(id);
-        }
+        if (!await _confirmLocalDeletion(context, chat: true)) return false;
+        await messaging.deleteLocalConversation(id);
       case 'clear':
         final confirmed = await showLoomConfirmDialog(
           context: context,

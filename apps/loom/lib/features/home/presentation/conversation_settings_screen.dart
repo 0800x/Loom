@@ -8,11 +8,13 @@ class LoomConversationSettingsScreen extends StatefulWidget {
   const LoomConversationSettingsScreen({
     required this.conversation,
     required this.messaging,
+    this.onDeleted,
     super.key,
   });
 
   final models.LoomConversation conversation;
   final LoomMessagingSessionController messaging;
+  final VoidCallback? onDeleted;
 
   @override
   State<LoomConversationSettingsScreen> createState() =>
@@ -243,13 +245,19 @@ class _LoomConversationSettingsScreenState
   );
 
   Future<void> _run(String action) async {
-    await _manageConversation(
+    final changed = await _manageConversation(
       context,
       action,
       widget.conversation,
       widget.messaging,
     );
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    if (action == 'delete' && changed) {
+      Navigator.pop(context);
+      widget.onDeleted?.call();
+      return;
+    }
+    setState(() {});
   }
 
   Future<void> _openWallpaper() async {

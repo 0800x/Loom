@@ -45,26 +45,24 @@ jobs:
           run_target() {
             label="$1"
             file="$2"
-            name="$3"
-            flutter test --reporter json --timeout 30s --plain-name "$name" "$file" > "$RUNNER_TEMP/$label.jsonl" 2>&1
+            flutter test --reporter json --timeout 30s "$file" > "$RUNNER_TEMP/$label.jsonl" 2>&1
             return $?
           }
           focused_status=0
-          run_target account test/account_switcher_test.dart 'empty legacy account list still offers Add account' || focused_status=1
-          run_target reply test/conversation_ux_test.dart 'message reply survives navigation' || focused_status=1
-          run_target deletion test/conversation_ux_test.dart 'device deletion requires confirmation' || focused_status=1
-          run_target selection test/conversation_ux_test.dart 'selection tap takes precedence' || focused_status=1
-          run_target music test/playback_separation_test.dart 'music row uses message duration' || focused_status=1
-          run_target progress test/playback_separation_test.dart 'progress rebuilds only the active row' || focused_status=1
-          python3 - "$RUNNER_TEMP/account.jsonl" "$RUNNER_TEMP/reply.jsonl" "$RUNNER_TEMP/deletion.jsonl" "$RUNNER_TEMP/selection.jsonl" "$RUNNER_TEMP/music.jsonl" "$RUNNER_TEMP/progress.jsonl" > "$RUNNER_TEMP/focused-failures.txt" <<'PY'
+          run_target account test/account_switcher_test.dart || focused_status=1
+          run_target conversation test/conversation_ux_test.dart || focused_status=1
+          run_target playback test/playback_separation_test.dart || focused_status=1
+          python3 - "$RUNNER_TEMP/account.jsonl" "$RUNNER_TEMP/conversation.jsonl" "$RUNNER_TEMP/playback.jsonl" > "$RUNNER_TEMP/focused-failures.txt" <<'PY'
           import json
           import sys
 
           total_failed = 0
+          total_started = 0
           for path in sys.argv[1:]:
               names = {}
               errors = {}
               failed = set()
+              started = 0
               with open(path, encoding='utf-8', errors='replace') as stream:
                   for line in stream:
                       try:
@@ -73,6 +71,7 @@ jobs:
                           continue
                       kind = event.get('type')
                       if kind == 'testStart':
+                          started += 1
                           test = event.get('test', {})
                           names[test.get('id')] = test.get('name', '<unnamed test>')
                       elif kind in ('error', 'print'):
@@ -86,11 +85,17 @@ jobs:
                               errors.setdefault(test_id, []).append(event['stackTrace'])
                       elif kind == 'testDone' and event.get('result') == 'error':
                           failed.add(event.get('testID'))
+              total_started += started
               total_failed += len(failed)
+              print(f'{path}: {started} test(s) started')
               for test_id in sorted(failed, key=lambda value: (value is None, value or 0)):
                   details = ' | '.join(part.replace('\n', ' / ').strip() for part in errors.get(test_id, []))
                   print(f'FAILED TEST {test_id}: {names.get(test_id, "<unnamed>")} — {details[:2500]}')
+          print(f'Focused tests started: {total_started}')
           print(f'Failed focused test count: {total_failed}')
+          if total_started < 3:
+              print('Focused test selection mismatch: one or more requested test files did not run.')
+              total_failed += 1
           PY
           cat "$RUNNER_TEMP/focused-failures.txt"
           while IFS= read -r line; do
