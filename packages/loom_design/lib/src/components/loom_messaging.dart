@@ -384,22 +384,35 @@ class LoomMessageBubble extends StatelessWidget {
             bottomRight: Radius.circular(mine ? 6 : LoomRadii.surface),
           );
           final dark = Theme.of(context).brightness == Brightness.dark;
-          final bubbleColor = mine
-              ? dark
-                    ? Color.alphaBlend(
-                        p.primary.withValues(alpha: .20),
-                        const Color(0xFF263441),
-                      )
-                    : Color.alphaBlend(
-                        p.primary.withValues(alpha: .10),
-                        p.surfaceElevated,
-                      )
-              : dark
-                  ? Color.alphaBlend(
-                      p.info.withValues(alpha: .08),
-                      p.surfaceElevated,
-                    )
-                  : p.surfaceElevated;
+          final bubbleColor = switch ((mine, dark)) {
+            (true, true) => Color.alphaBlend(
+                p.primary.withValues(alpha: .20),
+                const Color(0xFF263441),
+              ),
+            (true, false) => Color.alphaBlend(
+                p.primary.withValues(alpha: .10),
+                p.surfaceElevated,
+              ),
+            (false, true) => Color.alphaBlend(
+                p.info.withValues(alpha: .08),
+                p.surfaceElevated,
+              ),
+            _ => p.surfaceElevated,
+          };
+          final Border? bubbleBorder;
+          if (highlighted) {
+            bubbleBorder = Border.all(color: p.info, width: 2);
+          } else if (round || sticker) {
+            bubbleBorder = null;
+          } else if (mine) {
+            bubbleBorder = Border.all(
+              color: p.primary.withValues(alpha: .32),
+            );
+          } else {
+            bubbleBorder = Border.all(
+              color: p.borderStrong.withValues(alpha: .55),
+            );
+          }
           final reduceMotion =
               LoomAccessibility.fromContext(context).reduceMotion;
           final metadata = Wrap(
@@ -656,17 +669,7 @@ class LoomMessageBubble extends StatelessWidget {
                                   ? Colors.transparent
                                   : bubbleColor,
                               borderRadius: radius,
-                              border: highlighted
-                                  ? Border.all(color: p.info, width: 2)
-                                  : round || sticker
-                                  ? null
-                                  : Border.all(
-                                      color: mine
-                                          ? p.primary.withValues(alpha: .32)
-                                          : p.borderStrong.withValues(
-                                              alpha: .55,
-                                            ),
-                                    ),
+                              border: bubbleBorder,
                             ),
                             clipBehavior:
                                 round || sticker ? Clip.none : Clip.antiAlias,
