@@ -10,7 +10,6 @@ import '../loom_icons.dart';
 import '../loom_surface_motion.dart';
 import '../loom_chat_layout.dart';
 import '../loom_accessibility.dart';
-import '../loom_glass.dart';
 import '../loom_interactions.dart';
 import '../loom_theme.dart';
 import '../loom_tokens.dart';

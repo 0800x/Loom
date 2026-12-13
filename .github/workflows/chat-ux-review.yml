@@ -31,22 +31,7 @@ jobs:
           path: chat-ux-format.patch
       - name: Analyze design package
         working-directory: packages/loom_design
-        shell: bash
-        run: |
-          set +e
-          output="$(flutter analyze --fatal-infos 2>&1)"
-          status=$?
-          set -e
-          printf '%s\n' "$output"
-          while IFS= read -r line; do
-            escaped=${line//'%'/'%25'}
-            escaped=${escaped//$'\r'/'%0D'}
-            escaped=${escaped//$'\n'/'%0A'}
-            escaped=${escaped//':'/'%3A'}
-            escaped=${escaped//','/'%2C'}
-            echo "::error title=Design analysis::$escaped"
-          done < <(printf '%s\n' "$output" | grep -E '(error|warning|info) •|[0-9]+ issues? found|Error:')
-          exit "$status"
+        run: flutter analyze --fatal-infos
       - name: Test design package
         working-directory: packages/loom_design
         shell: bash
