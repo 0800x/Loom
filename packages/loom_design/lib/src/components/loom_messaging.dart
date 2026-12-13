@@ -444,59 +444,65 @@ class LoomMessageBubble extends StatelessWidget {
               ? null
               : InkWell(
                   onTap: onQuoteTap,
-                  child: Container(
-                    width: content == null ? null : double.infinity,
-                    constraints: const BoxConstraints(minHeight: 42),
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 11,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: p.surfaceElevated.withValues(alpha: .48),
-                      borderRadius: BorderRadius.circular(14),
-                      border: BorderDirectional(
-                        start: BorderSide(
-                          color: mine ? p.textPrimary : p.primary,
-                          width: 3,
-                        ),
-                        top: BorderSide(
-                          color: p.border.withValues(alpha: .38),
-                        ),
-                        end: BorderSide(
-                          color: p.border.withValues(alpha: .38),
-                        ),
-                        bottom: BorderSide(
-                          color: p.border.withValues(alpha: .38),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      width: content == null ? null : double.infinity,
+                      constraints: const BoxConstraints(minHeight: 42),
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: p.surfaceElevated.withValues(alpha: .48),
+                        // BorderDirectional draws the Telegram-style quote
+                        // accent as well as the subtle outline. Clip to the
+                        // rounded shape above; BoxDecoration cannot combine
+                        // non-uniform border colors with borderRadius.
+                        border: BorderDirectional(
+                          start: BorderSide(
+                            color: mine ? p.textPrimary : p.primary,
+                            width: 3,
+                          ),
+                          top: BorderSide(
+                            color: p.border.withValues(alpha: .38),
+                          ),
+                          end: BorderSide(
+                            color: p.border.withValues(alpha: .38),
+                          ),
+                          bottom: BorderSide(
+                            color: p.border.withValues(alpha: .38),
+                          ),
                         ),
                       ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (quotedAuthor != null)
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (quotedAuthor != null)
+                            Text(
+                              quotedAuthor!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelMedium
+                                  ?.copyWith(
+                                    color: mine ? p.textPrimary : p.primary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                            ),
                           Text(
-                            quotedAuthor!,
-                            maxLines: 1,
+                            quotedText!,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context)
                                 .textTheme
-                                .labelMedium
-                                ?.copyWith(
-                                  color: mine ? p.textPrimary : p.primary,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                                .bodySmall
+                                ?.copyWith(color: p.textPrimary),
                           ),
-                        Text(
-                          quotedText!,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(color: p.textPrimary),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 );
