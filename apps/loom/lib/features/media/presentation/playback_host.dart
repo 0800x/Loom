@@ -99,9 +99,7 @@ class _HeaderAction extends StatelessWidget {
       message: tooltip,
       child: Material(
         color: onSurface.withValues(alpha: .09),
-        shape: const CircleBorder(
-          side: BorderSide(color: Colors.transparent),
-        ),
+        shape: const CircleBorder(side: BorderSide(color: Colors.transparent)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -151,11 +149,8 @@ class _PillSeekSliderState extends State<_PillSeekSlider> {
       1.0,
       double.infinity,
     );
-    final value =
-        (_dragValue ?? widget.position.inMilliseconds.toDouble()).clamp(
-          0.0,
-          max,
-        );
+    final value = (_dragValue ?? widget.position.inMilliseconds.toDouble())
+        .clamp(0.0, max);
     final fraction = (value / max).clamp(0.0, 1.0);
     final onSurface = Theme.of(context).colorScheme.onSurface;
     return Semantics(
@@ -172,11 +167,10 @@ class _PillSeekSliderState extends State<_PillSeekSlider> {
             : null,
         onHorizontalDragUpdate: widget.enabled
             ? (details) => setState(
-                () => _dragValue = ((_dragValue ?? 0) +
-                        details.delta.dx /
-                            (context.size?.width ?? 1) *
-                            max)
-                    .clamp(0.0, max),
+                () => _dragValue =
+                    ((_dragValue ?? 0) +
+                            details.delta.dx / (context.size?.width ?? 1) * max)
+                        .clamp(0.0, max),
               )
             : null,
         onHorizontalDragEnd: widget.enabled
@@ -195,8 +189,8 @@ class _PillSeekSliderState extends State<_PillSeekSlider> {
                 final width = context.size?.width ?? 1;
                 widget.onSeek(
                   Duration(
-                    milliseconds:
-                        (max * details.localPosition.dx / width).round(),
+                    milliseconds: (max * details.localPosition.dx / width)
+                        .round(),
                   ),
                 );
               }
@@ -273,7 +267,10 @@ class _PillSeekSliderState extends State<_PillSeekSlider> {
 /// Opens the fullscreen Now Playing surface. The compact docked bar morphs
 /// from [origin] when one is provided, and the bars hide themselves while the
 /// expanded surface is open (the controller exposes `expanded` for that).
-Future<void> showLoomPlaybackDetails(BuildContext context, {Rect? origin}) async {
+Future<void> showLoomPlaybackDetails(
+  BuildContext context, {
+  Rect? origin,
+}) async {
   final playback = LoomPlaybackController.instance;
   if (playback.expanded) return;
   playback.setExpanded(true);
@@ -373,6 +370,7 @@ class LoomAudioTile extends StatelessWidget {
     this.foreground,
     this.music = false,
     this.compact = false,
+    this.embedded = false,
     this.artworkBytes,
     super.key,
   });
@@ -382,7 +380,7 @@ class LoomAudioTile extends StatelessWidget {
   final List<double> waveform;
   final Duration? duration;
   final Color? foreground;
-  final bool music, compact;
+  final bool music, compact, embedded;
   final Uint8List? artworkBytes;
   @override
   Widget build(BuildContext context) {
@@ -396,31 +394,40 @@ class LoomAudioTile extends StatelessWidget {
       sourceId: sourceId,
       builder: (context) {
         final active = p.isSource(file, id: sourceId);
-        final progress = active && p.duration.inMilliseconds > 0
-            ? (p.position.inMilliseconds / p.duration.inMilliseconds).clamp(
+        final track = p.track(sourceId ?? '');
+        // Message metadata is available before the decoder finishes probing the
+        // file. Use it as a duration fallback so music progress does not sit at
+        // zero while the player is already advancing its position.
+        final totalDuration = p.duration > Duration.zero
+            ? p.duration
+            : duration ?? Duration.zero;
+        final progress = active && totalDuration.inMilliseconds > 0
+            ? (p.position.inMilliseconds / totalDuration.inMilliseconds).clamp(
                 0.0,
                 1.0,
               )
             : 0.0;
-        final track = p.track(sourceId ?? '');
         final elapsed = active ? p.position : duration ?? Duration.zero;
-        final playSize = music ? 36.0 : 44.0;
+        final playSize = music && !embedded ? 36.0 : 44.0;
+        const coverSize = 64.0;
         final play = IconButton(
           tooltip: tr(
             context,
             active && p.playing ? 'Pause' : 'Play',
             active && p.playing ? 'مکث' : 'پخش',
           ),
-          iconSize: music ? 20 : 24,
+          iconSize: music && !embedded ? 20 : 24,
           style: IconButton.styleFrom(
-            foregroundColor: music ? Colors.white : color,
-            // Frosted glass over the artwork instead of a flat black disc.
-            backgroundColor: music
+            foregroundColor: music && !embedded ? Colors.white : color,
+            // A dark player cover gets a bright frosted control; in a chat
+            // bubble, inherit the bubble's own foreground instead of creating
+            // a second high-contrast card treatment.
+            backgroundColor: music && !embedded
                 ? Colors.white.withValues(alpha: .24)
                 : color.withValues(alpha: .12),
-            side: music
-                ? BorderSide(color: Colors.white.withValues(alpha: .35))
-                : null,
+            // Keep the cover art clean: a stroked halo looked like an extra
+            // selection ring around every music attachment.
+            side: null,
             minimumSize: Size.square(playSize),
             fixedSize: Size.square(playSize),
             shape: const CircleBorder(),
@@ -504,7 +511,7 @@ class LoomAudioTile extends StatelessWidget {
           active && p.error != null
               ? tr(context, 'Retry playback', 'پخش دوباره')
               : active
-              ? '${mediaTime(elapsed)} / ${mediaTime(p.duration)}'
+              ? '${mediaTime(elapsed)} / ${mediaTime(totalDuration)}'
               : duration != null
               ? mediaTime(elapsed)
               : '',
@@ -520,9 +527,13 @@ class LoomAudioTile extends StatelessWidget {
           child: AnimatedContainer(
             duration: _motionDuration(context, 240),
             curve: Curves.easeInOutCubicEmphasized,
-            margin: const EdgeInsets.symmetric(vertical: 4),
-            padding: music ? const EdgeInsets.all(12) : EdgeInsets.zero,
-            decoration: music
+            margin: embedded
+                ? EdgeInsets.zero
+                : const EdgeInsets.symmetric(vertical: 4),
+            padding: music && !embedded
+                ? const EdgeInsets.all(12)
+                : EdgeInsets.zero,
+            decoration: music && !embedded
                 ? BoxDecoration(
                     borderRadius: BorderRadius.circular(18),
                     gradient: LinearGradient(
@@ -550,9 +561,9 @@ class LoomAudioTile extends StatelessWidget {
                 : null,
             child: Row(
               children: [
-                if (music)
+                if (music && !embedded)
                   SizedBox.square(
-                    dimension: 64,
+                    dimension: coverSize,
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
@@ -568,8 +579,8 @@ class LoomAudioTile extends StatelessWidget {
                               borderRadius: BorderRadius.circular(14),
                               child: Image.memory(
                                 artworkBytes!,
-                                width: 64,
-                                height: 64,
+                                width: coverSize,
+                                height: coverSize,
                                 cacheWidth: 160,
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, _, _) =>
@@ -580,7 +591,7 @@ class LoomAudioTile extends StatelessWidget {
                         else
                           _Cover(
                             file: track?.artwork,
-                            size: 64,
+                            size: coverSize,
                             playing: active && p.playing,
                           ),
                         play,
@@ -1165,12 +1176,7 @@ class _PlaybackDetails extends StatelessWidget {
                   child: ConstrainedBox(
                     constraints: BoxConstraints(minHeight: bounds.maxHeight),
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        24,
-                        56,
-                        24,
-                        16,
-                      ),
+                      padding: const EdgeInsets.fromLTRB(24, 56, 24, 16),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -1269,9 +1275,7 @@ class _PlaybackDetails extends StatelessWidget {
                               Text(
                                 mediaTime(p.position),
                                 textDirection: TextDirection.ltr,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelSmall
+                                style: Theme.of(context).textTheme.labelSmall
                                     ?.copyWith(
                                       fontFeatures: [
                                         const FontFeature.tabularFigures(),
@@ -1281,9 +1285,7 @@ class _PlaybackDetails extends StatelessWidget {
                               Text(
                                 mediaTime(p.duration),
                                 textDirection: TextDirection.ltr,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelSmall
+                                style: Theme.of(context).textTheme.labelSmall
                                     ?.copyWith(
                                       fontFeatures: [
                                         const FontFeature.tabularFigures(),

@@ -9,6 +9,10 @@ import shutil
 import sys
 import release
 
+# This recovery publisher only assembles the immutable saved 0.6.0 source runs.
+# It deliberately does not follow the current release/version.json.
+COMPOSED_VERSION = "0.6.0"
+
 CLIENT_SPECS = (
     ("Loom-0.6.0-android", "android", "armeabi-v7a,arm64-v8a,x86_64", "existing-production-key"),
     ("Loom-0.6.0-linux-x64", "linux", "x64", "unsigned-engineering"),
@@ -61,7 +65,7 @@ def verify_artifact(directory, expected_platform, expected_architecture, expecte
     manifest = json.loads(manifest_path.read_text())
     required = {
         "product": "Loom",
-        "version": release.version()["version"],
+        "version": COMPOSED_VERSION,
         "revision": expected_revision,
         "platform": expected_platform,
         "architecture": expected_architecture,
@@ -100,8 +104,6 @@ def verify_artifact(directory, expected_platform, expected_architecture, expecte
 
 def compose(client_source, node_source, destination, client_revision, node_revision,
             current_revision, current_tree, client_run_id, node_run_id, validation_run_id):
-    if release.version()["version"] != "0.6.0":
-        raise ValueError("This saved-artifact composer is restricted to Loom 0.6.0")
     for label, value in (
         ("client revision", client_revision), ("Node revision", node_revision),
         ("current revision", current_revision), ("current tree", current_tree),
@@ -136,7 +138,7 @@ def compose(client_source, node_source, destination, client_revision, node_revis
 
     aggregate = {
         "product": "Loom",
-        "version": release.version()["version"],
+        "version": COMPOSED_VERSION,
         "revision": current_revision,
         "tree": current_tree,
         "node_manager_revision": node_revision,

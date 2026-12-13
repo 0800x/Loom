@@ -145,9 +145,7 @@ class _LoomGroupRequestsScreenState extends State<LoomGroupRequestsScreen> {
                       children: [
                         for (var i = 0; i < requests.length; i++)
                           Builder(
-                            key: ValueKey(
-                              'join-request-$i',
-                            ),
+                            key: ValueKey('join-request-$i'),
                             builder: (context) {
                               final member = LoomGroupMember.fromJson(
                                 Map<String, Object?>.from(
@@ -157,8 +155,7 @@ class _LoomGroupRequestsScreenState extends State<LoomGroupRequestsScreen> {
                               final pending = requests[i].any(
                                 (r) => r['status'] == 'pending',
                               );
-                              final working =
-                                  _deciding == member.accountId;
+                              final working = _deciding == member.accountId;
                               return Column(
                                 children: [
                                   Container(
@@ -188,8 +185,7 @@ class _LoomGroupRequestsScreenState extends State<LoomGroupRequestsScreen> {
                                               Text(
                                                 groups.memberLabel(member),
                                                 maxLines: 1,
-                                                overflow:
-                                                    TextOverflow.ellipsis,
+                                                overflow: TextOverflow.ellipsis,
                                                 style: Theme.of(context)
                                                     .textTheme
                                                     .bodyMedium
@@ -209,13 +205,13 @@ class _LoomGroupRequestsScreenState extends State<LoomGroupRequestsScreen> {
                                                       'درخواست عضویت در گروه',
                                                     ),
                                                 maxLines: 1,
-                                                overflow:
-                                                    TextOverflow.ellipsis,
+                                                overflow: TextOverflow.ellipsis,
                                                 style: Theme.of(context)
                                                     .textTheme
                                                     .labelSmall
                                                     ?.copyWith(
-                                                      color: context.loom
+                                                      color: context
+                                                          .loom
                                                           .textSecondary,
                                                     ),
                                               ),
@@ -235,7 +231,8 @@ class _LoomGroupRequestsScreenState extends State<LoomGroupRequestsScreen> {
                                                         .textTheme
                                                         .labelSmall
                                                         ?.copyWith(
-                                                          color: context.loom
+                                                          color: context
+                                                              .loom
                                                               .primary,
                                                         ),
                                                   ),
@@ -292,10 +289,9 @@ class _LoomGroupRequestsScreenState extends State<LoomGroupRequestsScreen> {
                                   ),
                                   if (i < requests.length - 1)
                                     Padding(
-                                      padding:
-                                          const EdgeInsetsDirectional.only(
-                                            start: 68,
-                                          ),
+                                      padding: const EdgeInsetsDirectional.only(
+                                        start: 68,
+                                      ),
                                       child: Divider(
                                         height: 1,
                                         color: context.loom.border,

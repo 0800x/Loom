@@ -20,6 +20,7 @@ jobs:
       matrix:
         package:
           - packages/loom_models
+          - packages/loom_identity
           - packages/loom_protocol
           - packages/loom_federation
           - packages/loom_storage
@@ -40,7 +41,25 @@ jobs:
         run: dart analyze --fatal-infos
       - name: Test
         working-directory: ${{ matrix.package }}
-        run: dart test
+        shell: bash
+        run: |
+          set +e
+          test_output="$(dart test --reporter expanded 2>&1)"
+          test_status=$?
+          set -e
+          printf '%s\n' "$test_output"
+          if [[ $test_status -ne 0 ]]; then
+            while IFS= read -r line; do
+              escaped=${line//'%'/'%25'}
+              escaped=${escaped//$'\r'/'%0D'}
+              escaped=${escaped//$'\n'/'%0A'}
+              escaped=${escaped//':'/'%3A'}
+              escaped=${escaped//','/'%2C'}
+              echo "::error title=Dart test failure detail::$escaped"
+            done < <(printf '%s\n' "$test_output" | tail -n 60)
+            printf 'Dart test exit status: %s\n\n%s\n' "$test_status" "$test_output" >> "$GITHUB_STEP_SUMMARY"
+            exit "$test_status"
+          fi
 
   flutter-analysis-tests:
     name: Flutter validate (${{ matrix.project }})
@@ -90,7 +109,22 @@ jobs:
         if: matrix.project == 'apps/loom'
         working-directory: apps/loom
         run: |
-          flutter test test/settings_ux_test.dart
+          set +e
+          settings_output="$(flutter test --reporter expanded test/settings_ux_test.dart 2>&1)"
+          settings_status=$?
+          set -e
+          printf '%s\n' "$settings_output"
+          if [[ $settings_status -ne 0 ]]; then
+            while IFS= read -r line; do
+              escaped=${line//'%'/'%25'}
+              escaped=${escaped//$'\r'/'%0D'}
+              escaped=${escaped//$'\n'/'%0A'}
+              escaped=${escaped//':'/'%3A'}
+              escaped=${escaped//','/'%2C'}
+              echo "::error title=Settings regression detail::$escaped"
+            done < <(printf '%s\n' "$settings_output" | tr '\r' '\n' | tail -n 20)
+            exit "$settings_status"
+          fi
           flutter analyze --fatal-infos lib/features/settings/presentation/settings_detail_screen.dart lib/features/home/presentation/messenger_shell.dart lib/features/calls/presentation/calls_screen.dart lib/features/security/presentation/app_lock_gate.dart lib/features/settings/presentation/nearby_mode_screen.dart lib/features/settings/presentation/nearby_diagnostics_screen.dart lib/features/chat_folders/presentation/chat_folders_settings_screen.dart test/settings_ux_test.dart ../../packages/loom_design/lib/src/components/loom_settings.dart
           dart format lib/features/settings/presentation/settings_detail_screen.dart lib/features/home/presentation/messenger_shell.dart lib/features/home/presentation/sync_title.dart lib/features/calls/presentation/calls_screen.dart lib/features/security/presentation/app_lock_gate.dart lib/features/settings/presentation/nearby_mode_screen.dart lib/features/settings/presentation/nearby_diagnostics_screen.dart lib/features/chat_folders/presentation/chat_folders_settings_screen.dart test/settings_ux_test.dart ../../packages/loom_design/lib/src/components/loom_settings.dart
           git diff -- lib/features/settings/presentation/settings_detail_screen.dart lib/features/home/presentation/messenger_shell.dart lib/features/home/presentation/sync_title.dart lib/features/calls/presentation/calls_screen.dart lib/features/security/presentation/app_lock_gate.dart lib/features/settings/presentation/nearby_mode_screen.dart lib/features/settings/presentation/nearby_diagnostics_screen.dart lib/features/chat_folders/presentation/chat_folders_settings_screen.dart test/settings_ux_test.dart ../../packages/loom_design/lib/src/components/loom_settings.dart
@@ -102,13 +136,115 @@ jobs:
           flutter analyze --fatal-infos lib/features/home/presentation/messenger_shell.dart lib/features/messaging/application/message_content.dart lib/features/messaging/application/encrypted_media.dart lib/features/messaging/application/messaging_session_controller.dart test/chat_content_security_test.dart test/chat_reply_gesture_test.dart test/swipe_navigation_test.dart test/messenger_header_test.dart test/media_preparation_test.dart test/profile_gesture_test.dart test/media_player_content_test.dart lib/features/home/presentation/swipe_navigation.dart lib/app/appearance_preferences.dart lib/features/profile/presentation/profile_header.dart lib/features/profile/presentation/profile_screen.dart lib/features/profile/presentation/peer_profile_screen.dart lib/features/messaging/application/media_preparation.dart lib/features/media/application/playback_controller.dart lib/features/media/presentation/playback_host.dart lib/features/media/presentation/camera_screen.dart
       - name: Check formatting
         working-directory: ${{ matrix.project }}
-        run: dart format --output=none --set-exit-if-changed .
+        shell: bash
+        run: |
+          set +e
+          format_output="$(dart format --output=none --set-exit-if-changed . 2>&1)"
+          format_status=$?
+          set -e
+          printf '%s\n' "$format_output"
+          if [[ $format_status -ne 0 ]]; then
+            while IFS= read -r line; do
+              escaped=${line//'%'/'%25'}
+              escaped=${escaped//$'\r'/'%0D'}
+              escaped=${escaped//$'\n'/'%0A'}
+              escaped=${escaped//':'/'%3A'}
+              escaped=${escaped//','/'%2C'}
+              echo "::error title=Dart formatting detail::$escaped"
+            done < <(printf '%s\n' "$format_output" | tail -n 60)
+            printf 'Dart format exit status: %s\n\n%s\n' "$format_status" "$format_output" >> "$GITHUB_STEP_SUMMARY"
+            exit "$format_status"
+          fi
       - name: Analyze
         working-directory: ${{ matrix.project }}
-        run: flutter analyze --fatal-infos
+        shell: bash
+        run: |
+          set +e
+          analyze_output="$(flutter analyze --fatal-infos 2>&1)"
+          analyze_status=$?
+          set -e
+          printf '%s\n' "$analyze_output"
+          if [[ $analyze_status -ne 0 ]]; then
+            while IFS= read -r line; do
+              escaped=${line//'%'/'%25'}
+              escaped=${escaped//$'\r'/'%0D'}
+              escaped=${escaped//$'\n'/'%0A'}
+              escaped=${escaped//':'/'%3A'}
+              escaped=${escaped//','/'%2C'}
+              echo "::error title=Flutter analysis detail::$escaped"
+            done < <(printf '%s\n' "$analyze_output" | tr '\r' '\n' | grep -E '(^|[[:space:]])(error|warning|info) •|[0-9]+ issues? found|Exception|Error:' | head -n 30)
+            printf 'Flutter analyze exit status: %s\n\n%s\n' "$analyze_status" "$analyze_output" >> "$GITHUB_STEP_SUMMARY"
+            exit "$analyze_status"
+          fi
       - name: Test
         working-directory: ${{ matrix.project }}
-        run: flutter test
+        shell: bash
+        run: |
+          set +e
+          test_log="$RUNNER_TEMP/flutter-test-output.jsonl"
+          failures_file="$RUNNER_TEMP/flutter-test-failures.txt"
+          flutter test --reporter json > "$test_log" 2>&1
+          test_status=$?
+          set -e
+          if [[ $test_status -ne 0 ]]; then
+            python3 - "$test_log" > "$failures_file" <<'PY'
+          import json
+          import sys
+
+          names = {}
+          errors = {}
+          failed = set()
+          with open(sys.argv[1], encoding='utf-8', errors='replace') as stream:
+              for line in stream:
+                  try:
+                      event = json.loads(line)
+                  except json.JSONDecodeError:
+                      continue
+                  kind = event.get('type')
+                  if kind == 'testStart':
+                      test = event.get('test', {})
+                      names[test.get('id')] = test.get('name', '<unnamed test>')
+                  elif kind == 'error':
+                      test_id = event.get('testID')
+                      failed.add(test_id)
+                      errors.setdefault(test_id, []).append(
+                          event.get('error', 'Unknown test error')
+                      )
+                      if event.get('stackTrace'):
+                          errors[test_id].append(event['stackTrace'])
+                  elif kind == 'testDone' and event.get('result') == 'error':
+                      failed.add(event.get('testID'))
+
+          for test_id in sorted(failed, key=lambda value: (value is None, value or 0)):
+              details = ' | '.join(
+                  detail.replace('\n', ' / ').strip()
+                  for detail in errors.get(test_id, [])
+                  if detail.strip()
+              )
+              message = (
+                  f'FAILED TEST {test_id}: '
+                  f'{names.get(test_id, "<name not reported>")}'
+              )
+              if details:
+                  message += f' — {details}'
+              print(message[:3500])
+          print(f'Failed test count: {len(failed)}')
+          if not failed:
+              print('Flutter test exited nonzero without JSON test failure events.')
+          PY
+            cat "$failures_file"
+            while IFS= read -r line; do
+              escaped=${line//'%'/'%25'}
+              escaped=${escaped//$'\r'/'%0D'}
+              escaped=${escaped//$'\n'/'%0A'}
+              escaped=${escaped//':'/'%3A'}
+              escaped=${escaped//','/'%2C'}
+              echo "::error title=Flutter test failure detail::$escaped"
+            done < "$failures_file"
+            printf 'Flutter test exit status: %s\n\n' "$test_status" >> "$GITHUB_STEP_SUMMARY"
+            cat "$failures_file" >> "$GITHUB_STEP_SUMMARY"
+            exit "$test_status"
+          fi
 
   mls-native-integration:
     name: Native MLS and production group controller

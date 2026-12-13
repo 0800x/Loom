@@ -1,10 +1,13 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
 import 'package:livekit_client/livekit_client.dart' as lk;
+
 import 'group_call_models.dart';
 import 'group_call_subscription.dart';
+
 import 'package:flutter/services.dart';
 
 abstract class LoomGroupCallMedia extends ChangeNotifier {
@@ -296,6 +299,7 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
       return track != null
           ? lk.VideoTrackRenderer(
               track,
+              fit: lk.VideoViewFit.cover,
               mirrorMode: lk.VideoViewMirrorMode.mirror,
             )
           : null;
@@ -310,7 +314,11 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
         .firstOrNull
         ?.track;
     return track != null
-        ? lk.VideoTrackRenderer(track, mirrorMode: lk.VideoViewMirrorMode.off)
+        ? lk.VideoTrackRenderer(
+            track,
+            fit: lk.VideoViewFit.cover,
+            mirrorMode: lk.VideoViewMirrorMode.off,
+          )
         : null;
   }
 

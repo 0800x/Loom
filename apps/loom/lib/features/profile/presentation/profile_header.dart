@@ -1,6 +1,8 @@
 import 'dart:async';
+
 import 'package:loom_design/loom_design.dart';
 import 'package:flutter/material.dart';
+
 import '../../../app/loom_strings.dart';
 import '../application/local_avatar_store.dart';
 import 'own_avatar.dart';
@@ -19,6 +21,7 @@ class _LoomProfileHeaderState extends State<LoomProfileHeader> {
   LoomLocalAvatarStore? _store;
   bool _viewing = false;
   bool _expanded = false;
+  final _avatarOriginKey = GlobalKey();
   @override
   void initState() {
     super.initState();
@@ -62,29 +65,30 @@ class _LoomProfileHeaderState extends State<LoomProfileHeader> {
     }
     _viewing = true;
     try {
-      await Navigator.push<void>(
-        context,
-        MaterialPageRoute(
-          builder: (_) => Scaffold(
+      await showLoomSurface<void>(
+        context: context,
+        origin: LoomOrigin.of(_avatarOriginKey.currentContext),
+        identity: ('profile-photo', widget.identityId ?? widget.name),
+        fullscreen: true,
+        builder: (_) => Scaffold(
+          backgroundColor: Colors.black,
+          appBar: LoomGlassAppBar(
             backgroundColor: Colors.black,
-            appBar: LoomGlassAppBar(
-              backgroundColor: Colors.black,
-              foregroundColor: Colors.white,
-              title: Text(widget.name),
-            ),
-            body: Center(
-              child: _store?.photo == null
-                  ? LoomOwnAvatar(
-                      name: widget.name,
-                      identityId: widget.identityId,
-                      size: 260,
-                    )
-                  : InteractiveViewer(
-                      minScale: .8,
-                      maxScale: 5,
-                      child: Image.memory(_store!.photo!, fit: BoxFit.contain),
-                    ),
-            ),
+            foregroundColor: Colors.white,
+            title: Text(widget.name),
+          ),
+          body: Center(
+            child: _store?.photo == null
+                ? LoomOwnAvatar(
+                    name: widget.name,
+                    identityId: widget.identityId,
+                    size: 260,
+                  )
+                : InteractiveViewer(
+                    minScale: .8,
+                    maxScale: 5,
+                    child: Image.memory(_store!.photo!, fit: BoxFit.contain),
+                  ),
           ),
         ),
       );
@@ -173,6 +177,7 @@ class _LoomProfileHeaderState extends State<LoomProfileHeader> {
                             'گسترش عکس پروفایل',
                           ),
                           child: InkWell(
+                            key: _avatarOriginKey,
                             onTap: _expanded ? _viewPhoto : _expand,
                             customBorder: const CircleBorder(),
                             child: LoomOwnAvatar(
@@ -186,6 +191,7 @@ class _LoomProfileHeaderState extends State<LoomProfileHeader> {
                         Align(
                           alignment: AlignmentDirectional.centerEnd,
                           child: IconButton(
+                            key: _avatarOriginKey,
                             tooltip: tr(context, 'View photo', 'نمایش عکس'),
                             onPressed: _viewPhoto,
                             icon: const Icon(

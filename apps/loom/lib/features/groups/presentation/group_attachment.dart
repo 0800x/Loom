@@ -34,9 +34,8 @@ class _LoomGroupAttachmentState extends State<LoomGroupAttachment> {
 
   /// Stable library identity for this attachment's audio, so replays reuse
   /// the cached library copy (tags, artwork, queue) instead of re-copying.
-  late final String _audioId = 'group:${(
-      widget.media['url'] ?? widget.media['name'] ?? 'audio'
-  ).hashCode.toRadixString(36)}';
+  late final String _audioId =
+      'group:${(widget.media['url'] ?? widget.media['name'] ?? 'audio').hashCode.toRadixString(36)}';
   @override
   void initState() {
     super.initState();
@@ -135,6 +134,7 @@ class _LoomGroupAttachmentState extends State<LoomGroupAttachment> {
             context,
             viewerBytes,
             video: kind != 'image',
+            origin: LoomOrigin.of(context),
           );
         } finally {
           unawaited(MemoryImage(viewerBytes).evict());
@@ -345,8 +345,8 @@ class _AudioAttachmentCard extends StatelessWidget {
         final active = playback.sourceId == audioId;
         final progress = active && playback.duration.inMilliseconds > 0
             ? (playback.position.inMilliseconds /
-                    playback.duration.inMilliseconds)
-                .clamp(0.0, 1.0)
+                      playback.duration.inMilliseconds)
+                  .clamp(0.0, 1.0)
             : 0.0;
         return Container(
           margin: const EdgeInsets.symmetric(vertical: 4),
@@ -392,7 +392,11 @@ class _AudioAttachmentCard extends StatelessWidget {
                   children: [
                     Text(
                       failed
-                          ? tr(context, 'Tap to retry download', 'برای دانلود دوباره بزنید')
+                          ? tr(
+                              context,
+                              'Tap to retry download',
+                              'برای دانلود دوباره بزنید',
+                            )
                           : name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -407,10 +411,7 @@ class _AudioAttachmentCard extends StatelessWidget {
                       size > 0
                           ? '${(size / 1048576).toStringAsFixed(1)} MB'
                           : tr(context, 'Audio', 'صوت'),
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: p.textSecondary,
-                      ),
+                      style: TextStyle(fontSize: 11, color: p.textSecondary),
                     ),
                     const SizedBox(height: 7),
                     SizedBox(
@@ -461,9 +462,7 @@ class _AudioCardPlayButton extends StatelessWidget {
           : tr(context, 'Play', 'پخش'),
       child: Material(
         color: failed ? p.critical.withValues(alpha: .14) : p.primary,
-        shape: const CircleBorder(
-          side: BorderSide(color: Colors.transparent),
-        ),
+        shape: const CircleBorder(side: BorderSide(color: Colors.transparent)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,

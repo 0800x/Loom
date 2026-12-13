@@ -178,9 +178,10 @@ Future<bool> _manageConversation(
       case 'unread':
         await messaging.markConversationUnread(id);
       case 'delete':
-        if (await _confirmLocalDeletion(context, chat: true)) {
-          await messaging.deleteLocalConversation(id);
+        if (!await _confirmLocalDeletion(context, chat: true)) {
+          return false;
         }
+        await messaging.deleteLocalConversation(id);
       case 'clear':
         final confirmed = await showLoomConfirmDialog(
           context: context,
@@ -249,6 +250,60 @@ Future<models.LoomCallKind?> _chooseConversationCall(
   ),
 );
 
+class _MessageSelectionHeader extends StatelessWidget {
+  const _MessageSelectionHeader({
+    required this.count,
+    required this.onCancel,
+    required this.onCopy,
+    required this.onForward,
+  });
+  final int count;
+  final VoidCallback onCancel, onCopy, onForward;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 56,
+    padding: const EdgeInsets.symmetric(horizontal: 6),
+    decoration: BoxDecoration(
+      color: context.loom.surfaceElevated.withValues(alpha: .96),
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: context.loom.border.withValues(alpha: .55)),
+      boxShadow: [
+        BoxShadow(
+          color: context.loom.shadow.withValues(alpha: .18),
+          blurRadius: 18,
+          offset: const Offset(0, 6),
+        ),
+      ],
+    ),
+    child: Row(
+      children: [
+        IconButton(
+          onPressed: onCancel,
+          tooltip: tr(context, 'Cancel selection', 'لغو انتخاب'),
+          icon: const Icon(LoomIcons.close_rounded),
+        ),
+        Expanded(
+          child: Text(
+            tr(context, '$count selected', '$count انتخاب‌شده'),
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+        ),
+        IconButton(
+          onPressed: onForward,
+          tooltip: tr(context, 'Forward selected', 'فوروارد موارد انتخاب‌شده'),
+          icon: const Icon(LoomIcons.ios_share_rounded),
+        ),
+        IconButton(
+          onPressed: onCopy,
+          tooltip: tr(context, 'Copy selected', 'کپی موارد انتخاب‌شده'),
+          icon: const Icon(LoomIcons.copy_outlined),
+        ),
+      ],
+    ),
+  );
+}
+
 const _quickReactions = <String>['👍', '👎', '❤️', '😂', '😮', '😢', '🙏'];
 
 Future<String?> _chooseMessageAction(
@@ -257,105 +312,246 @@ Future<String?> _chooseMessageAction(
   Rect? origin,
   required bool canDeleteForEveryone,
   required bool canEdit,
-}) => showLoomActionSheet<String>(
-  context: context,
-  title: tr(context, 'Message', 'پیام'),
-  origin: origin,
-  builder: (context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: context.loom.surfaceMuted,
-          borderRadius: BorderRadius.circular(12),
-          border: BorderDirectional(
-            start: BorderSide(color: context.loom.primary, width: 3),
-          ),
+}) {
+  final actions = <({String value, IconData icon, String label})>[];
+  if (message.readable) {
+    actions
+      ..add((
+        value: 'reply',
+        icon: LoomIcons.reply_rounded,
+        label: tr(context, 'Reply', 'پاسخ'),
+      ))
+      ..add((
+        value: 'forward',
+        icon: LoomIcons.ios_share_rounded,
+        label: tr(context, 'Forward', 'فوروارد'),
+      ));
+  }
+  if (canEdit) {
+    actions.add((
+      value: 'edit',
+      icon: LoomIcons.edit_outlined,
+      label: tr(context, 'Edit', 'ویرایش'),
+    ));
+  }
+  if (canDeleteForEveryone) {
+    actions.add((
+      value: 'deleteEveryone',
+      icon: LoomIcons.delete_outline_rounded,
+      label: tr(context, 'Delete for everyone', 'حذف برای همه'),
+    ));
+  }
+  if (message.record.protocolVersion != models.loomGroupProtocol) {
+    actions.add((
+      value: 'delete',
+      icon: LoomIcons.delete_outline_rounded,
+      label: tr(context, 'Delete from this device', 'حذف از این دستگاه'),
+    ));
+  }
+  if (message.readable) {
+    actions.add((
+      value: 'selectMessage',
+      icon: LoomIcons.check_circle_rounded,
+      label: tr(context, 'Select message', 'انتخاب پیام'),
+    ));
+    if (message.content.text.isNotEmpty) {
+      actions
+        ..add((
+          value: 'copy',
+          icon: LoomIcons.copy_outlined,
+          label: tr(context, 'Copy text', 'کپی متن'),
+        ))
+        ..add((
+          value: 'select',
+          icon: LoomIcons.text_fields,
+          label: tr(context, 'Select text', 'انتخاب متن'),
+        ));
+    }
+  }
+  return showGeneralDialog<String>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: Colors.black.withValues(alpha: .30),
+    transitionDuration: LoomAccessibility.fromContext(context).reduceMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 180),
+    pageBuilder: (context, animation, secondaryAnimation) {
+      final safe = MediaQuery.paddingOf(context);
+      return CustomSingleChildLayout(
+        delegate: _MessageContextMenuLayout(
+          origin: origin,
+          safeTop: safe.top + 12,
+          safeBottom: safe.bottom + 12,
         ),
-        child: Text(message.text, maxLines: 3, overflow: TextOverflow.ellipsis),
-      ),
-      const SizedBox(height: 8),
-      if (message.readable && !canEdit)
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            for (final emoji in _quickReactions)
-              InkWell(
-                borderRadius: BorderRadius.circular(24),
-                onTap: () => Navigator.pop(context, 'react:$emoji'),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 6,
-                  ),
-                  child: Text(emoji, style: const TextStyle(fontSize: 24)),
+        child: Material(
+          type: MaterialType.transparency,
+          child: LoomGlassSurface(
+            strength: LoomGlassStrength.strong,
+            radius: 22,
+            liveBackdrop: true,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 360, maxHeight: 560),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (message.readable)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          children: [
+                            for (final emoji in _quickReactions)
+                              SizedBox(
+                                width: 38,
+                                height: 44,
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(14),
+                                  onTap: () =>
+                                      Navigator.pop(context, 'react:$emoji'),
+                                  child: Center(
+                                    child: Text(
+                                      emoji,
+                                      style: const TextStyle(fontSize: 23),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    Container(
+                      margin: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        10,
+                        8,
+                        10,
+                        8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: context.loom.surfaceMuted.withValues(alpha: .75),
+                        borderRadius: BorderRadius.circular(13),
+                        border: BorderDirectional(
+                          start: BorderSide(
+                            color: context.loom.primary,
+                            width: 2.5,
+                          ),
+                        ),
+                      ),
+                      child: Text(
+                        message.content.text.trim().isEmpty
+                            ? _messageActionPreview(context, message)
+                            : message.content.text,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                    for (final action in actions)
+                      InkWell(
+                        borderRadius: BorderRadius.circular(13),
+                        onTap: () => Navigator.pop(context, action.value),
+                        child: SizedBox(
+                          height: 44,
+                          child: Row(
+                            children: [
+                              const SizedBox(width: 10),
+                              Icon(
+                                action.icon,
+                                size: 20,
+                                color: context.loom.textSecondary,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  action.label,
+                                  style: Theme.of(context).textTheme.bodyMedium,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
-          ],
-        ),
-      const SizedBox(height: 4),
-      if (message.readable) ...[
-        LoomPressable(
-          child: ListTile(
-            leading: const Icon(LoomIcons.reply_rounded),
-            title: Text(tr(context, 'Reply', 'پاسخ')),
-            onTap: () => Navigator.pop(context, 'reply'),
-          ),
-        ),
-        LoomPressable(
-          child: ListTile(
-            leading: const Icon(LoomIcons.ios_share_rounded),
-            title: Text(tr(context, 'Forward', 'فوروارد')),
-            onTap: () => Navigator.pop(context, 'forward'),
-          ),
-        ),
-      ],
-      if (canEdit)
-        LoomPressable(
-          child: ListTile(
-            leading: const Icon(LoomIcons.edit_outlined),
-            title: Text(tr(context, 'Edit', 'ویرایش')),
-            onTap: () => Navigator.pop(context, 'edit'),
-          ),
-        ),
-      if (canDeleteForEveryone)
-        LoomPressable(
-          child: ListTile(
-            leading: const Icon(LoomIcons.delete_outline_rounded),
-            title: Text(tr(context, 'Delete for everyone', 'حذف برای همه')),
-            onTap: () => Navigator.pop(context, 'deleteEveryone'),
-          ),
-        ),
-      if (message.record.protocolVersion != models.loomGroupProtocol)
-        LoomPressable(
-          child: ListTile(
-            leading: const Icon(LoomIcons.delete_outline_rounded),
-            title: Text(
-              tr(context, 'Delete from this device', 'حذف از این دستگاه'),
             ),
-            onTap: () => Navigator.pop(context, 'delete'),
           ),
         ),
-      if (message.readable && message.content.text.isNotEmpty) ...[
-        LoomPressable(
-          child: ListTile(
-            leading: const Icon(LoomIcons.copy_outlined),
-            title: Text(tr(context, 'Copy', 'کپی')),
-            onTap: () => Navigator.pop(context, 'copy'),
+      );
+    },
+    transitionBuilder: (context, animation, secondaryAnimation, child) =>
+        FadeTransition(
+          opacity: animation,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: .94, end: 1).animate(
+              CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+            ),
+            child: child,
           ),
         ),
-        LoomPressable(
-          child: ListTile(
-            leading: const Icon(LoomIcons.text_fields),
-            title: Text(tr(context, 'Select text', 'انتخاب متن')),
-            onTap: () => Navigator.pop(context, 'select'),
-          ),
-        ),
-      ],
-    ],
-  ),
-);
+  );
+}
+
+String _messageActionPreview(BuildContext context, LoomVisibleMessage message) {
+  final kind = message.content.attachment?['kind'];
+  return switch (kind) {
+    'image' => tr(context, 'Photo', 'عکس'),
+    'video' => tr(context, 'Video', 'ویدیو'),
+    'video_note' => tr(context, 'Video message', 'پیام ویدیویی'),
+    'audio' =>
+      message.content.attachment?['music'] == true
+          ? tr(context, 'Music', 'موسیقی')
+          : tr(context, 'Voice message', 'پیام صوتی'),
+    _ => tr(context, 'Message', 'پیام'),
+  };
+}
+
+class _MessageContextMenuLayout extends SingleChildLayoutDelegate {
+  const _MessageContextMenuLayout({
+    required this.origin,
+    required this.safeTop,
+    required this.safeBottom,
+  });
+  final Rect? origin;
+  final double safeTop, safeBottom;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      BoxConstraints(
+        maxWidth: math.min(360.0, constraints.maxWidth - 24),
+        maxHeight: constraints.maxHeight - safeTop - safeBottom,
+      );
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    final source = origin;
+    if (source == null) {
+      return Offset(
+        (size.width - childSize.width) / 2,
+        (size.height - childSize.height) / 2,
+      );
+    }
+    final left = (source.center.dx - childSize.width / 2)
+        .clamp(12.0, size.width - childSize.width - 12)
+        .toDouble();
+    var top = source.top - childSize.height - 10;
+    if (top < safeTop) top = source.bottom + 10;
+    top = top
+        .clamp(safeTop, size.height - safeBottom - childSize.height)
+        .toDouble();
+    return Offset(left, top);
+  }
+
+  @override
+  bool shouldRelayout(covariant _MessageContextMenuLayout oldDelegate) =>
+      oldDelegate.origin != origin ||
+      oldDelegate.safeTop != safeTop ||
+      oldDelegate.safeBottom != safeBottom;
+}
 
 Future<void> _showDeliveryGuide(BuildContext context) =>
     showLoomActionSheet<void>(
@@ -543,26 +739,29 @@ class _MessageReactionChips extends StatelessWidget {
     }
     final entries = grouped.entries.toList(growable: false);
     return Padding(
-      padding: const EdgeInsets.only(top: 3, bottom: 2),
+      padding: const EdgeInsets.only(top: 4, bottom: 2),
       child: Wrap(
-        spacing: 6,
+        spacing: 5,
         runSpacing: 4,
         children: [
           for (final entry in entries)
             InkWell(
               borderRadius: BorderRadius.circular(12),
               onTap: onTap == null ? null : () => onTap!(entry.key),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              child: AnimatedContainer(
+                duration: LoomAccessibility.fromContext(context).reduceMotion
+                    ? Duration.zero
+                    : const Duration(milliseconds: 140),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
                   color: entry.key == ownEmoji
                       ? context.loom.primary.withValues(alpha: .18)
-                      : context.loom.surfaceElevated,
-                  borderRadius: BorderRadius.circular(12),
+                      : context.loom.surfaceElevated.withValues(alpha: .82),
+                  borderRadius: BorderRadius.circular(999),
                   border: Border.all(
                     color: entry.key == ownEmoji
-                        ? context.loom.primary
-                        : context.loom.surfaceMuted,
+                        ? context.loom.primary.withValues(alpha: .55)
+                        : context.loom.border.withValues(alpha: .4),
                   ),
                 ),
                 child: Row(

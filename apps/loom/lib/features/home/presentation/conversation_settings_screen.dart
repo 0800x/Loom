@@ -8,11 +8,13 @@ class LoomConversationSettingsScreen extends StatefulWidget {
   const LoomConversationSettingsScreen({
     required this.conversation,
     required this.messaging,
+    this.onDeleted,
     super.key,
   });
 
   final models.LoomConversation conversation;
   final LoomMessagingSessionController messaging;
+  final VoidCallback? onDeleted;
 
   @override
   State<LoomConversationSettingsScreen> createState() =>
@@ -41,10 +43,7 @@ class _LoomConversationSettingsScreenState
             children: [
               _headerCard(context, title, isGroup),
               if (isGroup) ...[
-                _sectionTitle(
-                  context,
-                  tr(context, 'Group', 'گروه'),
-                ),
+                _sectionTitle(context, tr(context, 'Group', 'گروه')),
                 LoomSettingsGroup(
                   children: [
                     LoomSettingsRow(
@@ -90,9 +89,7 @@ class _LoomConversationSettingsScreenState
                     trailing: Switch(
                       value: !conversation.isMuted,
                       onChanged: (_) => unawaited(
-                        _run(
-                          conversation.isMuted ? 'unmute' : 'mute',
-                        ),
+                        _run(conversation.isMuted ? 'unmute' : 'mute'),
                       ),
                     ),
                     onTap: () => unawaited(
@@ -209,10 +206,7 @@ class _LoomConversationSettingsScreenState
       padding: const EdgeInsets.only(bottom: LoomSpacing.lg),
       child: Row(
         children: [
-          LoomAvatar(
-            label: title,
-            size: 56,
-          ),
+          LoomAvatar(label: title, size: 56),
           const SizedBox(width: LoomSpacing.md),
           Expanded(
             child: Column(
@@ -251,13 +245,19 @@ class _LoomConversationSettingsScreenState
   );
 
   Future<void> _run(String action) async {
-    await _manageConversation(
+    final changed = await _manageConversation(
       context,
       action,
       widget.conversation,
       widget.messaging,
     );
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    if (action == 'delete' && changed) {
+      Navigator.pop(context);
+      widget.onDeleted?.call();
+      return;
+    }
+    setState(() {});
   }
 
   Future<void> _openWallpaper() async {

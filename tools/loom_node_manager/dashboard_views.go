@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"math"
 	"regexp"
-	"time"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -144,6 +144,7 @@ func (m dashboardModel) visualOverviewView() string {
 	b.WriteString(section("NETWORK"))
 	b.WriteString(fact("Public URL", d.Network.PublicBaseURL))
 	b.WriteString(fact("TLS expiry", func() string { if m.inner.snapshot.TLS.ExpiresAt.IsZero() { return "—" }; return m.inner.snapshot.TLS.ExpiresAt.Format("2006-01-02") }()))
+	b.WriteString(fact("Certificate renewal", firstNonEmpty(m.inner.snapshot.TLS.RenewalStatus, "Unknown")))
 	b.WriteString(fact("DNS", func() string { if len(m.inner.snapshot.TLS.DNS) == 0 { return "—" }; return strings.Join(m.inner.snapshot.TLS.DNS, ", ") }()))
 	return b.String()
 }
@@ -156,9 +157,10 @@ func (m dashboardModel) visualUpdatesView() string {
 	b.WriteString(fact("Manager build", shortCommit(knownBuildCommit())))
 	b.WriteString(fact("Installed record", shortCommit(m.inner.update.InstalledCommit)))
 	if d := m.inner.snapshot.Diagnostics; d != nil {
-		b.WriteString(fact("Running Node", shortCommit(d.Runtime.BuildCommit)))
+		b.WriteString(fact("Running Node image", shortCommit(d.Runtime.BuildCommit)))
+		b.WriteString(fact("Image source", "commit-pinned GHCR Node + MinIO images"))
 		if validCommit(d.Runtime.BuildCommit) && validCommit(m.inner.update.InstalledCommit) && !strings.EqualFold(d.Runtime.BuildCommit, m.inner.update.InstalledCommit) {
-			b.WriteString(warnStyle.Render("Manager and Node revisions differ") + "\n")
+			b.WriteString(warnStyle.Render("Manager and Node image revisions differ") + "\n")
 		}
 	}
 	if m.inner.update.AvailableCommit != "" {
@@ -173,6 +175,7 @@ func (m dashboardModel) visualUpdatesView() string {
 	b.WriteString(fact("Installation path", m.inner.mgr.home))
 	b.WriteString(fact("Source checkout", firstNonEmpty(m.inner.update.SourceDir, "Remote checkout on install")))
 	b.WriteString(fact("Installation", "Install update (explicit action)"))
+	b.WriteString(dimStyle.Render("Installing a verified update pulls the matching commit-pinned Node and MinIO images, recreates services, and preserves data volumes.") + "\n")
 
 	if m.updateBusy && (m.inner.update.State == "checking" || m.inner.update.State == "updating") {
 		progress := m.updateProgress

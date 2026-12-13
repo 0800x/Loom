@@ -76,6 +76,28 @@ void main() {
     expect(taps, isEmpty);
   });
 
+  testWidgets('selection tap takes precedence over quick reactions', (
+    tester,
+  ) async {
+    var selected = 0;
+    final taps = <int>[];
+    await tester.pumpWidget(
+      host(
+        LoomMessageBubble(
+          text: 'body',
+          time: '12:00',
+          mine: false,
+          onTap: () => selected++,
+          onQuickTaps: taps.add,
+        ),
+      ),
+    );
+    await tester.tap(find.text('body'));
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(selected, 1);
+    expect(taps, isEmpty);
+  });
+
   testWidgets('long-press actions still work alongside quick taps', (
     tester,
   ) async {

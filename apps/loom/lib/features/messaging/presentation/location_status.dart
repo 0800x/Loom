@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:loom_design/loom_design.dart';
 import 'package:flutter/material.dart';
+
 import '../../../app/loom_strings.dart';
 
 /// Modern live-location status card.

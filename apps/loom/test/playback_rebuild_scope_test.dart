@@ -24,9 +24,7 @@ void main() {
               LoomPlaybackHost(navigatorKey: navigator, child: child!),
           // The compact bar is hosted by the shell/dock in the real app;
           // the contract under test lives in the bar widget itself.
-          home: const Scaffold(
-            body: SafeArea(child: LoomCompactPlaybackBar()),
-          ),
+          home: const Scaffold(body: SafeArea(child: LoomCompactPlaybackBar())),
         ),
       );
       await tester.pumpAndSettle();

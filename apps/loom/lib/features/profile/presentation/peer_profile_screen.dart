@@ -14,6 +14,34 @@ import '../../calls/presentation/call_surfaces.dart';
 import 'profile_common.dart';
 import 'profile_header.dart';
 
+/// Opens a peer profile as a full-screen surface that expands from the tapped
+/// chat header, list row, or avatar instead of replacing the screen abruptly.
+Future<void> showLoomPeerProfile(
+  BuildContext context, {
+  required String address,
+  required String displayName,
+  String? identityId,
+  String? conversationId,
+  LoomMessagingSessionController? messaging,
+  Widget Function(LoomVisibleMessage)? mediaBuilder,
+  Rect? origin,
+}) async {
+  await showLoomSurface<void>(
+    context: context,
+    origin: origin,
+    identity: ('peer-profile', address),
+    fullscreen: true,
+    builder: (_) => LoomPeerProfileScreen(
+      address: address,
+      displayName: displayName,
+      identityId: identityId,
+      conversationId: conversationId,
+      messaging: messaging,
+      mediaBuilder: mediaBuilder,
+    ),
+  );
+}
+
 class LoomPeerProfileScreen extends StatelessWidget {
   const LoomPeerProfileScreen({
     required this.address,
@@ -388,11 +416,7 @@ class _BlockContactRowState extends State<_BlockContactRow> {
                       Text(
                         _blocked
                             ? tr(context, 'Unblock contact', 'رفع مسدودی مخاطب')
-                            : tr(
-                                context,
-                                'Block contact',
-                                'مسدود کردن مخاطب',
-                              ),
+                            : tr(context, 'Block contact', 'مسدود کردن مخاطب'),
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w600,
                           color: _blocked ? p.primary : p.critical,

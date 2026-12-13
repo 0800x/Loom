@@ -575,6 +575,81 @@ class _LoomGroupsScreenState extends State<LoomGroupsScreen>
         _ => await openFile(),
       };
       if (selected == null || !mounted) return;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(tr(context, 'Preview attachment', 'پیش‌نمایش پیوست')),
+          content: SizedBox(
+            width: 360,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (kind == 'image')
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 280),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: Image.file(
+                          File(selected.path),
+                          fit: BoxFit.contain,
+                          errorBuilder: (context, error, stack) => Icon(
+                            LoomIcons.broken_image_outlined,
+                            size: 48,
+                            color: context.loom.textMuted,
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Icon(
+                        kind == 'video'
+                            ? LoomIcons.videocam_outlined
+                            : kind == 'audio'
+                            ? LoomIcons.music_note_outlined
+                            : LoomIcons.insert_drive_file_outlined,
+                        size: 52,
+                        color: context.loom.primary,
+                      ),
+                    ),
+                  const SizedBox(height: 8),
+                  Text(
+                    selected.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _text,
+                    minLines: 1,
+                    maxLines: 4,
+                    maxLength: 2000,
+                    decoration: InputDecoration(
+                      hintText: tr(context, 'Add a caption', 'افزودن توضیح'),
+                      counterText: '',
+                    ),
+                    onChanged: (value) => groups.saveDraft(id, value),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(tr(context, 'Cancel', 'لغو')),
+            ),
+            FilledButton.icon(
+              onPressed: () => Navigator.pop(context, true),
+              icon: const Icon(LoomIcons.send_rounded),
+              label: Text(tr(context, 'Send', 'ارسال')),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
       final previous =
           groups.messages[id]?.map((m) => m.operationId).toSet() ?? <String>{};
       final caption = _text.text;
@@ -847,6 +922,16 @@ class _LoomGroupsScreenState extends State<LoomGroupsScreen>
                                 own =
                                     message.senderDeviceId ==
                                     groups.ownDeviceId;
+                            final receipt = own
+                                ? groups.readReceiptFor(
+                                    group.id,
+                                    message.operationId,
+                                  )
+                                : null;
+                            final fullyRead =
+                                receipt != null &&
+                                receipt.totalRecipients > 0 &&
+                                receipt.readCount >= receipt.totalRecipients;
                             return LoomSendReveal(
                               key: ValueKey(
                                 '${group.id}:${message.operationId}',
@@ -887,6 +972,68 @@ class _LoomGroupsScreenState extends State<LoomGroupsScreen>
                                                 context,
                                               ).textTheme.labelSmall,
                                             ),
+                                          if (message.reply != null)
+                                            Container(
+                                              width: double.infinity,
+                                              margin: const EdgeInsets.only(
+                                                bottom: 8,
+                                              ),
+                                              padding:
+                                                  const EdgeInsetsDirectional.fromSTEB(
+                                                    10,
+                                                    7,
+                                                    10,
+                                                    7,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: context.loom.primary
+                                                    .withValues(alpha: .08),
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                                border: BorderDirectional(
+                                                  start: BorderSide(
+                                                    color: context.loom.primary,
+                                                    width: 2,
+                                                  ),
+                                                ),
+                                              ),
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  if (message.reply!['sender']
+                                                      is String)
+                                                    Text(
+                                                      message.reply!['sender']
+                                                          as String,
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: Theme.of(context)
+                                                          .textTheme
+                                                          .labelSmall
+                                                          ?.copyWith(
+                                                            color: context
+                                                                .loom
+                                                                .primary,
+                                                            fontWeight:
+                                                                FontWeight.w700,
+                                                          ),
+                                                    ),
+                                                  Text(
+                                                    message.reply!['text']
+                                                            as String? ??
+                                                        '',
+                                                    maxLines: 2,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: Theme.of(
+                                                      context,
+                                                    ).textTheme.bodySmall,
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
                                           if (message.attachment != null)
                                             LoomGroupAttachment(
                                               media: message.attachment!,
@@ -906,22 +1053,84 @@ class _LoomGroupsScreenState extends State<LoomGroupsScreen>
                                             SelectableText(message.text),
                                           if (message.createdAt != null) ...[
                                             const SizedBox(height: 4),
-                                            Text(
-                                              MaterialLocalizations.of(
-                                                context,
-                                              ).formatTimeOfDay(
-                                                TimeOfDay.fromDateTime(
-                                                  message.createdAt!.toLocal(),
-                                                ),
-                                              ),
-                                              textDirection: TextDirection.ltr,
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .labelSmall
-                                                  ?.copyWith(
-                                                    color:
-                                                        context.loom.textMuted,
+                                            Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.end,
+                                              children: [
+                                                Text(
+                                                  MaterialLocalizations.of(
+                                                    context,
+                                                  ).formatTimeOfDay(
+                                                    TimeOfDay.fromDateTime(
+                                                      message.createdAt!
+                                                          .toLocal(),
+                                                    ),
                                                   ),
+                                                  textDirection:
+                                                      TextDirection.ltr,
+                                                  style: Theme.of(context)
+                                                      .textTheme
+                                                      .labelSmall
+                                                      ?.copyWith(
+                                                        color: context
+                                                            .loom
+                                                            .textMuted,
+                                                      ),
+                                                ),
+                                                if (own) ...[
+                                                  const SizedBox(width: 4),
+                                                  Tooltip(
+                                                    message:
+                                                        groups.isMessagePending(
+                                                          message.operationId,
+                                                        )
+                                                        ? tr(
+                                                            context,
+                                                            'Waiting for server receipt',
+                                                            'در انتظار تأیید سرور',
+                                                          )
+                                                        : fullyRead
+                                                        ? tr(
+                                                            context,
+                                                            'Read by all group members',
+                                                            'همهٔ اعضای گروه خوانده‌اند',
+                                                          )
+                                                        : receipt != null &&
+                                                              receipt.totalRecipients >
+                                                                  0
+                                                        ? tr(
+                                                            context,
+                                                            'Read by ${receipt.readCount} of ${receipt.totalRecipients}',
+                                                            'خوانده‌شده توسط ${receipt.readCount} از ${receipt.totalRecipients} عضو',
+                                                          )
+                                                        : tr(
+                                                            context,
+                                                            'Accepted by group server',
+                                                            'پذیرفته‌شده توسط سرور گروه',
+                                                          ),
+                                                    child: Icon(
+                                                      groups.isMessagePending(
+                                                            message.operationId,
+                                                          )
+                                                          ? LoomIcons
+                                                                .schedule_rounded
+                                                          : fullyRead
+                                                          ? LoomIcons
+                                                                .done_all_rounded
+                                                          : LoomIcons
+                                                                .check_rounded,
+                                                      size: 14,
+                                                      color: fullyRead
+                                                          ? LoomTheme
+                                                                .readReceiptBlue
+                                                          : context
+                                                                .loom
+                                                                .textMuted,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ],
                                             ),
                                           ],
                                         ],

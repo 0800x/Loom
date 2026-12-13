@@ -89,6 +89,9 @@ export class GroupStore {
         `CREATE TABLE IF NOT EXISTS mls_operations(group_id TEXT NOT NULL, device_id TEXT NOT NULL, operation_id TEXT NOT NULL, request_hash TEXT NOT NULL, result_json TEXT NOT NULL, PRIMARY KEY(group_id,device_id,operation_id))`,
         `CREATE TABLE IF NOT EXISTS mls_inbox(device_id TEXT NOT NULL, group_id TEXT NOT NULL, sequence BIGINT NOT NULL, event_json TEXT NOT NULL, PRIMARY KEY(device_id,group_id,sequence))`,
         `CREATE INDEX IF NOT EXISTS mls_inbox_group ON mls_inbox(group_id)`,
+        `CREATE TABLE IF NOT EXISTS mls_message_index(group_id TEXT NOT NULL,sequence BIGINT NOT NULL,operation_id TEXT NOT NULL,sender_account_id TEXT NOT NULL,sender_device_id TEXT NOT NULL,recipient_accounts_json TEXT NOT NULL,PRIMARY KEY(group_id,sequence),UNIQUE(group_id,operation_id,sender_device_id))`,
+        `CREATE TABLE IF NOT EXISTS mls_group_reads(group_id TEXT NOT NULL,account_id TEXT NOT NULL,device_id TEXT NOT NULL,sequence BIGINT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(group_id,account_id,device_id))`,
+        `CREATE INDEX IF NOT EXISTS mls_group_reads_cursor ON mls_group_reads(group_id,account_id,sequence)`,
       ]) yield q(sql);
     });
   }
@@ -467,6 +470,8 @@ export class GroupStore {
       state.sequence++;
       const event = { kind: 'message', operationId, epoch, ciphertext, senderDeviceId: s.deviceId, senderAccountId: s.accountId, createdAt: new Date().toISOString() };
       yield* this.deliver(q, state, state.members, event);
+      const recipientAccounts = [...new Set(state.members.map(m => m.accountId).filter(accountId => accountId !== s.accountId))];
+      yield q(`INSERT INTO mls_message_index(group_id,sequence,operation_id,sender_account_id,sender_device_id,recipient_accounts_json) VALUES($1,$2,$3,$4,$5,$6)`, [groupId, state.sequence, operationId, s.accountId, s.deviceId, JSON.stringify(recipientAccounts)]);
       yield q(`UPDATE mls_groups SET state_json=$1 WHERE id=$2`, [JSON.stringify(state), groupId]);
       const receipt = { groupId, operationId, sequence: state.sequence, epoch };
       yield* this.remember(q, groupId, s, operationId, hash, receipt);
@@ -491,6 +496,41 @@ export class GroupStore {
       return { events, hasMore: events.length < rows.length || rows.length === 100 };
     });
   }
+  async markRead(s: SessionInfo, groupId: string, throughSequence: number) {
+    integer(throughSequence);
+    return this.run(function* (q) {
+      yield* this.active(q, s);
+      const state = yield* this.state(q, groupId);
+      this.member(state, s);
+      if (throughSequence > state.sequence) fail(400, 'invalid_group_read_sequence');
+      yield q(`INSERT INTO mls_group_reads(group_id,account_id,device_id,sequence,updated_at) VALUES($1,$2,$3,$4,$5) ON CONFLICT(group_id,account_id,device_id) DO UPDATE SET sequence=CASE WHEN mls_group_reads.sequence>excluded.sequence THEN mls_group_reads.sequence ELSE excluded.sequence END,updated_at=excluded.updated_at`, [groupId, s.accountId, s.deviceId, throughSequence, new Date().toISOString()]);
+      return { groupId, sequence: throughSequence };
+    });
+  }
+
+  async readReceipts(s: SessionInfo, groupId: string) {
+    return this.run(function* (q) {
+      yield* this.active(q, s);
+      const rows = yield q(`SELECT state_json FROM mls_groups WHERE id=$1`, [id(groupId)]);
+      if (!rows[0]) fail(404, 'group_not_found');
+      const state = JSON.parse(String(rows[0].state_json)) as GroupState;
+      this.member(state, s);
+      const messages = yield q(`SELECT sequence,operation_id,recipient_accounts_json FROM mls_message_index WHERE group_id=$1 AND sender_account_id=$2 ORDER BY sequence DESC LIMIT 200`, [groupId, s.accountId]);
+      const receipts: Array<{operationId:string; sequence:number; readCount:number; totalRecipients:number}> = [];
+      for (const message of messages) {
+        const sequence = Number(message.sequence);
+        const recipients = JSON.parse(String(message.recipient_accounts_json)) as string[];
+        let readCount = 0;
+        for (const accountId of recipients) {
+          const reads = yield q(`SELECT MAX(sequence) AS sequence FROM mls_group_reads WHERE group_id=$1 AND account_id=$2`, [groupId, accountId]);
+          if (reads[0]?.sequence != null && Number(reads[0].sequence) >= sequence) readCount++;
+        }
+        receipts.push({operationId:String(message.operation_id), sequence, readCount, totalRecipients:recipients.length});
+      }
+      return { receipts };
+    });
+  }
+
   async list(s: SessionInfo) {
     return this.run(function* (q) {
       yield* this.active(q, s);

@@ -34,6 +34,8 @@ with tempfile.TemporaryDirectory(prefix='loom-production-fixture-') as temp:
     copy_bundle=installer[installer.index('copy_bundle()'):installer.index('write_env()')]
     stage='set -euo pipefail\n'+copy_bundle+r"""
 SOURCE_ROOT="$1"; SCRIPT_DIR="$SOURCE_ROOT/scripts/linux"; REPO_ROOT="$2"; INSTALL_DIR="$3"; VERIFIED_COMMIT="$4"
+NODE_IMAGE_COMMIT="$4"
+resolve_node_image_release(){ :; }
 loom_require_root_owned(){ return 1; }
 ui_warn(){ :; }
 build_or_install_manager(){ :; }
@@ -42,7 +44,7 @@ copy_bundle
 """
     staged=run(['bash','-c',stage,'fixture',str(SERVER),str(fixture_repo),str(home),revision])
     if staged.returncode: raise RuntimeError('Installed production bundle staging failed: '+staged.stderr)
-    body='set -euo pipefail\n'+random_secret+write_env+'\nINSTALL_DIR="$1"; INSTALL_COMMIT="$2"; DOMAIN=chat.example.org; PROXY_MODE=nginx; OPERATOR_NAME="Example operator"; JURISDICTION=Unspecified; REGISTRATION=approval; FEDERATION=trusted; write_env\n'
+    body='set -euo pipefail\n'+random_secret+write_env+'\nINSTALL_DIR="$1"; INSTALL_COMMIT="$2"; NODE_IMAGE_COMMIT="$2"; DOMAIN=chat.example.org; PROXY_MODE=nginx; OPERATOR_NAME="Example operator"; JURISDICTION=Unspecified; REGISTRATION=approval; FEDERATION=trusted; write_env\n'
     result=run(['bash','-c',body,'fixture',str(home),revision])
     if result.returncode:raise RuntimeError('Production environment generation failed')
     env_path=home/'deploy/.env'

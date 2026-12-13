@@ -5,7 +5,9 @@ import 'package:test/test.dart';
 import 'package:loom_transport/src/local_certificate_policy.dart';
 
 void main() {
-  test('leaf pins are origin scoped, reject CA, survive reload and revoke open clients', () async {
+  test(
+      'leaf pins are origin scoped, reject CA, survive reload and revoke open clients',
+      () async {
     final temp = await Directory.systemTemp.createTemp('loom-host-pins-');
     addTearDown(() => temp.delete(recursive: true));
     Future<File> certificate(String name, bool ca) async {

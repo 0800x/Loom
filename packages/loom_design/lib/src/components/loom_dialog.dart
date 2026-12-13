@@ -48,7 +48,7 @@ Future<T?> showLoomChoiceDialog<T>({
   required BuildContext context,
   required String title,
   required List<({T value, String title, String? subtitle, IconData? icon})>
-  options,
+      options,
   T? selected,
   String? cancelLabel,
 }) async {
@@ -89,14 +89,18 @@ Future<T?> showLoomChoiceDialog<T>({
                           children: [
                             Text(
                               options[i].title,
-                              style: Theme.of(context).textTheme.bodyMedium
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium
                                   ?.copyWith(fontWeight: FontWeight.w600),
                             ),
                             if (options[i].subtitle != null) ...[
                               const SizedBox(height: 2),
                               Text(
                                 options[i].subtitle!,
-                                style: Theme.of(context).textTheme.labelSmall
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelSmall
                                     ?.copyWith(color: p.textSecondary),
                               ),
                             ],
@@ -124,9 +128,7 @@ Future<T?> showLoomChoiceDialog<T>({
               onPressed: () => Navigator.pop(dialog),
               child: Text(
                 cancelLabel ??
-                    MaterialLocalizations.of(
-                      dialog,
-                    ).cancelButtonLabel,
+                    MaterialLocalizations.of(dialog).cancelButtonLabel,
               ),
             ),
           ),

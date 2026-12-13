@@ -13,7 +13,6 @@ import 'package:audio_metadata_reader/audio_metadata_reader.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:loom_crypto_bridge/loom_crypto_bridge.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:path_provider/path_provider.dart';
@@ -55,7 +54,8 @@ class LoomPlaybackController extends ChangeNotifier
     _positionClock ??= Timer.periodic(const Duration(milliseconds: 50), (_) {
       if (!playing || _blocked) return;
       final elapsed = DateTime.now().difference(_positionAnchorTime);
-      var next = _positionAnchor +
+      var next =
+          _positionAnchor +
           Duration(microseconds: (elapsed.inMicroseconds * speed).round());
       if (duration > Duration.zero && next > duration) next = duration;
       if ((next - timeline.value).abs() >= const Duration(milliseconds: 40)) {
@@ -385,7 +385,8 @@ class LoomPlaybackController extends ChangeNotifier
     String subtitle = '',
     String? id,
   }) async {
-    final trackId = id ?? 'files:${file.absolute.path.hashCode.toRadixString(36)}';
+    final trackId =
+        id ?? 'files:${file.absolute.path.hashCode.toRadixString(36)}';
     final registered = await registerMusic(file, trackId, title, subtitle);
     await open(
       file,
@@ -459,26 +460,6 @@ class LoomPlaybackController extends ChangeNotifier
   }
 
   Future<void> _setupSystem() => _systemSetup ??= _initializeSystem();
-
-  bool _permissionNudged = false;
-
-  /// Asks the native bridge for POST_NOTIFICATIONS once per process when
-  /// music starts with system notifications disabled, so the media card can
-  /// actually appear. Fire-and-forget: playback never waits for it.
-  Future<void> _requestNotificationPermission() async {
-    if (!Platform.isAndroid || _permissionNudged) return;
-    _permissionNudged = true;
-    try {
-      const channel = MethodChannel('loom/notifications');
-      final status = await channel.invokeMethod<Map<Object?, Object?>>(
-        'status',
-      );
-      if (status?['enabled'] == true) return;
-      await channel.invokeMethod<void>('enable');
-    } catch (_) {
-      _permissionNudged = false;
-    }
-  }
 
   Future<void> _initializeSystem() async {
     if (_voiceSession || (!Platform.isAndroid && !Platform.isIOS)) return;
@@ -677,9 +658,6 @@ class LoomPlaybackController extends ChangeNotifier
             // OEM quirk) the in-app player must still work. Retry next open.
             _systemSetup = null;
           }
-          // Android 13+ hides the media card (lockscreen player, headset
-          // controls) while POST_NOTIFICATIONS is denied — ask once.
-          unawaited(_requestNotificationPermission());
         }
         await LoomMediaAudioRoute.prepare();
         MediaKit.ensureInitialized();
@@ -743,6 +721,11 @@ class LoomPlaybackController extends ChangeNotifier
           return;
         }
         await player.play();
+        // Read back the transport snapshot immediately as well as listening to
+        // streams. Some backends emit their first `playing`/duration tick
+        // before the next Flutter frame, which otherwise leaves the chat row
+        // looking paused until a later notification arrives.
+        _syncPlayerSnapshot(player);
         // Claim OS audio focus now that playback actually started; other
         // apps (and calls) then duck or pause us correctly.
         unawaited(_activateAudioSession());
@@ -757,6 +740,16 @@ class LoomPlaybackController extends ChangeNotifier
         }
       }
     });
+  }
+
+  void _syncPlayerSnapshot(Player player) {
+    if (!identical(_player, player)) return;
+    final state = player.state;
+    playing = state.playing;
+    position = state.position;
+    if (state.duration > Duration.zero) duration = state.duration;
+    _resetPositionAnchor(position);
+    notifyListeners();
   }
 
   Future<void> toggle() async {
@@ -777,7 +770,9 @@ class LoomPlaybackController extends ChangeNotifier
       if (_blocked || focusRequest != _focusEpoch) {
         return;
       }
-      await _player?.playOrPause();
+      final player = _player;
+      await player?.playOrPause();
+      if (player != null) _syncPlayerSnapshot(player);
       unawaited(_activateAudioSession());
     } catch (_) {
       error = 'playback_failed';

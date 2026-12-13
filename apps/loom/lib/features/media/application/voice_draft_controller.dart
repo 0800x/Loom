@@ -3,7 +3,16 @@ import 'dart:io';
 
 import 'media_draft_notifier.dart';
 
-enum VoicePhase { idle, starting, recording, locked, paused, stopping, draft, sending }
+enum VoicePhase {
+  idle,
+  starting,
+  recording,
+  locked,
+  paused,
+  stopping,
+  draft,
+  sending,
+}
 
 /// The backend owns ONLY its private temporary recording folder.
 abstract interface class VoiceRecorderBackend {
@@ -38,6 +47,10 @@ class VoiceDraftController extends MediaDraftNotifier {
   Future<void> _tail = Future<void>.value();
   int _epoch = 0;
   bool _disposed = false;
+  // Native pause/resume calls are serialized, but rapid taps can enqueue the
+  // same transition twice before the first plugin future completes. Ignore
+  // duplicate transport input until that in-flight operation settles.
+  bool _transportPending = false;
   bool get active => phase != VoicePhase.idle;
   bool get capturing =>
       phase == VoicePhase.recording || phase == VoicePhase.locked;
@@ -136,7 +149,10 @@ class VoiceDraftController extends MediaDraftNotifier {
   /// Suspends capture without ending the draft; the clock keeps the elapsed
   /// time so the final duration excludes paused spans.
   Future<void> pause() {
-    if (!capturing || _disposed) return Future.value();
+    if (!capturing || _disposed || _transportPending) {
+      return Future.value();
+    }
+    _transportPending = true;
     final epoch = _epoch;
     _phaseBeforePause = phase;
     _clock.stop();
@@ -147,15 +163,18 @@ class VoiceDraftController extends MediaDraftNotifier {
       try {
         await backend.pause();
       } catch (_) {}
-      if (!_valid(epoch)) return;
+      if (_valid(epoch)) _transportPending = false;
     });
   }
 
   /// Continues a paused capture where it stopped.
   Future<void> resume() {
-    if (phase != VoicePhase.paused || _phaseBeforePause == null) {
+    if (phase != VoicePhase.paused ||
+        _phaseBeforePause == null ||
+        _transportPending) {
       return Future.value();
     }
+    _transportPending = true;
     final epoch = _epoch;
     final next = _phaseBeforePause!;
     _phaseBeforePause = null;
@@ -166,6 +185,7 @@ class VoiceDraftController extends MediaDraftNotifier {
       if (!_valid(epoch)) return;
       _clock.start();
       phase = next;
+      _transportPending = false;
       _notify();
     });
   }
@@ -245,6 +265,7 @@ class VoiceDraftController extends MediaDraftNotifier {
 
   Future<void> cancel() {
     ++_epoch;
+    _transportPending = false;
     _timer?.cancel();
     _clock.stop();
     // Prevent restarting before native cleanup is complete.

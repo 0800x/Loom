@@ -23,10 +23,38 @@ class LoomCallVerification {
   /// Fixed 32-entry table of single-codepoint, emoji-default glyphs so both
   /// Persian and English users can compare them verbally without ambiguity.
   static const List<String> _emojiTable = [
-    '🐢', '🦊', '🐙', '🦉', '🐝', '🦋', '🐳', '🐋',
-    '🦈', '🐬', '🦩', '🦔', '🌵', '🌲', '🍁', '🌻',
-    '🍀', '🍄', '⚡', '🔥', '🌙', '💫', '🎈', '🎲',
-    '🎧', '🎸', '🥁', '🎺', '⛵', '🚀', '🧭', '💎',
+    '🐢',
+    '🦊',
+    '🐙',
+    '🦉',
+    '🐝',
+    '🦋',
+    '🐳',
+    '🐋',
+    '🦈',
+    '🐬',
+    '🦩',
+    '🦔',
+    '🌵',
+    '🌲',
+    '🍁',
+    '🌻',
+    '🍀',
+    '🍄',
+    '⚡',
+    '🔥',
+    '🌙',
+    '💫',
+    '🎈',
+    '🎲',
+    '🎧',
+    '🎸',
+    '🥁',
+    '🎺',
+    '⛵',
+    '🚀',
+    '🧭',
+    '💎',
   ];
 
   static final Sha256 _sha256 = Sha256();
@@ -36,8 +64,7 @@ class LoomCallVerification {
   static Future<LoomCallVerification> derive(List<int> transcript) async {
     final digest = await _sha256.hash(transcript);
     final bytes = digest.bytes;
-    final value =
-        (bytes[0] << 16) | (bytes[1] << 8) | bytes[2];
+    final value = (bytes[0] << 16) | (bytes[1] << 8) | bytes[2];
     return LoomCallVerification._(
       (value % 10000).toString().padLeft(4, '0'),
       List<String>.unmodifiable([
@@ -70,7 +97,10 @@ class LoomCallVerification {
     List<int> key,
   ) =>
       derive(
-        utf8.encode('Loom-GroupCallVerify-v1:$callId\n').followedBy(key).toList(),
+        utf8
+            .encode('Loom-GroupCallVerify-v1:$callId\n')
+            .followedBy(key)
+            .toList(),
       );
 
   static String? _dtlsFingerprint(String? sdp) {

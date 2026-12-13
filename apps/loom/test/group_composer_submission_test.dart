@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loom_models/loom_models.dart' as models;
@@ -7,6 +8,7 @@ import 'package:loom_next/features/messaging/application/message_content.dart';
 import 'package:loom_next/features/messaging/application/messaging_session_controller.dart';
 import 'package:loom_next/features/nodes/application/node_directory_controller.dart';
 import 'package:loom_next/features/onboarding/application/onboarding_controller.dart';
+
 import 'widget_smoke_test.dart' show host;
 
 class _GroupMessaging extends LoomMessagingSessionController {

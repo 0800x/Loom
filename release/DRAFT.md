@@ -1,6 +1,14 @@
-# Loom 0.6.0 — Alpha Preview
+# Loom 0.6.1 — Alpha Preview
 
-Loom 0.6.0 is a major alpha update across the Flutter clients, Android integration, messaging and MLS flows, reverse DTN delivery, the Node Home Node runtime, maps, and the release pipeline.
+Loom 0.6.1 is the current alpha snapshot, carrying forward the 0.6.0 feature set with account sign-in recovery, a refreshed Home Node landing page, and client UX refinements.
+
+## 0.6.1 updates
+
+- Added a direct path to a separate, isolated account workspace when a device already has another Loom identity, avoiding accidental replacement of the existing identity.
+- Made account creation available from the empty account switcher state.
+- Refreshed the Home Node landing page with clearer status and connection cards, improved mobile hierarchy, and a more contemporary surface treatment.
+- Expanded pull-request coverage to run the `loom_identity` package tests.
+- Synchronized product metadata to app version `0.6.1+35`.
 
 > **Release status:** Alpha preview for testing. This is not a stable release or an independent security audit. Keep recovery exports and do not rely on alpha builds for critical communications.
 
@@ -22,7 +30,9 @@ Loom 0.6.0 is a major alpha update across the Flutter clients, Android integrati
 - Improved onboarding and recovery verification, including clearer failure states, recovery fallback navigation and server identity confirmation.
 - Added system-default language selection and consistent Vazirmatn fallback for Persian text.
 - Improved audio focus, seek-slider behavior, voice-session queue handling, camera permission recovery and media time formatting.
-- Updated chat bubbles, music attachments, folder unread counts, delete confirmations, group timestamps and group exit/delete actions.
+- Reworked chat as a coordinated Liquid Glass surface across incoming and outgoing bubbles, quoted-message and reply previews, composer sizing, attachment actions/gallery and camera controls, while preserving send, reply and media-selection behavior. In-chat music now uses a compact voice-style player row with playback and seeking instead of a nested card.
+- Standardized settings icons with Telegram-inspired, consistently shaped color tiles and white glyphs.
+- Improved folder unread counts, delete confirmations, group timestamps and group exit/delete actions.
 - Fixed a glass-sheen layout overflow and removed continuous presence animations that wasted battery and frame time.
 
 ## Messaging, MLS and call verification

@@ -1,6 +1,8 @@
 import 'dart:typed_data';
+
 import 'package:loom_design/loom_design.dart';
 import 'package:flutter/material.dart';
+
 import '../application/groups_controller.dart';
 
 class LoomGroupAvatar extends StatelessWidget {

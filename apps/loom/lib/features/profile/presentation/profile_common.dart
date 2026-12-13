@@ -58,7 +58,11 @@ class ProfileQuickAction extends StatelessWidget {
 
 /// A titled group of flat rows wrapped in a [LoomSettingsGroup] card.
 class ProfileSection extends StatelessWidget {
-  const ProfileSection({required this.title, required this.children, super.key});
+  const ProfileSection({
+    required this.title,
+    required this.children,
+    super.key,
+  });
 
   final String title;
   final List<Widget> children;
@@ -190,9 +194,9 @@ class ProfileIdentityValue extends StatelessWidget {
         children: [
           Text(
             label,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: p.textSecondary,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.labelMedium?.copyWith(color: p.textSecondary),
           ),
           const SizedBox(height: 6),
           SelectableText(

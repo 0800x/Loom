@@ -28,6 +28,16 @@ void main() {
     expect(selection.alternateLens, CameraLensDirection.front);
   });
 
+  test('selecting a lens updates the active and next-take preference', () {
+    final selection = LoomVideoNoteCameraSelection();
+    selection.updateDevices([front, rear]);
+    expect(selection.selectLens(CameraLensDirection.back), rear);
+    expect(selection.preferredLens, CameraLensDirection.back);
+    expect(selection.alternateLens, CameraLensDirection.front);
+    expect(selection.selectLens(CameraLensDirection.external), isNull);
+    expect(selection.alternateLens, CameraLensDirection.front);
+  });
+
   test('one-camera devices have no switch action', () {
     final selection = LoomVideoNoteCameraSelection();
     expect(selection.updateDevices([rear]), rear);

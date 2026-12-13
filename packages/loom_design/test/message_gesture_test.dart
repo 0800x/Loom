@@ -3,14 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget surface(TextDirection direction, Widget child) => MaterialApp(
-  theme: LoomTheme.dark(),
-  home: Scaffold(
-    body: Directionality(
-      textDirection: direction,
-      child: Center(child: child),
-    ),
-  ),
-);
+      theme: LoomTheme.dark(),
+      home: Scaffold(
+        body: Directionality(
+          textDirection: direction,
+          child: Center(child: child),
+        ),
+      ),
+    );
 
 void main() {
   for (final direction in TextDirection.values) {
@@ -103,6 +103,39 @@ void main() {
       expect(replies, 0);
     });
   }
+  testWidgets('incoming, outgoing and quoted messages use glass surfaces', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      surface(
+        TextDirection.ltr,
+        const SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              LoomMessageBubble(
+                text: 'Incoming message',
+                time: '12:00',
+                mine: false,
+                quotedText: 'A quoted reply',
+                quotedAuthor: 'A friend',
+              ),
+              LoomMessageBubble(
+                text: 'Outgoing message',
+                time: '12:01',
+                mine: true,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(LoomGlassSurface), findsNWidgets(2));
+    expect(find.text('A quoted reply'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('RTL keeps outgoing messages physically right', (tester) async {
     await tester.pumpWidget(
       surface(

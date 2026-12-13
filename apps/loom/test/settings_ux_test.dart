@@ -83,6 +83,47 @@ void main() {
     }
   }
 
+  testWidgets('calls settings distinguish server-gated group calls', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      host(
+        page(LoomSettingsSection.calls, const Locale('en')),
+        LoomThemeMode.dark,
+        const Locale('en'),
+      ),
+    );
+    expect(find.text('One-to-one calls'), findsOneWidget);
+    expect(find.text('Group calls and SFU'), findsOneWidget);
+    expect(find.text('Requires server support'), findsOneWidget);
+  });
+
+  testWidgets('Windows notification limitations stay in the section body', (
+    tester,
+  ) async {
+    final previousPlatform = debugDefaultTargetPlatformOverride;
+    try {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      await tester.pumpWidget(
+        host(
+          page(LoomSettingsSection.notifications, const Locale('en')),
+          LoomThemeMode.dark,
+          const Locale('en'),
+        ),
+      );
+      expect(find.text('Notifications'), findsOneWidget);
+      expect(
+        find.text(
+          'Incoming calls appear in Loom while the app is running. Calls cannot arrive while the app is fully closed.',
+        ),
+        findsOneWidget,
+      );
+    } finally {
+      // Flutter validates this global override before running teardown callbacks.
+      debugDefaultTargetPlatformOverride = previousPlatform;
+    }
+  });
+
   testWidgets('theme choices still apply immediately', (tester) async {
     LoomThemeMode? selected;
     await tester.pumpWidget(

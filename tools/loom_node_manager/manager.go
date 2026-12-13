@@ -118,14 +118,16 @@ type registrationRequest struct {
 }
 
 type tlsSnapshot struct {
-	Ready     bool
-	DNS       []string
-	Port80    bool
-	Port443   bool
-	Issuer    string
-	ExpiresAt time.Time
-	DaysLeft  int
-	Error     string
+	Ready         bool
+	DNS           []string
+	Port80        bool
+	Port443       bool
+	Issuer        string
+	ExpiresAt     time.Time
+	DaysLeft      int
+	RenewalMode   string
+	RenewalStatus string
+	Error         string
 }
 
 type snapshot struct {
@@ -391,20 +393,80 @@ func (m manager) inspectLocal() snapshot {
 	return s
 }
 
+func certificateRenewal(proxyMode, tlsMode string, certbotTimerActive bool) (string, string) {
+	if tlsMode == "local" {
+		return "Local certificate", "No automatic renewal"
+	}
+	switch proxyMode {
+	case "caddy":
+		return "Caddy ACME", "Automatic"
+	case "nginx":
+		if certbotTimerActive {
+			return "Certbot", "Automatic (timer active)"
+		}
+		return "Certbot", "Not active"
+	default:
+		return "Unknown", "Not configured"
+	}
+}
+
 func (m manager) inspectTLS() tlsSnapshot {
 	env := loadEnv(m.envPath)
+	timerActive := false
+	if env["LOOM_PROXY_MODE"] == "nginx" && env["LOOM_TLS_MODE"] != "local" {
+		output, err := probeOutput("systemctl", "is-active", "certbot.timer")
+		timerActive = err == nil && output == "active"
+	}
+	renewalMode, renewalStatus := certificateRenewal(
+		env["LOOM_PROXY_MODE"], env["LOOM_TLS_MODE"], timerActive,
+	)
+	result := tlsSnapshot{RenewalMode: renewalMode, RenewalStatus: renewalStatus}
 	publicURL := env["LOOM_PUBLIC_BASE_URL"]
 	if publicURL == "" {
-		return tlsSnapshot{Error: "Public URL is not configured"}
+		result.Error = "Public URL is not configured"
+		return result
 	}
 	if env["LOOM_TLS_MODE"] == "local" {
 		certificate, err := os.ReadFile(filepath.Join(m.home, "deploy", "tls-local", "fullchain.pem"))
 		if err != nil || len(certificate) == 0 || len(certificate) > 65536 {
-			return tlsSnapshot{Error: "Local HTTPS certificate is unavailable"}
+			result.Error = "Local HTTPS certificate is unavailable"
+			return result
 		}
-		return probePublicWithCertificate(publicURL, certificate)
+		probe := probePublicWithCertificate(publicURL, certificate)
+		probe.RenewalMode, probe.RenewalStatus = renewalMode, renewalStatus
+		return probe
 	}
-	return probePublic(publicURL)
+	probe := probePublic(publicURL)
+	probe.RenewalMode, probe.RenewalStatus = renewalMode, renewalStatus
+	return probe
+}
+
+func privilegedProbeOutput(timeout time.Duration, name string, args ...string) (string, error) {
+	uid, uidErr := probeOutput("id", "-u")
+	if uidErr == nil && uid == "0" {
+		return probeOutputTimeout(timeout, name, args...)
+	}
+	if _, err := exec.LookPath("sudo"); err != nil {
+		return "", fmt.Errorf("this operation requires root or non-interactive sudo")
+	}
+	sudoArgs := append([]string{"-n", name}, args...)
+	return probeOutputTimeout(timeout, "sudo", sudoArgs...)
+}
+
+func (m manager) enableCertbotRenewal() (string, error) {
+	env := loadEnv(m.envPath)
+	if env["LOOM_PROXY_MODE"] != "nginx" || env["LOOM_TLS_MODE"] == "local" {
+		return "", fmt.Errorf("automatic Certbot renewal is available only for public Nginx TLS")
+	}
+	return privilegedProbeOutput(30*time.Second, "systemctl", "enable", "--now", "certbot.timer")
+}
+
+func (m manager) renewCertificates() (string, error) {
+	env := loadEnv(m.envPath)
+	if env["LOOM_PROXY_MODE"] != "nginx" || env["LOOM_TLS_MODE"] == "local" {
+		return "", fmt.Errorf("Certbot renewal is available only for public Nginx TLS")
+	}
+	return privilegedProbeOutput(15*time.Minute, "certbot", "renew", "--non-interactive")
 }
 
 func (m manager) inspect() snapshot {

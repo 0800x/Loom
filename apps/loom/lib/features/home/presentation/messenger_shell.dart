@@ -1,5 +1,6 @@
 import '../../messaging/presentation/location_status.dart';
 import '../../messaging/presentation/map_launcher.dart';
+
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
@@ -94,10 +95,13 @@ Future<void> showLoomGroupMedia(
   BuildContext context,
   Uint8List bytes, {
   required bool video,
-}) => Navigator.of(context).push(
-  MaterialPageRoute<void>(
-    builder: (_) => _MediaViewer(bytes: bytes, video: video),
-  ),
+  Rect? origin,
+}) => showLoomSurface<void>(
+  context: context,
+  origin: origin,
+  identity: ('group-media', identityHashCode(bytes)),
+  fullscreen: true,
+  builder: (_) => _MediaViewer(bytes: bytes, video: video),
 );
 
 class LoomConversationSurface extends StatefulWidget {
@@ -817,64 +821,74 @@ class _DesktopDestination extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.loom;
     final reduceMotion = LoomAccessibility.fromContext(context).reduceMotion;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: LoomSpacing.xs),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(LoomRadii.surface),
-        child: AnimatedContainer(
-          duration: reduceMotion ? Duration.zero : LoomMotion.component,
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: LoomSpacing.sm),
-          decoration: BoxDecoration(
-            gradient: selected
-                ? LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      palette.primary.withAlphaFraction(.16),
-                      palette.primary.withAlphaFraction(.05),
-                    ],
-                  )
-                : null,
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      onTap: onTap,
+      child: ExcludeSemantics(
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: LoomSpacing.xs),
+          child: InkWell(
+            onTap: onTap,
             borderRadius: BorderRadius.circular(LoomRadii.surface),
-            border: Border.all(
-              color: selected
-                  ? palette.primary.withAlphaFraction(.14)
-                  : Colors.transparent,
-            ),
-          ),
-          child: Column(
-            children: [
-              TweenAnimationBuilder<double>(
-                tween: Tween(end: selected ? 1.0 : 0.0),
-                duration: reduceMotion ? Duration.zero : LoomMotion.component,
-                curve: LoomMotion.emphasized,
-                builder: (context, t, _) => Transform.translate(
-                  offset: Offset(0, -1.5 * t),
-                  child: Transform.scale(
-                    scale: 1 + .04 * t,
-                    child: Icon(
-                      icon,
-                      color: Color.lerp(
-                        palette.textSecondary,
-                        palette.primary,
-                        t,
+            child: AnimatedContainer(
+              duration: reduceMotion ? Duration.zero : LoomMotion.component,
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: LoomSpacing.sm),
+              decoration: BoxDecoration(
+                gradient: selected
+                    ? LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          palette.primary.withAlphaFraction(.16),
+                          palette.primary.withAlphaFraction(.05),
+                        ],
+                      )
+                    : null,
+                borderRadius: BorderRadius.circular(LoomRadii.surface),
+                border: Border.all(
+                  color: selected
+                      ? palette.primary.withAlphaFraction(.14)
+                      : Colors.transparent,
+                ),
+              ),
+              child: Column(
+                children: [
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(end: selected ? 1.0 : 0.0),
+                    duration: reduceMotion
+                        ? Duration.zero
+                        : LoomMotion.component,
+                    curve: LoomMotion.emphasized,
+                    builder: (context, t, _) => Transform.translate(
+                      offset: Offset(0, -1.5 * t),
+                      child: Transform.scale(
+                        scale: 1 + .04 * t,
+                        child: Icon(
+                          icon,
+                          color: Color.lerp(
+                            palette.textSecondary,
+                            palette.primary,
+                            t,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
+                  const SizedBox(height: 5),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: selected ? palette.primary : palette.textSecondary,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 5),
-              Text(
-                label,
-                maxLines: 1,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: selected ? palette.primary : palette.textSecondary,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -1418,9 +1432,8 @@ class _ChatListState extends State<_ChatList> {
               animation: LoomPlaybackController.instance,
               builder: (context, _) {
                 final playback = LoomPlaybackController.instance;
-                final docked = playback.visible &&
-                    playback.music &&
-                    !playback.expanded;
+                final docked =
+                    playback.visible && playback.music && !playback.expanded;
                 // Slide the create dial above the docked mini player with a
                 // 6px gap instead of letting the bar paint over the button.
                 const barFootprint = 58.0;
@@ -1435,9 +1448,7 @@ class _ChatListState extends State<_ChatList> {
                         ? null
                         : () async {
                             final id = await showLoomNewGroup(context);
-                            if (!mounted ||
-                                !context.mounted ||
-                                id == null) {
+                            if (!mounted || !context.mounted || id == null) {
                               return;
                             }
                             widget.onConversationSelected(id);
@@ -1582,13 +1593,10 @@ class _FolderConversationPage extends StatelessWidget {
             latest?.text ??
             (conversation.kind == models.LoomConversationKind.direct
                 ? tr(context, 'End-to-end encrypted', 'رمزگذاری سرتاسری')
-                : tr(
-                    context,
-                    'Encrypted conversation',
-                    'گفتگوی رمزگذاری‌شده',
-                  ));
-        final rowTime =
-            latest == null ? '' : _shortTime(latest.record.createdAt);
+                : tr(context, 'Encrypted conversation', 'گفتگوی رمزگذاری‌شده'));
+        final rowTime = latest == null
+            ? ''
+            : _shortTime(latest.record.createdAt);
         final rowSelected =
             MediaQuery.sizeOf(context).width >= LoomBreakpoints.expanded &&
             selectedConversationId == conversation.id;
@@ -1599,38 +1607,38 @@ class _FolderConversationPage extends StatelessWidget {
           required String typingLabel,
           required bool typing,
         }) => LoomChatRow(
-              key: ValueKey(conversation.id),
-              draftLabel: tr(context, 'Draft', 'پیش‌نویس'),
-              typingLabel: typingLabel,
-              typing: typing,
-              name: _conversationTitle(context, conversation),
-              avatar: conversation.kind == models.LoomConversationKind.group
-                  ? LoomGroupAvatar(
-                      groupId: conversation.id,
-                      label: _conversationTitle(context, conversation),
-                      groups: messaging?.groupsController,
-                    )
-                  : LoomOwnAvatar(
-                      name: _conversationTitle(context, conversation),
-                      size: LoomSizing.avatar,
-                      identityId:
-                          conversation.kind == models.LoomConversationKind.self
-                          ? messaging?.onboarding.committedIdentity?.identityId
-                          : messaging?.peerIdentityId(conversation.peerAddress),
-                    ),
-              preview: rowPreview,
-              time: rowTime,
-              unread: conversation.unreadCount,
-              presence: false,
-              muted: conversation.isMuted,
-              pinned: conversation.isPinned,
-              delivery: rowDelivery,
-              selected: rowSelected,
-              onTapWithOrigin: (origin) {
-                onConversationOrigin?.call(conversation.id, origin);
-                onConversationSelected(conversation.id);
-              },
-            );
+          key: ValueKey(conversation.id),
+          draftLabel: tr(context, 'Draft', 'پیش‌نویس'),
+          typingLabel: typingLabel,
+          typing: typing,
+          name: _conversationTitle(context, conversation),
+          avatar: conversation.kind == models.LoomConversationKind.group
+              ? LoomGroupAvatar(
+                  groupId: conversation.id,
+                  label: _conversationTitle(context, conversation),
+                  groups: messaging?.groupsController,
+                )
+              : LoomOwnAvatar(
+                  name: _conversationTitle(context, conversation),
+                  size: LoomSizing.avatar,
+                  identityId:
+                      conversation.kind == models.LoomConversationKind.self
+                      ? messaging?.onboarding.committedIdentity?.identityId
+                      : messaging?.peerIdentityId(conversation.peerAddress),
+                ),
+          preview: rowPreview,
+          time: rowTime,
+          unread: conversation.unreadCount,
+          presence: false,
+          muted: conversation.isMuted,
+          pinned: conversation.isPinned,
+          delivery: rowDelivery,
+          selected: rowSelected,
+          onTapWithOrigin: (origin) {
+            onConversationOrigin?.call(conversation.id, origin);
+            onConversationSelected(conversation.id);
+          },
+        );
         return Builder(
           builder: (rowContext) => GestureDetector(
             onSecondaryTapDown: messaging == null
@@ -1645,20 +1653,17 @@ class _FolderConversationPage extends StatelessWidget {
                     if (action != null && rowContext.mounted) {
                       if (action == 'details' &&
                           conversation.peerAddress != null) {
-                        Navigator.push<void>(
+                        await showLoomPeerProfile(
                           rowContext,
-                          MaterialPageRoute(
-                            builder: (_) => LoomPeerProfileScreen(
-                              address: conversation.peerAddress!,
-                              displayName: _conversationTitle(
-                                rowContext,
-                                conversation,
-                              ),
-                              identityId: messaging!.peerIdentityId(
-                                conversation.peerAddress,
-                              ),
-                            ),
+                          address: conversation.peerAddress!,
+                          displayName: _conversationTitle(
+                            rowContext,
+                            conversation,
                           ),
+                          identityId: messaging!.peerIdentityId(
+                            conversation.peerAddress,
+                          ),
+                          origin: LoomOrigin.of(rowContext),
                         );
                       } else {
                         await _manageConversation(
@@ -1681,20 +1686,17 @@ class _FolderConversationPage extends StatelessWidget {
                     if (action != null && rowContext.mounted) {
                       if (action == 'details' &&
                           conversation.peerAddress != null) {
-                        Navigator.push<void>(
+                        await showLoomPeerProfile(
                           rowContext,
-                          MaterialPageRoute(
-                            builder: (_) => LoomPeerProfileScreen(
-                              address: conversation.peerAddress!,
-                              displayName: _conversationTitle(
-                                rowContext,
-                                conversation,
-                              ),
-                              identityId: messaging!.peerIdentityId(
-                                conversation.peerAddress,
-                              ),
-                            ),
+                          address: conversation.peerAddress!,
+                          displayName: _conversationTitle(
+                            rowContext,
+                            conversation,
                           ),
+                          identityId: messaging!.peerIdentityId(
+                            conversation.peerAddress,
+                          ),
+                          origin: LoomOrigin.of(rowContext),
                         );
                       } else {
                         await _manageConversation(
@@ -1820,6 +1822,7 @@ class _LiveMessageBubble extends StatelessWidget {
     required this.ownAddress,
     this.onActions,
     this.onReply,
+    this.onTap,
     this.quotedText,
     this.quotedAuthor,
     this.content,
@@ -1835,6 +1838,7 @@ class _LiveMessageBubble extends StatelessWidget {
   final String? ownAddress;
   final VoidCallback? onActions;
   final VoidCallback? onReply;
+  final VoidCallback? onTap;
   final String? quotedText;
   final String? quotedAuthor;
   final Widget? content;
@@ -1929,6 +1933,7 @@ class _LiveMessageBubble extends StatelessWidget {
           : displayText,
       onActions: onActions,
       onReply: onReply,
+      onTap: onTap,
       onQuickTaps: onQuickTaps,
       quickReactionEmoji: (count) => count >= 3 ? '👍' : '❤️',
       quotedText: quotedText,
@@ -2416,12 +2421,12 @@ class _SettingsPane extends StatelessWidget {
               const SizedBox(height: 18),
 
               // ── Profile hero ───────────────────────────────────────────
-              Material(
-                color: palette.surface,
-                borderRadius: BorderRadius.circular(LoomRadii.surface),
-                clipBehavior: Clip.antiAlias,
+              LoomGlassSurface(
+                strength: LoomGlassStrength.strong,
+                radius: LoomRadii.surface,
                 child: InkWell(
                   key: const ValueKey('settings-profile-card'),
+                  borderRadius: BorderRadius.circular(LoomRadii.surface),
                   onTap: () => Navigator.pushNamed(context, '/profile'),
                   child: Padding(
                     padding: const EdgeInsets.all(14),
@@ -2754,7 +2759,8 @@ class _TypingAwareChatRow extends StatelessWidget {
   final LoomChatRow Function({
     required String typingLabel,
     required bool typing,
-  }) rowBuilder;
+  })
+  rowBuilder;
 
   @override
   Widget build(BuildContext context) {

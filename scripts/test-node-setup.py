@@ -107,20 +107,21 @@ cat "$DEST"
         start = installer.index('build_or_install_manager() {')
         end = installer.index('\n}\n\nwrite_launcher()', start)
         manager = installer[start:end]
-        self.assertIn('manager_commit="$PREBUILT_RELEASE_COMMIT"', manager)
-        self.assertIn('release_tag="node-manager-$release_version-${manager_commit:0:12}"', manager)
+        self.assertIn('manager_commit="${selected[2]}"', manager)
+        self.assertIn('release_tag="${selected[1]}"', manager)
         self.assertIn('Node Manager manifest SHA256 verification failed', manager)
         self.assertIn('Node Manager channel SHA256 verification failed', manager)
         self.assertIn('Loom Node Manager $MANAGER_VERSION ${manager_commit:0:10}', manager)
-        self.assertNotIn('INSTALL_COMMIT:0:12', manager)
+        self.assertIn('No published, verifiable Node Manager release was found', manager)
 
-    def test_prebuilt_runtime_release_is_separate_from_installer_source_revision(self):
+    def test_prebuilt_runtime_release_is_resolved_separately_from_installer_source(self):
         installer = SETUP.with_name('install-production.sh').read_text()
-        self.assertIn("PREBUILT_RELEASE_COMMIT='a96ea6c24f8bc531fa23d34a4f735cd6ba398458'", installer)
-        self.assertIn('manager_commit="$PREBUILT_RELEASE_COMMIT"', installer)
-        self.assertIn('set_env_value "$EXISTING_ENV" LOOM_BUILD_COMMIT "$INSTALL_COMMIT"', installer)
-        self.assertIn('Manager pin is $PREBUILT_RELEASE_COMMIT', installer)
-        self.assertIn('set_env_value "$EXISTING_ENV" LOOM_IMAGE_TAG "$INSTALL_COMMIT"', installer)
+        self.assertIn('resolve_node_image_release() {', installer)
+        self.assertIn('NODE_IMAGE_COMMIT="${selected[1]}"', installer)
+        self.assertIn('set_env_value "$EXISTING_ENV" LOOM_BUILD_COMMIT "$NODE_IMAGE_COMMIT"', installer)
+        self.assertIn('set_env_value "$EXISTING_ENV" LOOM_IMAGE_TAG "$NODE_IMAGE_COMMIT"', installer)
+        self.assertIn('LOOM_IMAGE_TAG=$NODE_IMAGE_COMMIT', installer)
+        self.assertIn('INSTALL_COMMIT="$VERIFIED_COMMIT"', installer)
     def test_easy_stop_and_start_cover_the_complete_stack_without_deleting_data(self):
         cli = SETUP.with_name('loom-cli.sh').read_text()
         self.assertIn('start|stop)', cli)
@@ -277,6 +278,8 @@ dns_preflight
             script = 'set -euo pipefail\n' + copy_bundle + r"""
 SOURCE_ROOT="$1"; SCRIPT_DIR="$SOURCE_ROOT/scripts/linux"; REPO_ROOT="$2"; INSTALL_DIR="$3"
 VERIFIED_COMMIT=fixture
+NODE_IMAGE_COMMIT=0123456789abcdef0123456789abcdef01234567
+resolve_node_image_release(){ :; }
 loom_require_root_owned(){ return 1; }
 ui_warn(){ :; }
 build_or_install_manager(){ :; }

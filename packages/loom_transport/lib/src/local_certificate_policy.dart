@@ -59,14 +59,12 @@ final class LoomScopedCertificatePolicy extends HttpOverrides {
       if (parser.hasNext() || cert.elements.length != 3)
         throw const FormatException('Invalid X509 certificate');
       final tbs = cert.elements.first as ASN1Sequence;
-      final extensionContainers = tbs.elements
-          .where((e) => e.tag == 0xa3)
-          .toList();
+      final extensionContainers =
+          tbs.elements.where((e) => e.tag == 0xa3).toList();
       if (extensionContainers.length != 1)
         throw const FormatException('Explicit CA:FALSE is required.');
-      final extensions =
-          ASN1Parser(extensionContainers.single.valueBytes()).nextObject()
-              as ASN1Sequence;
+      final extensions = ASN1Parser(extensionContainers.single.valueBytes())
+          .nextObject() as ASN1Sequence;
       var constraints = 0;
       for (final entry in extensions.elements) {
         final fields = (entry as ASN1Sequence).elements;
@@ -97,12 +95,9 @@ final class LoomScopedCertificatePolicy extends HttpOverrides {
       final key = origin(Uri(scheme: 'https', host: host, port: port));
       final now = DateTime.now();
       if (now.isBefore(certificate.startValidity) ||
-          now.isAfter(certificate.endValidity))
-        return false;
-      final digest = crypto.sha256
-          .convert(certificate.der)
-          .toString()
-          .toUpperCase();
+          now.isAfter(certificate.endValidity)) return false;
+      final digest =
+          crypto.sha256.convert(certificate.der).toString().toUpperCase();
       if (_pins[key]?.replaceAll(':', '') != digest) return false;
       _clients.removeWhere((entry) => entry.$1.target == null);
       if (!_clients.any(
@@ -198,10 +193,9 @@ final class LoomScopedCertificatePolicy extends HttpOverrides {
         .hasMatch(fingerprint))
       throw const FormatException('Invalid certificate fingerprint.');
     await load(directory);
-    for (final key
-        in _pins.keys
-            .where((key) => _pins[key] == fingerprint.toUpperCase())
-            .toList()) {
+    for (final key in _pins.keys
+        .where((key) => _pins[key] == fingerprint.toUpperCase())
+        .toList()) {
       await forgetHost(Uri.parse(key), directory);
     }
   }

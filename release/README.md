@@ -1,6 +1,6 @@
-# Loom 0.6.0 — Alpha
+# Loom 0.6.1 — Alpha
 
-Loom 0.6.0 is the current repository alpha snapshot. Public preview artifacts
+Loom 0.6.1 is the current repository alpha snapshot. Public preview artifacts
 are published only after the required GitHub Actions validation and build jobs
 succeed. Check [GitHub Releases](https://github.com/0800x/Loom/releases) for
 the exact commit and available downloads, and [Actions](https://github.com/0800x/Loom/actions/workflows/loom-alpha.yml)
@@ -8,12 +8,12 @@ for build status.
 
 | Component | Version |
 | --- | --- |
-| Messenger | 0.6.0+34 |
-| Node runtime | 0.10.10 |
-| Terminal Manager | 0.8.6 |
+| Messenger | 0.6.1+35 |
+| Node runtime | 0.10.11 |
+| Terminal Manager | 0.8.7 |
 | Desktop Node UI | 0.7.1+2 |
 
-The app version is `0.6.0` (build 34). Node runtime, Terminal Manager and
+The app version is `0.6.1` (build 35). Node runtime, Terminal Manager and
 Desktop Node UI retain independent component versions. Artifact filenames and
 manifests include the product version, platform, architecture and signing mode.
 
@@ -23,7 +23,7 @@ This release updates Android notification handling, onboarding and recovery,
 group calls, chat and media UX, MLS synchronization, encrypted call verification,
 reverse DTN delivery, Node server resilience, PostgreSQL timeouts and map tile
 configuration/cache services. The full change list and known limitations are in
-[the 0.6.0 release notes](DRAFT.md).
+[the 0.6.1 release notes](DRAFT.md).
 
 ## Home Node images
 

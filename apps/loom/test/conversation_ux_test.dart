@@ -89,6 +89,39 @@ Widget _surface(Widget child, {Locale locale = const Locale('en')}) => host(
 );
 
 void main() {
+  testWidgets('mobile chat profile opens as an anchored surface', (
+    tester,
+  ) async {
+    usePhoneViewport(tester);
+    final nodes = LoomNodeDirectoryController();
+    final onboarding = LoomOnboardingController(nodes: nodes);
+    final messaging = _DelayedMessaging(onboarding: onboarding);
+    addTearDown(nodes.dispose);
+    addTearDown(onboarding.dispose);
+    addTearDown(messaging.dispose);
+    await tester.pumpWidget(
+      _surface(
+        LoomMessagingSessionScope(
+          controller: messaging,
+          child: const MessengerShell(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sara').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Conversation menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Conversation details'));
+    await tester.pumpAndSettle();
+    expect(find.text('Loom address'), findsOneWidget);
+    expect(find.text('@maya:example.org'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(LoomGlassComposer), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'device deletion requires confirmation and calls the selected message or chat',
     (tester) async {
@@ -303,22 +336,29 @@ void main() {
       await tester.pumpAndSettle();
       await tester.longPress(find.text('Hello from Sara'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Select message'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 selected'), findsOneWidget);
+      await tester.tap(find.byTooltip('Cancel selection'));
+      await tester.pumpAndSettle();
+      await tester.longPress(find.text('Hello from Sara'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Reply').first);
       await tester.pumpAndSettle();
-      expect(find.text('Replying to'), findsOneWidget);
+      expect(find.textContaining('Replying to'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'Hello back');
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       await tester.tap(find.text('Sara').first);
       await tester.pumpAndSettle();
-      expect(find.text('Replying to'), findsOneWidget);
+      expect(find.textContaining('Replying to'), findsOneWidget);
       await tester.tap(find.byTooltip('Send'));
       await tester.pump();
       expect(messaging.sentTexts, ['Hello back']);
       expect(messaging.sentReplyId, 'server-message-1');
       messaging.queued.complete(true);
       await tester.pumpAndSettle();
-      expect(find.text('Replying to'), findsNothing);
+      expect(find.textContaining('Replying to'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );

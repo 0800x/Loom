@@ -198,12 +198,14 @@ class _SharedMediaThumbnailState extends State<_SharedMediaThumbnail> {
       final media = widget.message.content.attachment!;
       clear = await LoomEncryptedMedia.download(media, _home);
       if (!mounted || LoomAppLock.instance.locked) return;
-      await Navigator.push<void>(
-        context,
-        MaterialPageRoute(
-          builder: (_) =>
-              _MediaViewer(bytes: clear!, video: media['kind'] != 'image'),
-        ),
+      final origin = LoomOrigin.of(context);
+      await showLoomSurface<void>(
+        context: context,
+        origin: origin,
+        identity: ('shared-media', widget.message.record.id),
+        fullscreen: true,
+        builder: (_) =>
+            _MediaViewer(bytes: clear!, video: media['kind'] != 'image'),
       );
     } catch (_) {
       if (mounted) setState(() => _failed = true);

@@ -171,10 +171,7 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
                       'Could not open this chat. Try again.',
                       'باز کردن گفتگو ممکن نشد. دوباره تلاش کنید.',
                     )
-                  : loomConnectionErrorLabel(
-                      context,
-                      messaging.errorMessage!,
-                    ),
+                  : loomConnectionErrorLabel(context, messaging.errorMessage!),
             ),
           ),
         );
@@ -213,13 +210,12 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
   }
 
   void _profile(String address, String name, String identityId) {
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => LoomPeerProfileScreen(
-          address: address,
-          displayName: name,
-          identityId: identityId,
-        ),
+    unawaited(
+      showLoomPeerProfile(
+        context,
+        address: address,
+        displayName: name,
+        identityId: identityId,
       ),
     );
   }

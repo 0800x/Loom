@@ -1,5 +1,6 @@
 import 'package:loom_design/loom_design.dart';
 import 'package:flutter/material.dart';
+
 import '../../../app/appearance_preferences.dart';
 import '../../../app/chat_wallpaper.dart';
 import '../../../app/loom_strings.dart';
