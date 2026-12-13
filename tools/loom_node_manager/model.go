@@ -85,6 +85,18 @@ func usersCmd(mgr manager) tea.Cmd { return func() tea.Msg { v, err := mgr.readA
 func systemStatsCmd() tea.Cmd { return func() tea.Msg { return systemStatsMsg(readSystemStats()) } }
 func refreshAllCmd(mgr manager) tea.Cmd { return tea.Batch(refreshCmd(mgr), federationStatusCmd(mgr), federationQueueCmd(mgr), usersCmd(mgr), groupsCmd(mgr,""), systemStatsCmd(), mapsCacheCmd(mgr)) }
 func actionCmd(mgr manager, name string, args ...string) tea.Cmd { return func() tea.Msg { out, err := mgr.composeCommand(args...).CombinedOutput(); return actionMsg{name, strings.TrimSpace(string(out)), err} } }
+func certbotActionCmd(mgr manager, name string, renew bool) tea.Cmd {
+	return func() tea.Msg {
+		var out string
+		var err error
+		if renew {
+			out, err = mgr.renewCertificates()
+		} else {
+			out, err = mgr.enableCertbotRenewal()
+		}
+		return actionMsg{name, strings.TrimSpace(out), err}
+	}
+}
 func registrationActionCmd(mgr manager, name, requestID, operation string) tea.Cmd { return func() tea.Msg { out, err := mgr.registrationCommand(requestID, operation).CombinedOutput(); return actionMsg{name, strings.TrimSpace(string(out)), err} } }
 func settingActionCmd(mgr manager, name, key, value string) tea.Cmd { return func() tea.Msg { out, err := mgr.setRuntimeSetting(key, value); return actionMsg{name, strings.TrimSpace(out), err} } }
 func managerSettingCmd(mgr manager, name, key, value string) tea.Cmd { return func() tea.Msg { out, err := mgr.setManagerSetting(key, value); return actionMsg{name, strings.TrimSpace(out), err} } }
@@ -184,10 +196,18 @@ func (m model) actions() []action {
 		return m.publicPageActions()
 	case "Network & TLS":
 		lan := currentLAN(m)
-		return []action{
-			{label:"Refresh probes",hint:"DNS, ports, HTTPS and certificate status",kind:"refresh"},
+		actions := []action{
+			{label:"Refresh probes",hint:"DNS, ports, HTTPS, expiry and automatic renewal status",kind:"refresh"},
 			{label:func() string { if lan { return "LAN Discovery [ ON ]" }; return "LAN Discovery [ OFF ]" }(),hint:"toggle local-network discovery",kind:"setting",args:[]string{"LOOM_LAN_DISCOVERY",map[bool]string{true:"false",false:"true"}[lan]}},
 		}
+		env := loadEnv(m.mgr.envPath)
+		if env["LOOM_PROXY_MODE"] == "nginx" && env["LOOM_TLS_MODE"] != "local" {
+			if m.snapshot.TLS.RenewalStatus != "Automatic (timer active)" {
+				actions = append(actions, action{label:"Enable auto-renewal",hint:"enable the Certbot systemd timer; the deploy hook validates and reloads Nginx",kind:"certbot-timer",dangerous:true})
+			}
+			actions = append(actions, action{label:"Renew certificate now",hint:"run Certbot renewal; Nginx reloads only after a successful renewal",kind:"certbot-renew",dangerous:true})
+		}
+		return actions
 	case "Database":
 		return []action{
 			{label:"Refresh database",hint:"reload health, latency and row counts",kind:"refresh"},
@@ -265,6 +285,8 @@ func (m model) execute(a action) (tea.Model, tea.Cmd) {
 	case "automatic-turn": return m, automaticTURNCmd(m.mgr)
 	case "configure-calls": return m, callsSetupCmd(m.mgr)
 	case "compose": m.busy = true; return m, actionCmd(m.mgr, a.label, a.args...)
+	case "certbot-timer": m.busy = true; return m, certbotActionCmd(m.mgr, a.label, false)
+	case "certbot-renew": m.busy = true; return m, certbotActionCmd(m.mgr, a.label, true)
 	case "setting": if len(a.args)!=2 { return m,nil }; m.busy=true; return m, settingActionCmd(m.mgr,a.label,a.args[0],a.args[1])
 	case "manager-setting": if len(a.args)!=2 { return m,nil }; m.busy=true; return m, managerSettingCmd(m.mgr,a.label,a.args[0],a.args[1])
 	case "registration": if len(a.args)!=2 { return m,nil }; m.busy=true; return m, registrationActionCmd(m.mgr,a.label,a.args[0],a.args[1])
@@ -358,7 +380,36 @@ func (m model) usersView()string{var b strings.Builder;b.WriteString(titleStyle.
 func (m model) registrationView()string{var b strings.Builder;b.WriteString(titleStyle.Render("Registration")+"\n\n");current:=currentRegistration(m);b.WriteString("Policy: "+selector([]string{"Open","Approval","Closed"},current)+"\n");if m.snapshot.Diagnostics!=nil{r:=m.snapshot.Diagnostics.Registration;b.WriteString(fact("Pending",fmt.Sprintf("%d",r.PendingRequests)));b.WriteString(fact("Accepting",fmt.Sprintf("%t",r.AcceptingRegistrations)))};b.WriteString("\n"+titleStyle.Render("Pending requests")+"\n");if len(m.snapshot.PendingRegistrations)==0{b.WriteString(dimStyle.Render("No pending registration requests."))}else{b.WriteString(dimStyle.Render("   Username             Display name             Device              Fingerprint")+"\n");for i,r:=range m.snapshot.PendingRegistrations{mark:="  ";if i==m.row{mark="> "};line:=fmt.Sprintf("%s%-20s %-24s %-19s %s",mark,"@"+r.Username,truncated(r.DisplayName,23),truncated(r.DeviceName,18),truncated(r.IdentityFingerprint,24));if i==m.row&&m.focus==focusTable{line=selStyle.Render(line)};b.WriteString(line+"\n")}};return b.String()}
 func (m model) federationView()string{var b strings.Builder;b.WriteString(titleStyle.Render("Federation")+"\n\n");b.WriteString("Mode: "+selector([]string{"Disabled","Trusted","Hybrid","Open","Local"},currentFederation(m))+"\n\n");b.WriteString(featureStatus(m.federation.Enabled,"Federation running","Federation disabled")+"   "+featureStatus(m.snapshot.Diagnostics!=nil&&m.snapshot.Diagnostics.Federation.DiscoveryReady,"Discovery ready","Discovery unavailable")+"   "+featureStatus(m.snapshot.Diagnostics!=nil&&m.snapshot.Diagnostics.Federation.RoutingReady,"Routing ready","Routing unavailable")+"\n");b.WriteString(fact("Discovered / trusted / blocked",fmt.Sprintf("%d / %d / %d",m.federation.DiscoveredNodes,m.federation.TrustedNodes,m.federation.BlockedNodes)));b.WriteString(fact("Healthy / unreachable",fmt.Sprintf("%d / %d",m.federation.HealthyNodes,m.federation.UnreachableNodes)));b.WriteString("\n"+titleStyle.Render("Remote Nodes")+"\n");if len(m.federation.Nodes)==0{b.WriteString(dimStyle.Render("No Nodes discovered yet. Discovery happens automatically when an address needs a remote domain."))}else{b.WriteString(dimStyle.Render("   Domain                              Trust       Health       Latency  Fail")+"\n");for i,n:=range m.federation.Nodes{mark:="  ";if i==m.row{mark="> "};latency:="—";if n.LatencyMS!=nil{latency=fmt.Sprintf("%dms",*n.LatencyMS)};line:=fmt.Sprintf("%s%-36s %-11s %-12s %7s %5d",mark,truncated(n.Domain,35),n.TrustState,n.Health,latency,n.RecentFailures);if i==m.row&&m.focus==focusTable{line=selStyle.Render(line)};b.WriteString(line+"\n")}};if m.federationError!=""{b.WriteString("\n"+badStyle.Render("Federation probe failed")+"\n"+dimStyle.Render(m.federationError))};return b.String()}
 func (m model) queueView()string{var b strings.Builder;b.WriteString(titleStyle.Render("Federation Queue")+"\n\n");b.WriteString(fact("Pending",fmt.Sprintf("%d",m.queue.Summary["pending"])));b.WriteString(fact("Retrying",fmt.Sprintf("%d",m.queue.Summary["retrying"])));b.WriteString(fact("Failed / dead-letter",fmt.Sprintf("%d",m.queue.Summary["failed"])));b.WriteString(fact("Delivered",fmt.Sprintf("%d",m.queue.Summary["delivered"])));b.WriteString("\n"+titleStyle.Render("Recent deliveries")+"\n");if len(m.queue.Deliveries)==0{b.WriteString(dimStyle.Render("Queue is empty."))}else{b.WriteString(dimStyle.Render("   Destination                         Event               Try  State       Next retry")+"\n");for i,d:=range m.queue.Deliveries{mark:="  ";if i==m.row{mark="> "};line:=fmt.Sprintf("%s%-36s %-19s %3d  %-10s %s",mark,truncated(d.DestinationDomain,35),truncated(d.EventID,18),d.Attempts,d.Status,truncated(d.NextAttemptAt,19));if i==m.row&&m.focus==focusTable{line=selStyle.Render(line)};b.WriteString(line+"\n")};if d:=m.selectedDelivery();d!=nil&&d.LastError!=""{b.WriteString("\n"+warnStyle.Render("Selected error")+"\n"+dimStyle.Render(truncated(d.LastError,300)))}};if m.queueError!=""{b.WriteString("\n"+badStyle.Render("Queue probe failed")+"\n"+dimStyle.Render(m.queueError))};return b.String()}
-func (m model) networkView()string{var b strings.Builder;b.WriteString(titleStyle.Render("Network & TLS")+"\n\n");if m.snapshot.Diagnostics!=nil{d:=m.snapshot.Diagnostics;b.WriteString(fact("Public domain",d.Network.PublicDomain));b.WriteString(fact("Public URL",d.Network.PublicBaseURL));b.WriteString(fact("LAN discovery",featureStatus(d.Network.LANDiscovery,"ON","OFF")))};dns:="—";if len(m.snapshot.TLS.DNS)>0{dns=strings.Join(m.snapshot.TLS.DNS,", ")};b.WriteString(fact("DNS",dns));b.WriteString(fact("TCP 80",status(m.snapshot.TLS.Port80,"REACHABLE","UNREACHABLE")));b.WriteString(fact("TCP 443",status(m.snapshot.TLS.Port443,"REACHABLE","UNREACHABLE")));b.WriteString(fact("HTTPS",status(m.snapshot.TLS.Ready,"VALID","UNVERIFIED")));if !m.snapshot.TLS.ExpiresAt.IsZero(){b.WriteString(fact("Certificate issuer",m.snapshot.TLS.Issuer));b.WriteString(fact("Expiry",m.snapshot.TLS.ExpiresAt.Format(time.RFC3339)));b.WriteString(fact("Days remaining",fmt.Sprintf("%d",m.snapshot.TLS.DaysLeft)))};if m.snapshot.TLS.Error!=""{b.WriteString("\n"+dimStyle.Render(m.snapshot.TLS.Error))};return b.String()}
+func (m model) networkView() string {
+	var b strings.Builder
+	b.WriteString(titleStyle.Render("Network & TLS") + "\n\n")
+	if m.snapshot.Diagnostics != nil {
+		d := m.snapshot.Diagnostics
+		b.WriteString(fact("Public domain", d.Network.PublicDomain))
+		b.WriteString(fact("Public URL", d.Network.PublicBaseURL))
+		b.WriteString(fact("LAN discovery", featureStatus(d.Network.LANDiscovery, "ON", "OFF")))
+	}
+	dns := "—"
+	if len(m.snapshot.TLS.DNS) > 0 {
+		dns = strings.Join(m.snapshot.TLS.DNS, ", ")
+	}
+	b.WriteString(fact("DNS", dns))
+	b.WriteString(fact("TCP 80", status(m.snapshot.TLS.Port80, "REACHABLE", "UNREACHABLE")))
+	b.WriteString(fact("TCP 443", status(m.snapshot.TLS.Port443, "REACHABLE", "UNREACHABLE")))
+	b.WriteString(fact("HTTPS", status(m.snapshot.TLS.Ready, "VALID", "UNVERIFIED")))
+	b.WriteString(fact("Renewal mode", firstNonEmpty(m.snapshot.TLS.RenewalMode, "Unknown")))
+	b.WriteString(fact("Auto-renewal", firstNonEmpty(m.snapshot.TLS.RenewalStatus, "Unknown")))
+	if !m.snapshot.TLS.ExpiresAt.IsZero() {
+		b.WriteString(fact("Certificate issuer", m.snapshot.TLS.Issuer))
+		b.WriteString(fact("Expiry", m.snapshot.TLS.ExpiresAt.Format(time.RFC3339)))
+		b.WriteString(fact("Days remaining", fmt.Sprintf("%d", m.snapshot.TLS.DaysLeft)))
+	}
+	if m.snapshot.TLS.Error != "" {
+		b.WriteString("\n" + dimStyle.Render(m.snapshot.TLS.Error))
+	}
+	return b.String()
+}
+
 func (m model) databaseView()string{var b strings.Builder;b.WriteString(titleStyle.Render("Database")+"\n\n");if m.snapshot.Diagnostics==nil{return b.String()+dimStyle.Render("Diagnostics unavailable.")};d:=m.snapshot.Diagnostics.Storage.Database;b.WriteString(fact("PostgreSQL",status(d.Ready,"HEALTHY","FAILED")));b.WriteString(fact("Latency",fmt.Sprintf("%d ms",d.LatencyMS)));for _,key:=range []string{"accounts","devices","sessions","conversations","messages","events"}{b.WriteString(fact(strings.Title(key),metric(d.Stats,key)))};b.WriteString(fact("Federation outbox pending",fmt.Sprintf("%d",m.federation.PendingOutboundDeliveries)));b.WriteString(fact("Federation outbox retrying",fmt.Sprintf("%d",m.federation.RetryingDeliveries)));b.WriteString(fact("Federation outbox failed",fmt.Sprintf("%d",m.federation.FailedDeliveries)));b.WriteString(fact("Federation received total",fmt.Sprintf("%d",m.federation.ReceivedEventsTotal)));return b.String()}
 func (m model) storageView()string{var b strings.Builder;b.WriteString(titleStyle.Render("Storage")+"\n\n");if m.snapshot.Diagnostics==nil{return b.String()+dimStyle.Render("Diagnostics unavailable.")};a:=m.snapshot.Diagnostics.Storage.Attachments;b.WriteString(fact("Backend",a.Backend));b.WriteString(fact("Health",status(a.Ready,"HEALTHY","FAILED")));b.WriteString(fact("Latency",fmt.Sprintf("%d ms",a.LatencyMS)));if a.Bucket!=""{b.WriteString(fact("Bucket",a.Bucket))};if a.Detail!=""{b.WriteString(fact("Detail",a.Detail))};return b.String()}
 func (m model) securityView()string{var b strings.Builder;b.WriteString(titleStyle.Render("Security")+"\n\n");if m.snapshot.Diagnostics==nil{return b.String()+dimStyle.Render("Diagnostics unavailable.")};d:=m.snapshot.Diagnostics;b.WriteString(fact("Node identity",status(d.Security.NodeIdentityReady,"READY","FAILED")));b.WriteString(fact("Fingerprint",d.Security.NodeFingerprint));b.WriteString(fact("Admin token",status(d.Security.AdminTokenConfigured,"CONFIGURED","INVALID")));b.WriteString(fact("TLS",status(m.snapshot.TLS.Ready,"VALID","UNVERIFIED")));b.WriteString(fact("Signature failures",fmt.Sprintf("%d",m.federation.SignatureFailures)));b.WriteString(fact("Duplicate events rejected",fmt.Sprintf("%d",m.federation.DuplicateEventsRejected)));b.WriteString("\n"+dimStyle.Render("Secrets, passwords, session tokens and private Node keys are never displayed."));return b.String()}

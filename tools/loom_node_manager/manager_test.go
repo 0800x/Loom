@@ -6,6 +6,28 @@ import (
 	"testing"
 )
 
+func TestCertificateRenewalReporting(t *testing.T) {
+	cases := []struct {
+		name, proxy, tls string
+		active bool
+		mode, status string
+	}{
+		{"caddy automatic", "caddy", "public", false, "Caddy ACME", "Automatic"},
+		{"certbot active", "nginx", "public", true, "Certbot", "Automatic (timer active)"},
+		{"certbot inactive", "nginx", "public", false, "Certbot", "Not active"},
+		{"local cert", "nginx", "local", true, "Local certificate", "No automatic renewal"},
+		{"unknown proxy", "", "public", false, "Unknown", "Not configured"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			mode, status := certificateRenewal(tc.proxy, tc.tls, tc.active)
+			if mode != tc.mode || status != tc.status {
+				t.Fatalf("got %q / %q, want %q / %q", mode, status, tc.mode, tc.status)
+			}
+		})
+	}
+}
+
 func TestDiagnosticsContractUnmarshal(t *testing.T) {
 	payload := []byte(`{
 		"schemaVersion":1,
