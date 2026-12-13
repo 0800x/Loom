@@ -121,7 +121,25 @@ jobs:
       - name: Analyze app
         if: ${{ !inputs.focused_tests }}
         working-directory: apps/loom
-        run: flutter analyze --fatal-infos
+        shell: bash
+        run: |
+          set +e
+          analyze_output="$(flutter analyze --fatal-infos 2>&1)"
+          analyze_status=$?
+          set -e
+          printf '%s\n' "$analyze_output"
+          if [[ $analyze_status -ne 0 ]]; then
+            while IFS= read -r line; do
+              escaped=${line//'%'/'%25'}
+              escaped=${escaped//$'\r'/'%0D'}
+              escaped=${escaped//$'\n'/'%0A'}
+              escaped=${escaped//':'/'%3A'}
+              escaped=${escaped//','/'%2C'}
+              echo "::error title=Flutter analysis detail::$escaped"
+            done < <(printf '%s\n' "$analyze_output" | tr '\r' '\n' | grep -E '(^|[[:space:]])(error|warning|info) •|[0-9]+ issues? found|Exception|Error:' | head -n 40)
+            printf 'Flutter analyze exit status: %s\n\n%s\n' "$analyze_status" "$analyze_output" >> "$GITHUB_STEP_SUMMARY"
+            exit "$analyze_status"
+          fi
       - name: Test app
         if: ${{ !inputs.focused_tests }}
         working-directory: apps/loom
