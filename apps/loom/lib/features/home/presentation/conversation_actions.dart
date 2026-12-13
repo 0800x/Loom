@@ -384,91 +384,94 @@ Future<String?> _chooseMessageAction(
           safeTop: safe.top + 12,
           safeBottom: safe.bottom + 12,
         ),
-        child: LoomGlassSurface(
-          strength: LoomGlassStrength.strong,
-          radius: 22,
-          liveBackdrop: true,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 360, maxHeight: 560),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(8),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (message.readable)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: [
-                          for (final emoji in _quickReactions)
-                            SizedBox(
-                              width: 38,
-                              height: 44,
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(14),
-                                onTap: () =>
-                                    Navigator.pop(context, 'react:$emoji'),
-                                child: Center(
-                                  child: Text(
-                                    emoji,
-                                    style: const TextStyle(fontSize: 23),
+        child: Material(
+          type: MaterialType.transparency,
+          child: LoomGlassSurface(
+            strength: LoomGlassStrength.strong,
+            radius: 22,
+            liveBackdrop: true,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 360, maxHeight: 560),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (message.readable)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          children: [
+                            for (final emoji in _quickReactions)
+                              SizedBox(
+                                width: 38,
+                                height: 44,
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(14),
+                                  onTap: () =>
+                                      Navigator.pop(context, 'react:$emoji'),
+                                  child: Center(
+                                    child: Text(
+                                      emoji,
+                                      style: const TextStyle(fontSize: 23),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  Container(
-                    margin: const EdgeInsets.fromLTRB(4, 0, 4, 6),
-                    padding: const EdgeInsetsDirectional.fromSTEB(10, 8, 10, 8),
-                    decoration: BoxDecoration(
-                      color: context.loom.surfaceMuted.withValues(alpha: .75),
-                      borderRadius: BorderRadius.circular(13),
-                      border: BorderDirectional(
-                        start: BorderSide(
-                          color: context.loom.primary,
-                          width: 2.5,
-                        ),
-                      ),
-                    ),
-                    child: Text(
-                      message.content.text.trim().isEmpty
-                          ? _messageActionPreview(context, message)
-                          : message.content.text,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ),
-                  for (final action in actions)
-                    InkWell(
-                      borderRadius: BorderRadius.circular(13),
-                      onTap: () => Navigator.pop(context, action.value),
-                      child: SizedBox(
-                        height: 44,
-                        child: Row(
-                          children: [
-                            const SizedBox(width: 10),
-                            Icon(
-                              action.icon,
-                              size: 20,
-                              color: context.loom.textSecondary,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                action.label,
-                                style: Theme.of(context).textTheme.bodyMedium,
-                              ),
-                            ),
                           ],
                         ),
                       ),
+                    Container(
+                      margin: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+                      padding: const EdgeInsetsDirectional.fromSTEB(10, 8, 10, 8),
+                      decoration: BoxDecoration(
+                        color: context.loom.surfaceMuted.withValues(alpha: .75),
+                        borderRadius: BorderRadius.circular(13),
+                        border: BorderDirectional(
+                          start: BorderSide(
+                            color: context.loom.primary,
+                            width: 2.5,
+                          ),
+                        ),
+                      ),
+                      child: Text(
+                        message.content.text.trim().isEmpty
+                            ? _messageActionPreview(context, message)
+                            : message.content.text,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                     ),
-                ],
+                    for (final action in actions)
+                      InkWell(
+                        borderRadius: BorderRadius.circular(13),
+                        onTap: () => Navigator.pop(context, action.value),
+                        child: SizedBox(
+                          height: 44,
+                          child: Row(
+                            children: [
+                              const SizedBox(width: 10),
+                              Icon(
+                                action.icon,
+                                size: 20,
+                                color: context.loom.textSecondary,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  action.label,
+                                  style: Theme.of(context).textTheme.bodyMedium,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
