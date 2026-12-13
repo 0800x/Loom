@@ -15,7 +15,7 @@ func TestNetworkTLSShowsRenewalAndExposesCertbotControls(t *testing.T) {
 	if err := os.MkdirAll(mgr.deployDir, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(mgr.envPath, []byte("LOOM_PROXY_MODE=nginx\\nLOOM_TLS_MODE=public\\n"), 0o600); err != nil {
+	if err := os.WriteFile(mgr.envPath, []byte("LOOM_PROXY_MODE=nginx\nLOOM_TLS_MODE=public\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	m := initialModel(mgr)
