@@ -45,8 +45,11 @@ jobs:
           run_target() {
             label="$1"
             file="$2"
-            flutter test --reporter json --timeout 30s "$file" > "$RUNNER_TEMP/$label.jsonl" 2>&1
-            return $?
+            echo "Starting focused test file: $file"
+            timeout --kill-after=10s 120s flutter test --reporter json --timeout 30s "$file" > "$RUNNER_TEMP/$label.jsonl" 2>&1
+            result=$?
+            echo "Finished focused test file: $file (exit $result)"
+            return "$result"
           }
           focused_status=0
           run_target account test/account_switcher_test.dart || focused_status=1
