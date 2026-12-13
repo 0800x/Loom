@@ -8,6 +8,7 @@ export 'loom_connectivity.dart';
 export 'loom_composer.dart';
 export 'loom_identity.dart';
 export 'loom_messaging.dart';
+export 'loom_chat_status.dart';
 export 'loom_navigation.dart';
 export 'loom_node.dart';
 export 'loom_overlays.dart';
