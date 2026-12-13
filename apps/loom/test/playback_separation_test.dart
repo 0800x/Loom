@@ -60,7 +60,7 @@ void main() {
       expect(find.text('0:20 / 1:40'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox.shrink());
-      await p.close();
+      await tester.runAsync(p.close);
     },
   );
 

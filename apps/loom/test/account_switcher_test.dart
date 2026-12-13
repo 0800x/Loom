@@ -58,7 +58,7 @@ void main() {
 
     expect(find.text('Add another account'), findsOneWidget);
     await tester.tap(find.text('Add another account'));
-    await tester.pumpAndSettle();
+    await tester.pump();
     expect(added, isTrue);
     expect(tester.takeException(), isNull);
   });
