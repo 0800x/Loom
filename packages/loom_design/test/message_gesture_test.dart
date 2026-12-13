@@ -136,19 +136,12 @@ void main() {
     expect(find.byType(ClipRRect), findsNothing);
     expect(find.text('A quoted reply'), findsOneWidget);
 
-    final bubbles = find.byType(LoomMessageBubble);
-    BoxDecoration decorationFor(Finder bubble) {
-      final container = tester.widget<AnimatedContainer>(
-        find
-            .descendant(of: bubble, matching: find.byType(AnimatedContainer))
-            .first,
-      );
-      return container.decoration! as BoxDecoration;
-    }
-    expect(
-      decorationFor(bubbles.first).color,
-      isNot(decorationFor(bubbles.last).color),
-    );
+    final decorations = tester
+        .widgetList<AnimatedContainer>(find.byType(AnimatedContainer))
+        .map((container) => container.decoration)
+        .whereType<BoxDecoration>()
+        .toList();
+    expect(decorations.first.color, isNot(decorations.last.color));
     expect(tester.takeException(), isNull);
   });
 
