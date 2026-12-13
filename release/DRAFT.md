@@ -30,7 +30,7 @@ Loom 0.6.1 is the current alpha snapshot, carrying forward the 0.6.0 feature set
 - Improved onboarding and recovery verification, including clearer failure states, recovery fallback navigation and server identity confirmation.
 - Added system-default language selection and consistent Vazirmatn fallback for Persian text.
 - Improved audio focus, seek-slider behavior, voice-session queue handling, camera permission recovery and media time formatting.
-- Refined the chat surface, reply preview, attachment gallery and camera controls with a coordinated Liquid Glass treatment; in-chat music now uses a compact voice-style player row instead of a nested card.
+- Reworked chat as a coordinated Liquid Glass surface across incoming and outgoing bubbles, quoted-message and reply previews, composer sizing, attachment actions/gallery and camera controls, while preserving send, reply and media-selection behavior. In-chat music now uses a compact voice-style player row with playback and seeking instead of a nested card.
 - Standardized settings icons with Telegram-inspired, consistently shaped color tiles and white glyphs.
 - Improved folder unread counts, delete confirmations, group timestamps and group exit/delete actions.
 - Fixed a glass-sheen layout overflow and removed continuous presence animations that wasted battery and frame time.
