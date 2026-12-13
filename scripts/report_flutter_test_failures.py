@@ -37,13 +37,18 @@ def summarize(path: Path) -> tuple[int, list[str]]:
                 started += 1
                 test = event.get("test") or {}
                 names[test.get("id")] = test.get("name", "<unnamed test>")
-            elif kind == "error":
+            elif kind in ("error", "print"):
                 test_id = event.get("testID")
-                failed.add(test_id)
-                message = event.get("error")
+                if kind == "error":
+                    failed.add(test_id)
+                message = (
+                    event.get("error")
+                    if kind == "error"
+                    else event.get("message")
+                )
                 if message:
                     details.setdefault(test_id, []).append(str(message))
-                stack = event.get("stackTrace")
+                stack = event.get("stackTrace") if kind == "error" else None
                 if stack:
                     details.setdefault(test_id, []).append(str(stack))
             elif kind == "testDone" and event.get("result") == "error":
