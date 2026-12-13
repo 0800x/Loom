@@ -34,7 +34,14 @@ jobs:
         run: flutter analyze --fatal-infos
       - name: Test design package
         working-directory: packages/loom_design
-        run: flutter test
+        shell: bash
+        run: |
+          set +e
+          flutter test --reporter json > "$RUNNER_TEMP/design-tests.jsonl" 2>&1
+          test_status=$?
+          set -e
+          python3 ../../scripts/report_flutter_test_failures.py "$RUNNER_TEMP/design-tests.jsonl"
+          exit "$test_status"
       - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
       - name: Run focused UI failure triage
         if: ${{ inputs.focused_tests }}
