@@ -1,6 +1,6 @@
-# Loom 0.6.1 — Alpha
+# Loom 0.6.2 — Alpha
 
-Loom 0.6.1 is the current repository alpha snapshot. Public preview artifacts
+Loom 0.6.2 is the current repository alpha snapshot. Public preview artifacts
 are published only after the required GitHub Actions validation and build jobs
 succeed. Check [GitHub Releases](https://github.com/0800x/Loom/releases) for
 the exact commit and available downloads, and [Actions](https://github.com/0800x/Loom/actions/workflows/loom-alpha.yml)
@@ -8,22 +8,22 @@ for build status.
 
 | Component | Version |
 | --- | --- |
-| Messenger | 0.6.1+35 |
+| Messenger | 0.6.2+36 |
 | Node runtime | 0.10.11 |
 | Terminal Manager | 0.8.7 |
 | Desktop Node UI | 0.7.1+2 |
 
-The app version is `0.6.1` (build 35). Node runtime, Terminal Manager and
+The app version is `0.6.2` (build 36). Node runtime, Terminal Manager and
 Desktop Node UI retain independent component versions. Artifact filenames and
 manifests include the product version, platform, architecture and signing mode.
 
 ## What's included
 
-This release updates Android notification handling, onboarding and recovery,
-group calls, chat and media UX, MLS synchronization, encrypted call verification,
-reverse DTN delivery, Node server resilience, PostgreSQL timeouts and map tile
-configuration/cache services. The full change list and known limitations are in
-[the 0.6.1 release notes](DRAFT.md).
+This release rebuilds the conversation surface: message-bubble typography,
+delivery receipts, presence and last-seen copy, an explicit offline/DTN notice
+for the composer, and durable group sending while the Home Node is unreachable.
+The full change list and known limitations are in
+[the 0.6.2 release notes](DRAFT.md).
 
 ## Home Node images
 
@@ -42,9 +42,11 @@ Keep recovery exports; see [compatibility](../docs/compatibility.md).
 This is an alpha engineering preview, not a stable release or an independent
 security audit. `release/version.json` remains `published: false` until the
 separate publisher-signing, provenance and verification requirements are met.
-Unsigned-engineering Android APKs are not installable as-is. Windows and Linux
-packages are unsigned; macOS packages are ad-hoc signed and are not Developer ID
-signed or notarized.
+Android release builds use the existing protected production keystore through
+the `loom-release-signing` environment; the pipeline never creates a new
+signing key. Unsigned-engineering Android APKs are not installable as-is.
+Windows and Linux packages are unsigned; macOS packages are ad-hoc signed and
+are not Developer ID signed or notarized.
 
 Before relying on a deployment, test physical-device behavior, background
 delivery and real cross-network calls. Retain identity and recovery backups

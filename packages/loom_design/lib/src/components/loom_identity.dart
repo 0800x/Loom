@@ -63,10 +63,15 @@ class LoomPresenceIndicator extends StatelessWidget {
   const LoomPresenceIndicator({
     this.size = LoomSpacing.sm,
     this.semanticLabel,
+    this.color,
     super.key,
   });
   final double size;
   final String? semanticLabel;
+
+  /// Overrides the online green, so an idle or offline presence can be shown
+  /// with the same shape instead of a misleading "online" dot.
+  final Color? color;
   @override
   Widget build(BuildContext context) {
     final p = context.loom;
@@ -77,7 +82,7 @@ class LoomPresenceIndicator extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: p.connectivity,
+          color: color ?? p.connectivity,
           border: Border.all(color: p.surface, width: LoomBorders.selectedRail),
         ),
       ),
