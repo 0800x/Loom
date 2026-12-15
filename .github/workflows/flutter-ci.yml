@@ -204,16 +204,17 @@ jobs:
                   if kind == 'testStart':
                       test = event.get('test', {})
                       names[test.get('id')] = test.get('name', '<unnamed test>')
-                  elif kind == 'error':
+                  elif kind in ('error', 'print', 'testDone'):
                       test_id = event.get('testID')
-                      failed.add(test_id)
-                      errors.setdefault(test_id, []).append(
-                          event.get('error', 'Unknown test error')
-                      )
-                      if event.get('stackTrace'):
-                          errors[test_id].append(event['stackTrace'])
-                  elif kind == 'testDone' and event.get('result') == 'error':
-                      failed.add(event.get('testID'))
+                      if kind == 'error' or (
+                          kind == 'testDone' and event.get('result') == 'error'
+                      ):
+                          failed.add(test_id)
+                      if kind == 'testDone' and event.get('result') != 'error':
+                          continue
+                      for key in ('error', 'stackTrace', 'message'):
+                          if event.get(key):
+                              errors.setdefault(test_id, []).append(event[key])
 
           for test_id in sorted(failed, key=lambda value: (value is None, value or 0)):
               details = ' | '.join(
@@ -243,6 +244,20 @@ jobs:
             done < "$failures_file"
             printf 'Flutter test exit status: %s\n\n' "$test_status" >> "$GITHUB_STEP_SUMMARY"
             cat "$failures_file" >> "$GITHUB_STEP_SUMMARY"
+            set +e
+            diagnostic_output="$(flutter test --reporter expanded test/onboarding_node_selection_ux_test.dart test/setup_flow_ux_test.dart 2>&1)"
+            diagnostic_status=$?
+            set -e
+            printf '%s\n' "$diagnostic_output"
+            printf 'Focused onboarding diagnostic exit status: %s\n\n%s\n' "$diagnostic_status" "$diagnostic_output" >> "$GITHUB_STEP_SUMMARY"
+            while IFS= read -r line; do
+              escaped=${line//'%'/'%25'}
+              escaped=${escaped//$'\r'/'%0D'}
+              escaped=${escaped//$'\n'/'%0A'}
+              escaped=${escaped//':'/'%3A'}
+              escaped=${escaped//','/'%2C'}
+              echo "::error title=Focused onboarding diagnostic::$escaped"
+            done < <(printf '%s\n' "$diagnostic_output" | tail -n 60)
             exit "$test_status"
           fi
 

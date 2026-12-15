@@ -48,6 +48,14 @@ class LoomOnboardingShell extends StatelessWidget {
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final compact = constraints.maxHeight < 680;
+                final hideSubtitle =
+                    keyboardOpen && constraints.maxHeight < 610;
+                final reduceMotion = LoomAccessibility.fromContext(
+                  context,
+                ).reduceMotion;
+                final motionDuration = reduceMotion
+                    ? Duration.zero
+                    : LoomMotion.component;
                 final scrollWholePage = compact && !keyboardOpen;
                 final content = Column(
                   mainAxisSize: scrollWholePage
@@ -61,24 +69,31 @@ class LoomOnboardingShell extends StatelessWidget {
                       trailing: headerTrailing,
                     ),
                     SizedBox(height: compact ? LoomSpacing.sm : LoomSpacing.ml),
-                    Text(
-                      title,
-                      style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.w700),
+                    AnimatedSwitcher(
+                      duration: motionDuration,
+                      child: Text(
+                        title,
+                        key: ValueKey(title),
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
                     ),
-                    if (!keyboardOpen) ...[
+                    if (!hideSubtitle) ...[
                       const SizedBox(height: 6),
-                      Text(
-                        subtitle,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: context.loom.textSecondary,
+                      AnimatedSwitcher(
+                        duration: motionDuration,
+                        child: Text(
+                          subtitle,
+                          key: ValueKey(subtitle),
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(color: context.loom.textSecondary),
                         ),
                       ),
                       const SizedBox(height: LoomSpacing.md),
                     ],
                     if (error != null) ...[
                       AnimatedSize(
-                        duration: LoomMotion.component,
+                        duration: motionDuration,
                         curve: LoomMotion.standard,
                         alignment: Alignment.topCenter,
                         child: LoomGlassSurface(

@@ -40,6 +40,14 @@ class LoomSetupScaffold extends StatelessWidget {
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     final compact = constraints.maxHeight < 680;
+                    final hideSubtitle =
+                        keyboardOpen && constraints.maxHeight < 610;
+                    final reduceMotion = LoomAccessibility.fromContext(
+                      context,
+                    ).reduceMotion;
+                    final motionDuration = reduceMotion
+                        ? Duration.zero
+                        : LoomMotion.component;
                     return Padding(
                       padding: EdgeInsets.all(
                         compact ? LoomSpacing.md : LoomSpacing.lg,
@@ -51,23 +59,33 @@ class LoomSetupScaffold extends StatelessWidget {
                           SizedBox(
                             height: compact ? LoomSpacing.sm : LoomSpacing.ml,
                           ),
-                          Text(
-                            title,
-                            style: Theme.of(context).textTheme.headlineSmall
-                                ?.copyWith(fontWeight: FontWeight.w700),
+                          AnimatedSwitcher(
+                            duration: motionDuration,
+                            child: Text(
+                              title,
+                              key: ValueKey(title),
+                              style: Theme.of(context).textTheme.headlineSmall
+                                  ?.copyWith(fontWeight: FontWeight.w700),
+                            ),
                           ),
-                          const SizedBox(height: 6),
-                          if (!keyboardOpen) ...[
-                            Text(
-                              subtitle,
-                              style: Theme.of(context).textTheme.bodyMedium
-                                  ?.copyWith(color: context.loom.textSecondary),
+                          if (!hideSubtitle) ...[
+                            const SizedBox(height: 6),
+                            AnimatedSwitcher(
+                              duration: motionDuration,
+                              child: Text(
+                                subtitle,
+                                key: ValueKey(subtitle),
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(
+                                      color: context.loom.textSecondary,
+                                    ),
+                              ),
                             ),
                             const SizedBox(height: LoomSpacing.md),
                           ],
                           if (error != null) ...[
                             AnimatedSize(
-                              duration: LoomMotion.component,
+                              duration: motionDuration,
                               curve: LoomMotion.standard,
                               alignment: Alignment.topCenter,
                               child: LoomGlassSurface(
@@ -152,6 +170,8 @@ class LoomSetupHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final current = step;
+    final reduceMotion = LoomAccessibility.fromContext(context).reduceMotion;
+    final motionDuration = reduceMotion ? Duration.zero : LoomMotion.component;
     final labels = [
       tr(context, 'Home server', 'سرور میزبان'),
       tr(context, 'You', 'تو'),
@@ -196,10 +216,14 @@ class LoomSetupHeader extends StatelessWidget {
             ),
             if (trailing != null) trailing!,
             if (current != null)
-              Text(
-                '$current / 4',
-                textDirection: TextDirection.ltr,
-                style: Theme.of(context).textTheme.labelMedium,
+              AnimatedSwitcher(
+                duration: motionDuration,
+                child: Text(
+                  '$current / 4',
+                  key: ValueKey('setup-step-count-$current'),
+                  textDirection: TextDirection.ltr,
+                  style: Theme.of(context).textTheme.labelMedium,
+                ),
               ),
           ],
         ),
@@ -217,10 +241,7 @@ class LoomSetupHeader extends StatelessWidget {
                   for (var index = 0; index < 4; index++)
                     Expanded(
                       child: AnimatedContainer(
-                        duration:
-                            LoomAccessibility.fromContext(context).reduceMotion
-                            ? Duration.zero
-                            : LoomMotion.component,
+                        duration: motionDuration,
                         height: 4,
                         margin: EdgeInsetsDirectional.only(
                           end: index == 3 ? 0 : 6,
@@ -238,9 +259,13 @@ class LoomSetupHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Text(
-            labels[current - 1],
-            style: Theme.of(context).textTheme.labelSmall,
+          AnimatedSwitcher(
+            duration: motionDuration,
+            child: Text(
+              labels[current - 1],
+              key: ValueKey('setup-step-label-$current'),
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
           ),
         ],
       ],

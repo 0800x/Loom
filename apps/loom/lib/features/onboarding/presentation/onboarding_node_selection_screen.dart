@@ -339,12 +339,34 @@ class _LoomOnboardingNodeSelectionScreenState
   Widget build(BuildContext context) {
     final controller = LoomNodeDirectoryScope.of(context);
     final palette = context.loom;
+    final checkingServer = scanning || selecting;
     final loading =
-        scanning ||
-        selecting ||
-        controller.state == LoomNodeDirectoryState.loading;
+        checkingServer || controller.state == LoomNodeDirectoryState.loading;
+    final loadingLabel = checkingServer
+        ? tr(
+            context,
+            'Checking the server connection',
+            'در حال بررسی اتصال سرور',
+          )
+        : tr(
+            context,
+            'Loading verified server list',
+            'در حال دریافت فهرست سرورهای تأییدشده',
+          );
+    final loadingMessage = checkingServer
+        ? tr(
+            context,
+            'Checking the server connection…',
+            'در حال بررسی اتصال سرور…',
+          )
+        : tr(
+            context,
+            'Loading verified server list…',
+            'در حال دریافت فهرست سرورهای تأییدشده…',
+          );
     final signingIn = purpose == LoomNodeSelectionPurpose.signIn;
     final canContinue = verifiedHere && controller.selectedNodeVerified;
+    final reduceMotion = LoomAccessibility.fromContext(context).reduceMotion;
     return LoomOnboardingShell(
       step: signingIn ? null : 1,
       canPop: !selecting,
@@ -366,7 +388,7 @@ class _LoomOnboardingNodeSelectionScreenState
             ),
       error: controller.errorMessage == null
           ? null
-          : loomConnectionErrorLabel(context, controller.errorMessage!),
+          : _serverErrorLabel(context, controller.errorMessage!),
       ctaLabel: canContinue
           ? tr(context, 'Continue with this server', 'ادامه با این سرور')
           : null,
@@ -380,6 +402,36 @@ class _LoomOnboardingNodeSelectionScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (loading)
+            Semantics(
+              liveRegion: true,
+              label: loadingLabel,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: LoomSpacing.sm),
+                child: Row(
+                  children: [
+                    if (reduceMotion)
+                      Icon(
+                        LoomIcons.sync_rounded,
+                        size: LoomIconSize.compact,
+                        color: palette.primary,
+                      )
+                    else
+                      const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    const SizedBox(width: LoomSpacing.xs),
+                    Expanded(
+                      child: Text(
+                        loadingMessage,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           // A TLS trust failure has a direct recovery path on this very
           // screen: importing the server's certificate. Surface it as an
           // action instead of leaving it buried further down the form.
@@ -390,8 +442,8 @@ class _LoomOnboardingNodeSelectionScreenState
               label: Text(
                 tr(
                   context,
-                  'Import server certificate',
-                  'وارد کردن گواهی سرور',
+                  'Import local HTTPS certificate',
+                  'وارد کردن گواهی HTTPS محلی',
                 ),
               ),
             ),
@@ -457,24 +509,66 @@ class _LoomOnboardingNodeSelectionScreenState
               ],
             ),
           ),
-          TextButton.icon(
-            onPressed: loading ? null : _trustLocalCertificate,
-            icon: const Icon(LoomIcons.verified_user_outlined),
-            label: Text(
-              tr(
-                context,
-                'Import local HTTPS certificate',
-                'واردکردن گواهی HTTPS محلی',
-              ),
-            ),
-          ),
-          TextButton(
-            onPressed: loading ? null : _manageLocalCertificates,
-            child: Text(
-              tr(
-                context,
-                'Manage local HTTPS trust',
-                'مدیریت اعتماد به HTTPS محلی',
+          const SizedBox(height: LoomSpacing.xs),
+          LoomGlassSurface(
+            blur: false,
+            radius: LoomRadii.control,
+            child: Material(
+              color: Colors.transparent,
+              child: ExpansionTile(
+                key: const ValueKey('advanced-server-options'),
+                tilePadding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: LoomSpacing.sm,
+                ),
+                title: Text(tr(context, 'Advanced', 'پیشرفته')),
+                subtitle: Text(
+                  tr(
+                    context,
+                    'Local HTTPS certificate and trust settings',
+                    'تنظیمات گواهی و اعتماد HTTPS محلی',
+                  ),
+                ),
+                childrenPadding: const EdgeInsetsDirectional.fromSTEB(
+                  LoomSpacing.sm,
+                  0,
+                  LoomSpacing.sm,
+                  LoomSpacing.sm,
+                ),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: LoomSpacing.xs),
+                    child: Text(
+                      tr(
+                        context,
+                        'Only import a certificate from your server administrator. Compare its SHA256 fingerprint through a separate trusted channel before you accept it.',
+                        'فقط گواهی‌ای را وارد کنید که مدیر سرور داده است. پیش از پذیرش، اثر انگشت SHA256 را از یک مسیر مطمئن و جداگانه مقایسه کنید.',
+                      ),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: loading ? null : _trustLocalCertificate,
+                    icon: const Icon(LoomIcons.verified_user_outlined),
+                    label: Text(
+                      tr(
+                        context,
+                        'Import local HTTPS certificate',
+                        'وارد کردن گواهی HTTPS محلی',
+                      ),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: loading ? null : _manageLocalCertificates,
+                    icon: const Icon(LoomIcons.settings_outlined),
+                    label: Text(
+                      tr(
+                        context,
+                        'Manage local HTTPS trust',
+                        'مدیریت اعتماد به HTTPS محلی',
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -707,6 +801,28 @@ class _NodeChoice extends StatelessWidget {
       ),
     );
   }
+}
+
+String _serverErrorLabel(BuildContext context, String stored) {
+  final knownConnectionError = loomConnectionErrorLabel(context, stored);
+  if (knownConnectionError != stored) return knownConnectionError;
+
+  final value = stored.toLowerCase();
+  if (value.contains('fingerprint') ||
+      value.contains('identity') ||
+      value.contains('node id') ||
+      value.contains('qr')) {
+    return tr(
+      context,
+      'This server did not match the identity we expected. It was not trusted automatically. Compare its SHA256 fingerprint through a trusted channel, then try again or choose another server.',
+      'هویت این سرور با مقدار مورد انتظار تطبیق نکرد و خودکار پذیرفته نشد. اثر انگشت SHA256 را از مسیری مطمئن مقایسه کنید، سپس دوباره تلاش کنید یا سرور دیگری برگزینید.',
+    );
+  }
+  return tr(
+    context,
+    'We could not verify this server. Check the address and your connection, then try again.',
+    'تأیید این سرور ممکن نشد. نشانی و اتصال را بررسی کنید و دوباره تلاش کنید.',
+  );
 }
 
 String _registration(BuildContext context, String value) => switch (value) {

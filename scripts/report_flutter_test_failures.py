@@ -37,22 +37,18 @@ def summarize(path: Path) -> tuple[int, list[str]]:
                 started += 1
                 test = event.get("test") or {}
                 names[test.get("id")] = test.get("name", "<unnamed test>")
-            elif kind in ("error", "print"):
+            elif kind in ("error", "print", "testDone"):
                 test_id = event.get("testID")
-                if kind == "error":
+                if kind == "error" or (
+                    kind == "testDone" and event.get("result") == "error"
+                ):
                     failed.add(test_id)
-                message = (
-                    event.get("error")
-                    if kind == "error"
-                    else event.get("message")
-                )
-                if message:
-                    details.setdefault(test_id, []).append(str(message))
-                stack = event.get("stackTrace") if kind == "error" else None
-                if stack:
-                    details.setdefault(test_id, []).append(str(stack))
-            elif kind == "testDone" and event.get("result") == "error":
-                failed.add(event.get("testID"))
+                if kind == "testDone" and event.get("result") != "error":
+                    continue
+                for key in ("error", "stackTrace", "message"):
+                    value = event.get(key)
+                    if value:
+                        details.setdefault(test_id, []).append(str(value))
 
     lines = [f"Flutter tests started: {started}", f"Flutter tests failed: {len(failed)}"]
     for test_id in sorted(failed, key=lambda value: (value is None, str(value))):

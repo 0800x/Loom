@@ -11,7 +11,7 @@ Loom 0.6.2 is the current alpha snapshot. It focuses on the conversation surface
 - Added `LoomChatNotice`, a compact composer-area status line for "offline — messages wait in the DTN outbox" and "queued for nearby delivery". It replaces silent failure copy with an explanation of what happens next.
 - Added `LoomChatDateDivider`, a reusable centered day separator matching the bubble geometry.
 - Fixed group sending while the Home Node is unreachable: the encrypted MLS frame and its local history payload are staged durably before delivery is attempted, so a transport failure no longer reports "message not sent". The frame stays in the outbox and is retried by the next drain; protocol and epoch errors still surface for recovery.
-- Synchronized product metadata to app version `0.6.2+36`.
+- Synchronized product metadata to app version `0.6.2+37` so signed Android builds can update installations of the prior build with the same protected signing key.
 
 > **Release status:** Alpha preview for testing. This is not a stable release or an independent security audit. Keep recovery exports and do not rely on alpha builds for critical communications.
 
