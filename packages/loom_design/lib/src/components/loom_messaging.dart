@@ -15,6 +15,7 @@ import '../loom_interactions.dart';
 import '../loom_theme.dart';
 import '../loom_tokens.dart';
 import 'loom_component_models.dart';
+import 'loom_chat_status.dart';
 import 'loom_identity.dart';
 import 'loom_links.dart';
 
@@ -25,6 +26,7 @@ class LoomChatRow extends StatelessWidget {
     required this.time,
     this.unread = 0,
     this.presence = false,
+    this.presenceLabel,
     this.avatar,
     this.selected = false,
     this.muted = false,
@@ -44,6 +46,10 @@ class LoomChatRow extends StatelessWidget {
   final String time;
   final int unread;
   final bool presence;
+
+  /// Optional presence text ("online", "last seen 14:32") rendered before
+  /// the timestamp. [presence] only controls the dot color.
+  final String? presenceLabel;
   final Widget? avatar;
   final bool selected;
   final bool muted;
@@ -138,6 +144,27 @@ class LoomChatRow extends StatelessWidget {
                                     color: p.textMuted,
                                   ),
                                   const SizedBox(width: LoomSpacing.xxs),
+                                ],
+                                if (presenceLabel != null) ...[
+                                  LoomPresenceIndicator(
+                                    size: 7,
+                                    color: presence ? null : p.textMuted,
+                                    semanticLabel: presenceLabel,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    presenceLabel!,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall
+                                        ?.copyWith(
+                                          color: presence
+                                              ? p.connectivity
+                                              : p.textMuted,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                  ),
+                                  const SizedBox(width: 6),
                                 ],
                                 Text(
                                   time,
@@ -364,7 +391,7 @@ class LoomMessageBubble extends StatelessWidget {
               : overlay || round
                   ? Colors.white
                   : p.textPrimary;
-          final secondary = foreground.withValues(alpha: .85);
+          final secondary = foreground.withValues(alpha: .78);
           final maxWidth = (bounds.maxWidth * .80)
               .clamp(
                 0.0,
@@ -410,10 +437,11 @@ class LoomMessageBubble extends StatelessWidget {
                 ),
               Text(
                 receipt?.time ?? time,
-                style: Theme.of(context)
-                    .textTheme
-                    .labelSmall
-                    ?.copyWith(color: secondary),
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: secondary,
+                  fontWeight: FontWeight.w500,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
               if (receipt != null)
                 Tooltip(
@@ -510,10 +538,11 @@ class LoomMessageBubble extends StatelessWidget {
             text: text,
             onLinkTap: onLinkTap,
             selectable: onActions == null && onReply == null && onTap == null,
-            style: Theme.of(context)
-                .textTheme
-                .bodyMedium
-                ?.copyWith(color: p.textPrimary),
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+              color: foreground,
+              height: LoomChatTypography.messageLineHeight,
+              letterSpacing: LoomChatTypography.messageLetterSpacing,
+            ),
           );
           Widget body;
           if (content == null) {
@@ -655,11 +684,19 @@ class LoomMessageBubble extends StatelessWidget {
                               borderRadius: radius,
                               border: highlighted
                                   ? Border.all(color: p.info, width: 2)
-                                  : !mine && !round && !sticker
+                                  : mine && !round && !sticker
                                       ? Border.all(
-                                          color: p.border.withValues(alpha: .6),
+                                          color: p.primary.withValues(
+                                            alpha: .18,
+                                          ),
                                         )
-                                      : null,
+                                      : !mine && !round && !sticker
+                                          ? Border.all(
+                                              color: p.border.withValues(
+                                                alpha: .6,
+                                              ),
+                                            )
+                                          : null,
                               boxShadow: round || sticker
                                   ? null
                                   : [
