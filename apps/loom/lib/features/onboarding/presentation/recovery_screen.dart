@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:loom_crypto_bridge/loom_crypto_bridge.dart';
 import 'package:loom_design/loom_design.dart';
 import 'package:flutter/material.dart';
