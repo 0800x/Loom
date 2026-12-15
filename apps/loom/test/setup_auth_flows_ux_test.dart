@@ -33,6 +33,7 @@ class _Onboarding extends LoomOnboardingController {
 
   @override
   Future<bool> signIn({
+    required String nodeDomain,
     required String username,
     required String password,
   }) async {
@@ -47,7 +48,7 @@ class _Onboarding extends LoomOnboardingController {
   }
 
   @override
-  Future<bool> restoreIdentityWords(List<String> words) async {
+  Future<bool> restoreIdentityWords(String sentence) async {
     restoreCount++;
     if (restoreGate != null) await restoreGate!.future;
     if (restoreError != null) {
@@ -95,7 +96,7 @@ class _PushObserver extends NavigatorObserver {
 final _pendingSession = LoomPendingDeviceLinkSession(
   endpoint: Uri.parse('https://node.example'),
   username: 'alice',
-  login: LoomLoginResult(
+  login: const LoomLoginResult(
     receipt: LoomRegistrationReceipt(
       accountId: 'account',
       deviceId: 'device',

@@ -7,6 +7,7 @@ import '../../../app/loom_strings.dart';
 import '../application/device_link_service.dart';
 import '../application/onboarding_controller.dart';
 import 'onboarding_chrome.dart';
+import 'onboarding_errors.dart';
 import 'onboarding_flow.dart';
 
 class LoomSignInScreen extends StatefulWidget {
