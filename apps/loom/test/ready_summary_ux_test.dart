@@ -26,6 +26,8 @@ class _Onboarding extends LoomOnboardingController {
     );
     username = 'alice';
   }
+
+  final bool withReceipt;
 }
 
 class _PushObserver extends NavigatorObserver {
