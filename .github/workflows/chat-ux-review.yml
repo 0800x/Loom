@@ -95,7 +95,11 @@ jobs:
                           if kind == 'error' and event.get('stackTrace'):
                               errors.setdefault(test_id, []).append(event['stackTrace'])
                       elif kind == 'testDone' and event.get('result') == 'error':
-                          failed.add(event.get('testID'))
+                          test_id = event.get('testID')
+                          failed.add(test_id)
+                          for key in ('error', 'stackTrace'):
+                              if event.get(key):
+                                  errors.setdefault(test_id, []).append(event[key])
               total_started += started
               total_failed += len(failed)
               print(f'{path}: {started} test(s) started')

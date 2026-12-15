@@ -213,7 +213,11 @@ jobs:
                       if event.get('stackTrace'):
                           errors[test_id].append(event['stackTrace'])
                   elif kind == 'testDone' and event.get('result') == 'error':
-                      failed.add(event.get('testID'))
+                      test_id = event.get('testID')
+                      failed.add(test_id)
+                      for key in ('error', 'stackTrace'):
+                          if event.get(key):
+                              errors.setdefault(test_id, []).append(event[key])
 
           for test_id in sorted(failed, key=lambda value: (value is None, value or 0)):
               details = ' | '.join(

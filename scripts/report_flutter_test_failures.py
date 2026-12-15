@@ -52,7 +52,12 @@ def summarize(path: Path) -> tuple[int, list[str]]:
                 if stack:
                     details.setdefault(test_id, []).append(str(stack))
             elif kind == "testDone" and event.get("result") == "error":
-                failed.add(event.get("testID"))
+                test_id = event.get("testID")
+                failed.add(test_id)
+                for key in ("error", "stackTrace"):
+                    value = event.get(key)
+                    if value:
+                        details.setdefault(test_id, []).append(str(value))
 
     lines = [f"Flutter tests started: {started}", f"Flutter tests failed: {len(failed)}"]
     for test_id in sorted(failed, key=lambda value: (value is None, str(value))):
