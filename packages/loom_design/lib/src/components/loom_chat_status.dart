@@ -44,28 +44,27 @@ class LoomChatNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.loom;
-    final (icon, accent) = switch (kind) {
-      LoomChatNoticeKind.offline => (
-        LoomIcons.offline_bolt_outlined,
-        p.textSecondary,
-      ),
-      LoomChatNoticeKind.dtnQueued => (
-        LoomIcons.wifi_tethering_rounded,
-        p.primary,
-      ),
-      LoomChatNoticeKind.info => (LoomIcons.info_outline_rounded, p.info),
-      LoomChatNoticeKind.error => (LoomIcons.error_outline_rounded, p.critical),
+    final icon = switch (kind) {
+      LoomChatNoticeKind.offline => LoomIcons.offline_bolt_outlined,
+      LoomChatNoticeKind.dtnQueued => LoomIcons.wifi_tethering_rounded,
+      LoomChatNoticeKind.info => LoomIcons.info_outline_rounded,
+      LoomChatNoticeKind.error => LoomIcons.error_outline_rounded,
     };
+    final accent = switch (kind) {
+      LoomChatNoticeKind.offline => p.textSecondary,
+      LoomChatNoticeKind.dtnQueued => p.primary,
+      LoomChatNoticeKind.info => p.info,
+      LoomChatNoticeKind.error => p.critical,
+    };
+    final wash = accent.withValues(alpha: .08);
+    final surface = p.surfaceElevated;
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 2, 10, 6),
       child: LoomGlassSurface(
         strength: LoomGlassStrength.standard,
         radius: 16,
         liveBackdrop: true,
-        tint: Color.alphaBlend(
-          accent.withValues(alpha: .08),
-          p.surfaceElevated,
-        ),
+        tint: Color.alphaBlend(wash, surface),
         padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -81,19 +80,23 @@ class LoomChatNotice extends StatelessWidget {
                     message,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.label?.copyWith(
-                      color: p.textPrimary,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: Theme.of(context)
+                        .textTheme
+                        .labelLarge
+                        ?.copyWith(
+                          color: p.textPrimary,
+                          fontWeight: FontWeight.w600,
+                        ),
                   ),
                   if (detail != null)
                     Text(
                       detail!,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.labelSmall?.copyWith(color: p.textSecondary),
+                      style: Theme.of(context)
+                          .textTheme
+                          .labelSmall
+                          ?.copyWith(color: p.textSecondary),
                     ),
                 ],
               ),
@@ -120,8 +123,7 @@ class LoomChatDateDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final compact =
-        LoomChatLayoutScope.of(context) == LoomChatDensity.compact;
+    final compact = LoomChatLayoutScope.of(context) == LoomChatDensity.compact;
     return Center(
       child: Padding(
         padding: EdgeInsets.symmetric(vertical: compact ? 5 : 12),
@@ -131,10 +133,13 @@ class LoomChatDateDivider extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
           child: Text(
             label,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: context.loom.textSecondary,
-              fontWeight: FontWeight.w600,
-            ),
+            style: Theme.of(context)
+                .textTheme
+                .labelSmall
+                ?.copyWith(
+                  color: context.loom.textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
           ),
         ),
       ),
@@ -161,43 +166,34 @@ class LoomChatReceiptLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.loom;
-    final (icon, color, text) = switch (state) {
-      LoomDeliveryState.queued => (
-        LoomIcons.schedule_rounded,
-        p.textMuted,
-        label ?? 'Queued',
-      ),
-      LoomDeliveryState.sending => (
-        LoomIcons.sync_rounded,
-        p.textMuted,
-        label ?? 'Sending',
-      ),
-      LoomDeliveryState.sent => (
-        LoomIcons.check_rounded,
-        p.textMuted,
-        label ?? 'Sent',
-      ),
-      LoomDeliveryState.delivered => (
-        LoomIcons.done_all_rounded,
-        p.textMuted,
-        label ?? 'Delivered',
-      ),
-      LoomDeliveryState.read => (
-        LoomIcons.done_all_rounded,
-        LoomTheme.readReceiptBlue,
-        label ?? 'Read',
-      ),
-      LoomDeliveryState.failed => (
-        LoomIcons.error_outline_rounded,
-        p.critical,
-        label ?? 'Failed',
-      ),
-      LoomDeliveryState.none => (
-        LoomIcons.check_rounded,
-        p.textMuted,
-        label ?? '',
-      ),
+    final icon = switch (state) {
+      LoomDeliveryState.queued => LoomIcons.schedule_rounded,
+      LoomDeliveryState.sending => LoomIcons.sync_rounded,
+      LoomDeliveryState.sent => LoomIcons.check_rounded,
+      LoomDeliveryState.delivered => LoomIcons.done_all_rounded,
+      LoomDeliveryState.read => LoomIcons.done_all_rounded,
+      LoomDeliveryState.failed => LoomIcons.error_outline_rounded,
+      LoomDeliveryState.none => LoomIcons.check_rounded,
     };
+    final color = switch (state) {
+      LoomDeliveryState.queued => p.textMuted,
+      LoomDeliveryState.sending => p.textMuted,
+      LoomDeliveryState.sent => p.textMuted,
+      LoomDeliveryState.delivered => p.textMuted,
+      LoomDeliveryState.read => LoomTheme.readReceiptBlue,
+      LoomDeliveryState.failed => p.critical,
+      LoomDeliveryState.none => p.textMuted,
+    };
+    final fallback = switch (state) {
+      LoomDeliveryState.queued => 'Queued',
+      LoomDeliveryState.sending => 'Sending',
+      LoomDeliveryState.sent => 'Sent',
+      LoomDeliveryState.delivered => 'Delivered',
+      LoomDeliveryState.read => 'Read',
+      LoomDeliveryState.failed => 'Failed',
+      LoomDeliveryState.none => '',
+    };
+    final text = label ?? fallback;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -206,17 +202,19 @@ class LoomChatReceiptLine extends StatelessWidget {
           const SizedBox(width: 5),
           Text(
             text,
-            style: Theme.of(
-              context,
-            ).textTheme.labelSmall?.copyWith(color: color),
+            style: Theme.of(context)
+                .textTheme
+                .labelSmall
+                ?.copyWith(color: color),
           ),
         ],
         const SizedBox(width: 6),
         Text(
           time,
-          style: Theme.of(
-            context,
-          ).textTheme.labelSmall?.copyWith(color: p.textMuted),
+          style: Theme.of(context)
+              .textTheme
+              .labelSmall
+              ?.copyWith(color: p.textMuted),
         ),
       ],
     );
