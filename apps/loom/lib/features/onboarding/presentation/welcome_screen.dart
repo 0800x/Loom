@@ -1,8 +1,8 @@
-import '../../../app/dev_surface_policy.dart';
-
 import 'package:loom_design/loom_design.dart';
 import 'package:flutter/material.dart';
 
+import '../../../app/appearance_preferences.dart';
+import '../../../app/dev_surface_policy.dart';
 import '../../../app/loom_strings.dart';
 import 'onboarding_chrome.dart';
 import 'onboarding_flow.dart';
@@ -25,42 +25,63 @@ class WelcomeScreen extends StatefulWidget {
 class _WelcomeScreenState extends State<WelcomeScreen> {
   @override
   Widget build(BuildContext context) {
+    final appearance = LoomAppearanceScope.maybeOf(context);
+    final activeTheme = appearance?.mode ??
+        (Theme.of(context).brightness == Brightness.light
+            ? LoomThemeMode.light
+            : LoomThemeMode.dark);
+    final activeLocale = Localizations.localeOf(context).languageCode == 'fa'
+        ? const Locale('fa')
+        : const Locale('en');
+
     return LoomOnboardingShell(
       title: tr(context, 'Hey, welcome in.', 'سلام، چه خوب که اومدی.'),
       subtitle: tr(
         context,
-        'Let’s make a little space for you and your people. We’ll get you settled, one step at a time.',
-        'اینجا یه جا برای تو و آدم‌های خودته. قدم‌به‌قدم آماده‌اش می‌کنیم؛ بیا شروع کنیم.',
+        'A private place for you and your people. Let’s get it ready, one step at a time.',
+        'جایی خصوصی برای تو و آدم‌های خودت. قدم‌به‌قدم آماده‌اش می‌کنیم.',
       ),
       headerTrailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          PopupMenuButton<LoomThemeMode>(
-            tooltip: tr(context, 'Theme', 'پوسته'),
-            icon: const Icon(LoomIcons.contrast_rounded),
+          _WelcomeChoiceControl<LoomThemeMode>(
+            key: const ValueKey('welcome-theme-control'),
+            identifier: 'theme',
+            icon: LoomIcons.contrast_rounded,
+            label: tr(context, 'Theme', 'پوسته'),
+            selectedLabel: _themeLabel(context, activeTheme),
+            compactLabel: switch (activeTheme) {
+              LoomThemeMode.light => tr(context, 'Light', 'روشن'),
+              LoomThemeMode.dark => tr(context, 'Dark', 'تیره'),
+              LoomThemeMode.oled => tr(context, 'OLED', 'OLED'),
+            },
+            selected: activeTheme,
             onSelected: widget.onThemeChanged,
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                value: LoomThemeMode.light,
-                child: Text(tr(context, 'Light', 'روشن')),
+            choices: [
+              _WelcomeChoice(
+                LoomThemeMode.light,
+                tr(context, 'Light', 'روشن'),
               ),
-              PopupMenuItem(
-                value: LoomThemeMode.dark,
-                child: Text(tr(context, 'Dark', 'تیره')),
-              ),
-              const PopupMenuItem(
-                value: LoomThemeMode.oled,
-                child: Text('OLED'),
-              ),
+              _WelcomeChoice(LoomThemeMode.dark, tr(context, 'Dark', 'تیره')),
+              _WelcomeChoice(LoomThemeMode.oled, tr(context, 'OLED', 'OLED')),
             ],
           ),
-          PopupMenuButton<Locale>(
-            tooltip: tr(context, 'Language', 'زبان'),
-            icon: const Icon(LoomIcons.language_rounded),
+          _WelcomeChoiceControl<Locale>(
+            key: const ValueKey('welcome-language-control'),
+            identifier: 'language',
+            icon: LoomIcons.language_rounded,
+            label: tr(context, 'Language', 'زبان'),
+            selectedLabel: activeLocale.languageCode == 'fa'
+                ? tr(context, 'Persian', 'فارسی')
+                : tr(context, 'English', 'انگلیسی'),
+            compactLabel: activeLocale.languageCode == 'fa'
+                ? tr(context, 'FA', 'فا')
+                : tr(context, 'EN', 'EN'),
+            selected: activeLocale,
             onSelected: widget.onLocaleChanged,
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: Locale('en'), child: Text('English')),
-              PopupMenuItem(value: Locale('fa'), child: Text('فارسی')),
+            choices: [
+              _WelcomeChoice(const Locale('en'), tr(context, 'English', 'انگلیسی')),
+              _WelcomeChoice(const Locale('fa'), tr(context, 'Persian', 'فارسی')),
             ],
           ),
         ],
@@ -70,6 +91,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           LoomOnboardingCta(
+            key: const ValueKey('welcome-start-cta'),
             label: tr(context, 'Let’s get started', 'بزن بریم'),
             onPressed: () => Navigator.pushNamed(
               context,
@@ -78,19 +100,28 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             ),
           ),
           const SizedBox(height: LoomSpacing.xxs),
-          Row(
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: LoomSpacing.xs,
+            runSpacing: 0,
             children: [
-              Expanded(
-                child: TextButton(
-                  onPressed: () => Navigator.pushNamed(context, '/sign-in'),
-                  child: Text(tr(context, 'Sign in', 'ورود')),
+              TextButton.icon(
+                key: const ValueKey('welcome-sign-in'),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(48, LoomSizing.minTouch),
                 ),
+                onPressed: () => Navigator.pushNamed(context, '/sign-in'),
+                icon: const Icon(LoomIcons.person_outline_rounded),
+                label: Text(tr(context, 'Sign in', 'ورود')),
               ),
-              Expanded(
-                child: TextButton(
-                  onPressed: () => Navigator.pushNamed(context, '/restore'),
-                  child: Text(tr(context, 'Use recovery kit', 'بازیابی حساب')),
+              TextButton.icon(
+                key: const ValueKey('welcome-recovery'),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(48, LoomSizing.minTouch),
                 ),
+                onPressed: () => Navigator.pushNamed(context, '/restore'),
+                icon: const Icon(LoomIcons.key_rounded),
+                label: Text(tr(context, 'Use recovery kit', 'بازیابی حساب')),
               ),
             ],
           ),
@@ -99,65 +130,60 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Center(
-            child: LoomSetupEmblem(
-              icon: LoomIcons.chat_bubble_outline_rounded,
-              size: 64,
-            ),
-          ),
+          const Center(child: _WelcomeBrand()),
           const SizedBox(height: LoomSpacing.lg),
-          LoomSettingsGroup(
-            children: [
-              ExpansionTile(
-                title: Text(tr(context, 'How setup works', 'مراحل راه‌اندازی')),
-                childrenPadding: const EdgeInsets.all(12),
-                children: [
-                  _WelcomeStep(
-                    icon: LoomIcons.qr_code_scanner_rounded,
-                    title: tr(
-                      context,
-                      'Find your home server',
-                      'سرور خودت را پیدا کن',
-                    ),
-                    detail: tr(
-                      context,
-                      'Scan its QR, enter an address, or choose from the list.',
-                      'QR را اسکن کن، آدرس بده یا از فهرست انتخاب کن.',
-                    ),
+          LoomGlassSurface(
+            blur: false,
+            radius: LoomRadii.surface,
+            padding: const EdgeInsets.all(LoomSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  tr(context, 'Three quick steps', 'سه قدم کوتاه'),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: LoomSpacing.md),
+                _WelcomeStep(
+                  number: 1,
+                  icon: LoomIcons.hub_outlined,
+                  title: tr(context, 'Choose a home server', 'سرور میزبان را انتخاب کن'),
+                  detail: tr(
+                    context,
+                    'Scan a server QR, enter its address, or choose from the verified list.',
+                    'QR سرور را اسکن کن، نشانی‌اش را وارد کن یا از فهرست تأییدشده انتخاب کن.',
                   ),
-                  const SizedBox(height: 16),
-                  _WelcomeStep(
-                    icon: LoomIcons.person_outline_rounded,
-                    title: tr(context, 'Make your profile', 'خودت را معرفی کن'),
-                    detail: tr(
-                      context,
-                      'A name your friends will recognize.',
-                      'با اسمی که دوست‌هایت می‌شناسند.',
-                    ),
+                ),
+                const SizedBox(height: LoomSpacing.md),
+                _WelcomeStep(
+                  number: 2,
+                  icon: LoomIcons.person_outline_rounded,
+                  title: tr(context, 'Make your profile', 'پروفایلت را بساز'),
+                  detail: tr(
+                    context,
+                    'Choose a name your friends will recognize.',
+                    'نامی انتخاب کن که دوستانت با آن بشناسندت.',
                   ),
-                  const SizedBox(height: 16),
-                  _WelcomeStep(
-                    icon: LoomIcons.key_rounded,
-                    title: tr(
-                      context,
-                      'Keep a way back',
-                      'یک راه برگشت نگه دار',
-                    ),
-                    detail: tr(
-                      context,
-                      'Save your recovery kit or print it for safekeeping.',
-                      'پشتیبان را ذخیره کن یا برای نگهداری امن چاپش کن.',
-                    ),
+                ),
+                const SizedBox(height: LoomSpacing.md),
+                _WelcomeStep(
+                  number: 3,
+                  icon: LoomIcons.key_rounded,
+                  title: tr(context, 'Keep a way back', 'راه برگشت را نگه دار'),
+                  detail: tr(
+                    context,
+                    'Save your recovery kit before you start chatting.',
+                    'پیش از شروع گفتگو، نسخهٔ بازیابی‌ات را ذخیره کن.',
                   ),
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
           if (loomDevelopmentSurfacesEnabled) ...[
             const SizedBox(height: LoomSpacing.md),
             TextButton(
               onPressed: () => Navigator.pushNamed(context, '/design-lab'),
-              child: const Text('Design Lab · debug only'),
+              child: Text(tr(context, 'Design Lab · debug only', 'آزمایش طراحی · توسعه')),
             ),
           ],
         ],
@@ -166,36 +192,225 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   }
 }
 
+String _themeLabel(BuildContext context, LoomThemeMode mode) => switch (mode) {
+  LoomThemeMode.light => tr(context, 'Light', 'روشن'),
+  LoomThemeMode.dark => tr(context, 'Dark', 'تیره'),
+  LoomThemeMode.oled => tr(context, 'OLED', 'OLED'),
+};
+
+class _WelcomeChoice<T> {
+  const _WelcomeChoice(this.value, this.label);
+  final T value;
+  final String label;
+}
+
+class _WelcomeChoiceControl<T> extends StatelessWidget {
+  const _WelcomeChoiceControl({
+    required this.identifier,
+    required this.icon,
+    required this.label,
+    required this.selectedLabel,
+    required this.compactLabel,
+    required this.selected,
+    required this.onSelected,
+    required this.choices,
+    super.key,
+  });
+
+  final String identifier;
+  final IconData icon;
+  final String label;
+  final String selectedLabel;
+  final String compactLabel;
+  final T selected;
+  final ValueChanged<T> onSelected;
+  final List<_WelcomeChoice<T>> choices;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.loom;
+    return MenuAnchor(
+      style: MenuStyle(
+        backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        elevation: const WidgetStatePropertyAll(0),
+        padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+        minimumSize: const WidgetStatePropertyAll(Size(196, 0)),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(LoomRadii.control),
+          ),
+        ),
+      ),
+      menuChildren: [
+        LoomGlassSurface(
+          blur: false,
+          radius: LoomRadii.control,
+          padding: const EdgeInsets.all(LoomSpacing.xxs),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final choice in choices)
+                Semantics(
+                  selected: choice.value == selected,
+                  child: MenuItemButton(
+                    key: ValueKey('welcome-$identifier-${choice.label}'),
+                    onPressed: () => onSelected(choice.value),
+                    style: const ButtonStyle(
+                      minimumSize: WidgetStatePropertyAll(
+                        Size(0, LoomSizing.minTouch),
+                      ),
+                    ),
+                    leadingIcon: choice.value == selected
+                        ? const Icon(LoomIcons.check_rounded)
+                        : const SizedBox.square(dimension: 20),
+                    child: Text(choice.label),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+      builder: (context, controller, _) => Tooltip(
+        message: '$label: $selectedLabel',
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            key: ValueKey('welcome-$identifier-anchor'),
+            onTap: () => controller.isOpen
+                ? controller.close()
+                : controller.open(),
+            borderRadius: BorderRadius.circular(LoomRadii.pill),
+            child: Container(
+              constraints: const BoxConstraints(
+                minWidth: LoomSizing.minTouch,
+                minHeight: LoomSizing.minTouch,
+              ),
+              padding: const EdgeInsetsDirectional.symmetric(horizontal: 10),
+              decoration: BoxDecoration(
+                color: p.surfaceElevated.withAlphaFraction(.72),
+                borderRadius: BorderRadius.circular(LoomRadii.pill),
+                border: Border.all(color: p.borderStrong),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: LoomIconSize.compact, color: p.textSecondary),
+                  const SizedBox(width: LoomSpacing.xxs),
+                  Text(
+                    compactLabel,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WelcomeBrand extends StatelessWidget {
+  const _WelcomeBrand();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.loom;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(
+          colors: [
+            p.primary.withAlphaFraction(.20),
+            p.surfaceElevated.withAlphaFraction(.94),
+          ],
+        ),
+        border: Border.all(color: p.borderStrong),
+        boxShadow: [
+          BoxShadow(
+            color: p.primary.withAlphaFraction(.10),
+            blurRadius: 30,
+            spreadRadius: 4,
+          ),
+        ],
+      ),
+      child: const SizedBox.square(
+        dimension: 112,
+        child: Center(child: LoomBrandMark(size: 82, glow: false)),
+      ),
+    );
+  }
+}
+
 class _WelcomeStep extends StatelessWidget {
   const _WelcomeStep({
+    required this.number,
     required this.icon,
     required this.title,
     required this.detail,
   });
+
+  final int number;
   final IconData icon;
-  final String title, detail;
+  final String title;
+  final String detail;
+
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Icon(icon, color: context.loom.primary, size: 22),
-      const SizedBox(width: 14),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: Theme.of(context).textTheme.labelLarge),
-            const SizedBox(height: 4),
-            Text(
-              detail,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: context.loom.textSecondary,
-                height: 1.5,
-              ),
-            ),
-          ],
+  Widget build(BuildContext context) {
+    final p = context.loom;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: p.primary.withAlphaFraction(.10),
+            borderRadius: BorderRadius.circular(LoomRadii.compact),
+          ),
+          child: Icon(icon, color: p.primary, size: 19),
         ),
-      ),
-    ],
-  );
+        const SizedBox(width: LoomSpacing.sm),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    '$number',
+                    textDirection: TextDirection.ltr,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: p.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(width: LoomSpacing.xxs),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 3),
+              Text(
+                detail,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: p.textSecondary,
+                  height: 1.45,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }

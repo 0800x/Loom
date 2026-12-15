@@ -6,6 +6,42 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('welcome preference controls expose custom choices', (
+    tester,
+  ) async {
+    LoomThemeMode? chosenTheme;
+    Locale? chosenLocale;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: LoomTheme.dark(),
+        home: WelcomeScreen(
+          onThemeChanged: (value) => chosenTheme = value,
+          onLocaleChanged: (value) => chosenLocale = value,
+        ),
+      ),
+    );
+
+    expect(find.byType(PopupMenuButton<LoomThemeMode>), findsNothing);
+    expect(find.byType(MenuAnchor), findsNWidgets(2));
+    expect(find.byType(ExpansionTile), findsNothing);
+    expect(find.byKey(const ValueKey('welcome-sign-in')), findsOneWidget);
+    expect(find.byKey(const ValueKey('welcome-recovery')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('welcome-theme-anchor')));
+    await tester.pumpAndSettle();
+    expect(find.text('OLED'), findsOneWidget);
+    await tester.tap(find.text('OLED'));
+    await tester.pumpAndSettle();
+    expect(chosenTheme, LoomThemeMode.oled);
+
+    await tester.tap(find.byKey(const ValueKey('welcome-language-anchor')));
+    await tester.pumpAndSettle();
+    expect(find.text('Persian'), findsOneWidget);
+    await tester.tap(find.text('Persian'));
+    await tester.pumpAndSettle();
+    expect(chosenLocale, const Locale('fa'));
+    expect(tester.takeException(), isNull);
+  });
+
   for (final locale in [const Locale('en'), const Locale('fa')]) {
     testWidgets(
       'welcome remains usable on small screen with large text: $locale',
@@ -47,6 +83,22 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
+        expect(find.byType(MenuAnchor), findsNWidgets(2));
+        expect(find.byType(PopupMenuButton<LoomThemeMode>), findsNothing);
+        expect(
+          find.text(
+            locale.languageCode == 'fa' ? 'سه قدم کوتاه' : 'Three quick steps',
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.text(
+            locale.languageCode == 'fa'
+                ? 'سرور میزبان را انتخاب کن'
+                : 'Choose a home server',
+          ),
+          findsOneWidget,
+        );
         final start = find.text(
           locale.languageCode == 'fa' ? 'بزن بریم' : 'Let’s get started',
         );
