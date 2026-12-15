@@ -161,7 +161,7 @@ Map<String, WidgetBuilder> _authRoutes() => {
   '/': (_) => const Scaffold(body: Text('START')),
   '/messenger': (_) => const Scaffold(body: Text('MESSANGER')),
   '/sign-in': (_) =>
-      const SignInScreen(localIdentityProbe: _alwaysLocalIdentity),
+      const LoomSignInScreen(localIdentityProbe: _alwaysLocalIdentity),
   '/restore': (_) => const RestoreIdentityScreen(),
 };
 
@@ -258,7 +258,7 @@ void main() {
         viewInsets: 300,
       );
       expect(
-        Directionality.of(tester.element(find.byType(SignInScreen))),
+        Directionality.of(tester.element(find.byType(LoomSignInScreen))),
         TextDirection.rtl,
       );
       expect(find.text('ورود'), findsOneWidget);
