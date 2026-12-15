@@ -80,10 +80,7 @@ class LoomChatNotice extends StatelessWidget {
                     message,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context)
-                        .textTheme
-                        .labelLarge
-                        ?.copyWith(
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
                           color: p.textPrimary,
                           fontWeight: FontWeight.w600,
                         ),
@@ -133,10 +130,7 @@ class LoomChatDateDivider extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
           child: Text(
             label,
-            style: Theme.of(context)
-                .textTheme
-                .labelSmall
-                ?.copyWith(
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   color: context.loom.textSecondary,
                   fontWeight: FontWeight.w600,
                 ),
@@ -202,10 +196,8 @@ class LoomChatReceiptLine extends StatelessWidget {
           const SizedBox(width: 5),
           Text(
             text,
-            style: Theme.of(context)
-                .textTheme
-                .labelSmall
-                ?.copyWith(color: color),
+            style:
+                Theme.of(context).textTheme.labelSmall?.copyWith(color: color),
           ),
         ],
         const SizedBox(width: 6),
