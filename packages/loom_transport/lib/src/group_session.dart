@@ -505,8 +505,26 @@ class LoomGroupSession {
           localPayload: localPayload,
         ),
       );
-      await _drain();
+      await _drainBestEffort();
     });
+  }
+
+  /// Delivers staged frames, but never reports an offline Home Node as a send
+  /// failure: the encrypted frame and its local history payload are already
+  /// durable, and the next [drain] retries them. Protocol and epoch errors
+  /// still surface so the caller can recover or resynchronize.
+  Future<void> _drainBestEffort() async {
+    try {
+      await _drain();
+    } on LoomGroupProtocolException {
+      rethrow;
+    } on StateError {
+      rethrow;
+    } on ArgumentError {
+      rethrow;
+    } catch (_) {
+      // Transport unavailable: keep the outbox entry for the next drain.
+    }
   }
 
   Future<void> drain() => _serialized(_drain);
