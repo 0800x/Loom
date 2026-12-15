@@ -42,8 +42,9 @@ class LoomSetupScaffold extends StatelessWidget {
                     final compact = constraints.maxHeight < 680;
                     final hideSubtitle =
                         keyboardOpen && constraints.maxHeight < 610;
-                    final reduceMotion =
-                        LoomAccessibility.fromContext(context).reduceMotion;
+                    final reduceMotion = LoomAccessibility.fromContext(
+                      context,
+                    ).reduceMotion;
                     final motionDuration = reduceMotion
                         ? Duration.zero
                         : LoomMotion.component;
@@ -74,9 +75,7 @@ class LoomSetupScaffold extends StatelessWidget {
                               child: Text(
                                 subtitle,
                                 key: ValueKey(subtitle),
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyMedium
+                                style: Theme.of(context).textTheme.bodyMedium
                                     ?.copyWith(
                                       color: context.loom.textSecondary,
                                     ),

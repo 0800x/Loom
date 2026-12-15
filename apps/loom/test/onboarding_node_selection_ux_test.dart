@@ -93,9 +93,14 @@ void main() {
     await tester.pumpWidget(_screen(nodes, onboarding));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('It was not trusted automatically.'), findsOneWidget);
     expect(
-      find.textContaining('fingerprint does not match the signed registry entry'),
+      find.textContaining('It was not trusted automatically.'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(
+        'fingerprint does not match the signed registry entry',
+      ),
       findsNothing,
     );
     expect(find.text('Check this server'), findsOneWidget);
@@ -115,32 +120,33 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Persian RTL form remains available with large text and keyboard', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _screen(
-        nodes,
-        onboarding,
-        locale: const Locale('fa'),
-        textScale: 2,
-        keyboardOpen: true,
-      ),
-    );
-    await tester.pumpAndSettle();
+  testWidgets(
+    'Persian RTL form remains available with large text and keyboard',
+    (tester) async {
+      await tester.pumpWidget(
+        _screen(
+          nodes,
+          onboarding,
+          locale: const Locale('fa'),
+          textScale: 2,
+          keyboardOpen: true,
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    expect(
-      find.byWidgetPredicate(
-        (widget) =>
-            widget is Directionality &&
-            widget.textDirection == TextDirection.rtl,
-      ),
-      findsWidgets,
-    );
-    expect(find.byType(TextField), findsOneWidget);
-    expect(find.text('نشانی سرور'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Directionality &&
+              widget.textDirection == TextDirection.rtl,
+        ),
+        findsWidgets,
+      );
+      expect(find.byType(TextField), findsOneWidget);
+      expect(find.text('نشانی سرور'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('loading feedback is announced without relying on motion', (
     tester,

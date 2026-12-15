@@ -343,11 +343,27 @@ class _LoomOnboardingNodeSelectionScreenState
     final loading =
         checkingServer || controller.state == LoomNodeDirectoryState.loading;
     final loadingLabel = checkingServer
-        ? tr(context, 'Checking the server connection', 'در حال بررسی اتصال سرور')
-        : tr(context, 'Loading verified server list', 'در حال دریافت فهرست سرورهای تأییدشده');
+        ? tr(
+            context,
+            'Checking the server connection',
+            'در حال بررسی اتصال سرور',
+          )
+        : tr(
+            context,
+            'Loading verified server list',
+            'در حال دریافت فهرست سرورهای تأییدشده',
+          );
     final loadingMessage = checkingServer
-        ? tr(context, 'Checking the server connection…', 'در حال بررسی اتصال سرور…')
-        : tr(context, 'Loading verified server list…', 'در حال دریافت فهرست سرورهای تأییدشده…');
+        ? tr(
+            context,
+            'Checking the server connection…',
+            'در حال بررسی اتصال سرور…',
+          )
+        : tr(
+            context,
+            'Loading verified server list…',
+            'در حال دریافت فهرست سرورهای تأییدشده…',
+          );
     final signingIn = purpose == LoomNodeSelectionPurpose.signIn;
     final canContinue = verifiedHere && controller.selectedNodeVerified;
     final reduceMotion = LoomAccessibility.fromContext(context).reduceMotion;

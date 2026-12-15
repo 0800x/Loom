@@ -6,7 +6,6 @@ import '../../../app/dev_surface_policy.dart';
 import '../../../app/loom_strings.dart';
 import 'onboarding_chrome.dart';
 import 'onboarding_flow.dart';
-import 'setup_scaffold.dart';
 
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({
@@ -26,7 +25,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   @override
   Widget build(BuildContext context) {
     final appearance = LoomAppearanceScope.maybeOf(context);
-    final activeTheme = appearance?.mode ??
+    final activeTheme =
+        appearance?.mode ??
         (Theme.of(context).brightness == Brightness.light
             ? LoomThemeMode.light
             : LoomThemeMode.dark);
@@ -58,10 +58,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             selected: activeTheme,
             onSelected: widget.onThemeChanged,
             choices: [
-              _WelcomeChoice(
-                LoomThemeMode.light,
-                tr(context, 'Light', 'روشن'),
-              ),
+              _WelcomeChoice(LoomThemeMode.light, tr(context, 'Light', 'روشن')),
               _WelcomeChoice(LoomThemeMode.dark, tr(context, 'Dark', 'تیره')),
               _WelcomeChoice(LoomThemeMode.oled, tr(context, 'OLED', 'OLED')),
             ],
@@ -80,8 +77,14 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             selected: activeLocale,
             onSelected: widget.onLocaleChanged,
             choices: [
-              _WelcomeChoice(const Locale('en'), tr(context, 'English', 'انگلیسی')),
-              _WelcomeChoice(const Locale('fa'), tr(context, 'Persian', 'فارسی')),
+              _WelcomeChoice(
+                const Locale('en'),
+                tr(context, 'English', 'انگلیسی'),
+              ),
+              _WelcomeChoice(
+                const Locale('fa'),
+                tr(context, 'Persian', 'فارسی'),
+              ),
             ],
           ),
         ],
@@ -147,7 +150,11 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 _WelcomeStep(
                   number: 1,
                   icon: LoomIcons.hub_outlined,
-                  title: tr(context, 'Choose a home server', 'سرور میزبان را انتخاب کن'),
+                  title: tr(
+                    context,
+                    'Choose a home server',
+                    'سرور میزبان را انتخاب کن',
+                  ),
                   detail: tr(
                     context,
                     'Scan a server QR, enter its address, or choose from the verified list.',
@@ -183,7 +190,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             const SizedBox(height: LoomSpacing.md),
             TextButton(
               onPressed: () => Navigator.pushNamed(context, '/design-lab'),
-              child: Text(tr(context, 'Design Lab · debug only', 'آزمایش طراحی · توسعه')),
+              child: Text(
+                tr(context, 'Design Lab · debug only', 'آزمایش طراحی · توسعه'),
+              ),
             ),
           ],
         ],
@@ -278,9 +287,8 @@ class _WelcomeChoiceControl<T> extends StatelessWidget {
           color: Colors.transparent,
           child: InkWell(
             key: ValueKey('welcome-$identifier-anchor'),
-            onTap: () => controller.isOpen
-                ? controller.close()
-                : controller.open(),
+            onTap: () =>
+                controller.isOpen ? controller.close() : controller.open(),
             borderRadius: BorderRadius.circular(LoomRadii.pill),
             child: Container(
               constraints: const BoxConstraints(
@@ -296,7 +304,11 @@ class _WelcomeChoiceControl<T> extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(icon, size: LoomIconSize.compact, color: p.textSecondary),
+                  Icon(
+                    icon,
+                    size: LoomIconSize.compact,
+                    color: p.textSecondary,
+                  ),
                   const SizedBox(width: LoomSpacing.xxs),
                   Text(
                     compactLabel,
