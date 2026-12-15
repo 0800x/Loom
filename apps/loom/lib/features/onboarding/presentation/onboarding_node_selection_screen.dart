@@ -513,60 +513,63 @@ class _LoomOnboardingNodeSelectionScreenState
           LoomGlassSurface(
             blur: false,
             radius: LoomRadii.control,
-            child: ExpansionTile(
-              key: const ValueKey('advanced-server-options'),
-              tilePadding: const EdgeInsetsDirectional.symmetric(
-                horizontal: LoomSpacing.sm,
-              ),
-              title: Text(tr(context, 'Advanced', 'پیشرفته')),
-              subtitle: Text(
-                tr(
-                  context,
-                  'Local HTTPS certificate and trust settings',
-                  'تنظیمات گواهی و اعتماد HTTPS محلی',
+            child: Material(
+              color: Colors.transparent,
+              child: ExpansionTile(
+                key: const ValueKey('advanced-server-options'),
+                tilePadding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: LoomSpacing.sm,
                 ),
-              ),
-              childrenPadding: const EdgeInsetsDirectional.fromSTEB(
-                LoomSpacing.sm,
-                0,
-                LoomSpacing.sm,
-                LoomSpacing.sm,
-              ),
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(bottom: LoomSpacing.xs),
-                  child: Text(
-                    tr(
-                      context,
-                      'Only import a certificate from your server administrator. Compare its SHA256 fingerprint through a separate trusted channel before you accept it.',
-                      'فقط گواهی‌ای را وارد کنید که مدیر سرور داده است. پیش از پذیرش، اثر انگشت SHA256 را از یک مسیر مطمئن و جداگانه مقایسه کنید.',
-                    ),
-                    style: Theme.of(context).textTheme.bodySmall,
+                title: Text(tr(context, 'Advanced', 'پیشرفته')),
+                subtitle: Text(
+                  tr(
+                    context,
+                    'Local HTTPS certificate and trust settings',
+                    'تنظیمات گواهی و اعتماد HTTPS محلی',
                   ),
                 ),
-                TextButton.icon(
-                  onPressed: loading ? null : _trustLocalCertificate,
-                  icon: const Icon(LoomIcons.verified_user_outlined),
-                  label: Text(
-                    tr(
-                      context,
-                      'Import local HTTPS certificate',
-                      'وارد کردن گواهی HTTPS محلی',
+                childrenPadding: const EdgeInsetsDirectional.fromSTEB(
+                  LoomSpacing.sm,
+                  0,
+                  LoomSpacing.sm,
+                  LoomSpacing.sm,
+                ),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: LoomSpacing.xs),
+                    child: Text(
+                      tr(
+                        context,
+                        'Only import a certificate from your server administrator. Compare its SHA256 fingerprint through a separate trusted channel before you accept it.',
+                        'فقط گواهی‌ای را وارد کنید که مدیر سرور داده است. پیش از پذیرش، اثر انگشت SHA256 را از یک مسیر مطمئن و جداگانه مقایسه کنید.',
+                      ),
+                      style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
-                ),
-                TextButton.icon(
-                  onPressed: loading ? null : _manageLocalCertificates,
-                  icon: const Icon(LoomIcons.settings_outlined),
-                  label: Text(
-                    tr(
-                      context,
-                      'Manage local HTTPS trust',
-                      'مدیریت اعتماد به HTTPS محلی',
+                  TextButton.icon(
+                    onPressed: loading ? null : _trustLocalCertificate,
+                    icon: const Icon(LoomIcons.verified_user_outlined),
+                    label: Text(
+                      tr(
+                        context,
+                        'Import local HTTPS certificate',
+                        'وارد کردن گواهی HTTPS محلی',
+                      ),
                     ),
                   ),
-                ),
-              ],
+                  TextButton.icon(
+                    onPressed: loading ? null : _manageLocalCertificates,
+                    icon: const Icon(LoomIcons.settings_outlined),
+                    label: Text(
+                      tr(
+                        context,
+                        'Manage local HTTPS trust',
+                        'مدیریت اعتماد به HTTPS محلی',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           if (verifiedHere && controller.selectedNodeVerified) ...[

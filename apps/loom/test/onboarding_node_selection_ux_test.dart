@@ -4,6 +4,7 @@ import 'package:loom_next/features/nodes/data/node_directory_repository.dart';
 import 'package:loom_next/features/onboarding/application/onboarding_controller.dart';
 import 'package:loom_next/features/onboarding/presentation/onboarding_node_selection_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _TestNodes extends LoomNodeDirectoryController {
@@ -36,6 +37,11 @@ Widget _screen(
       child: MaterialApp(
         locale: locale,
         supportedLocales: const [Locale('en'), Locale('fa')],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
         theme: LoomTheme.dark(),
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(
