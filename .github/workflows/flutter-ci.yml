@@ -144,6 +144,10 @@ jobs:
           set -e
           printf '%s\n' "$format_output"
           if [[ $format_status -ne 0 ]]; then
+            # Surface the exact reformat so failures are actionable from logs.
+            dart format . >/dev/null 2>&1 || true
+            printf 'Formatting diff:\n'
+            git diff || true
             while IFS= read -r line; do
               escaped=${line//'%'/'%25'}
               escaped=${escaped//$'\r'/'%0D'}
