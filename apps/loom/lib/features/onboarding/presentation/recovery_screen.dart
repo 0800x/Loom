@@ -3,12 +3,14 @@ import 'dart:typed_data';
 import 'package:loom_crypto_bridge/loom_crypto_bridge.dart';
 import 'package:loom_design/loom_design.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../app/loom_strings.dart';
 import 'backup_password_dialog.dart';
 import '../application/onboarding_controller.dart';
 import 'onboarding_chrome.dart';
+import 'onboarding_errors.dart';
 import '../application/recovery_backup.dart';
 import '../application/recovery_file_export.dart';
 import '../application/recovery_backup_reminder.dart';
@@ -277,6 +279,87 @@ class _RecoveryScreenState extends State<RecoveryScreen>
     }
   }
 
+  /// Leaving the recovery step is always a conscious choice: system back,
+  /// the header back button and programmatic pops are intercepted with an
+  /// explicit confirmation instead of silently dropping the unsaved phrase.
+  Future<void> _confirmLeave() async {
+    if (!mounted) return;
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          tr(context, 'Leave setup for now?', 'فعلاً راه‌اندازی را ترک کنی؟'),
+        ),
+        content: Text(
+          backupSaved
+              ? tr(
+                  context,
+                  'Your backup is saved, but setup is not finished. You can continue later.',
+                  'پشتیبان ذخیره شد، اما راه‌اندازی تمام نشده. بعداً می‌توانی ادامه دهی.',
+                )
+              : tr(
+                  context,
+                  'Your recovery words have not been saved yet. Without a backup, Loom cannot recover your identity.',
+                  'واژه‌های بازیابی هنوز ذخیره نشده‌اند. بدون پشتیبان، لوم نمی‌تواند هویتت را بازیابی کند.',
+                ),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(tr(context, 'Keep setting up', 'ادامهٔ راه‌اندازی')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(tr(context, 'Leave for now', 'فعلاً خارج شو')),
+          ),
+        ],
+      ),
+    );
+    if (leave != true || !mounted) return;
+    Navigator.of(context).pop();
+  }
+
+  /// Clipboard export is opt-in and explicit: clipboard history and other
+  /// apps can read it, so the user confirms the risk before copying.
+  Future<void> _copyWords(List<String> words) async {
+    if (exporting || submitting || LoomAppLock.instance.locked) return;
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(tr(context, 'Copy all 24 words?', 'همهٔ ۲۴ واژه کپی شود؟')),
+        content: Text(
+          tr(
+            context,
+            'Anyone who can read your clipboard — including clipboard history and other apps — can recover your identity. Copy only somewhere private, then clear the clipboard.',
+            'هرکس که بتواند کلیپ‌بورد تو را بخواند — از جمله تاریخچهٔ کلیپ‌بورد و برنامه‌های دیگر — می‌تواند هویتت را بازیابی کند. فقط در جای خصوصی کپی کن و بعد کلیپ‌بورد را پاک کن.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(tr(context, 'Cancel', 'انصراف')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(tr(context, 'Copy', 'کپی')),
+          ),
+        ],
+      ),
+    );
+    if (accepted != true || !mounted) return;
+    await Clipboard.setData(ClipboardData(text: words.join(' ')));
+    if (!mounted) return;
+    setState(() {
+      // Never keep the phrase on screen after it left the app boundary.
+      revealed = false;
+      exportMessage = tr(
+        context,
+        'Words copied. Paste them somewhere private, then clear your clipboard.',
+        'واژه‌ها کپی شد. در جای خصوصی جای‌گذاری کن و بعد کلیپ‌بورد را پاک کن.',
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final onboarding = LoomOnboardingScope.of(context);
@@ -301,7 +384,7 @@ class _RecoveryScreenState extends State<RecoveryScreen>
       );
     }
     final words = pending.recovery.mnemonicWords;
-    return LoomOnboardingShell(
+    final shell = LoomOnboardingShell(
       step: 3,
       canPop: !exporting && !submitting,
       title: tr(context, 'Keep a way back', 'راه برگشت را نگه دار'),
@@ -310,7 +393,9 @@ class _RecoveryScreenState extends State<RecoveryScreen>
         'Save a recovery file or printable QR. You can also keep the words as a manual backup.',
         'فایل پشتیبان یا QR چاپی ذخیره کن. یادداشت واژه‌ها هم به‌عنوان روش دستی در دسترس است.',
       ),
-      error: onboarding.errorMessage,
+      error: onboarding.errorMessage == null
+          ? null
+          : loomOnboardingErrorText(context, onboarding.errorMessage!),
       ctaLabel: tr(context, 'Finish setup', 'تکمیل راه‌اندازی'),
       ctaBusy: submitting,
       onCta: exporting || submitting
@@ -429,6 +514,16 @@ class _RecoveryScreenState extends State<RecoveryScreen>
               tr(context, 'Save printable PDF + QR', 'ذخیرهٔ PDF چاپی + QR'),
             ),
           ),
+          if (revealed) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: !submitting && !exporting
+                  ? () => _copyWords(words)
+                  : null,
+              icon: const Icon(LoomIcons.copy_rounded),
+              label: Text(tr(context, 'Copy 24 words', 'کپی ۲۴ واژه')),
+            ),
+          ],
           if (exporting)
             const Padding(
               padding: EdgeInsets.all(12),
@@ -513,6 +608,14 @@ class _RecoveryScreenState extends State<RecoveryScreen>
             ),
         ],
       ),
+    );
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || exporting || submitting || !mounted) return;
+        _confirmLeave();
+      },
+      child: shell,
     );
   }
 }
