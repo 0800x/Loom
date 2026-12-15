@@ -235,7 +235,7 @@ class _LoomSignInScreenState extends State<LoomSignInScreen> {
               'وارد شوید و دستگاه را امن متصل کنید یا از واژه‌های بازیابی استفاده کنید.',
             ),
       error: localError != null
-          ? loomOnboardingErrorText(context, localError)
+          ? loomOnboardingErrorText(context, localError!)
           : controller.errorMessage == null
           ? null
           : loomOnboardingErrorText(context, controller.errorMessage!),
