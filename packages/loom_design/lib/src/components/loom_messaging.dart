@@ -439,14 +439,11 @@ class LoomMessageBubble extends StatelessWidget {
                 ),
               Text(
                 receipt?.time ?? time,
-                style: Theme.of(context)
-                    .textTheme
-                    .labelSmall
-                    ?.copyWith(
-                      color: secondary,
-                      fontWeight: FontWeight.w500,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: secondary,
+                  fontWeight: FontWeight.w500,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
               if (receipt != null)
                 Tooltip(
@@ -543,10 +540,7 @@ class LoomMessageBubble extends StatelessWidget {
             text: text,
             onLinkTap: onLinkTap,
             selectable: onActions == null && onReply == null && onTap == null,
-            style: Theme.of(context)
-                .textTheme
-                .bodyLarge
-                ?.copyWith(
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                   color: foreground,
                   height: LoomChatTypography.messageLineHeight,
                   letterSpacing: LoomChatTypography.messageLetterSpacing,
