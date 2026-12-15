@@ -37,11 +37,20 @@ LoomMessageBubble _bubble({
 }) => LoomMessageBubble(text: text, time: time, mine: mine, grouped: grouped);
 
 BoxDecoration _bubbleDecoration(WidgetTester tester) {
-  final container = tester.widget<AnimatedContainer>(
-    find.byType(AnimatedContainer),
-  );
-  return container.decoration! as BoxDecoration;
+  final decorated = tester
+      .widgetList<AnimatedContainer>(find.byType(AnimatedContainer))
+      .map((container) => container.decoration)
+      .whereType<BoxDecoration>()
+      .toList();
+  expect(decorated, hasLength(1));
+  return decorated.single;
 }
+
+/// Signed distance of the message text from the bubble column center:
+/// positive = physically right, negative = physically left.
+double _edge(WidgetTester tester, String text) =>
+    tester.getCenter(find.text(text)).dx -
+    tester.getCenter(find.byType(LoomMessageBubble)).dx;
 
 void main() {
   testWidgets('outgoing stays on the same edge in both directions', (
@@ -54,14 +63,12 @@ void main() {
       Directionality.of(tester.element(find.text('Hello from home'))),
       TextDirection.ltr,
     );
-    final ltrMine = tester.getRect(find.text('Hello from home'));
-    expect(ltrMine.center.dx, greaterThan(210));
+    expect(_edge(tester, 'Hello from home'), greaterThan(0));
 
     await tester.pumpWidget(
       _host(_bubble(mine: false, text: 'Reply from them')),
     );
-    final ltrTheirs = tester.getRect(find.text('Reply from them'));
-    expect(ltrTheirs.center.dx, lessThan(210));
+    expect(_edge(tester, 'Reply from them'), lessThan(0));
 
     await tester.pumpWidget(
       _host(_bubble(mine: true, text: 'پیام من'), locale: const Locale('fa')),
@@ -72,8 +79,7 @@ void main() {
     );
     // The shipped spec keeps outgoing physically on the right in RTL too;
     // only entrance motion and quote markers follow the reading direction.
-    final rtlMine = tester.getRect(find.text('پیام من'));
-    expect(rtlMine.center.dx, greaterThan(210));
+    expect(_edge(tester, 'پیام من'), greaterThan(0));
 
     await tester.pumpWidget(
       _host(
@@ -81,8 +87,7 @@ void main() {
         locale: const Locale('fa'),
       ),
     );
-    final rtlTheirs = tester.getRect(find.text('پاسخ آن‌ها'));
-    expect(rtlTheirs.center.dx, lessThan(210));
+    expect(_edge(tester, 'پاسخ آن‌ها'), lessThan(0));
     expect(tester.takeException(), isNull);
   });
 
