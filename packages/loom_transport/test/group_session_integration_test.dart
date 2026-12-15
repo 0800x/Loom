@@ -261,10 +261,9 @@ void main() {
         'text': 'immutable snapshot',
       });
       (clients[0] as LostAckClient).loseNextReceipt = true;
-      await expectLater(
-        sessions[0].send(id, {'text': 'lost receipt'}),
-        throwsA(isA<SocketException>()),
-      );
+      // A lost receipt is no longer reported as a failed send: the frame
+      // stays staged in the durable outbox and the next drain retries it.
+      await sessions[0].send(id, {'text': 'lost receipt'});
       final exact = Map<String, Object?>.of(stores[0].outbox.single.body),
           generation = stores[0].state!.generation;
       sessions[0].close();
@@ -330,10 +329,8 @@ void main() {
             'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aZbkAAAAASUVORK5CYII=',
       });
       (clients[0] as LostAckClient).loseNextReceipt = true;
-      await expectLater(
-        sessions[0].send(id, {'groupProfile': photo.toJson()}),
-        throwsA(isA<SocketException>()),
-      );
+      // Same durable-outbox semantics apply to group profile events.
+      await sessions[0].send(id, {'groupProfile': photo.toJson()});
       expect(stores[0].outbox.length, 1);
       await sessions[0].sync();
       expect(stores[0].outbox, isEmpty);
