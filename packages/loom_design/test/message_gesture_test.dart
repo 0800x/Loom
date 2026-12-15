@@ -103,7 +103,7 @@ void main() {
       expect(replies, 0);
     });
   }
-  testWidgets('incoming, outgoing and quoted messages use glass surfaces', (
+  testWidgets('chat bubbles use distinct lightweight fills and flat quotes', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -131,8 +131,17 @@ void main() {
         ),
       ),
     );
-    expect(find.byType(LoomGlassSurface), findsNWidgets(2));
+    expect(find.byType(LoomGlassSurface), findsNothing);
+    expect(find.byType(BackdropFilter), findsNothing);
+    expect(find.byType(ClipRRect), findsNothing);
     expect(find.text('A quoted reply'), findsOneWidget);
+
+    final decorations = tester
+        .widgetList<AnimatedContainer>(find.byType(AnimatedContainer))
+        .map((container) => container.decoration)
+        .whereType<BoxDecoration>()
+        .toList();
+    expect(decorations.first.color, isNot(decorations.last.color));
     expect(tester.takeException(), isNull);
   });
 
