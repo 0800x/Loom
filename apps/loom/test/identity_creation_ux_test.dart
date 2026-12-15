@@ -247,7 +247,6 @@ void main() {
 
   testWidgets('the username error is exposed to semantics', (tester) async {
     final handle = tester.ensureSemantics();
-    addTearDown(handle.dispose);
     await _pumpIdentity(tester, nodes, onboarding);
     await tester.enterText(_usernameField(), '.abc');
     await tester.pumpAndSettle();
@@ -258,5 +257,6 @@ void main() {
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
+    handle.dispose();
   });
 }
