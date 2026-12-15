@@ -679,18 +679,13 @@ class LoomMessageBubble extends StatelessWidget {
                                     ? const EdgeInsets.fromLTRB(10, 6, 6, 0)
                                     : EdgeInsets.zero,
                             decoration: BoxDecoration(
-                              // The glass pane supplies the fill; this outer
-                              // decoration retains only the directional outline.
+                              // The glass pane supplies the fill and the
+                              // shadow. The directional outline is painted in
+                              // a foreground decoration so the hairline adds
+                              // zero layout height on narrow phones.
                               gradient: null,
                               color: Colors.transparent,
                               borderRadius: radius,
-                              border: highlighted
-                                  ? Border.all(color: p.info, width: 2)
-                                  : mine && !round && !sticker
-                                      ? Border.all(color: bubbleTint)
-                                      : !mine && !round && !sticker
-                                          ? Border.all(color: bubbleOutline)
-                                          : null,
                               boxShadow: round || sticker
                                   ? null
                                   : [
@@ -701,6 +696,16 @@ class LoomMessageBubble extends StatelessWidget {
                                         offset: const Offset(0, 5),
                                       ),
                                     ],
+                            ),
+                            foregroundDecoration: BoxDecoration(
+                              borderRadius: radius,
+                              border: highlighted
+                                  ? Border.all(color: p.info, width: 2)
+                                  : mine && !round && !sticker
+                                      ? Border.all(color: bubbleTint)
+                                      : !mine && !round && !sticker
+                                          ? Border.all(color: bubbleOutline)
+                                          : null,
                             ),
                             clipBehavior:
                                 round || sticker ? Clip.none : Clip.antiAlias,
