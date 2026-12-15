@@ -248,20 +248,22 @@ jobs:
             done < "$failures_file"
             printf 'Flutter test exit status: %s\n\n' "$test_status" >> "$GITHUB_STEP_SUMMARY"
             cat "$failures_file" >> "$GITHUB_STEP_SUMMARY"
-            set +e
-            diagnostic_output="$(flutter test --reporter expanded test/onboarding_node_selection_ux_test.dart test/setup_flow_ux_test.dart 2>&1)"
-            diagnostic_status=$?
-            set -e
-            printf '%s\n' "$diagnostic_output"
-            printf 'Focused onboarding diagnostic exit status: %s\n\n%s\n' "$diagnostic_status" "$diagnostic_output" >> "$GITHUB_STEP_SUMMARY"
-            while IFS= read -r line; do
-              escaped=${line//'%'/'%25'}
-              escaped=${escaped//$'\r'/'%0D'}
-              escaped=${escaped//$'\n'/'%0A'}
-              escaped=${escaped//':'/'%3A'}
-              escaped=${escaped//','/'%2C'}
-              echo "::error title=Focused onboarding diagnostic::$escaped"
-            done < <(printf '%s\n' "$diagnostic_output" | tail -n 60)
+            if [[ -f test/setup_flow_ux_test.dart ]]; then
+              set +e
+              diagnostic_output="$(flutter test --reporter expanded test/onboarding_node_selection_ux_test.dart test/setup_flow_ux_test.dart 2>&1)"
+              diagnostic_status=$?
+              set -e
+              printf '%s\n' "$diagnostic_output"
+              printf 'Focused onboarding diagnostic exit status: %s\n\n%s\n' "$diagnostic_status" "$diagnostic_output" >> "$GITHUB_STEP_SUMMARY"
+              while IFS= read -r line; do
+                escaped=${line//'%'/'%25'}
+                escaped=${escaped//$'\r'/'%0D'}
+                escaped=${escaped//$'\n'/'%0A'}
+                escaped=${escaped//':'/'%3A'}
+                escaped=${escaped//','/'%2C'}
+                echo "::error title=Focused onboarding diagnostic::$escaped"
+              done < <(printf '%s\n' "$diagnostic_output" | tail -n 60)
+            fi
             exit "$test_status"
           fi
 
