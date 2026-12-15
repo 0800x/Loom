@@ -391,8 +391,6 @@ class LoomMessageBubble extends StatelessWidget {
                   ? Colors.white
                   : p.textPrimary;
           final secondary = foreground.withValues(alpha: .78);
-          final bubbleTint = p.primary.withValues(alpha: .18);
-          final bubbleOutline = p.border.withValues(alpha: .6);
           final maxWidth = (bounds.maxWidth * .80)
               .clamp(
                 0.0,
@@ -401,7 +399,7 @@ class LoomMessageBubble extends StatelessWidget {
                     : LoomSizing.messageMax,
               )
               .toDouble();
-          final radius = BorderRadius.only(
+          var radius = BorderRadius.only(
             topLeft: Radius.circular(
               grouped && !mine ? 6 : LoomRadii.surface,
             ),
@@ -411,22 +409,37 @@ class LoomMessageBubble extends StatelessWidget {
             bottomLeft: Radius.circular(mine ? LoomRadii.surface : 6),
             bottomRight: Radius.circular(mine ? 6 : LoomRadii.surface),
           );
-          final dark = Theme.of(context).brightness == Brightness.dark;
-          final bubbleColor = switch ((mine, dark)) {
-            (true, true) => Color.alphaBlend(
-                p.primary.withValues(alpha: .20),
-                const Color(0xFF263441),
-              ),
-            (true, false) => Color.alphaBlend(
-                p.primary.withValues(alpha: .10),
-                p.surfaceElevated,
-              ),
-            (false, true) => Color.alphaBlend(
-                p.info.withValues(alpha: .08),
-                p.surfaceElevated,
-              ),
-            _ => p.surfaceElevated,
-          };
+          if (Directionality.of(context) == TextDirection.rtl) {
+            // The sender-side small corners follow the reading direction.
+            radius = BorderRadius.only(
+              topLeft: radius.topRight,
+              topRight: radius.topLeft,
+              bottomLeft: radius.bottomRight,
+              bottomRight: radius.bottomLeft,
+            );
+          }
+          // Paired bubble recipe: mine leans on the primary tint, theirs on a
+          // quiet info tint, both blended over the surface color as one soft
+          // diagonal gradient — no fixed slate base per theme.
+          final recipe =
+              mine ? LoomBubbleRecipes.mine : LoomBubbleRecipes.theirs;
+          final tint = mine ? p.primary : p.info;
+          final bubbleGradient = round || sticker
+              ? null
+              : LinearGradient(
+                  begin: AlignmentDirectional.topStart,
+                  end: AlignmentDirectional.bottomEnd,
+                  colors: [
+                    Color.alphaBlend(
+                      tint.withValues(alpha: recipe.strongAlpha),
+                      p.surfaceElevated,
+                    ),
+                    Color.alphaBlend(
+                      tint.withValues(alpha: recipe.softAlpha),
+                      p.surfaceElevated,
+                    ),
+                  ],
+                );
           final reduceMotion =
               LoomAccessibility.fromContext(context).reduceMotion;
           final metadata = Wrap(
@@ -598,7 +611,7 @@ class LoomMessageBubble extends StatelessWidget {
                           right: 8,
                           bottom: round ? 12 : 8,
                           child: Align(
-                            alignment: Alignment.centerRight,
+                            alignment: AlignmentDirectional.centerEnd,
                             child: Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 7,
@@ -625,7 +638,7 @@ class LoomMessageBubble extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(10, 2, 10, 5),
                       child: Align(
-                        alignment: Alignment.centerRight,
+                        alignment: AlignmentDirectional.centerEnd,
                         child: metadata,
                       ),
                     ),
@@ -634,7 +647,9 @@ class LoomMessageBubble extends StatelessWidget {
             );
           }
           return Align(
-            alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+            alignment: mine
+                ? AlignmentDirectional.centerEnd
+                : AlignmentDirectional.centerStart,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment:
@@ -681,9 +696,9 @@ class LoomMessageBubble extends StatelessWidget {
                                     ? const EdgeInsets.fromLTRB(10, 6, 6, 0)
                                     : EdgeInsets.zero,
                             decoration: BoxDecoration(
-                              color: round || sticker
-                                  ? Colors.transparent
-                                  : bubbleColor,
+                              color:
+                                  round || sticker ? Colors.transparent : null,
+                              gradient: bubbleGradient,
                               borderRadius: radius,
                               boxShadow: round || sticker
                                   ? null
@@ -700,11 +715,13 @@ class LoomMessageBubble extends StatelessWidget {
                               borderRadius: radius,
                               border: highlighted
                                   ? Border.all(color: p.info, width: 2)
-                                  : mine && !round && !sticker
-                                      ? Border.all(color: bubbleTint)
-                                      : !mine && !round && !sticker
-                                          ? Border.all(color: bubbleOutline)
-                                          : null,
+                                  : round || sticker
+                                      ? null
+                                      : Border.all(
+                                          color: tint.withValues(
+                                            alpha: recipe.borderAlpha,
+                                          ),
+                                        ),
                             ),
                             clipBehavior:
                                 round || sticker ? Clip.none : Clip.antiAlias,

@@ -150,6 +150,46 @@ abstract final class LoomMotion {
   static const Curve exit = Curves.easeInCubic;
 }
 
+/// One half of the paired chat-bubble language. Every message pair renders
+/// from the same recipe shape — a strong gradient stop at the leading top
+/// edge fading to a soft stop at the trailing bottom edge, plus the hairline
+/// border strength for that side — so "mine" and "theirs" always read as a
+/// matched pair instead of two unrelated fills.
+@immutable
+class LoomBubbleRecipe {
+  const LoomBubbleRecipe({
+    required this.strongAlpha,
+    required this.softAlpha,
+    required this.borderAlpha,
+  });
+
+  /// Tint strength of the gradient stop nearest the top-start corner.
+  final double strongAlpha;
+
+  /// Tint strength of the gradient stop nearest the bottom-end corner.
+  final double softAlpha;
+
+  /// Border alpha over the surface border color.
+  final double borderAlpha;
+}
+
+/// Paired bubble gradients: outgoing messages lean on the primary tint,
+/// incoming messages stay neutral on the info tint. Both sit on the surface
+/// color so light and dark themes share one recipe.
+abstract final class LoomBubbleRecipes {
+  static const LoomBubbleRecipe mine = LoomBubbleRecipe(
+    strongAlpha: 0.20,
+    softAlpha: 0.08,
+    borderAlpha: 0.22,
+  );
+
+  static const LoomBubbleRecipe theirs = LoomBubbleRecipe(
+    strongAlpha: 0.10,
+    softAlpha: 0.03,
+    borderAlpha: 0.14,
+  );
+}
+
 @immutable
 class LoomGlassRecipe {
   const LoomGlassRecipe({
