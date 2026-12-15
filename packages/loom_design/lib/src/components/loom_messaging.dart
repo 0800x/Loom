@@ -392,6 +392,8 @@ class LoomMessageBubble extends StatelessWidget {
                   ? Colors.white
                   : p.textPrimary;
           final secondary = foreground.withValues(alpha: .78);
+          final bubbleTint = p.primary.withValues(alpha: .18);
+          final bubbleOutline = p.border.withValues(alpha: .6);
           final maxWidth = (bounds.maxWidth * .80)
               .clamp(
                 0.0,
@@ -437,11 +439,14 @@ class LoomMessageBubble extends StatelessWidget {
                 ),
               Text(
                 receipt?.time ?? time,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: secondary,
-                  fontWeight: FontWeight.w500,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
+                style: Theme.of(context)
+                    .textTheme
+                    .labelSmall
+                    ?.copyWith(
+                      color: secondary,
+                      fontWeight: FontWeight.w500,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
               ),
               if (receipt != null)
                 Tooltip(
@@ -538,11 +543,14 @@ class LoomMessageBubble extends StatelessWidget {
             text: text,
             onLinkTap: onLinkTap,
             selectable: onActions == null && onReply == null && onTap == null,
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              color: foreground,
-              height: LoomChatTypography.messageLineHeight,
-              letterSpacing: LoomChatTypography.messageLetterSpacing,
-            ),
+            style: Theme.of(context)
+                .textTheme
+                .bodyLarge
+                ?.copyWith(
+                  color: foreground,
+                  height: LoomChatTypography.messageLineHeight,
+                  letterSpacing: LoomChatTypography.messageLetterSpacing,
+                ),
           );
           Widget body;
           if (content == null) {
@@ -685,17 +693,9 @@ class LoomMessageBubble extends StatelessWidget {
                               border: highlighted
                                   ? Border.all(color: p.info, width: 2)
                                   : mine && !round && !sticker
-                                      ? Border.all(
-                                          color: p.primary.withValues(
-                                            alpha: .18,
-                                          ),
-                                        )
+                                      ? Border.all(color: bubbleTint)
                                       : !mine && !round && !sticker
-                                          ? Border.all(
-                                              color: p.border.withValues(
-                                                alpha: .6,
-                                              ),
-                                            )
+                                          ? Border.all(color: bubbleOutline)
                                           : null,
                               boxShadow: round || sticker
                                   ? null
