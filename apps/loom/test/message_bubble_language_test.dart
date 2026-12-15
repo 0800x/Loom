@@ -44,7 +44,7 @@ BoxDecoration _bubbleDecoration(WidgetTester tester) {
 }
 
 void main() {
-  testWidgets('mine and theirs swap sides with the reading direction', (
+  testWidgets('outgoing stays on the same edge in both directions', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -70,8 +70,10 @@ void main() {
       Directionality.of(tester.element(find.text('پیام من'))),
       TextDirection.rtl,
     );
+    // The shipped spec keeps outgoing physically on the right in RTL too;
+    // only entrance motion and quote markers follow the reading direction.
     final rtlMine = tester.getRect(find.text('پیام من'));
-    expect(rtlMine.center.dx, lessThan(210));
+    expect(rtlMine.center.dx, greaterThan(210));
 
     await tester.pumpWidget(
       _host(
@@ -80,13 +82,11 @@ void main() {
       ),
     );
     final rtlTheirs = tester.getRect(find.text('پاسخ آن‌ها'));
-    expect(rtlTheirs.center.dx, greaterThan(210));
+    expect(rtlTheirs.center.dx, lessThan(210));
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('grouped sender corners flip with the reading direction', (
-    tester,
-  ) async {
+  testWidgets('grouped sender corners stay on the sender edge', (tester) async {
     await tester.pumpWidget(
       _host(_bubble(mine: true, text: 'grouped', grouped: true)),
     );
@@ -94,6 +94,7 @@ void main() {
     expect(radius.topRight, const Radius.circular(6));
     expect(radius.topLeft, const Radius.circular(LoomRadii.surface));
 
+    // Sender corners stay physical with the side spec above.
     await tester.pumpWidget(
       _host(
         _bubble(mine: true, text: 'گروهی', grouped: true),
@@ -101,8 +102,8 @@ void main() {
       ),
     );
     radius = _bubbleDecoration(tester).borderRadius! as BorderRadius;
-    expect(radius.topLeft, const Radius.circular(6));
-    expect(radius.topRight, const Radius.circular(LoomRadii.surface));
+    expect(radius.topRight, const Radius.circular(6));
+    expect(radius.topLeft, const Radius.circular(LoomRadii.surface));
   });
 
   testWidgets('bubbles paint the paired gradient recipe, not a fixed slate', (

@@ -141,7 +141,11 @@ void main() {
         .map((container) => container.decoration)
         .whereType<BoxDecoration>()
         .toList();
-    expect(decorations.first.color, isNot(decorations.last.color));
+    final fills = decorations
+        .map((decoration) => decoration.gradient ?? decoration.color)
+        .toList();
+    expect(fills.first, isNotNull);
+    expect(fills.first, isNot(fills.last));
     expect(tester.takeException(), isNull);
   });
 

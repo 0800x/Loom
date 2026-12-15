@@ -399,7 +399,10 @@ class LoomMessageBubble extends StatelessWidget {
                     : LoomSizing.messageMax,
               )
               .toDouble();
-          var radius = BorderRadius.only(
+          // Placement and sender corners stay physical in both reading
+          // directions (outgoing always reads on the same edge); only the
+          // entrance motion and quote markers follow the text direction.
+          final radius = BorderRadius.only(
             topLeft: Radius.circular(
               grouped && !mine ? 6 : LoomRadii.surface,
             ),
@@ -409,15 +412,6 @@ class LoomMessageBubble extends StatelessWidget {
             bottomLeft: Radius.circular(mine ? LoomRadii.surface : 6),
             bottomRight: Radius.circular(mine ? 6 : LoomRadii.surface),
           );
-          if (Directionality.of(context) == TextDirection.rtl) {
-            // The sender-side small corners follow the reading direction.
-            radius = BorderRadius.only(
-              topLeft: radius.topRight,
-              topRight: radius.topLeft,
-              bottomLeft: radius.bottomRight,
-              bottomRight: radius.bottomLeft,
-            );
-          }
           // Paired bubble recipe: mine leans on the primary tint, theirs on a
           // quiet info tint, both blended over the surface color as one soft
           // diagonal gradient — no fixed slate base per theme.
@@ -611,7 +605,7 @@ class LoomMessageBubble extends StatelessWidget {
                           right: 8,
                           bottom: round ? 12 : 8,
                           child: Align(
-                            alignment: AlignmentDirectional.centerEnd,
+                            alignment: Alignment.centerRight,
                             child: Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 7,
@@ -638,7 +632,7 @@ class LoomMessageBubble extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(10, 2, 10, 5),
                       child: Align(
-                        alignment: AlignmentDirectional.centerEnd,
+                        alignment: Alignment.centerRight,
                         child: metadata,
                       ),
                     ),
@@ -647,9 +641,7 @@ class LoomMessageBubble extends StatelessWidget {
             );
           }
           return Align(
-            alignment: mine
-                ? AlignmentDirectional.centerEnd
-                : AlignmentDirectional.centerStart,
+            alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment:
