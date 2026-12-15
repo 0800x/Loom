@@ -20,13 +20,13 @@ permissions:
 concurrency:
   # Cancel stale same-version builds when a newer full-release commit arrives.
   # The version-specific group still allows a different version to build alongside.
-  group: loom-alpha-v0.6.1-${{ github.ref }}
+  group: loom-alpha-v0.6.2-${{ github.ref }}
   cancel-in-progress: true
 env:
   CI: 'true'
   FLUTTER_SUPPRESS_ANALYTICS: 'true'
   FLUTTER_VERSION: '3.47.0'
-  LOOM_VERSION: '0.6.1'
+  LOOM_VERSION: '0.6.2'
   XCODE_VERSION: '26.3'
   APPROVED_LOOM_REVISION: ${{ vars.APPROVED_LOOM_REVISION }}
   APPROVED_LOOM_TAG: ${{ vars.APPROVED_LOOM_TAG }}

@@ -10,7 +10,6 @@ import '../loom_icons.dart';
 import '../loom_surface_motion.dart';
 import '../loom_chat_layout.dart';
 import '../loom_accessibility.dart';
-import '../loom_glass.dart';
 import '../loom_interactions.dart';
 import '../loom_theme.dart';
 import '../loom_tokens.dart';
@@ -412,6 +411,22 @@ class LoomMessageBubble extends StatelessWidget {
             bottomLeft: Radius.circular(mine ? LoomRadii.surface : 6),
             bottomRight: Radius.circular(mine ? 6 : LoomRadii.surface),
           );
+          final dark = Theme.of(context).brightness == Brightness.dark;
+          final bubbleColor = switch ((mine, dark)) {
+            (true, true) => Color.alphaBlend(
+                p.primary.withValues(alpha: .20),
+                const Color(0xFF263441),
+              ),
+            (true, false) => Color.alphaBlend(
+                p.primary.withValues(alpha: .10),
+                p.surfaceElevated,
+              ),
+            (false, true) => Color.alphaBlend(
+                p.info.withValues(alpha: .08),
+                p.surfaceElevated,
+              ),
+            _ => p.surfaceElevated,
+          };
           final reduceMotion =
               LoomAccessibility.fromContext(context).reduceMotion;
           final metadata = Wrap(
@@ -474,65 +489,52 @@ class LoomMessageBubble extends StatelessWidget {
               ? null
               : InkWell(
                   onTap: onQuoteTap,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
-                    child: Container(
-                      width: content == null ? null : double.infinity,
-                      constraints: const BoxConstraints(minHeight: 42),
-                      margin: const EdgeInsets.only(bottom: 8),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 11,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: p.surfaceElevated.withValues(alpha: .48),
-                        // BorderDirectional draws the Telegram-style quote
-                        // accent as well as the subtle outline. Clip to the
-                        // rounded shape above; BoxDecoration cannot combine
-                        // non-uniform border colors with borderRadius.
-                        border: BorderDirectional(
-                          start: BorderSide(
-                            color: mine ? p.textPrimary : p.primary,
-                            width: 3,
-                          ),
-                          top: BorderSide(
-                            color: p.border.withValues(alpha: .38),
-                          ),
-                          end: BorderSide(
-                            color: p.border.withValues(alpha: .38),
-                          ),
-                          bottom: BorderSide(
-                            color: p.border.withValues(alpha: .38),
-                          ),
+                  borderRadius: BorderRadius.circular(4),
+                  child: Container(
+                    width: content == null ? null : double.infinity,
+                    constraints: const BoxConstraints(minHeight: 38),
+                    margin: const EdgeInsets.only(bottom: 6),
+                    padding: const EdgeInsetsDirectional.only(
+                      start: 10,
+                      top: 3,
+                      bottom: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      // A slim reply marker keeps the quoted text readable
+                      // without rendering a second card inside the message.
+                      border: BorderDirectional(
+                        start: BorderSide(
+                          color: mine ? p.primary : p.info,
+                          width: 2.5,
                         ),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (quotedAuthor != null)
-                            Text(
-                              quotedAuthor!,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelMedium
-                                  ?.copyWith(
-                                    color: mine ? p.textPrimary : p.primary,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                            ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (quotedAuthor != null)
                           Text(
-                            quotedText!,
-                            maxLines: 2,
+                            quotedAuthor!,
+                            maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context)
                                 .textTheme
-                                .bodySmall
-                                ?.copyWith(color: p.textPrimary),
+                                .labelMedium
+                                ?.copyWith(
+                                  color: mine ? p.primary : p.info,
+                                  fontWeight: FontWeight.w700,
+                                ),
                           ),
-                        ],
-                      ),
+                        Text(
+                          quotedText!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(color: p.textSecondary),
+                        ),
+                      ],
                     ),
                   ),
                 );
@@ -679,12 +681,9 @@ class LoomMessageBubble extends StatelessWidget {
                                     ? const EdgeInsets.fromLTRB(10, 6, 6, 0)
                                     : EdgeInsets.zero,
                             decoration: BoxDecoration(
-                              // The glass pane supplies the fill and the
-                              // shadow. The directional outline is painted in
-                              // a foreground decoration so the hairline adds
-                              // zero layout height on narrow phones.
-                              gradient: null,
-                              color: Colors.transparent,
+                              color: round || sticker
+                                  ? Colors.transparent
+                                  : bubbleColor,
                               borderRadius: radius,
                               boxShadow: round || sticker
                                   ? null
@@ -713,22 +712,7 @@ class LoomMessageBubble extends StatelessWidget {
                               style: TextStyle(color: foreground),
                               child: IconTheme.merge(
                                 data: IconThemeData(color: foreground),
-                                child: round || sticker
-                                    ? body
-                                    : LoomGlassSurface(
-                                        strength: LoomGlassStrength.strong,
-                                        radius: LoomRadii.surface,
-                                        liveBackdrop: true,
-                                        tint: mine
-                                            ? Color.alphaBlend(
-                                                p.primary.withValues(
-                                                  alpha: .24,
-                                                ),
-                                                p.surfaceElevated,
-                                              )
-                                            : p.surfaceElevated,
-                                        child: body,
-                                      ),
+                                child: body,
                               ),
                             ),
                           ),
