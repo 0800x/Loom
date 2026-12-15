@@ -4,6 +4,7 @@ import 'package:loom_next/features/nodes/application/node_directory_controller.d
 import 'package:loom_next/features/onboarding/application/onboarding_controller.dart';
 import 'package:loom_next/features/onboarding/presentation/ready_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -48,6 +49,12 @@ Future<void> _pumpReady(
   double textScale = 1,
   bool disableAnimations = false,
 }) async {
+  // The backup-status row reads the reminder file through path_provider,
+  // which has no platform implementation in widget tests.
+  const pathChannel = MethodChannel('plugins.flutter.io/path_provider');
+  final messenger = tester.binding.defaultBinaryMessenger;
+  messenger.setMockMethodCallHandler(pathChannel, (call) async => '/tmp');
+  addTearDown(() => messenger.setMockMethodCallHandler(pathChannel, null));
   await tester.pumpWidget(
     LoomGlassScope(
       quality: LoomGlassQuality.disabled,
