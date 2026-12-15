@@ -204,18 +204,15 @@ jobs:
                   if kind == 'testStart':
                       test = event.get('test', {})
                       names[test.get('id')] = test.get('name', '<unnamed test>')
-                  elif kind == 'error':
+                  elif kind in ('error', 'print', 'testDone'):
                       test_id = event.get('testID')
-                      failed.add(test_id)
-                      errors.setdefault(test_id, []).append(
-                          event.get('error', 'Unknown test error')
-                      )
-                      if event.get('stackTrace'):
-                          errors[test_id].append(event['stackTrace'])
-                  elif kind == 'testDone' and event.get('result') == 'error':
-                      test_id = event.get('testID')
-                      failed.add(test_id)
-                      for key in ('error', 'stackTrace'):
+                      if kind == 'error' or (
+                          kind == 'testDone' and event.get('result') == 'error'
+                      ):
+                          failed.add(test_id)
+                      if kind == 'testDone' and event.get('result') != 'error':
+                          continue
+                      for key in ('error', 'stackTrace', 'message'):
                           if event.get(key):
                               errors.setdefault(test_id, []).append(event[key])
 
