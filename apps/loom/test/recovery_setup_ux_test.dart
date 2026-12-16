@@ -11,7 +11,15 @@ import 'package:flutter_test/flutter_test.dart';
 
 class _Nodes extends LoomNodeDirectoryController {}
 
-final _words = List<String>.generate(24, (index) => 'word${index + 1}');
+// LoomRecoveryBackup rejects anything outside ^[a-z]{1,16}$, so the
+// synthetic fixture words stay letter-only (aa..df) while remaining
+// obviously fake.
+final _words = List<String>.generate(
+  24,
+  (index) =>
+      '${String.fromCharCode(97 + index ~/ 6)}'
+      '${String.fromCharCode(97 + index % 6)}',
+);
 
 class _Onboarding extends LoomOnboardingController {
   _Onboarding({required super.nodes}) {
@@ -122,9 +130,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('1.'), findsOneWidget);
       expect(find.text('24.'), findsOneWidget);
-      expect(find.text('word1'), findsOneWidget);
-      expect(find.text('word24'), findsOneWidget);
-      final direction = Directionality.of(tester.element(find.text('word1')));
+      expect(find.text('aa'), findsOneWidget);
+      expect(find.text('df'), findsOneWidget);
+      final direction = Directionality.of(tester.element(find.text('aa')));
       expect(direction, TextDirection.ltr);
       expect(tester.takeException(), isNull);
     });
@@ -173,7 +181,7 @@ void main() {
     expect(clipboardWrites(), hasLength(1));
     final message = clipboardWrites().single.arguments as Map<Object?, Object?>;
     expect(message['text'], _words.join(' '));
-    expect(find.text('word1'), findsNothing, reason: 'hidden after copying');
+    expect(find.text('aa'), findsNothing, reason: 'hidden after copying');
     expect(find.text('Reveal'), findsOneWidget);
     expect(find.textContaining('Words copied'), findsOneWidget);
     expect(tester.takeException(), isNull);
