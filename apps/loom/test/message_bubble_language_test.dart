@@ -36,6 +36,16 @@ LoomMessageBubble _bubble({
   bool grouped = false,
 }) => LoomMessageBubble(text: text, time: time, mine: mine, grouped: grouped);
 
+BoxDecoration _bubbleForeground(WidgetTester tester) {
+  final decorated = tester
+      .widgetList<AnimatedContainer>(find.byType(AnimatedContainer))
+      .map((container) => container.foregroundDecoration)
+      .whereType<BoxDecoration>()
+      .toList();
+  expect(decorated, hasLength(1));
+  return decorated.single;
+}
+
 BoxDecoration _bubbleDecoration(WidgetTester tester) {
   final decorated = tester
       .widgetList<AnimatedContainer>(find.byType(AnimatedContainer))
@@ -120,11 +130,7 @@ void main() {
     expect(mineGradient.colors, hasLength(2));
     expect(mineGradient.colors.first, isNot(mineGradient.colors.last));
     expect(mineGradient.colors.contains(const Color(0xFF263441)), isFalse);
-    final mineContainer = tester.widget<AnimatedContainer>(
-      find.byType(AnimatedContainer),
-    );
-    final mineForeground = mineContainer.foregroundDecoration! as BoxDecoration;
-    expect(mineForeground.border, isNotNull);
+    expect(_bubbleForeground(tester).border, isNotNull);
 
     await tester.pumpWidget(
       _host(_bubble(mine: false, text: 'Gradient theirs')),
