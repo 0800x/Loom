@@ -156,7 +156,8 @@ void main() {
     expect(
       find.byType(LoomConversationSurface),
       findsOneWidget,
-      reason: 'snackbars=$snackbars unmatchedText=${texts.length} '
+      reason:
+          'snackbars=$snackbars unmatchedText=${texts.length} '
           'exception=$error',
     );
     expect(find.byType(LoomPeerProfileScreen), findsNothing);
