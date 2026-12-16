@@ -167,6 +167,7 @@ void main() {
     LoomMentionProbe.clear();
     final hitTypes = tester
         .hitTestOnBinding(tester.getRect(label).center)
+        .path
         .map((entry) => entry.target.runtimeType)
         .join('>');
     await tester.tap(label);
