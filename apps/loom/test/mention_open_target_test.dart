@@ -181,6 +181,19 @@ void main() {
     final mentionCenter = para.localToGlobal(
       Offset((box.left + box.right) / 2, (box.top + box.bottom) / 2),
     );
+    final local = para.globalToLocal(mentionCenter);
+    final posAt = para.getPositionForOffset(local);
+    LoomMentionProbe.log(
+      'box=${box.left.toStringAsFixed(1)},${box.top.toStringAsFixed(1)},'
+      '${box.right.toStringAsFixed(1)},${box.bottom.toStringAsFixed(1)} '
+      'local=${local.dx.toStringAsFixed(1)},${local.dy.toStringAsFixed(1)} '
+      'pos=${posAt.offset}',
+    );
+    final mentionHits = tester
+        .hitTestOnBinding(mentionCenter)
+        .path
+        .map((entry) => entry.target.runtimeType)
+        .join('>');
     await tester.tapAt(mentionCenter);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
@@ -206,7 +219,7 @@ void main() {
       find.byType(LoomConversationSurface),
       findsOneWidget,
       reason:
-          'label=$labelType anc=$linkedAnc hits=$hitTypes '
+          'label=$labelType anc=$linkedAnc mHits=$mentionHits '
           'probe=[${LoomMentionProbe.events.join(' | ')}] '
           'profile=$profileUp snack=$snackbars ids=[$ids]',
     );
