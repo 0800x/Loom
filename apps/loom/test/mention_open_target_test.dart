@@ -194,6 +194,16 @@ void main() {
         .path
         .map((entry) => entry.target.runtimeType)
         .join('>');
+    final labelType = tester.widget(label).runtimeType;
+    final linkedAnc = find
+        .ancestor(
+          of: label,
+          matching: find.byWidgetPredicate(
+            (widget) => widget.runtimeType.toString() == '_LinkedMessageText',
+          ),
+        )
+        .evaluate()
+        .length;
     await tester.tapAt(mentionCenter);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
@@ -205,16 +215,6 @@ void main() {
     final ids = messaging.conversations.map((c) => c.id).join(',');
     final peers = messaging.conversations.map((c) => c.peerAddress).join(',');
     expect(peers, 'null,@ali:devnu.ir');
-    final labelType = tester.widget(label).runtimeType;
-    final linkedAnc = find
-        .ancestor(
-          of: label,
-          matching: find.byWidgetPredicate(
-            (widget) => widget.runtimeType.toString() == '_LinkedMessageText',
-          ),
-        )
-        .evaluate()
-        .length;
     expect(
       find.byType(LoomConversationSurface),
       findsOneWidget,
