@@ -117,6 +117,9 @@ void main() {
     final media = <String, Object?>{
       'kind': 'video',
       'url': 'https://home.example/api/v1/attachments/att_${'b' * 64}',
+      // decode() requires the envelope's key field; the placeholder never
+      // decrypts, so any string satisfies the contract.
+      'key': 'test-key',
       'bytes': 2048,
       'width': 1080,
       'height': 1920,

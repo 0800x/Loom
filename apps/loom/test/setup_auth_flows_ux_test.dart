@@ -90,6 +90,13 @@ class _PushObserver extends NavigatorObserver {
     final name = route.settings.name;
     if (name != null) _counts[name] = (_counts[name] ?? 0) + 1;
   }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    // pushReplacement reports a replacement, not a push.
+    final name = newRoute?.settings.name;
+    if (name != null) _counts[name] = (_counts[name] ?? 0) + 1;
+  }
 }
 
 final _pendingSession = LoomPendingDeviceLinkSession(
@@ -476,8 +483,6 @@ void main() {
           .pushNamed('/link-device', arguments: _pendingSession);
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'not-a-pairing-code');
-      await tester.ensureVisible(find.text('Verify and link'));
-      await tester.pumpAndSettle();
       await tester.tap(find.text('Verify and link'));
       await tester.pumpAndSettle();
       expect(find.byType(TextField), findsOneWidget);

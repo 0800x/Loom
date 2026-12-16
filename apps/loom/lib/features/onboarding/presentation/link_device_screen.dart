@@ -192,9 +192,13 @@ class _LinkDeviceScreenState extends State<LinkDeviceScreen> {
                 ? Duration.zero
                 : LoomMotion.component,
             child: _working && created == null
-                ? const Center(child: CircularProgressIndicator())
+                ? const Center(
+                    key: ValueKey('link-busy'),
+                    child: CircularProgressIndicator(),
+                  )
                 : created == null
                 ? Column(
+                    key: const ValueKey('link-idle'),
                     children: [
                       Icon(
                         LoomIcons.qr_code_2_rounded,
