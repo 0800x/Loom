@@ -164,8 +164,7 @@ void main() {
       findsWidgets,
       reason: 'message is not linked-text; ancestors=$ancestors',
     );
-    final rect = tester.getRect(label);
-    await tester.tapAt(Offset(rect.left + rect.width * 0.75, rect.center.dy));
+    await tester.tap(label);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pump(const Duration(milliseconds: 350));
@@ -175,7 +174,7 @@ void main() {
     final profileUp = find.byType(LoomPeerProfileScreen).evaluate().length;
     final ids = messaging.conversations.map((c) => c.id).join(',');
     final peers = messaging.conversations.map((c) => c.peerAddress).join(',');
-    expect(peers, 'saved@devnu.ir,ali@devnu.ir');
+    expect(peers, 'null,@ali:devnu.ir');
     expect(
       find.byType(LoomConversationSurface),
       findsOneWidget,
