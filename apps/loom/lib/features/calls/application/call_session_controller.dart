@@ -634,6 +634,12 @@ class LoomCallSessionController extends ChangeNotifier
     if (callId == null || conversationId == null) {
       return;
     }
+    // Seed the timeline row once. Later lifecycle events merge onto it, and
+    // a re-seed (accept races the engine's own state events) must never
+    // downgrade an answered entry back to canceled.
+    if (_historyStore?.get(callId) != null) {
+      return;
+    }
     _historyStore?.upsert(
       LoomCallHistoryEntry(
         callId: callId,
@@ -749,6 +755,12 @@ class LoomCallSessionController extends ChangeNotifier
     required LoomCallHistoryOutcome outcome,
     required LoomCallEndReason reason,
   }) {
+    // An answered call that later loses its pending state must keep the
+    // answered row (with duration) instead of being rewritten as missed.
+    final existing = _historyStore?.get(pending.callId);
+    if (existing != null && existing.answeredAt != null) {
+      return;
+    }
     _historyStore?.upsert(
       LoomCallHistoryEntry(
         callId: pending.callId,
