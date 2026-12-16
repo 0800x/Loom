@@ -339,11 +339,13 @@ class _RoundVideoMessageState extends State<_RoundVideoMessage>
     }
     final player = _player;
     final frame = AspectRatio(
-      aspectRatio: widget.round
-          ? 1
-          : _ready && player != null && player.value.aspectRatio > 0
-          ? player.value.aspectRatio
-          : widget.aspectRatio,
+      aspectRatio: LoomMediaPreparation.videoPreviewAspect(
+        round: widget.round,
+        playerAspect: _ready && player != null
+            ? player.value.aspectRatio
+            : null,
+        fallback: widget.aspectRatio,
+      ),
       child: Material(
         color: Colors.black,
         child: InkWell(
