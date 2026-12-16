@@ -47,7 +47,7 @@ class _Messaging extends LoomMessagingSessionController {
             ciphertext: 'opaque',
             protocolVersion: 'test',
             createdOrder: 1,
-            createdAt: DateTime.utc(2026, 12, 15, 12),
+            createdAt: const DateTime.utc(2026, 12, 15, 12),
             deliveryState: models.LoomDeliveryState.sent,
           ),
           text: LoomMessageContent(text: 'ping @ali:devnu.ir').encode(),
