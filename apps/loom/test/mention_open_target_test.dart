@@ -164,6 +164,11 @@ void main() {
       findsWidgets,
       reason: 'message is not linked-text; ancestors=$ancestors',
     );
+    LoomMentionProbe.clear();
+    final hitTypes = tester
+        .hitTestOnBinding(tester.getRect(label).center)
+        .map((entry) => entry.target.runtimeType)
+        .join('>');
     await tester.tap(label);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
@@ -178,7 +183,9 @@ void main() {
     expect(
       find.byType(LoomConversationSurface),
       findsOneWidget,
-      reason: 'profile=$profileUp snack=$snackbars ids=[$ids]',
+      reason:
+          'probe=[${LoomMentionProbe.events.join(' | ')}] hits=$hitTypes '
+          'profile=$profileUp snack=$snackbars ids=[$ids]',
     );
     expect(find.byType(LoomPeerProfileScreen), findsNothing);
     expect(error, isNull);

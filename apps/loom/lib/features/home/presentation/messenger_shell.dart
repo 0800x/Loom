@@ -1920,8 +1920,7 @@ class _LiveMessageBubble extends StatelessWidget {
     return LoomMessageBubble(
       presentation: presentation,
       onLinkTap: (uri) async {
-        // ignore: avoid_print
-        print('LOOMPROBE link $uri mentionTap=${onMentionTap != null}');
+        LoomMentionProbe.log('link $uri tap=${onMentionTap != null}');
         if (uri.scheme == 'loom-mention') {
           onMentionTap?.call(Uri.decodeComponent(uri.path));
           return;
