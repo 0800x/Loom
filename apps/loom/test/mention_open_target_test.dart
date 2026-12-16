@@ -146,6 +146,22 @@ void main() {
 
     final label = find.text('ping @ali:devnu.ir');
     expect(label, findsOneWidget);
+    // The linked-text widget must be the one rendering the message: it owns
+    // the mention span recognizers.
+    final linked = find.byWidgetPredicate(
+      (widget) => widget.runtimeType.toString() == '_LinkedMessageText',
+    );
+    final ancestors = tester
+        .element(label)
+        .toStringDeep()
+        .split('\n')
+        .take(24)
+        .join(' | ');
+    expect(
+      linked,
+      findsWidgets,
+      reason: 'message is not linked-text; ancestors=$ancestors',
+    );
     final rect = tester.getRect(label);
     await tester.tapAt(Offset(rect.left + rect.width * 0.75, rect.center.dy));
     await tester.pump();
