@@ -170,7 +170,16 @@ void main() {
         .path
         .map((entry) => entry.target.runtimeType)
         .join('>');
-    await tester.tap(label);
+    // Tap the laid-out boxes of the mention glyphs themselves, not the
+    // text widget center (the text may be aligned away from its middle).
+    final para = tester.renderObject<RenderParagraph>(label);
+    final mentionBoxes = para.getBoxesForSelection(
+      const TextSelection(baseOffset: 5, extentOffset: 19),
+    );
+    final mentionCenter = para.localToGlobal(
+      Offset(mentionBoxes.first.center.dx, mentionBoxes.first.center.dy),
+    );
+    await tester.tapAt(mentionCenter);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pump(const Duration(milliseconds: 350));
