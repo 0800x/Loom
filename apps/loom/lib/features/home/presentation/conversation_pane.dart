@@ -32,6 +32,7 @@ class _ConversationPaneState extends State<_ConversationPane>
     with WidgetsBindingObserver {
   final composer = TextEditingController();
   final composerFocus = FocusNode();
+  LoomMention? _mentionQuery;
   final _profileOriginKey = GlobalKey();
   final _menuOriginKey = GlobalKey();
   late final ScrollController messageScroll;
@@ -70,7 +71,31 @@ class _ConversationPaneState extends State<_ConversationPane>
     composer.value = widget.drafts[_draftId] ?? TextEditingValue.empty;
     composer.addListener(_saveDraft);
     composer.addListener(_notifyTyping);
+    composer.addListener(_trackMention);
     _observeMessages(initial: true);
+  }
+
+  /// Keeps the @mention suggestion strip in sync with the caret. The strip
+  /// itself only rebuilds when the typed fragment actually changes.
+  void _trackMention() {
+    final selection = composer.selection;
+    final caret = selection.isValid && selection.isCollapsed
+        ? selection.baseOffset
+        : composer.text.length;
+    final next = loomActiveMention(composer.text, caret);
+    final current = _mentionQuery;
+    if (next == null && current == null) return;
+    if (next != null &&
+        current != null &&
+        next.start == current.start &&
+        next.token == current.token) {
+      return;
+    }
+    if (mounted) {
+      setState(() => _mentionQuery = next);
+    } else {
+      _mentionQuery = next;
+    }
   }
 
   void _observeMessages({bool initial = false}) {
@@ -207,6 +232,72 @@ class _ConversationPaneState extends State<_ConversationPane>
     });
   }
 
+  /// Candidates for the active @fragment: self, the direct peer and group
+  /// members with a known address, capped to a readable strip.
+  List<({String address, String label})> _mentionSuggestions(
+    BuildContext context,
+  ) {
+    final query = _mentionQuery;
+    final session = widget.messaging;
+    if (query == null || widget.preview || session == null) {
+      return const [];
+    }
+    final found = <({String address, String label})>[];
+    void add(String? address, String label) {
+      if (address == null || address.isEmpty) return;
+      if (found.any((c) => c.address == address)) return;
+      found.add((address: address, label: label));
+    }
+
+    add(session.onboarding.receipt?.address, tr(context, 'You', 'شما'));
+    final conversation = widget.conversation;
+    final peer = conversation?.peerAddress;
+    if (peer != null) {
+      add(peer, conversation?.title ?? peer.split(':').first);
+    }
+    final groups = session.groupsController;
+    final group = groups?.groups
+        .where((g) => g.id == conversation?.id)
+        .firstOrNull;
+    if (groups != null && group != null) {
+      for (final member in group.members) {
+        add(groups.memberCachedAddress(member), groups.memberLabel(member));
+      }
+    }
+    final fragment = query.token.toLowerCase();
+    return found
+        .where(
+          (c) =>
+              c.address.toLowerCase().contains(fragment) ||
+              c.label.toLowerCase().contains(fragment),
+        )
+        .take(6)
+        .toList(growable: false);
+  }
+
+  /// Replaces the active @fragment with the full address and keeps the
+  /// caret right after the inserted trailing space.
+  void _applyMention(String address) {
+    final query = _mentionQuery;
+    if (query == null) return;
+    final text = composer.text;
+    final selection = composer.selection;
+    final caret = selection.isValid && selection.isCollapsed
+        ? selection.baseOffset
+        : text.length;
+    if (caret < query.start + 1 || caret > text.length) return;
+    final replaced = text.replaceRange(query.start, caret, '@$address ');
+    composer.value = TextEditingValue(
+      text: replaced,
+      selection: TextSelection.collapsed(
+        offset: query.start + address.length + 2,
+      ),
+    );
+    _mentionQuery = null;
+    composerFocus.requestFocus();
+    if (mounted) setState(() {});
+  }
+
   void _saveDraft() {
     final id = _draftId;
     if (id == null) {
@@ -234,6 +325,7 @@ class _ConversationPaneState extends State<_ConversationPane>
       composer.removeListener(_saveDraft);
       composer.value = widget.drafts[_draftId] ?? TextEditingValue.empty;
       composer.addListener(_saveDraft);
+      _mentionQuery = null;
       searching = false;
       query = '';
       _selectedMessageIds.clear();
@@ -256,6 +348,7 @@ class _ConversationPaneState extends State<_ConversationPane>
     WidgetsBinding.instance.removeObserver(this);
     messageScroll.removeListener(_scheduleRead);
     composer.removeListener(_saveDraft);
+    composer.removeListener(_trackMention);
     composer.dispose();
     composerFocus.dispose();
     messageScroll.dispose();
@@ -2568,6 +2661,34 @@ class _ConversationPaneState extends State<_ConversationPane>
                               ),
                             );
                           },
+                        ),
+                      if (!preview && _mentionSuggestions(context).isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(10, 4, 10, 0),
+                          child: SizedBox(
+                            height: 40,
+                            child: ListView(
+                              scrollDirection: Axis.horizontal,
+                              children: [
+                                for (final suggestion in _mentionSuggestions(
+                                  context,
+                                ))
+                                  Padding(
+                                    padding: const EdgeInsetsDirectional.only(
+                                      end: 6,
+                                    ),
+                                    child: TextButton(
+                                      key: ValueKey(
+                                        'mention-${suggestion.address}',
+                                      ),
+                                      onPressed: () =>
+                                          _applyMention(suggestion.address),
+                                      child: Text(suggestion.address),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
                         ),
                       if (preview || conversation != null)
                         Padding(
