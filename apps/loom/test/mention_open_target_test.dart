@@ -144,8 +144,10 @@ void main() {
     await tester.tap(find.text('Saved Messages').first);
     await tester.pumpAndSettle();
 
-    expect(find.text('ping @ali:devnu.ir'), findsOneWidget);
-    await tester.tap(find.text('ping @ali:devnu.ir'));
+    final label = find.text('ping @ali:devnu.ir');
+    expect(label, findsOneWidget);
+    final rect = tester.getRect(label);
+    await tester.tapAt(Offset(rect.left + rect.width * 0.75, rect.center.dy));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pump(const Duration(milliseconds: 350));

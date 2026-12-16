@@ -64,4 +64,38 @@ void main() {
     expect(tapped!.scheme, 'loom-mention');
     expect(Uri.decodeComponent(tapped!.path), '@ali:devnu.ir');
   });
+
+  testWidgets('mention tap wins with actions and quick-taps active', (
+    tester,
+  ) async {
+    Uri? tapped;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: LoomTheme.dark(),
+        home: Scaffold(
+          body: Center(
+            child: LoomMessageBubble(
+              text: 'ping @ali:devnu.ir',
+              time: '12:00',
+              mine: false,
+              onLinkTap: (uri) => tapped = uri,
+              onActions: () {},
+              onReply: () {},
+              onQuickTaps: (count) {},
+              quickReactionEmoji: (count) => '\u{1f44d}',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('ping @ali:devnu.ir'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(
+      tapped,
+      isNotNull,
+      reason: 'the mention span must beat the quick-tap host arena',
+    );
+    expect(tapped!.scheme, 'loom-mention');
+    expect(Uri.decodeComponent(tapped!.path), '@ali:devnu.ir');
+  });
 }
