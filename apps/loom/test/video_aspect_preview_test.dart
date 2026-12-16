@@ -12,7 +12,7 @@ import 'package:loom_next/features/nodes/application/node_directory_controller.d
 import 'package:loom_next/features/onboarding/application/onboarding_controller.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
-import 'widget_smoke_test.dart' show host;
+import 'widget_smoke_test.dart' show host, usePhoneViewport;
 
 class _TempPaths extends PathProviderPlatform {
   _TempPaths(this.path);
