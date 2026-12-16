@@ -219,7 +219,7 @@ void main() {
       find.byType(LoomConversationSurface),
       findsOneWidget,
       reason:
-          'label=$labelType anc=$linkedAnc mHits=$mentionHits '
+          'label=$labelType anc=$linkedAnc hits=$hitTypes mHits=$mentionHits '
           'probe=[${LoomMentionProbe.events.join(' | ')}] '
           'profile=$profileUp snack=$snackbars ids=[$ids]',
     );
