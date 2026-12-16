@@ -105,9 +105,16 @@ class _LinkDeviceScreenState extends State<LinkDeviceScreen> {
   }
 
   String _friendlyError(Object error) {
-    final message = error is LoomProtocolException
-        ? error.message
-        : error.toString().replaceAll(RegExp(r'[\r\n]+'), ' ');
+    // Unexpected local failures (network stacks, plugin errors) never
+    // surface their internals; only protocol messages are mapped below.
+    if (error is! LoomProtocolException) {
+      return tr(
+        context,
+        'Something went wrong. Please try again.',
+        'مشکلی پیش آمد. دوباره تلاش کنید.',
+      );
+    }
+    final message = error.message.replaceAll(RegExp(r'[\r\n]+'), ' ');
     return switch (message) {
       'device_link_not_found' => tr(
         context,
