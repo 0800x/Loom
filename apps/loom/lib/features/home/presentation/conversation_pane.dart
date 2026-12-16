@@ -1853,7 +1853,9 @@ class _ConversationPaneState extends State<_ConversationPane>
       profileOriginKey: _profileOriginKey,
       menuOriginKey: _menuOriginKey,
       onProfile: conversation == null ? null : _profile,
-      onSearch: () => _menuAction('search'),
+      onSearch: conversation == null && !preview
+          ? null
+          : () => _menuAction('search'),
       onCall: canCall && !calling ? () => unawaited(_call()) : null,
       onMenu: _menuAction,
     );
@@ -2662,7 +2664,9 @@ class _ConversationPaneState extends State<_ConversationPane>
                             );
                           },
                         ),
-                      if (!preview && _mentionSuggestions(context).isNotEmpty)
+                      if (!preview &&
+                          !searching &&
+                          _mentionSuggestions(context).isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(10, 4, 10, 0),
                           child: SizedBox(

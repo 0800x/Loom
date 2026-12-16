@@ -3,6 +3,7 @@ import 'package:loom_models/loom_models.dart';
 import 'package:loom_crypto_bridge/loom_crypto_bridge.dart';
 import 'package:loom_design/loom_design.dart';
 
+import '../../../app/loom_strings.dart';
 import '../../messaging/application/messaging_session_controller.dart';
 
 class GlobalSearchScreen extends StatefulWidget {
@@ -31,9 +32,12 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
     final results = locked || !enabled || _value.trim().isEmpty
         ? <({LoomMessageRecord record, String body})>[]
         : widget.messaging.searchLocalMessages(_value);
+    final localizations = MaterialLocalizations.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Search messages')),
+      appBar: AppBar(
+        title: Text(tr(context, 'Search messages', 'جستجوی پیام‌ها')),
+      ),
       body: Column(
         children: [
           Padding(
@@ -45,9 +49,13 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
               onChanged: (value) => setState(() => _value = value),
               decoration: InputDecoration(
                 prefixIcon: const Icon(LoomIcons.search_rounded),
-                hintText: 'Search messages on this device',
+                hintText: tr(
+                  context,
+                  'Search messages on this device',
+                  'جستجو در پیام‌های این دستگاه',
+                ),
                 suffixIcon: IconButton(
-                  tooltip: 'Clear search',
+                  tooltip: tr(context, 'Clear search', 'پاک کردن جستجو'),
                   onPressed: () {
                     _query.clear();
                     setState(() => _value = '');
@@ -59,22 +67,46 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
             ),
           ),
           if (locked)
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: Text('Unlock Loom to search local messages.'),
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                tr(
+                  context,
+                  'Unlock Loom to search local messages.',
+                  'برای جستجوی پیام‌های محلی، Loom را باز کنید.',
+                ),
+              ),
             )
           else if (!enabled)
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: Text('Enable local message search in Privacy settings.'),
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                tr(
+                  context,
+                  'Enable local message search in Privacy settings.',
+                  'جستجوی محلی پیام‌ها را در تنظیمات حریم خصوصی فعال کنید.',
+                ),
+              ),
             )
           else if (_value.trim().isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: Text('Search decrypted messages stored on this device.'),
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                tr(
+                  context,
+                  'Search decrypted messages stored on this device.',
+                  'جستجو در پیام‌های رمزگشایی‌شدهٔ ذخیره‌شده روی این دستگاه.',
+                ),
+              ),
             )
           else if (results.isEmpty)
-            const Expanded(child: Center(child: Text('No matching messages')))
+            Expanded(
+              child: Center(
+                child: Text(
+                  tr(context, 'No matching messages', 'پیامی پیدا نشد'),
+                ),
+              ),
+            )
           else
             Expanded(
               child: ListView.separated(
@@ -85,14 +117,20 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                 itemBuilder: (context, index) {
                   final hit = results[index];
                   final record = hit.record;
+                  final when = record.createdAt.toLocal();
                   return ListTile(
+                    // Pops with the conversation ID so the shell can open the
+                    // thread the hit belongs to.
+                    onTap: () => Navigator.pop(context, record.conversationId),
                     title: Text(
                       hit.body,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                     ),
                     subtitle: Text(
-                      '${record.senderAddress} · ${record.createdAt.toLocal()}',
+                      '${record.senderAddress} · '
+                      '${localizations.formatCompactDate(when)} '
+                      '${localizations.formatTimeOfDay(TimeOfDay.fromDateTime(when))}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),

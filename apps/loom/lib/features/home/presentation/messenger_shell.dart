@@ -1267,14 +1267,26 @@ class _ChatListState extends State<_ChatList> {
                     _LoomMenuButton(
                       label: tr(context, 'More options', 'گزینه‌های بیشتر'),
                       heading: 'Loom',
-                      onSelected: (value) =>
-                          Navigator.pushNamed(context, switch (value) {
-                            'search' => '/search',
-                            'appearance' => '/settings/appearance',
-                            'folders' => '/settings/chat-folders',
-                            'server' => '/node-detail',
-                            _ => '/profile',
-                          }),
+                      onSelected: (value) async {
+                        if (value == 'search') {
+                          // Global search returns the conversation ID of the
+                          // tapped hit so the shell can open that thread.
+                          final target = await Navigator.pushNamed<String>(
+                            context,
+                            '/search',
+                          );
+                          if (mounted && target != null && target.isNotEmpty) {
+                            _openConversation(target);
+                          }
+                          return;
+                        }
+                        Navigator.pushNamed(context, switch (value) {
+                          'appearance' => '/settings/appearance',
+                          'folders' => '/settings/chat-folders',
+                          'server' => '/node-detail',
+                          _ => '/profile',
+                        });
+                      },
                       items: [
                         (
                           'search',
