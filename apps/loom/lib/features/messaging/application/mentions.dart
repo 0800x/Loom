@@ -88,7 +88,12 @@ String? loomResolveMentionAddress(
     }
   }
   try {
-    return LoomAddress.normalizeInput(candidate, homeNode: homeNode).canonical;
+    // normalizeInput treats a leading '@' as the canonical form and demands a
+    // host separator; bare mentions resolve as plain usernames instead.
+    return LoomAddress.normalizeInput(
+      candidate.substring(1),
+      homeNode: homeNode,
+    ).canonical;
   } on FormatException {
     return null;
   }

@@ -131,13 +131,13 @@ void main() {
     addTearDown(onboarding.dispose);
     addTearDown(messaging.dispose);
     await tester.pumpWidget(
-      host(
-        LoomMessagingSessionScope(
-          controller: messaging,
-          child: const MessengerShell(),
+      LoomMessagingSessionScope(
+        controller: messaging,
+        child: host(
+          const MessengerShell(),
+          locale: const Locale('en'),
+          theme: LoomTheme.light(),
         ),
-        locale: const Locale('en'),
-        theme: LoomTheme.light(),
       ),
     );
     await tester.pumpAndSettle();
