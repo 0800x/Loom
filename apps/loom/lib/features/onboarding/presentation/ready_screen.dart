@@ -8,7 +8,11 @@ import '../application/recovery_backup_reminder.dart';
 import 'onboarding_chrome.dart';
 
 class ReadyScreen extends StatefulWidget {
-  const ReadyScreen({super.key});
+  const ReadyScreen({this.reminderStore, super.key});
+
+  /// Optional reminder-store override for widget tests; the real store's
+  /// file IO never completes inside a test's fake-async zone.
+  final LoomRecoveryBackupReminderStore? reminderStore;
   @override
   State<ReadyScreen> createState() => _ReadyScreenState();
 }
@@ -29,7 +33,7 @@ class _ReadyScreenState extends State<ReadyScreen> {
     // reported honestly instead of pretending a backup exists.
     _backupStatus = identityId == null || identityId.isEmpty
         ? Future<LoomRecoveryBackupStatus?>.value(null)
-        : LoomRecoveryBackupReminderStore()
+        : (widget.reminderStore ?? LoomRecoveryBackupReminderStore())
               .load(identityId)
               .catchError((_) => null);
   }

@@ -2,9 +2,9 @@ import 'package:loom_design/loom_design.dart';
 import 'package:loom_models/loom_models.dart';
 import 'package:loom_next/features/nodes/application/node_directory_controller.dart';
 import 'package:loom_next/features/onboarding/application/onboarding_controller.dart';
+import 'package:loom_next/features/onboarding/application/recovery_backup_reminder.dart';
 import 'package:loom_next/features/onboarding/presentation/ready_screen.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -31,6 +31,15 @@ class _Onboarding extends LoomOnboardingController {
   final bool withReceipt;
 }
 
+/// In-memory reminder store: the production store touches the file system,
+/// which never resolves inside the test's fake-async zone.
+class _ReminderStore extends LoomRecoveryBackupReminderStore {
+  _ReminderStore([this.status]);
+  final LoomRecoveryBackupStatus? status;
+  @override
+  Future<LoomRecoveryBackupStatus?> load(String identityId) async => status;
+}
+
 class _PushObserver extends NavigatorObserver {
   int messengerPushes = 0;
 
@@ -45,16 +54,11 @@ Future<void> _pumpReady(
   _Nodes nodes,
   _Onboarding onboarding, {
   _PushObserver? observer,
+  LoomRecoveryBackupReminderStore? reminderStore,
   Locale locale = const Locale('en'),
   double textScale = 1,
   bool disableAnimations = false,
 }) async {
-  // The backup-status row reads the reminder file through path_provider,
-  // which has no platform implementation in widget tests.
-  const pathChannel = MethodChannel('plugins.flutter.io/path_provider');
-  final messenger = tester.binding.defaultBinaryMessenger;
-  messenger.setMockMethodCallHandler(pathChannel, (call) async => '/tmp');
-  addTearDown(() => messenger.setMockMethodCallHandler(pathChannel, null));
   await tester.pumpWidget(
     LoomGlassScope(
       quality: LoomGlassQuality.disabled,
@@ -74,7 +78,8 @@ Future<void> _pumpReady(
             navigatorObservers: [if (observer != null) observer],
             routes: {
               '/': (_) => const Scaffold(body: Text('START')),
-              '/ready': (_) => const ReadyScreen(),
+              '/ready': (_) =>
+                  ReadyScreen(reminderStore: reminderStore ?? _ReminderStore()),
               '/messenger': (_) => const Scaffold(body: Text('MESSANGER')),
             },
             initialRoute: '/ready',
@@ -136,6 +141,18 @@ void main() {
     await tester.ensureVisible(find.text('Start chatting'));
     await tester.pumpAndSettle();
     expect(find.text('Start chatting'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a saved backup reports the saved status', (tester) async {
+    await _pumpReady(
+      tester,
+      nodes,
+      onboarding,
+      reminderStore: _ReminderStore(LoomRecoveryBackupStatus.saved),
+    );
+    expect(find.text('Recovery backup saved'), findsOneWidget);
+    expect(find.text('Backup not confirmed'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
