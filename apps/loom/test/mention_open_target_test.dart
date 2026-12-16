@@ -175,10 +175,11 @@ void main() {
     final profileUp = find.byType(LoomPeerProfileScreen).evaluate().length;
     final ids = messaging.conversations.map((c) => c.id).join(',');
     final peers = messaging.conversations.map((c) => c.peerAddress).join(',');
+    expect(peers, 'saved@devnu.ir,ali@devnu.ir');
     expect(
       find.byType(LoomConversationSurface),
       findsOneWidget,
-      reason: 'profile=$profileUp snackbar=$snackbars ids=[$ids] $error',
+      reason: 'profile=$profileUp snack=$snackbars ids=[$ids]',
     );
     expect(find.byType(LoomPeerProfileScreen), findsNothing);
     expect(error, isNull);
