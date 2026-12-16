@@ -128,7 +128,7 @@ void main() {
     expect(field.controller!.text, 'hello @test:home.example ');
     expect(
       field.controller!.selection.baseOffset,
-      'hello @'.length + '@test:home.example '.length,
+      'hello '.length + '@test:home.example '.length,
     );
     // The strip disappears once the fragment is completed.
     expect(suggestion, findsNothing);
