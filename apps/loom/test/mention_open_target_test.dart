@@ -177,8 +177,9 @@ void main() {
     final mentionBoxes = para.getBoxesForSelection(
       const TextSelection(baseOffset: 5, extentOffset: 19),
     );
+    final box = mentionBoxes.first;
     final mentionCenter = para.localToGlobal(
-      Offset(mentionBoxes.first.center.dx, mentionBoxes.first.center.dy),
+      Offset((box.left + box.right) / 2, (box.top + box.bottom) / 2),
     );
     await tester.tapAt(mentionCenter);
     await tester.pump();
