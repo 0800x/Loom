@@ -753,7 +753,12 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
   }
 
   Future<void> _switchCamera() async {
-    if (_switchingCamera || !_video || !_voice.capturing) return;
+    if (_switchingCamera ||
+        LoomAppLock.instance.locked ||
+        !_video ||
+        !_voice.capturing) {
+      return;
+    }
     setState(() => _switchingCamera = true);
     try {
       final switched = await _camera.switchCamera();

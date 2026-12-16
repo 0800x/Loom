@@ -9,6 +9,7 @@ import '../../../app/loom_strings.dart';
 import 'backup_password_dialog.dart';
 import '../application/onboarding_controller.dart';
 import 'onboarding_chrome.dart';
+import 'onboarding_errors.dart';
 import 'recovery_qr_scanner.dart';
 import '../application/recovery_backup.dart';
 
@@ -189,7 +190,9 @@ class _RestoreIdentityScreenState extends State<RestoreIdentityScreen>
         'Import your recovery file or scan the QR on your printed PDF. You can also enter the words. Then sign in to your original home server.',
         'فایل بازیابی را وارد کن یا QR برگهٔ PDF را اسکن کن. وارد کردن واژه‌ها هم ممکن است. سپس وارد حساب سرور اصلی خودت شو.',
       ),
-      error: controller.errorMessage,
+      error: controller.errorMessage == null
+          ? null
+          : loomOnboardingErrorText(context, controller.errorMessage!),
       ctaLabel: tr(context, 'Restore account', 'بازیابی حساب'),
       onCta: busy ? null : _restore,
       ctaBusy: busy,

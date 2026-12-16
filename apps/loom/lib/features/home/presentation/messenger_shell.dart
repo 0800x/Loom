@@ -37,6 +37,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../messaging/application/encrypted_media.dart';
 import '../../messaging/application/media_preparation.dart';
+import '../../messaging/application/mentions.dart';
 
 import 'package:loom_design/loom_design.dart';
 import 'package:loom_models/loom_models.dart' as models;
@@ -1266,14 +1267,32 @@ class _ChatListState extends State<_ChatList> {
                     _LoomMenuButton(
                       label: tr(context, 'More options', 'گزینه‌های بیشتر'),
                       heading: 'Loom',
-                      onSelected: (value) =>
-                          Navigator.pushNamed(context, switch (value) {
-                            'search' => '/search',
-                            'appearance' => '/settings/appearance',
-                            'folders' => '/settings/chat-folders',
-                            'server' => '/node-detail',
-                            _ => '/profile',
-                          }),
+                      onSelected: (value) async {
+                        if (value == 'search') {
+                          // Global search returns the conversation ID of the
+                          // tapped hit so the shell can open that thread.
+                          final target = await Navigator.pushNamed<String>(
+                            context,
+                            '/search',
+                          );
+                          if (mounted && target != null && target.isNotEmpty) {
+                            widget.onConversationSelected(target);
+                          }
+                          return;
+                        }
+                        if (value == 'appearance') {
+                          Navigator.pushNamed(context, '/settings/appearance');
+                        } else if (value == 'folders') {
+                          Navigator.pushNamed(
+                            context,
+                            '/settings/chat-folders',
+                          );
+                        } else if (value == 'server') {
+                          Navigator.pushNamed(context, '/node-detail');
+                        } else {
+                          Navigator.pushNamed(context, '/profile');
+                        }
+                      },
                       items: [
                         (
                           'search',

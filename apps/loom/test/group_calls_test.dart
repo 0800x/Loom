@@ -139,8 +139,12 @@ class Media extends LoomGroupCallMedia {
 
   @override
   Future<void> speakerphone(bool enabled) async {}
+  int switches = 0;
   @override
-  Future<void> switchCamera() async {}
+  Future<void> switchCamera() async {
+    switches++;
+  }
+
   @override
   Widget? video(String id) => null;
   @override
@@ -205,6 +209,21 @@ void main() {
       LoomAppLock.instance.locked = false;
     },
   );
+  test('rapid camera flips collapse into a single switch', () async {
+    expect(await calls.join('g'), true);
+    final first = calls.switchCamera();
+    final second = calls.switchCamera();
+    await Future.wait([first, second]);
+    expect(media.switches, 1);
+  });
+  test('camera switch outside a connected call is ignored', () async {
+    await calls.switchCamera();
+    expect(media.switches, 0);
+    expect(await calls.join('g'), true);
+    await calls.leave();
+    await calls.switchCamera();
+    expect(media.switches, 0);
+  });
   test('foreign media endpoint is rejected and key wiped', () async {
     groups.url = 'wss://elsewhere.test/conference';
     expect(await calls.join('g'), false);

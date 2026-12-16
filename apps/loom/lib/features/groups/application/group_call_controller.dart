@@ -386,7 +386,17 @@ class LoomGroupCallController extends ChangeNotifier {
   Future<void> toggleMicrophone() =>
       _capture((m) => m.microphone(!m.microphoneEnabled));
   Future<void> toggleCamera() => _capture((m) => m.camera(!m.cameraEnabled));
-  Future<void> switchCamera() => _capture((m) => m.switchCamera());
+  bool _switchingCamera = false;
+
+  Future<void> switchCamera() {
+    // Rapid flips collapse into a single switch: a queued duplicate would
+    // run right after the first and land back on the original lens.
+    if (_switchingCamera) return Future<void>.value();
+    _switchingCamera = true;
+    final pending = _capture((m) => m.switchCamera());
+    return pending.whenComplete(() => _switchingCamera = false);
+  }
+
   Future<void> toggleSpeaker() => _capture((m) async {
     if (!m.supportsSpeakerphone) return;
     final enabled = !speakerEnabled;

@@ -1350,16 +1350,29 @@ class _LocalVideoPreviewState extends State<_LocalVideoPreview>
     if (widget.fill) {
       return preview;
     }
+    if (widget.round) {
+      return Center(
+        child: SizedBox.square(dimension: 220, child: ClipOval(child: preview)),
+      );
+    }
+    // Keep the tile on the video's own shape: a fixed 220px strip across
+    // the full width gave portrait clips a landscape box with letterbox
+    // wedges. The decoder aspect (falling back to 16:9) sizes the box, and
+    // the caps keep huge clips from taking over the pane.
     return Center(
-      child: widget.round
-          ? SizedBox.square(dimension: 220, child: ClipOval(child: preview))
-          : SizedBox(
-              height: 220,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: preview,
-              ),
-            ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480, maxHeight: 420),
+        child: AspectRatio(
+          aspectRatio: LoomMediaPreparation.videoPreviewAspect(
+            round: false,
+            playerAspect: player.value.aspectRatio,
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: preview,
+          ),
+        ),
+      ),
     );
   }
 }

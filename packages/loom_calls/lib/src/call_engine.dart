@@ -346,9 +346,19 @@ class LoomCallEngine extends ChangeNotifier {
     }
   }
 
+  bool _switchingCamera = false;
+
   Future<void> switchCamera() async {
+    if (_switchingCamera || _disposed) return;
     final tracks = _localStream?.getVideoTracks() ?? const <MediaStreamTrack>[];
-    if (tracks.isNotEmpty) await Helper.switchCamera(tracks.first);
+    if (tracks.isEmpty) return;
+    final track = tracks.first;
+    _switchingCamera = true;
+    try {
+      await Helper.switchCamera(track);
+    } finally {
+      _switchingCamera = false;
+    }
   }
 
   Future<void> setSpeakerEnabled(bool enabled) async {

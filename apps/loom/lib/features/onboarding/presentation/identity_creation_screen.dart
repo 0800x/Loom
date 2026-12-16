@@ -5,6 +5,8 @@ import '../../../app/loom_strings.dart';
 import '../../nodes/application/node_directory_controller.dart';
 import '../application/onboarding_controller.dart';
 import 'onboarding_chrome.dart';
+import 'onboarding_errors.dart';
+import 'username_validation.dart';
 
 class IdentityCreationScreen extends StatefulWidget {
   const IdentityCreationScreen({super.key});
@@ -66,7 +68,9 @@ class _IdentityCreationScreenState extends State<IdentityCreationScreen> {
         'Choose how people find you. Next, we’ll help you back up your account.',
         'نامی انتخاب کنید که دوستانتان شما را با آن پیدا کنند. مرحلهٔ بعد، پشتیبان‌گیری حساب است.',
       ),
-      error: controller.errorMessage,
+      error: controller.errorMessage == null
+          ? null
+          : loomOnboardingErrorText(context, controller.errorMessage!),
       ctaLabel: tr(context, 'Continue', 'ادامه'),
       onCta: busy ? null : _continue,
       ctaBusy: busy,
@@ -108,19 +112,55 @@ class _IdentityCreationScreenState extends State<IdentityCreationScreen> {
                     autocorrect: false,
                     enableSuggestions: false,
                     autofillHints: const [AutofillHints.newUsername],
-                    validator: (value) =>
-                        RegExp(
-                          r'^[a-z0-9_][a-z0-9_.-]{2,31}$',
-                        ).hasMatch((value ?? '').trim().toLowerCase())
-                        ? null
-                        : tr(
-                            context,
-                            'Use 3–32 English letters, numbers, _ . or -. Start with a letter, number or _.',
-                            '۳ تا ۳۲ حرف انگلیسی، عدد یا _ . - ؛ با حرف، عدد یا _ شروع کنید.',
-                          ),
+                    validator: (value) {
+                      final issue = inspectLoomUsername(value ?? '');
+                      return switch (issue) {
+                        LoomUsernameIssue.none => null,
+                        LoomUsernameIssue.empty => tr(
+                          context,
+                          'Enter a username.',
+                          'نام کاربری را وارد کنید.',
+                        ),
+                        LoomUsernameIssue.tooShort => tr(
+                          context,
+                          'Use at least 3 characters: English letters, numbers, _ . or -.',
+                          'حداقل ۳ نویسه: حرف یا عدد انگلیسی، _ . یا -.',
+                        ),
+                        LoomUsernameIssue.tooLong => tr(
+                          context,
+                          'Usernames can be up to 32 characters.',
+                          'نام کاربری حداکثر ۳۲ نویسه دارد.',
+                        ),
+                        LoomUsernameIssue.badStart => tr(
+                          context,
+                          'Start with a lowercase English letter, number, or _.',
+                          'با حرف کوچک انگلیسی، عدد یا _ شروع کنید.',
+                        ),
+                        LoomUsernameIssue.badCharacters => tr(
+                          context,
+                          'Use only English letters, numbers, _ . or -.',
+                          'فقط حرف یا عدد انگلیسی، _ . یا - استفاده کنید.',
+                        ),
+                      };
+                    },
                     decoration: InputDecoration(
                       labelText: tr(context, 'Username', 'نام کاربری'),
                       prefixText: '@',
+                      suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                        valueListenable: username,
+                        builder: (context, value, _) {
+                          if (inspectLoomUsername(value.text) !=
+                              LoomUsernameIssue.none) {
+                            return const SizedBox.shrink();
+                          }
+                          return ExcludeSemantics(
+                            child: Icon(
+                              LoomIcons.check_rounded,
+                              color: context.loom.connectivity,
+                            ),
+                          );
+                        },
+                      ),
                     ),
                   ),
                   ValueListenableBuilder<TextEditingValue>(
@@ -128,7 +168,7 @@ class _IdentityCreationScreenState extends State<IdentityCreationScreen> {
                     builder: (context, value, _) => Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: Text(
-                        '@${value.text.trim().toLowerCase().isEmpty ? 'username' : value.text.trim().toLowerCase()}:${node?.domain ?? '…'}',
+                        '@${value.text.isEmpty ? 'username' : value.text}:${node?.domain ?? '…'}',
                         textDirection: TextDirection.ltr,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),

@@ -91,47 +91,24 @@ class LoomOnboardingShell extends StatelessWidget {
                       ),
                       const SizedBox(height: LoomSpacing.md),
                     ],
-                    if (error != null) ...[
-                      AnimatedSize(
-                        duration: motionDuration,
-                        curve: LoomMotion.standard,
-                        alignment: Alignment.topCenter,
-                        child: LoomGlassSurface(
-                          blur: false,
-                          radius: LoomRadii.control,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: LoomSpacing.md,
-                            vertical: LoomSpacing.sm,
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                LoomIcons.error_outline_rounded,
-                                size: LoomIconSize.compact,
-                                color: context.loom.critical,
-                              ),
-                              const SizedBox(width: LoomSpacing.sm),
-                              Expanded(
-                                child: Text(
-                                  error!,
-                                  style: Theme.of(context).textTheme.bodySmall
-                                      ?.copyWith(color: context.loom.critical),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: LoomSpacing.sm),
-                    ],
+                    // The error travels with the scrollable content: with
+                    // the keyboard open on a short screen, keeping it in
+                    // the fixed chrome pushed the header stack past the
+                    // viewport (RenderFlex overflow) before the child even
+                    // got a chance to shrink.
                     if (scrollWholePage)
-                      child
+                      _errorArea(context, motionDuration, error, child)
                     else
                       Expanded(
                         child: SingleChildScrollView(
                           keyboardDismissBehavior:
                               ScrollViewKeyboardDismissBehavior.onDrag,
-                          child: child,
+                          child: _errorArea(
+                            context,
+                            motionDuration,
+                            error,
+                            child,
+                          ),
                         ),
                       ),
                     if (ctaLabel != null) ...[
@@ -183,6 +160,54 @@ class LoomOnboardingShell extends StatelessWidget {
     );
   }
 }
+
+/// Error banner (when present) followed by the screen's own content, so
+/// both live inside the same scrollable region.
+Widget _errorArea(
+  BuildContext context,
+  Duration motionDuration,
+  String? error,
+  Widget child,
+) => Column(
+  crossAxisAlignment: CrossAxisAlignment.stretch,
+  children: [
+    if (error != null) ...[
+      AnimatedSize(
+        duration: motionDuration,
+        curve: LoomMotion.standard,
+        alignment: Alignment.topCenter,
+        child: LoomGlassSurface(
+          blur: false,
+          radius: LoomRadii.control,
+          padding: const EdgeInsets.symmetric(
+            horizontal: LoomSpacing.md,
+            vertical: LoomSpacing.sm,
+          ),
+          child: Row(
+            children: [
+              Icon(
+                LoomIcons.error_outline_rounded,
+                size: LoomIconSize.compact,
+                color: context.loom.critical,
+              ),
+              const SizedBox(width: LoomSpacing.sm),
+              Expanded(
+                child: Text(
+                  error,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: context.loom.critical),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(height: LoomSpacing.sm),
+    ],
+    child,
+  ],
+);
 
 /// Primary action used consistently by the onboarding flow.
 class LoomOnboardingCta extends StatelessWidget {

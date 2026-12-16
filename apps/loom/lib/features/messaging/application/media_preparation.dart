@@ -64,6 +64,22 @@ class LoomMediaPreparation {
     return ratio.clamp(.25, 4.0).toDouble();
   }
 
+  /// Aspect ratio for a video preview box: round thumbnails stay square,
+  /// the decoder's real size wins whenever it is known, and the caller's
+  /// metadata (or the honest 1.3 default) covers the rest.
+  static double videoPreviewAspect({
+    required bool round,
+    double? playerAspect,
+    double fallback = 1.3,
+  }) {
+    if (round) return 1;
+    if (playerAspect != null && playerAspect.isFinite && playerAspect > 0) {
+      return playerAspect;
+    }
+    if (fallback.isFinite && fallback > 0) return fallback;
+    return 1.3;
+  }
+
   static Future<bool> keyboardSticker(File source, String mime) async {
     if (mime == 'image/webp') return true;
     if (mime != 'image/png' || await source.length() > 4 * 1024 * 1024) {

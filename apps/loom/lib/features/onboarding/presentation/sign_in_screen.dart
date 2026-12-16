@@ -7,6 +7,7 @@ import '../../../app/loom_strings.dart';
 import '../application/device_link_service.dart';
 import '../application/onboarding_controller.dart';
 import 'onboarding_chrome.dart';
+import 'onboarding_errors.dart';
 import 'onboarding_flow.dart';
 
 class LoomSignInScreen extends StatefulWidget {
@@ -233,7 +234,11 @@ class _LoomSignInScreenState extends State<LoomSignInScreen> {
               'Sign in, then securely link this device or restore your recovery words.',
               'وارد شوید و دستگاه را امن متصل کنید یا از واژه‌های بازیابی استفاده کنید.',
             ),
-      error: localError ?? controller.errorMessage,
+      error: localError != null
+          ? loomOnboardingErrorText(context, localError!)
+          : controller.errorMessage == null
+          ? null
+          : loomOnboardingErrorText(context, controller.errorMessage!),
       ctaLabel: !hasLocalIdentity && !checkingIdentity
           ? tr(context, 'Sign in and link device', 'ورود و اتصال دستگاه')
           : tr(context, 'Sign in', 'ورود'),

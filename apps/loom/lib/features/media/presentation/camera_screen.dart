@@ -210,20 +210,30 @@ class _CameraScreenState extends State<LoomCameraScreen>
     }
   }
 
+  bool _switching = false;
+
   Future<void> _switch() async {
-    if (_busy || _recording) {
+    // The release/initialize gap leaves _busy false, so the switch itself
+    // needs its own reentrancy latch; a locked app must not flip lenses
+    // either (initialize re-checks, but never start the dance).
+    if (_busy || _switching || _recording || LoomAppLock.instance.locked) {
       return;
     }
-    await _release();
-    _front = !_front;
-    if (mounted) {
-      await _initialize();
+    _switching = true;
+    try {
+      await _release();
+      _front = !_front;
+      if (mounted) {
+        await _initialize();
+      }
+    } finally {
+      _switching = false;
     }
   }
 
   Future<void> _flash() async {
     final camera = _camera;
-    if (camera == null || _busy) {
+    if (camera == null || _busy || _switching) {
       return;
     }
     try {
@@ -250,7 +260,7 @@ class _CameraScreenState extends State<LoomCameraScreen>
 
   Future<void> _shutter() async {
     final camera = _camera;
-    if (camera == null || _busy || LoomAppLock.instance.locked) {
+    if (camera == null || _busy || _switching || LoomAppLock.instance.locked) {
       return;
     }
     final epoch = _epoch;

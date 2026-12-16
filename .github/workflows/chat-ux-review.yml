@@ -25,6 +25,8 @@ jobs:
         run: |
           dart format packages/loom_design/lib packages/loom_design/test apps/loom/lib apps/loom/test
           git diff --binary > chat-ux-format.patch
+          # The patch is also echoed so reviewers can read it from the run log.
+          cat chat-ux-format.patch
       - uses: actions/upload-artifact@v4
         with:
           name: chat-ux-format

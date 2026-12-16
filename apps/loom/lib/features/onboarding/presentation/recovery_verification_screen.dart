@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../app/loom_strings.dart';
 import '../application/onboarding_controller.dart';
 import 'onboarding_chrome.dart';
+import 'onboarding_errors.dart';
 
 class RecoveryVerificationScreen extends StatefulWidget {
   const RecoveryVerificationScreen({super.key});
@@ -72,6 +73,9 @@ class _RecoveryVerificationScreenState
     // An app lock mid-setup discards the pending identity. Without this
     // fallback the words never validate and the user is stuck forever.
     final expired = controller.pendingIdentity == null;
+    final controllerError = controller.errorMessage == null
+        ? null
+        : loomOnboardingErrorText(context, controller.errorMessage!);
     return LoomOnboardingShell(
       step: 3,
       canPop: !busy,
@@ -89,7 +93,7 @@ class _RecoveryVerificationScreenState
               'Enter words 4 and 17 from your saved list. This makes sure you have a working backup before we finish.',
               'واژه‌های ۴ و ۱۷ را از یادداشت خود وارد کنید تا قبل از پایان، از پشتیبان مطمئن شویم.',
             ),
-      error: expired ? null : (localError ?? controller.errorMessage),
+      error: expired ? null : (localError ?? controllerError),
       ctaLabel: expired
           ? tr(context, 'Back to start', 'بازگشت به ابتدا')
           : tr(context, 'Finish setup', 'تکمیل راه‌اندازی'),

@@ -8,19 +8,26 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../app/loom_strings.dart';
 import 'onboarding_chrome.dart';
+import 'onboarding_errors.dart';
 import '../application/device_link_service.dart';
 import '../application/onboarding_controller.dart';
 
 class LinkDeviceScreen extends StatefulWidget {
-  const LinkDeviceScreen({super.key});
+  const LinkDeviceScreen({this.service, super.key});
+
+  /// Optional override for widget tests; production uses the real service.
+  final LoomDeviceLinkService? service;
 
   @override
   State<LinkDeviceScreen> createState() => _LinkDeviceScreenState();
 }
 
 class _LinkDeviceScreenState extends State<LinkDeviceScreen> {
-  final LoomDeviceLinkService _service = LoomDeviceLinkService();
   final TextEditingController _pasteController = TextEditingController();
+
+  LoomDeviceLinkService? _serviceOverride;
+  LoomDeviceLinkService get _service =>
+      _serviceOverride ??= widget.service ?? LoomDeviceLinkService();
   LoomPendingDeviceLinkSession? _pending;
   LoomCreatedDeviceLink? _created;
   bool _initialized = false;
@@ -98,9 +105,16 @@ class _LinkDeviceScreenState extends State<LinkDeviceScreen> {
   }
 
   String _friendlyError(Object error) {
-    final message = error is LoomProtocolException
-        ? error.message
-        : error.toString().replaceAll(RegExp(r'[\r\n]+'), ' ');
+    // Unexpected local failures (network stacks, plugin errors) never
+    // surface their internals; only protocol messages are mapped below.
+    if (error is! LoomProtocolException) {
+      return tr(
+        context,
+        'Something went wrong. Please try again.',
+        'مشکلی پیش آمد. دوباره تلاش کنید.',
+      );
+    }
+    final message = error.message.replaceAll(RegExp(r'[\r\n]+'), ' ');
     return switch (message) {
       'device_link_not_found' => tr(
         context,
@@ -122,7 +136,7 @@ class _LinkDeviceScreenState extends State<LinkDeviceScreen> {
         'The QR belongs to a different Loom account.',
         'این QR مربوط به یک حساب لوم دیگر است.',
       ),
-      _ => message,
+      _ => loomOnboardingErrorText(context, message),
     };
   }
 
@@ -174,11 +188,17 @@ class _LinkDeviceScreenState extends State<LinkDeviceScreen> {
           blur: false,
           padding: const EdgeInsets.all(LoomSpacing.lg),
           child: AnimatedSwitcher(
-            duration: LoomMotion.component,
+            duration: LoomAccessibility.fromContext(context).reduceMotion
+                ? Duration.zero
+                : LoomMotion.component,
             child: _working && created == null
-                ? const Center(child: CircularProgressIndicator())
+                ? const Center(
+                    key: ValueKey('link-busy'),
+                    child: CircularProgressIndicator(),
+                  )
                 : created == null
                 ? Column(
+                    key: const ValueKey('link-idle'),
                     children: [
                       Icon(
                         LoomIcons.qr_code_2_rounded,

@@ -36,6 +36,75 @@ void main() {
     expect(restored.endReason, LoomCallEndReason.remoteHangup);
   });
 
+  test('timeline merge keeps one row per call in start order', () {
+    final store = LoomCallHistoryStore.openInMemory();
+    addTearDown(store.close);
+    final started = DateTime.utc(2026, 12, 1, 10);
+    LoomCallHistoryEntry entry({
+      required String callId,
+      required LoomCallHistoryOutcome outcome,
+      required DateTime at,
+      DateTime? answeredAt,
+      DateTime? endedAt,
+    }) {
+      return LoomCallHistoryEntry(
+        callId: callId,
+        conversationId: 'conv-a',
+        peerIdentityId: 'chn:peer-a',
+        peerAddress: '@alice:node.example',
+        peerDisplayName: 'Alice',
+        kind: LoomCallKind.audio,
+        direction: LoomCallDirection.incoming,
+        outcome: outcome,
+        startedAt: at,
+        answeredAt: answeredAt,
+        endedAt: endedAt,
+      );
+    }
+
+    // The lifecycle writes the same call three times: seeded, answered,
+    // ended. The timeline must keep a single row with the final values.
+    store.upsert(
+      entry(
+        callId: 'call-merge',
+        outcome: LoomCallHistoryOutcome.canceled,
+        at: started,
+      ),
+    );
+    store.upsert(
+      entry(
+        callId: 'call-merge',
+        outcome: LoomCallHistoryOutcome.answered,
+        at: started,
+        answeredAt: started.add(const Duration(seconds: 4)),
+      ),
+    );
+    store.upsert(
+      entry(
+        callId: 'call-merge',
+        outcome: LoomCallHistoryOutcome.answered,
+        at: started,
+        answeredAt: started.add(const Duration(seconds: 4)),
+        endedAt: started.add(const Duration(minutes: 1)),
+      ),
+    );
+    store.upsert(
+      entry(
+        callId: 'call-next',
+        outcome: LoomCallHistoryOutcome.missed,
+        at: started.add(const Duration(minutes: 5)),
+      ),
+    );
+
+    final timeline = store.list();
+    expect(timeline, hasLength(2));
+    expect(timeline.first.callId, 'call-next');
+    expect(timeline.last.callId, 'call-merge');
+    final merged = store.get('call-merge');
+    expect(merged!.outcome, LoomCallHistoryOutcome.answered);
+    expect(merged.duration, const Duration(seconds: 56));
+  });
+
   test('missed filter returns only missed incoming calls', () {
     final store = LoomCallHistoryStore.openInMemory();
     addTearDown(store.close);
