@@ -150,9 +150,17 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pump(const Duration(milliseconds: 350));
 
-    expect(find.byType(LoomConversationSurface), findsOneWidget);
+    final error = tester.takeException();
+    final snackbars = find.byType(SnackBar).evaluate().length;
+    final texts = find.textContaining('does not match a Loom user').evaluate();
+    expect(
+      find.byType(LoomConversationSurface),
+      findsOneWidget,
+      reason: 'snackbars=$snackbars unmatchedText=${texts.length} '
+          'exception=$error',
+    );
     expect(find.byType(LoomPeerProfileScreen), findsNothing);
-    expect(tester.takeException(), isNull);
+    expect(error, isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
