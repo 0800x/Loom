@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:loom_design/loom_design.dart';
 import 'package:loom_models/loom_models.dart';
 import 'package:loom_next/features/nodes/application/node_directory_controller.dart';
@@ -8,8 +10,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 class _Nodes extends LoomNodeDirectoryController {}
+
+class _TempPaths extends PathProviderPlatform {
+  _TempPaths(this.path);
+  final String path;
+  @override
+  Future<String> getTemporaryPath() async => path;
+}
 
 // LoomRecoveryBackup rejects anything outside ^[a-z]{1,16}$, so the
 // synthetic fixture words stay letter-only (aa..df) while remaining
@@ -242,7 +252,26 @@ void main() {
     await tester.tap(find.text('Back up later'));
     await tester.pumpAndSettle();
     expect(find.text('Keep a recovery backup'), findsOneWidget);
+    final temp = Directory.systemTemp.createTempSync('loom_recovery_defer_');
+    final oldPaths = PathProviderPlatform.instance;
+    PathProviderPlatform.instance = _TempPaths(temp.path);
+    addTearDown(() {
+      PathProviderPlatform.instance = oldPaths;
+      temp.deleteSync(recursive: true);
+    });
     await tester.tap(find.text('Continue for now'));
+    // The reminder file write is real IO, which only lands between
+    // runAsync windows; pump until the ready screen takes over.
+    for (
+      var attempt = 0;
+      attempt < 30 && find.text('READY').evaluate().isEmpty;
+      attempt++
+    ) {
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 30)),
+      );
+    }
     await tester.pumpAndSettle();
     expect(onboarding.commitCount, 1);
     expect(find.text('READY'), findsOneWidget);
