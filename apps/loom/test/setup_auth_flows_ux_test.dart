@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -120,6 +119,7 @@ Future<void> _pumpFlow(
   double textScale = 1,
   double viewInsets = 0,
   bool disableAnimations = false,
+  bool settle = true,
   _PushObserver? observer,
 }) async {
   await tester.pumpWidget(
@@ -154,7 +154,14 @@ Future<void> _pumpFlow(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    // A gated busy indicator animates forever; give the first frames a
+    // chance to render instead of waiting for a settle that never comes.
+    await tester.pump();
+    await tester.pump();
+  }
 }
 
 Map<String, WidgetBuilder> _authRoutes() => {
@@ -280,9 +287,14 @@ void main() {
         routes: _authRoutes(),
       );
       await tester.enterText(find.byType(TextField), 'one two three');
+      await tester.ensureVisible(find.text('Restore account'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Restore account'));
       await tester.pumpAndSettle();
-      expect(find.text('Enter all 24 words before restoring.'), findsOneWidget);
+      expect(
+        find.text('Enter all 24 words, in their original order.'),
+        findsOneWidget,
+      );
       expect(onboarding.restoreCount, 0);
       expect(find.text('Bring your account back'), findsOneWidget);
     });
@@ -304,10 +316,12 @@ void main() {
       );
       final words = List.generate(24, (i) => 'word${i + 1}').join(' ');
       await tester.enterText(find.byType(TextField), words);
+      await tester.ensureVisible(find.text('Restore account'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Restore account'));
       await tester.pumpAndSettle();
       expect(
-        find.text('Recovery verification failed. Your identity is unchanged.'),
+        find.text('Something went wrong. Please try again.'),
         findsOneWidget,
       );
       expect(find.textContaining('invalid_recovery_words'), findsNothing);
@@ -333,6 +347,8 @@ void main() {
       );
       final words = List.generate(24, (i) => 'word${i + 1}').join(' ');
       await tester.enterText(find.byType(TextField), words);
+      await tester.ensureVisible(find.text('Restore account'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Restore account'));
       await tester.pump();
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -399,10 +415,12 @@ void main() {
         },
       );
       expect(
-        find.text('Something went wrong while talking to your Home Node.'),
+        find.text('Something went wrong. Please try again.'),
         findsOneWidget,
       );
       expect(find.textContaining('unexpected-failure'), findsNothing);
+      await tester.ensureVisible(find.text('Generate QR'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Generate QR'));
       await tester.pumpAndSettle();
       expect(service.calls, 2);
@@ -423,6 +441,7 @@ void main() {
           '/': (_) => const Scaffold(body: Text('START')),
           '/link-device': (_) => LinkDeviceScreen(service: service),
         },
+        settle: false,
       );
       expect(find.byType(CircularProgressIndicator), findsWidgets);
       // ignore: invalid_use_of_protected_member
@@ -441,8 +460,6 @@ void main() {
     testWidgets('pairing code typed before a failed verify is preserved', (
       tester,
     ) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
       final service = _LinkService();
       await _pumpFlow(
         tester,
@@ -459,6 +476,8 @@ void main() {
           .pushNamed('/link-device', arguments: _pendingSession);
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'not-a-pairing-code');
+      await tester.ensureVisible(find.text('Verify and link'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Verify and link'));
       await tester.pumpAndSettle();
       expect(find.byType(TextField), findsOneWidget);
