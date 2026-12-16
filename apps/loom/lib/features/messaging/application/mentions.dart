@@ -1,3 +1,5 @@
+import 'package:loom_protocol/loom_protocol.dart';
+
 /// A detected or in-progress `@mention` inside composer/message text.
 class LoomMention {
   const LoomMention({
@@ -51,4 +53,43 @@ LoomMention? loomActiveMention(String text, int caret) {
     index--;
   }
   return null;
+}
+
+/// Best-effort address behind a tapped @mention: an exact `@name:host` token
+/// normalizes directly, bare names prefer any already-known address with that
+/// username (current chat, group roster, conversation list, own address) and
+/// otherwise resolve on the signed-in Home Node. Returns null when the token
+/// cannot be a valid Loom address.
+String? loomResolveMentionAddress(
+  String token, {
+  required Iterable<String?> knownAddresses,
+  required String homeNode,
+}) {
+  final raw = token.trim();
+  if (raw.isEmpty) return null;
+  final candidate = raw.startsWith('@') ? raw : '@$raw';
+  final bare = !candidate.substring(1).contains(':');
+  if (!bare) {
+    try {
+      return LoomAddress.normalizeInput(
+        candidate,
+        homeNode: homeNode,
+      ).canonical;
+    } on FormatException {
+      return null;
+    }
+  }
+  final username = candidate.substring(1).toLowerCase();
+  for (final address in knownAddresses) {
+    if (address == null || address.isEmpty) continue;
+    final normalized = address.startsWith('@') ? address : '@$address';
+    if (normalized.substring(1).split(':').first.toLowerCase() == username) {
+      return normalized;
+    }
+  }
+  try {
+    return LoomAddress.normalizeInput(candidate, homeNode: homeNode).canonical;
+  } on FormatException {
+    return null;
+  }
 }

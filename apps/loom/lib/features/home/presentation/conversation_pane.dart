@@ -300,6 +300,106 @@ class _ConversationPaneState extends State<_ConversationPane>
     if (mounted) setState(() {});
   }
 
+  /// Opens the chat or profile behind a tapped @mention: exact addresses and
+  /// already-known usernames win, bare names fall back to the Home Node, and
+  /// addresses with no local conversation open the peer profile surface.
+  Future<void> _openMention(String token) async {
+    if (widget.preview) return;
+    final session = widget.messaging;
+    final receipt = session?.onboarding.receipt;
+    if (session == null || receipt == null) return;
+    final group = session.groupsController?.groups
+        .where((g) => g.id == widget.conversation?.id)
+        .firstOrNull;
+    final groups = session.groupsController;
+    final known = <String?>[
+      widget.conversation?.peerAddress,
+      if (group != null && groups != null)
+        for (final member in group.members) groups.memberCachedAddress(member),
+      for (final conversation in session.conversations)
+        conversation.peerAddress,
+      receipt.address,
+    ];
+    final address = loomResolveMentionAddress(
+      token,
+      knownAddresses: known,
+      homeNode: receipt.homeNode,
+    );
+    if (address == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              tr(
+                context,
+                'This mention does not match a Loom user.',
+                'این اشاره با هیچ کاربر Loom مطابقت ندارد.',
+              ),
+            ),
+          ),
+        );
+      }
+      return;
+    }
+    final canonical = address.toLowerCase();
+    final current = widget.conversation;
+    if (canonical == receipt.address.toLowerCase()) {
+      final saved = session.conversations
+          .where((c) => c.kind == models.LoomConversationKind.self)
+          .firstOrNull;
+      if (saved != null && saved.id != current?.id) {
+        await Navigator.push<void>(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => LoomConversationSurface(conversationId: saved.id),
+          ),
+        );
+      }
+      return;
+    }
+    final existing = session.conversations
+        .where(
+          (c) =>
+              c.kind == models.LoomConversationKind.direct &&
+              c.peerAddress?.toLowerCase() == canonical,
+        )
+        .firstOrNull;
+    if (existing != null && existing.id != current?.id) {
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => LoomConversationSurface(conversationId: existing.id),
+        ),
+      );
+      return;
+    }
+    if (existing == null) {
+      _openMentionProfile(session, address);
+    } else if (mounted) {
+      // The mention points at the chat we are already in: show the profile
+      // so the tap still does something visible.
+      _openMentionProfile(session, address);
+    }
+  }
+
+  void _openMentionProfile(
+    LoomMessagingSessionController session,
+    String address,
+  ) {
+    final username = address.startsWith('@')
+        ? address.substring(1).split(':').first
+        : address;
+    unawaited(
+      showLoomPeerProfile(
+        context,
+        address: address,
+        displayName: username,
+        identityId: session.peerIdentityId(address),
+        messaging: session,
+      ),
+    );
+  }
+
   void _saveDraft() {
     final id = _draftId;
     if (id == null) {
@@ -2103,6 +2203,8 @@ class _ConversationPaneState extends State<_ConversationPane>
                                             _MessageDayLabel(date: date),
                                           _LiveMessageBubble(
                                             message: message,
+                                            onMentionTap: (token) =>
+                                                unawaited(_openMention(token)),
                                             grouped:
                                                 !showDate &&
                                                 index + 1 < messages.length &&

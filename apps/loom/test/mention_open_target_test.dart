@@ -1,0 +1,159 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:loom_design/loom_design.dart';
+import 'package:loom_models/loom_models.dart' as models;
+import 'package:loom_next/features/home/presentation/messenger_shell.dart';
+import 'package:loom_next/features/messaging/application/mentions.dart';
+import 'package:loom_next/features/messaging/application/message_content.dart';
+import 'package:loom_next/features/messaging/application/messaging_session_controller.dart';
+import 'package:loom_next/features/nodes/application/node_directory_controller.dart';
+import 'package:loom_next/features/onboarding/application/onboarding_controller.dart';
+import 'package:loom_next/features/profile/presentation/peer_profile_screen.dart';
+
+import 'widget_smoke_test.dart' show host, usePhoneViewport;
+
+class _Messaging extends LoomMessagingSessionController {
+  _Messaging({required super.onboarding}) {
+    status = LoomMessagingSessionStatus.ready;
+    conversations = [
+      const models.LoomConversation(
+        id: 'saved',
+        kind: models.LoomConversationKind.self,
+        updatedOrder: 2,
+        unreadCount: 0,
+        isMuted: false,
+        isPinned: false,
+      ),
+      const models.LoomConversation(
+        id: 'ali',
+        kind: models.LoomConversationKind.direct,
+        title: 'Ali',
+        peerAddress: '@ali:devnu.ir',
+        updatedOrder: 1,
+        unreadCount: 0,
+        isMuted: false,
+        isPinned: false,
+      ),
+    ];
+    visibleMessages = {
+      'saved': [
+        LoomVisibleMessage(
+          record: models.LoomMessageRecord(
+            id: 'm1',
+            clientId: 'm1',
+            conversationId: 'saved',
+            senderAddress: '@test:home.example',
+            type: models.LoomMessageType.text,
+            ciphertext: 'opaque',
+            protocolVersion: 'test',
+            createdOrder: 1,
+            createdAt: DateTime.utc(2026, 12, 15, 12),
+            deliveryState: models.LoomDeliveryState.sent,
+          ),
+          text: LoomMessageContent(text: 'ping @ali:devnu.ir').encode(),
+          readable: true,
+        ),
+      ],
+    };
+  }
+  @override
+  Future<void> open() async {}
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('loomResolveMentionAddress', () {
+    test('full tokens normalize to a canonical address', () {
+      expect(
+        loomResolveMentionAddress(
+          '@ALI:Devnu.IR',
+          knownAddresses: const [],
+          homeNode: 'home.example',
+        ),
+        '@ali:devnu.ir',
+      );
+    });
+
+    test('bare names prefer a known address over the Home Node guess', () {
+      expect(
+        loomResolveMentionAddress(
+          '@ali',
+          knownAddresses: const [null, '@ali:devnu.ir'],
+          homeNode: 'home.example',
+        ),
+        '@ali:devnu.ir',
+      );
+      expect(
+        loomResolveMentionAddress(
+          '@zed',
+          knownAddresses: const ['@ali:devnu.ir'],
+          homeNode: 'home.example',
+        ),
+        '@zed:home.example',
+      );
+    });
+
+    test('tokens that cannot be Loom addresses resolve to null', () {
+      expect(
+        loomResolveMentionAddress(
+          '@x',
+          knownAddresses: const [],
+          homeNode: 'home.example',
+        ),
+        isNull,
+      );
+      expect(
+        loomResolveMentionAddress(
+          '   ',
+          knownAddresses: const [],
+          homeNode: 'home.example',
+        ),
+        isNull,
+      );
+    });
+  });
+
+  testWidgets('tapping a mention in a message opens that chat', (tester) async {
+    usePhoneViewport(tester);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final nodes = LoomNodeDirectoryController();
+    final onboarding = LoomOnboardingController(nodes: nodes)
+      ..receipt = const models.LoomRegistrationReceipt(
+        accountId: 'test',
+        deviceId: 'test',
+        address: '@test:home.example',
+        homeNode: 'home.example',
+      );
+    final messaging = _Messaging(onboarding: onboarding);
+    addTearDown(nodes.dispose);
+    addTearDown(onboarding.dispose);
+    addTearDown(messaging.dispose);
+    await tester.pumpWidget(
+      host(
+        LoomMessagingSessionScope(
+          controller: messaging,
+          child: const MessengerShell(),
+        ),
+        locale: const Locale('en'),
+        theme: LoomTheme.light(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Saved Messages').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('ping @ali:devnu.ir'), findsOneWidget);
+    await tester.tap(find.text('ping @ali:devnu.ir'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.byType(LoomConversationSurface), findsOneWidget);
+    expect(find.byType(LoomPeerProfileScreen), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+}

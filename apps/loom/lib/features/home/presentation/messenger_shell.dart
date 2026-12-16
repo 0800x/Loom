@@ -1851,6 +1851,7 @@ class _LiveMessageBubble extends StatelessWidget {
     this.fold,
     this.onReactionTap,
     this.onQuickTaps,
+    this.onMentionTap,
   });
 
   final LoomVisibleMessage message;
@@ -1868,6 +1869,10 @@ class _LiveMessageBubble extends StatelessWidget {
 
   /// Quick gestures: 2 taps send a heart, 3 taps a thumbs-up (toggle).
   final ValueChanged<int>? onQuickTaps;
+
+  /// Fires with the raw token (e.g. `@ali:devnu.ir`) when a tappable
+  /// @mention inside the message text is tapped.
+  final ValueChanged<String>? onMentionTap;
 
   @override
   Widget build(BuildContext context) {
@@ -1915,6 +1920,10 @@ class _LiveMessageBubble extends StatelessWidget {
     return LoomMessageBubble(
       presentation: presentation,
       onLinkTap: (uri) async {
+        if (uri.scheme == 'loom-mention') {
+          onMentionTap?.call(Uri.decodeComponent(uri.path));
+          return;
+        }
         if (models.LoomGroupInviteLink.tryParse(uri.toString()) != null) {
           await Navigator.push<void>(
             context,
