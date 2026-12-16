@@ -115,6 +115,7 @@ void main() {
   });
 
   testWidgets('tapping a mention in a message opens that chat', (tester) async {
+    LoomMentionProbe.clear();
     usePhoneViewport(tester);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -164,7 +165,6 @@ void main() {
       findsWidgets,
       reason: 'message is not linked-text; ancestors=$ancestors',
     );
-    LoomMentionProbe.clear();
     final hitTypes = tester
         .hitTestOnBinding(tester.getRect(label).center)
         .path
@@ -182,17 +182,20 @@ void main() {
     final peers = messaging.conversations.map((c) => c.peerAddress).join(',');
     expect(peers, 'null,@ali:devnu.ir');
     final labelType = tester.widget(label).runtimeType;
-    final chain = tester
-        .element(label)
-        .toStringDeep()
-        .split('\n')
-        .take(10)
-        .join('>');
+    final linkedAnc = find
+        .ancestor(
+          of: label,
+          matching: find.byWidgetPredicate(
+            (widget) => widget.runtimeType.toString() == '_LinkedMessageText',
+          ),
+        )
+        .evaluate()
+        .length;
     expect(
       find.byType(LoomConversationSurface),
       findsOneWidget,
       reason:
-          'label=$labelType chain=$chain hits=$hitTypes '
+          'label=$labelType anc=$linkedAnc hits=$hitTypes '
           'probe=[${LoomMentionProbe.events.join(' | ')}] '
           'profile=$profileUp snack=$snackbars ids=[$ids]',
     );
