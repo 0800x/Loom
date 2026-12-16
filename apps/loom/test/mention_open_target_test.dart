@@ -144,6 +144,11 @@ void main() {
     await tester.tap(find.text('Saved Messages').first);
     await tester.pumpAndSettle();
 
+    expect(
+      messaging.conversations.map((c) => c.id).toList(),
+      ['saved', 'ali'],
+      reason: 'startup must not clobber the fixture conversations',
+    );
     final label = find.text('ping @ali:devnu.ir');
     expect(label, findsOneWidget);
     // The linked-text widget must be the one rendering the message: it owns
@@ -170,12 +175,15 @@ void main() {
 
     final error = tester.takeException();
     final snackbars = find.byType(SnackBar).evaluate().length;
-    final texts = find.textContaining('does not match a Loom user').evaluate();
+    final profileUp = find.byType(LoomPeerProfileScreen).evaluate().length;
+    final ids = messaging.conversations
+        .map((c) => '${c.id}:${c.peerAddress}')
+        .join(',');
     expect(
       find.byType(LoomConversationSurface),
       findsOneWidget,
       reason:
-          'snackbars=$snackbars unmatchedText=${texts.length} '
+          'profile=$profileUp snackbar=$snackbars conversations=[$ids] '
           'exception=$error',
     );
     expect(find.byType(LoomPeerProfileScreen), findsNothing);
