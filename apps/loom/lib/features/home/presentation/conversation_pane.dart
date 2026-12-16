@@ -286,11 +286,13 @@ class _ConversationPaneState extends State<_ConversationPane>
         ? selection.baseOffset
         : text.length;
     if (caret < query.start + 1 || caret > text.length) return;
-    final replaced = text.replaceRange(query.start, caret, '@$address ');
+    // Stored addresses already carry the leading '@' (e.g. @alice:home).
+    final token = address.startsWith('@') ? address : '@$address';
+    final replaced = text.replaceRange(query.start, caret, '$token ');
     composer.value = TextEditingValue(
       text: replaced,
       selection: TextSelection.collapsed(
-        offset: query.start + address.length + 2,
+        offset: query.start + token.length + 1,
       ),
     );
     _mentionQuery = null;
