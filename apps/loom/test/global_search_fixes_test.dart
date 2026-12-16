@@ -18,7 +18,10 @@ class _SearchMessaging extends LoomMessagingSessionController {
   List<({models.LoomMessageRecord record, String body})> searchLocalMessages(
     String query, {
     int limit = 80,
-  }) => query.trim().isEmpty ? const [] : [hit];
+  }) {
+    if (query.trim().isEmpty) return const [];
+    return [hit];
+  }
 }
 
 void main() {
@@ -41,24 +44,26 @@ void main() {
   Widget host(
     LoomMessagingSessionController messaging, {
     Locale locale = const Locale('en'),
-  }) => MaterialApp(
-    locale: locale,
-    localizationsDelegates: const [
-      GlobalMaterialLocalizations.delegate,
-      GlobalWidgetsLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
-    ],
-    supportedLocales: const [Locale('en'), Locale('fa')],
-    onGenerateRoute: (settings) {
-      if (settings.name == '/search') {
-        return MaterialPageRoute<String>(
-          builder: (_) => GlobalSearchScreen(messaging: messaging),
-        );
-      }
-      return MaterialPageRoute<String>(builder: (_) => const _Landing());
-    },
-    home: const _Landing(),
-  );
+  }) {
+    return MaterialApp(
+      locale: locale,
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: const [Locale('en'), Locale('fa')],
+      onGenerateRoute: (settings) {
+        if (settings.name == '/search') {
+          return MaterialPageRoute<String>(
+            builder: (_) => GlobalSearchScreen(messaging: messaging),
+          );
+        }
+        return MaterialPageRoute<String>(builder: (_) => const _Landing());
+      },
+      home: const _Landing(),
+    );
+  }
 
   testWidgets('a tapped hit returns its conversation ID to the shell', (
     tester,

@@ -393,9 +393,8 @@ class LoomGroupCallController extends ChangeNotifier {
     // run right after the first and land back on the original lens.
     if (_switchingCamera) return Future<void>.value();
     _switchingCamera = true;
-    return _capture(
-      (m) => m.switchCamera(),
-    ).whenComplete(() => _switchingCamera = false);
+    final pending = _capture((m) => m.switchCamera());
+    return pending.whenComplete(() => _switchingCamera = false);
   }
 
   Future<void> toggleSpeaker() => _capture((m) async {

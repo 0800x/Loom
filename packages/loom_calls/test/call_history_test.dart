@@ -46,19 +46,21 @@ void main() {
       required DateTime at,
       DateTime? answeredAt,
       DateTime? endedAt,
-    }) => LoomCallHistoryEntry(
-      callId: callId,
-      conversationId: 'conv-a',
-      peerIdentityId: 'chn:peer-a',
-      peerAddress: '@alice:node.example',
-      peerDisplayName: 'Alice',
-      kind: LoomCallKind.audio,
-      direction: LoomCallDirection.incoming,
-      outcome: outcome,
-      startedAt: at,
-      answeredAt: answeredAt,
-      endedAt: endedAt,
-    );
+    }) {
+      return LoomCallHistoryEntry(
+        callId: callId,
+        conversationId: 'conv-a',
+        peerIdentityId: 'chn:peer-a',
+        peerAddress: '@alice:node.example',
+        peerDisplayName: 'Alice',
+        kind: LoomCallKind.audio,
+        direction: LoomCallDirection.incoming,
+        outcome: outcome,
+        startedAt: at,
+        answeredAt: answeredAt,
+        endedAt: endedAt,
+      );
+    }
 
     // The lifecycle writes the same call three times: seeded, answered,
     // ended. The timeline must keep a single row with the final values.

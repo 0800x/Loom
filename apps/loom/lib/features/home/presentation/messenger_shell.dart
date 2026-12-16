@@ -1276,16 +1276,22 @@ class _ChatListState extends State<_ChatList> {
                             '/search',
                           );
                           if (mounted && target != null && target.isNotEmpty) {
-                            _openConversation(target);
+                            widget.onConversationSelected(target);
                           }
                           return;
                         }
-                        Navigator.pushNamed(context, switch (value) {
-                          'appearance' => '/settings/appearance',
-                          'folders' => '/settings/chat-folders',
-                          'server' => '/node-detail',
-                          _ => '/profile',
-                        });
+                        if (value == 'appearance') {
+                          Navigator.pushNamed(context, '/settings/appearance');
+                        } else if (value == 'folders') {
+                          Navigator.pushNamed(
+                            context,
+                            '/settings/chat-folders',
+                          );
+                        } else if (value == 'server') {
+                          Navigator.pushNamed(context, '/node-detail');
+                        } else {
+                          Navigator.pushNamed(context, '/profile');
+                        }
                       },
                       items: [
                         (
