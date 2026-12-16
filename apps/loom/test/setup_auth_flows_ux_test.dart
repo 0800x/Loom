@@ -197,11 +197,10 @@ void main() {
         initialRoute: '/sign-in',
         routes: _authRoutes(),
       );
-      await tester.enterText(find.byType(TextFormField).first, 'alice');
-      await tester.enterText(
-        find.byType(TextFormField).at(1),
-        'wrong-password',
-      );
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'chat.example.org');
+      await tester.enterText(fields.at(1), 'alice');
+      await tester.enterText(fields.at(2), 'wrong-password');
       await tester.tap(find.text('Sign in'));
       await tester.pumpAndSettle();
       expect(
@@ -210,7 +209,7 @@ void main() {
       );
       expect(find.textContaining('invalid_credentials'), findsNothing);
       expect(failing.signInCount, 1);
-      expect(find.text('Welcome back.'), findsOneWidget);
+      expect(find.text('Welcome back'), findsOneWidget);
     });
 
     testWidgets('loading blocks back and then navigates exactly once', (
@@ -228,15 +227,17 @@ void main() {
         routes: _authRoutes(),
         observer: observer,
       );
-      await tester.enterText(find.byType(TextFormField).first, 'alice');
-      await tester.enterText(find.byType(TextFormField).at(1), 'secret-pass');
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'chat.example.org');
+      await tester.enterText(fields.at(1), 'alice');
+      await tester.enterText(fields.at(2), 'secret-pass');
       await tester.tap(find.text('Sign in'));
       await tester.pump();
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       // ignore: invalid_use_of_protected_member
       await tester.binding.handlePopRoute();
       await tester.pump();
-      expect(find.text('Welcome back.'), findsOneWidget);
+      expect(find.text('Welcome back'), findsOneWidget);
       gate.complete();
       await tester.pumpAndSettle();
       expect(observer.pushes('/messenger'), 1);
@@ -342,7 +343,7 @@ void main() {
       gate.complete();
       await tester.pumpAndSettle();
       expect(observer.pushes('/sign-in'), 1);
-      expect(find.text('Welcome back.'), findsOneWidget);
+      expect(find.text('Welcome back'), findsOneWidget);
       expect(find.byType(RestoreIdentityScreen), findsNothing);
     });
 
