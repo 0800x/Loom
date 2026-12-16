@@ -357,7 +357,12 @@ class _ConversationPaneState extends State<_ConversationPane>
         await Navigator.push<void>(
           context,
           MaterialPageRoute<void>(
-            builder: (_) => LoomConversationSurface(conversationId: saved.id),
+            builder: (_) => Scaffold(
+              body: LoomConversationSurface(
+                conversationId: saved.id,
+                onBack: () => Navigator.pop(context),
+              ),
+            ),
           ),
         );
       }
@@ -374,7 +379,12 @@ class _ConversationPaneState extends State<_ConversationPane>
       await Navigator.push<void>(
         context,
         MaterialPageRoute<void>(
-          builder: (_) => LoomConversationSurface(conversationId: existing.id),
+          builder: (_) => Scaffold(
+            body: LoomConversationSurface(
+              conversationId: existing.id,
+              onBack: () => Navigator.pop(context),
+            ),
+          ),
         ),
       );
       return;
