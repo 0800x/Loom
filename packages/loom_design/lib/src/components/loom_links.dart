@@ -60,3 +60,19 @@ List<({int start, int end, Uri uri})> loomDetectLinks(String text) {
   }
   return links;
 }
+
+/// Temporary diagnostic sink for the mention tap chain. Wired probes append
+/// here so widget tests can read the events back through a failure reason.
+/// Remove together with the probe call sites once the chain is verified.
+class LoomMentionProbe {
+  LoomMentionProbe._();
+
+  /// Events captured since the last [clear].
+  static final events = <String>[];
+
+  /// Records one chain event.
+  static void log(String event) => events.add(event);
+
+  /// Empties the event list.
+  static void clear() => events.clear();
+}

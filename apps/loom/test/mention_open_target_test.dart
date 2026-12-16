@@ -181,11 +181,19 @@ void main() {
     final ids = messaging.conversations.map((c) => c.id).join(',');
     final peers = messaging.conversations.map((c) => c.peerAddress).join(',');
     expect(peers, 'null,@ali:devnu.ir');
+    final labelType = tester.widget(label).runtimeType;
+    final chain = tester
+        .element(label)
+        .toStringDeep()
+        .split('\n')
+        .take(10)
+        .join('>');
     expect(
       find.byType(LoomConversationSurface),
       findsOneWidget,
       reason:
-          'probe=[${LoomMentionProbe.events.join(' | ')}] hits=$hitTypes '
+          'label=$labelType chain=$chain hits=$hitTypes '
+          'probe=[${LoomMentionProbe.events.join(' | ')}] '
           'profile=$profileUp snack=$snackbars ids=[$ids]',
     );
     expect(find.byType(LoomPeerProfileScreen), findsNothing);
