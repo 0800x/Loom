@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -467,6 +468,11 @@ void main() {
     testWidgets('pairing code typed before a failed verify is preserved', (
       tester,
     ) async {
+      // Desktop layout: no camera scanner, so the paste field and CTA fit
+      // the short test viewport. Cleared before the body returns because
+      // binding invariants run before tearDown callbacks.
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
       final service = _LinkService();
       await _pumpFlow(
         tester,
@@ -490,6 +496,7 @@ void main() {
       expect(field.controller!.text, 'not-a-pairing-code');
       expect(find.byIcon(LoomIcons.error_outline_rounded), findsWidgets);
       expect(service.calls, 0);
+      debugDefaultTargetPlatformOverride = null;
     });
 
     testWidgets('Persian RTL, large text and keyboard keep the CTA usable', (

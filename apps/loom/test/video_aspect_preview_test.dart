@@ -159,7 +159,16 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Saved Messages').first);
-    await tester.pumpAndSettle();
+    // The row's cache lookup keeps a busy indicator alive (real file IO
+    // only lands between runAsync windows), so poll instead of settling.
+    for (var attempt = 0; attempt < 30; attempt++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 30)),
+      );
+      if (find.byTooltip('Download').evaluate().isNotEmpty) break;
+    }
+    await tester.pump(const Duration(milliseconds: 350));
 
     expect(find.byTooltip('Download'), findsOneWidget);
     final ratios = tester
