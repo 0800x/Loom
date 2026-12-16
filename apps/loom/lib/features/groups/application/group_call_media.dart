@@ -259,13 +259,18 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
   Future<void> speakerphone(bool enabled) => supportsSpeakerphone
       ? rtc.Helper.setSpeakerphoneOn(enabled)
       : Future<void>.value();
+  bool _switchingCamera = false;
+
   @override
   Future<void> switchCamera() async {
+    if (_closed || _switchingCamera) return;
     final track = _room?.localParticipant?.videoTrackPublications
         .where((p) => p.source == lk.TrackSource.camera)
         .firstOrNull
         ?.track;
-    if (track is lk.LocalVideoTrack) {
+    if (track is! lk.LocalVideoTrack) return;
+    _switchingCamera = true;
+    try {
       await track.setCameraPosition(
         track.currentOptions is lk.CameraCaptureOptions &&
                 (track.currentOptions as lk.CameraCaptureOptions)
@@ -274,6 +279,8 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
             ? lk.CameraPosition.back
             : lk.CameraPosition.front,
       );
+    } finally {
+      _switchingCamera = false;
     }
   }
 
