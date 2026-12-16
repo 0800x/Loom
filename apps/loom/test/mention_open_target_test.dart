@@ -116,7 +116,6 @@ void main() {
   });
 
   testWidgets('tapping a mention in a message opens that chat', (tester) async {
-    LoomMentionProbe.clear();
     usePhoneViewport(tester);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -166,11 +165,6 @@ void main() {
       findsWidgets,
       reason: 'message is not linked-text; ancestors=$ancestors',
     );
-    final hitTypes = tester
-        .hitTestOnBinding(tester.getRect(label).center)
-        .path
-        .map((entry) => entry.target.runtimeType)
-        .join('>');
     // Tap the laid-out boxes of the mention glyphs themselves, not the
     // text widget center (the text may be aligned away from its middle).
     final para = tester.renderObject<RenderParagraph>(label);
@@ -181,19 +175,6 @@ void main() {
     final mentionCenter = para.localToGlobal(
       Offset((box.left + box.right) / 2, (box.top + box.bottom) / 2),
     );
-    final local = para.globalToLocal(mentionCenter);
-    final posAt = para.getPositionForOffset(local);
-    LoomMentionProbe.log(
-      'box=${box.left.toStringAsFixed(1)},${box.top.toStringAsFixed(1)},'
-      '${box.right.toStringAsFixed(1)},${box.bottom.toStringAsFixed(1)} '
-      'local=${local.dx.toStringAsFixed(1)},${local.dy.toStringAsFixed(1)} '
-      'pos=${posAt.offset}',
-    );
-    final mentionHits = tester
-        .hitTestOnBinding(mentionCenter)
-        .path
-        .map((entry) => entry.target.runtimeType)
-        .join('>');
     final labelType = tester.widget(label).runtimeType;
     final linkedAnc = find
         .ancestor(
@@ -219,9 +200,8 @@ void main() {
       find.byType(LoomConversationSurface),
       findsOneWidget,
       reason:
-          'label=$labelType anc=$linkedAnc hits=$hitTypes mHits=$mentionHits '
-          'probe=[${LoomMentionProbe.events.join(' | ')}] '
-          'profile=$profileUp snack=$snackbars ids=[$ids]',
+          'label=$labelType anc=$linkedAnc profile=$profileUp '
+          'snack=$snackbars ids=[$ids]',
     );
     expect(find.byType(LoomPeerProfileScreen), findsNothing);
     expect(error, isNull);

@@ -1016,10 +1016,6 @@ class _LinkedMessageTextState extends State<_LinkedMessageText> {
   @override
   Widget build(BuildContext context) {
     _clear();
-    LoomMentionProbe.log(
-      'build text=${widget.text} tap=${widget.onLinkTap != null} '
-      'sel=${widget.selectable} links=${loomDetectLinks(widget.text).length}',
-    );
     final spans = <InlineSpan>[];
     var offset = 0;
     for (final link in loomDetectLinks(widget.text)) {

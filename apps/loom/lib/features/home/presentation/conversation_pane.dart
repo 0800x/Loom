@@ -304,14 +304,9 @@ class _ConversationPaneState extends State<_ConversationPane>
   /// already-known usernames win, bare names fall back to the Home Node, and
   /// addresses with no local conversation open the peer profile surface.
   Future<void> _openMention(String token) async {
-    LoomMentionProbe.log('open token=$token preview=${widget.preview}');
     if (widget.preview) return;
     final session = widget.messaging;
     final receipt = session?.onboarding.receipt;
-    LoomMentionProbe.log('receipt=${receipt?.address}');
-    LoomMentionProbe.log(
-      'convs=${session?.conversations.map((c) => '${c.id}/${c.kind.name}/${c.peerAddress}').join(',')}',
-    );
     if (session == null || receipt == null) return;
     final group = session.groupsController?.groups
         .where((g) => g.id == widget.conversation?.id)
@@ -330,7 +325,6 @@ class _ConversationPaneState extends State<_ConversationPane>
       knownAddresses: known,
       homeNode: receipt.homeNode,
     );
-    LoomMentionProbe.log('address=$address');
     if (address == null) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
