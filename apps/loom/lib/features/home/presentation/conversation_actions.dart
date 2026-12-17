@@ -745,37 +745,45 @@ class _MessageReactionChips extends StatelessWidget {
         runSpacing: 4,
         children: [
           for (final entry in entries)
-            InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: onTap == null ? null : () => onTap!(entry.key),
-              child: AnimatedContainer(
-                duration: LoomAccessibility.fromContext(context).reduceMotion
-                    ? Duration.zero
-                    : const Duration(milliseconds: 140),
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(
-                  color: entry.key == ownEmoji
-                      ? context.loom.primary.withValues(alpha: .18)
-                      : context.loom.surfaceElevated.withValues(alpha: .82),
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: entry.key == ownEmoji
-                        ? context.loom.primary.withValues(alpha: .55)
-                        : context.loom.border.withValues(alpha: .4),
+            LoomStaggerReveal(
+              key: ValueKey<String>(entry.key),
+              duration: const Duration(milliseconds: 220),
+              offset: 6,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: onTap == null ? null : () => onTap!(entry.key),
+                child: AnimatedContainer(
+                  duration: LoomAccessibility.fromContext(context).reduceMotion
+                      ? Duration.zero
+                      : const Duration(milliseconds: 140),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
                   ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(entry.key, style: const TextStyle(fontSize: 14)),
-                    if (entry.value > 1) ...[
-                      const SizedBox(width: 3),
-                      Text(
-                        '${entry.value}',
-                        style: Theme.of(context).textTheme.labelSmall,
-                      ),
+                  decoration: BoxDecoration(
+                    color: entry.key == ownEmoji
+                        ? context.loom.primary.withValues(alpha: .18)
+                        : context.loom.surfaceElevated.withValues(alpha: .82),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: entry.key == ownEmoji
+                          ? context.loom.primary.withValues(alpha: .55)
+                          : context.loom.border.withValues(alpha: .4),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(entry.key, style: const TextStyle(fontSize: 14)),
+                      if (entry.value > 1) ...[
+                        const SizedBox(width: 3),
+                        Text(
+                          '${entry.value}',
+                          style: Theme.of(context).textTheme.labelSmall,
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -786,17 +794,59 @@ class _MessageReactionChips extends StatelessWidget {
 }
 
 /// Typing row shown above the composer while peers are actively typing.
-class _TypingIndicator extends StatelessWidget {
+class _TypingIndicator extends StatefulWidget {
   const _TypingIndicator({required this.peers});
 
   final Map<String, DateTime> peers;
 
   @override
+  State<_TypingIndicator> createState() => _TypingIndicatorState();
+}
+
+class _TypingIndicatorState extends State<_TypingIndicator>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _clock = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncClock();
+  }
+
+  @override
+  void didUpdateWidget(covariant _TypingIndicator oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncClock();
+  }
+
+  /// The clock only runs while someone is actually typing; an idle indicator
+  /// must stay still so background tabs and tests never spin forever.
+  void _syncClock() {
+    final shouldRun =
+        widget.peers.isNotEmpty &&
+        !LoomAccessibility.fromContext(context).reduceMotion;
+    if (shouldRun && !_clock.isAnimating) {
+      _clock.repeat();
+    } else if (!shouldRun && _clock.isAnimating) {
+      _clock.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _clock.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (peers.isEmpty) {
+    if (widget.peers.isEmpty) {
       return const SizedBox.shrink();
     }
-    final names = peers.keys.toList(growable: false);
+    final names = widget.peers.keys.toList(growable: false);
     final label = names.length == 1
         ? tr(
             context,
@@ -810,11 +860,20 @@ class _TypingIndicator extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 2, 16, 2),
       child: Row(
         children: [
-          SizedBox.square(
-            dimension: 14,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: context.loom.primary,
+          SizedBox(
+            height: 14,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < 3; i++) ...[
+                  if (i > 0) const SizedBox(width: 3),
+                  _TypingDot(
+                    clock: _clock,
+                    index: i,
+                    color: context.loom.primary,
+                  ),
+                ],
+              ],
             ),
           ),
           const SizedBox(width: 8),
@@ -832,4 +891,32 @@ class _TypingIndicator extends StatelessWidget {
       ),
     );
   }
+}
+
+class _TypingDot extends StatelessWidget {
+  const _TypingDot({
+    required this.clock,
+    required this.index,
+    required this.color,
+  });
+
+  final Animation<double> clock;
+  final int index;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: clock,
+    builder: (context, _) {
+      final wave = math.sin((clock.value - index * 0.18) * 2 * math.pi);
+      return Container(
+        width: 5,
+        height: 5,
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: .35 + .55 * (wave * .5 + .5)),
+          shape: BoxShape.circle,
+        ),
+      );
+    },
+  );
 }

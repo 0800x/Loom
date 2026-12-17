@@ -283,7 +283,25 @@ class _DeliveryIcon extends StatelessWidget {
       LoomDeliveryState.failed => p.critical,
       _ => neutral ?? p.textMuted,
     };
-    return Icon(icon, size: LoomIconSize.compact, color: color);
+    final reduce = LoomAccessibility.fromContext(context).reduceMotion;
+    return AnimatedSwitcher(
+      duration: reduce ? Duration.zero : LoomMotion.component,
+      switchInCurve: LoomMotion.emphasized,
+      switchOutCurve: LoomMotion.emphasized,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.7, end: 1).animate(animation),
+          child: child,
+        ),
+      ),
+      child: Icon(
+        icon,
+        key: ValueKey<LoomDeliveryState>(state),
+        size: LoomIconSize.compact,
+        color: color,
+      ),
+    );
   }
 }
 
@@ -655,6 +673,7 @@ class LoomMessageBubble extends StatelessWidget {
                         onLongPress: onActions,
                         onSecondaryTap: onActions,
                         child: LoomPressable(
+                          emphasis: highlighted,
                           child: AnimatedContainer(
                             duration: reduceMotion
                                 ? Duration.zero
