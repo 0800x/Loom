@@ -106,8 +106,8 @@ void main() {
       _host(_bubble(mine: true, text: 'grouped', grouped: true)),
     );
     var radius = (_bubbleDecoration(tester).borderRadius! as BorderRadius);
-    expect(radius.topRight, const Radius.circular(6));
-    expect(radius.topLeft, const Radius.circular(LoomRadii.surface));
+    expect(radius.topRight, const Radius.circular(LoomRadii.bubbleTail));
+    expect(radius.topLeft, const Radius.circular(LoomRadii.bubble));
 
     // Sender corners stay physical with the side spec above.
     await tester.pumpWidget(
@@ -117,43 +117,37 @@ void main() {
       ),
     );
     radius = _bubbleDecoration(tester).borderRadius! as BorderRadius;
-    expect(radius.topRight, const Radius.circular(6));
-    expect(radius.topLeft, const Radius.circular(LoomRadii.surface));
+    expect(radius.topRight, const Radius.circular(LoomRadii.bubbleTail));
+    expect(radius.topLeft, const Radius.circular(LoomRadii.bubble));
   });
 
-  testWidgets('bubbles paint the paired gradient recipe, not a fixed slate', (
+  testWidgets('bubbles paint flat paired fills with a whisper of shadow', (
     tester,
   ) async {
-    await tester.pumpWidget(_host(_bubble(mine: true, text: 'Gradient mine')));
+    await tester.pumpWidget(_host(_bubble(mine: true, text: 'Flat mine')));
     final mine = _bubbleDecoration(tester);
-    final mineGradient = mine.gradient! as LinearGradient;
-    expect(mineGradient.colors, hasLength(2));
-    expect(mineGradient.colors.first, isNot(mineGradient.colors.last));
-    expect(mineGradient.colors.contains(const Color(0xFF263441)), isFalse);
+    expect(mine.gradient, isNull);
+    final mineColor = mine.color!;
+    expect(mineColor, isNot(const Color(0xFF263441)));
     expect(_bubbleForeground(tester).border, isNotNull);
+    // Flat means flat: one soft shadow, never the old heavy drop.
+    expect(mine.boxShadow, hasLength(1));
+    expect(mine.boxShadow!.single.blurRadius, lessThanOrEqualTo(8));
+    expect(mine.boxShadow!.single.color.a, lessThanOrEqualTo(.12));
 
-    await tester.pumpWidget(
-      _host(_bubble(mine: false, text: 'Gradient theirs')),
-    );
+    await tester.pumpWidget(_host(_bubble(mine: false, text: 'Flat theirs')));
     final theirs = _bubbleDecoration(tester);
-    final theirsGradient = theirs.gradient! as LinearGradient;
-    expect(theirsGradient.colors, hasLength(2));
-    expect(theirsGradient.colors.first, isNot(theirsGradient.colors.last));
-    expect(theirsGradient.colors.contains(const Color(0xFF263441)), isFalse);
+    expect(theirs.gradient, isNull);
     // The pair is a pair: outgoing reads stronger than incoming on both
-    // gradient and border.
-    expect(theirsGradient.colors.first, isNot(mineGradient.colors.first));
+    // fill and border, without any gradient depth.
+    expect(theirs.color, isNot(mineColor));
     expect(
-      LoomBubbleRecipes.mine.strongAlpha,
-      greaterThan(LoomBubbleRecipes.theirs.strongAlpha),
+      LoomBubbleRecipes.mine.fillAlpha,
+      greaterThan(LoomBubbleRecipes.theirs.fillAlpha),
     );
     expect(
       LoomBubbleRecipes.mine.borderAlpha,
       greaterThan(LoomBubbleRecipes.theirs.borderAlpha),
-    );
-    expect(
-      LoomBubbleRecipes.theirs.softAlpha,
-      lessThan(LoomBubbleRecipes.theirs.strongAlpha),
     );
     expect(tester.takeException(), isNull);
   });
