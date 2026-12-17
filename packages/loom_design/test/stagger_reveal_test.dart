@@ -40,7 +40,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 60));
     expect(_opacity(tester).opacity, 0);
     expect(ended, isFalse);
-    await tester.pump(const Duration(milliseconds: 400));
+    // The delay elapses mid-pump; settle so the rise actually plays out
+    // (a ticker only starts counting on the frame after forward()).
+    await tester.pumpAndSettle();
     expect(_opacity(tester).opacity, 1);
     expect(ended, isTrue);
     expect(tester.takeException(), isNull);

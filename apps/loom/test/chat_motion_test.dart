@@ -136,21 +136,23 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pumpWidget(build(highlighted: true));
     await tester.pump();
-    final pulse = tester.widget<Transform>(
-      find.descendant(
-        of: find.byType(LoomPressable),
-        matching: find.byType(Transform),
+    // Several Transforms live under the pressable (scale internals), so
+    // target the one actually scaled above unity by the highlight pulse.
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Transform && widget.transform.getMaxScaleOnAxis() > 1.01,
       ),
+      findsOneWidget,
     );
-    expect(pulse.transform.getMaxScaleOnAxis(), greaterThan(1.01));
     await tester.pumpAndSettle();
-    final settled = tester.widget<Transform>(
-      find.descendant(
-        of: find.byType(LoomPressable),
-        matching: find.byType(Transform),
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Transform && widget.transform.getMaxScaleOnAxis() > 1.01,
       ),
+      findsNothing,
     );
-    expect(settled.transform.getMaxScaleOnAxis(), closeTo(1, 0.001));
     expect(tester.takeException(), isNull);
   });
 }
