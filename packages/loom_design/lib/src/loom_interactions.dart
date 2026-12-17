@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'loom_accessibility.dart';
@@ -7,16 +9,45 @@ import 'loom_tokens.dart';
 
 /// Adds tactile feedback without replacing a button's gestures or semantics.
 class LoomPressable extends StatefulWidget {
-  const LoomPressable({required this.child, this.enabled = true, super.key});
+  const LoomPressable({
+    required this.child,
+    this.enabled = true,
+    this.emphasis = false,
+    super.key,
+  });
   final Widget child;
   final bool enabled;
+
+  /// When true, flips on a one-shot scale pulse for highlight feedback.
+  final bool emphasis;
 
   @override
   State<LoomPressable> createState() => _LoomPressableState();
 }
 
-class _LoomPressableState extends State<LoomPressable> {
+class _LoomPressableState extends State<LoomPressable>
+    with SingleTickerProviderStateMixin {
   bool _pressed = false;
+
+  late final AnimationController _emphasis = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 600),
+    value: 1,
+  );
+
+  @override
+  void didUpdateWidget(covariant LoomPressable oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.emphasis && !oldWidget.emphasis) {
+      _emphasis.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _emphasis.dispose();
+    super.dispose();
+  }
 
   void _press(bool value) {
     if (_pressed != value) {
@@ -25,23 +56,29 @@ class _LoomPressableState extends State<LoomPressable> {
   }
 
   @override
-  Widget build(BuildContext context) => Listener(
-        onPointerDown: widget.enabled ? (_) => _press(true) : null,
-        onPointerUp: (_) => _press(false),
-        onPointerCancel: (_) => _press(false),
+  Widget build(BuildContext context) {
+    final reduce = LoomAccessibility.fromContext(context).reduceMotion;
+    return Listener(
+      onPointerDown: widget.enabled ? (_) => _press(true) : null,
+      onPointerUp: (_) => _press(false),
+      onPointerCancel: (_) => _press(false),
+      child: AnimatedBuilder(
+        animation: _emphasis,
+        builder: (context, child) {
+          final pulse = reduce
+              ? 1.0
+              : 1 + .03 * (1 - Curves.easeOutCubic.transform(_emphasis.value));
+          return Transform.scale(scale: pulse, child: child);
+        },
         child: AnimatedScale(
-          scale: widget.enabled &&
-                  _pressed &&
-                  !LoomAccessibility.fromContext(context).reduceMotion
-              ? .97
-              : 1,
-          duration: LoomAccessibility.fromContext(context).reduceMotion
-              ? Duration.zero
-              : const Duration(milliseconds: 90),
+          scale: widget.enabled && _pressed && !reduce ? .97 : 1,
+          duration: reduce ? Duration.zero : const Duration(milliseconds: 90),
           curve: LoomMotion.standard,
           child: widget.child,
         ),
-      );
+      ),
+    );
+  }
 }
 
 /// A one-time entry transition. Rebuilding an existing keyed item does not
@@ -82,6 +119,99 @@ class LoomReveal extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A one-time entry transition with a stagger delay: opening choreography
+/// brings list items up in sequence instead of all at once. The delay timer
+/// is cancelled on dispose so recycling items never leave a pending timer.
+class LoomStaggerReveal extends StatefulWidget {
+  const LoomStaggerReveal({
+    required this.child,
+    this.animate = true,
+    this.delay = Duration.zero,
+    this.duration = const Duration(milliseconds: 280),
+    this.offset = 12,
+    this.onEnd,
+    super.key,
+  });
+
+  final Widget child;
+  final bool animate;
+
+  /// How long to wait before the rise starts.
+  final Duration delay;
+  final Duration duration;
+  final double offset;
+  final VoidCallback? onEnd;
+
+  @override
+  State<LoomStaggerReveal> createState() => _LoomStaggerRevealState();
+}
+
+class _LoomStaggerRevealState extends State<LoomStaggerReveal>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  Timer? _pendingDelay;
+  var _started = false;
+
+  bool get _moving =>
+      widget.animate && !LoomAccessibility.fromContext(context).reduceMotion;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(vsync: this, duration: widget.duration);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (!_moving) {
+      // Reduced motion lands on the final frame without a transition.
+      _controller.value = 1;
+      widget.onEnd?.call();
+      return;
+    }
+    if (widget.delay == Duration.zero) {
+      _run();
+      return;
+    }
+    _pendingDelay = Timer(widget.delay, () {
+      _pendingDelay = null;
+      if (mounted) _run();
+    });
+  }
+
+  void _run() {
+    _controller.forward().whenComplete(() {
+      if (mounted) widget.onEnd?.call();
+    });
+  }
+
+  @override
+  void dispose() {
+    _pendingDelay?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _controller,
+        builder: (context, child) {
+          final t = LoomMotion.emphasized.transform(_controller.value);
+          return Opacity(
+            opacity: t,
+            child: Transform.translate(
+              offset: Offset(0, widget.offset * (1 - t)),
+              child: child,
+            ),
+          );
+        },
+        child: widget.child,
+      );
 }
 
 /// New outgoing bubbles rise from the composer edge and settle into place.

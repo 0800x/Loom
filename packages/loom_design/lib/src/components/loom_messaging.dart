@@ -283,7 +283,25 @@ class _DeliveryIcon extends StatelessWidget {
       LoomDeliveryState.failed => p.critical,
       _ => neutral ?? p.textMuted,
     };
-    return Icon(icon, size: LoomIconSize.compact, color: color);
+    final reduce = LoomAccessibility.fromContext(context).reduceMotion;
+    return AnimatedSwitcher(
+      duration: reduce ? Duration.zero : LoomMotion.component,
+      switchInCurve: LoomMotion.emphasized,
+      switchOutCurve: LoomMotion.emphasized,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.7, end: 1).animate(animation),
+          child: child,
+        ),
+      ),
+      child: Icon(
+        icon,
+        key: ValueKey<LoomDeliveryState>(state),
+        size: LoomIconSize.compact,
+        color: color,
+      ),
+    );
   }
 }
 
@@ -404,35 +422,29 @@ class LoomMessageBubble extends StatelessWidget {
           // entrance motion and quote markers follow the text direction.
           final radius = BorderRadius.only(
             topLeft: Radius.circular(
-              grouped && !mine ? 6 : LoomRadii.surface,
+              grouped && !mine ? LoomRadii.bubbleTail : LoomRadii.bubble,
             ),
             topRight: Radius.circular(
-              grouped && mine ? 6 : LoomRadii.surface,
+              grouped && mine ? LoomRadii.bubbleTail : LoomRadii.bubble,
             ),
-            bottomLeft: Radius.circular(mine ? LoomRadii.surface : 6),
-            bottomRight: Radius.circular(mine ? 6 : LoomRadii.surface),
+            bottomLeft: Radius.circular(
+              mine ? LoomRadii.bubble : LoomRadii.bubbleTail,
+            ),
+            bottomRight: Radius.circular(
+              mine ? LoomRadii.bubbleTail : LoomRadii.bubble,
+            ),
           );
-          // Paired bubble recipe: mine leans on the primary tint, theirs on a
-          // quiet info tint, both blended over the surface color as one soft
-          // diagonal gradient — no fixed slate base per theme.
+          // Paired flat recipe: mine leans on the primary tint, theirs on a
+          // quiet info tint, each blended over the elevated surface as one
+          // uniform fill — no gradient depth, no fixed slate base per theme.
           final recipe =
               mine ? LoomBubbleRecipes.mine : LoomBubbleRecipes.theirs;
           final tint = mine ? p.primary : p.info;
-          final bubbleGradient = round || sticker
+          final bubbleFill = round || sticker
               ? null
-              : LinearGradient(
-                  begin: AlignmentDirectional.topStart,
-                  end: AlignmentDirectional.bottomEnd,
-                  colors: [
-                    Color.alphaBlend(
-                      tint.withValues(alpha: recipe.strongAlpha),
-                      p.surfaceElevated,
-                    ),
-                    Color.alphaBlend(
-                      tint.withValues(alpha: recipe.softAlpha),
-                      p.surfaceElevated,
-                    ),
-                  ],
+              : Color.alphaBlend(
+                  tint.withValues(alpha: recipe.fillAlpha),
+                  p.surfaceElevated,
                 );
           final reduceMotion =
               LoomAccessibility.fromContext(context).reduceMotion;
@@ -661,6 +673,7 @@ class LoomMessageBubble extends StatelessWidget {
                         onLongPress: onActions,
                         onSecondaryTap: onActions,
                         child: LoomPressable(
+                          emphasis: highlighted,
                           child: AnimatedContainer(
                             duration: reduceMotion
                                 ? Duration.zero
@@ -688,18 +701,17 @@ class LoomMessageBubble extends StatelessWidget {
                                     ? const EdgeInsets.fromLTRB(10, 6, 6, 0)
                                     : EdgeInsets.zero,
                             decoration: BoxDecoration(
-                              color:
-                                  round || sticker ? Colors.transparent : null,
-                              gradient: bubbleGradient,
+                              color: round || sticker
+                                  ? Colors.transparent
+                                  : bubbleFill,
                               borderRadius: radius,
                               boxShadow: round || sticker
                                   ? null
                                   : [
                                       BoxShadow(
-                                        color: p.shadow.withValues(alpha: .20),
-                                        blurRadius: 10,
-                                        spreadRadius: -6,
-                                        offset: const Offset(0, 5),
+                                        color: p.shadow.withValues(alpha: .08),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 2),
                                       ),
                                     ],
                             ),

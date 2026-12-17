@@ -50,6 +50,9 @@ class _ConversationPaneState extends State<_ConversationPane>
   Timer? _highlightTimer;
   final _knownMessages = <String>{};
   final _enteringMessages = <String>{};
+  bool _openChoreo = false;
+  Timer? _openChoreoTimer;
+  final _openRevealed = <String>{};
   DateTime? _latestMessageAt;
   int _scrollEpoch = 0;
   List<LoomVisibleMessage>? _observedMessages;
@@ -73,6 +76,7 @@ class _ConversationPaneState extends State<_ConversationPane>
     composer.addListener(_notifyTyping);
     composer.addListener(_trackMention);
     _observeMessages(initial: true);
+    if (!widget.preview) _startOpenChoreo();
   }
 
   /// Keeps the @mention suggestion strip in sync with the caret. The strip
@@ -300,6 +304,116 @@ class _ConversationPaneState extends State<_ConversationPane>
     if (mounted) setState(() {});
   }
 
+  /// Opens the chat or profile behind a tapped @mention: exact addresses and
+  /// already-known usernames win, bare names fall back to the Home Node, and
+  /// addresses with no local conversation open the peer profile surface.
+  Future<void> _openMention(String token) async {
+    if (widget.preview) return;
+    final session = widget.messaging;
+    final receipt = session?.onboarding.receipt;
+    if (session == null || receipt == null) return;
+    final group = session.groupsController?.groups
+        .where((g) => g.id == widget.conversation?.id)
+        .firstOrNull;
+    final groups = session.groupsController;
+    final known = <String?>[
+      widget.conversation?.peerAddress,
+      if (group != null && groups != null)
+        for (final member in group.members) groups.memberCachedAddress(member),
+      for (final conversation in session.conversations)
+        conversation.peerAddress,
+      receipt.address,
+    ];
+    final address = loomResolveMentionAddress(
+      token,
+      knownAddresses: known,
+      homeNode: receipt.homeNode,
+    );
+    if (address == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              tr(
+                context,
+                'This mention does not match a Loom user.',
+                'این اشاره با هیچ کاربر Loom مطابقت ندارد.',
+              ),
+            ),
+          ),
+        );
+      }
+      return;
+    }
+    final canonical = address.toLowerCase();
+    final current = widget.conversation;
+    if (canonical == receipt.address.toLowerCase()) {
+      final saved = session.conversations
+          .where((c) => c.kind == models.LoomConversationKind.self)
+          .firstOrNull;
+      if (saved != null && saved.id != current?.id) {
+        await Navigator.push<void>(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => Scaffold(
+              body: LoomConversationSurface(
+                conversationId: saved.id,
+                onBack: () => Navigator.pop(context),
+              ),
+            ),
+          ),
+        );
+      }
+      return;
+    }
+    final existing = session.conversations
+        .where(
+          (c) =>
+              c.kind == models.LoomConversationKind.direct &&
+              c.peerAddress?.toLowerCase() == canonical,
+        )
+        .firstOrNull;
+    if (existing != null && existing.id != current?.id) {
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => Scaffold(
+            body: LoomConversationSurface(
+              conversationId: existing.id,
+              onBack: () => Navigator.pop(context),
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+    if (existing == null) {
+      _openMentionProfile(session, address);
+    } else if (mounted) {
+      // The mention points at the chat we are already in: show the profile
+      // so the tap still does something visible.
+      _openMentionProfile(session, address);
+    }
+  }
+
+  void _openMentionProfile(
+    LoomMessagingSessionController session,
+    String address,
+  ) {
+    final username = address.startsWith('@')
+        ? address.substring(1).split(':').first
+        : address;
+    unawaited(
+      showLoomPeerProfile(
+        context,
+        address: address,
+        displayName: username,
+        identityId: session.peerIdentityId(address),
+        messaging: session,
+      ),
+    );
+  }
+
   void _saveDraft() {
     final id = _draftId;
     if (id == null) {
@@ -319,6 +433,17 @@ class _ConversationPaneState extends State<_ConversationPane>
     }
   }
 
+  /// Opening a conversation brings the first messages up in a short
+  /// staggered rise; the window closes once the last delayed item lands.
+  void _startOpenChoreo() {
+    _openChoreoTimer?.cancel();
+    _openRevealed.clear();
+    _openChoreo = true;
+    _openChoreoTimer = Timer(const Duration(milliseconds: 900), () {
+      if (mounted) setState(() => _openChoreo = false);
+    });
+  }
+
   @override
   void didUpdateWidget(covariant _ConversationPane oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -334,6 +459,7 @@ class _ConversationPaneState extends State<_ConversationPane>
       _enteringMessages.clear();
       ++_scrollEpoch;
       _observeMessages(initial: true);
+      if (!widget.preview) _startOpenChoreo();
       if (messageScroll.hasClients) {
         messageScroll.jumpTo(widget.drafts.scrollOffsets[_draftId] ?? 0);
       }
@@ -346,6 +472,7 @@ class _ConversationPaneState extends State<_ConversationPane>
   void dispose() {
     ++_scrollEpoch;
     _highlightTimer?.cancel();
+    _openChoreoTimer?.cancel();
     widget.messaging?.releaseConversationWatcher(this);
     WidgetsBinding.instance.removeObserver(this);
     messageScroll.removeListener(_scheduleRead);
@@ -2073,163 +2200,180 @@ class _ConversationPaneState extends State<_ConversationPane>
                                   final quoted = quote != null
                                       ? _messagesByClientId[quote['clientId']]
                                       : _messagesById[quotedId];
-                                  return LoomSendReveal(
-                                    key: ValueKey(message.record.clientId),
-                                    outgoing:
-                                        message.record.senderAddress ==
-                                        messaging!.onboarding.receipt?.address,
-                                    animate:
-                                        index < 4 &&
-                                        _enteringMessages.contains(
-                                          message.record.clientId,
+                                  final clientId = message.record.clientId;
+                                  final outgoing =
+                                      message.record.senderAddress ==
+                                      messaging!.onboarding.receipt?.address;
+                                  final entering =
+                                      index < 4 &&
+                                      _enteringMessages.contains(clientId);
+                                  final choreo =
+                                      _openChoreo &&
+                                      index < 8 &&
+                                      !_openRevealed.contains(clientId);
+                                  final content = KeyedSubtree(
+                                    key: _messageKeys.putIfAbsent(
+                                      clientId,
+                                      () => GlobalKey(),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        if (showDate &&
+                                            message
+                                                    .record
+                                                    .metadata['groupTimestampKnown'] !=
+                                                false)
+                                          _MessageDayLabel(date: date),
+                                        _LiveMessageBubble(
+                                          message: message,
+                                          onMentionTap: (token) =>
+                                              unawaited(_openMention(token)),
+                                          grouped:
+                                              !showDate &&
+                                              index + 1 < messages.length &&
+                                              messages[index + 1]
+                                                      .record
+                                                      .senderAddress ==
+                                                  message
+                                                      .record
+                                                      .senderAddress &&
+                                              message.record.createdAt
+                                                      .difference(
+                                                        messages[index + 1]
+                                                            .record
+                                                            .createdAt,
+                                                      )
+                                                      .abs() <
+                                                  const Duration(minutes: 5),
+                                          highlighted:
+                                              selectedMessage ||
+                                              _highlighted ==
+                                                  message.record.clientId,
+                                          onQuoteTap: quoted == null
+                                              ? null
+                                              : () => unawaited(
+                                                  _jumpToReply(
+                                                    quoted.record.clientId,
+                                                  ),
+                                                ),
+                                          onActions: selectingMessages
+                                              ? () => _toggleMessageSelection(
+                                                  message,
+                                                )
+                                              : () => _messageActions(message),
+                                          onTap: selectingMessages
+                                              ? () => _toggleMessageSelection(
+                                                  message,
+                                                )
+                                              : null,
+                                          fold: conversation == null
+                                              ? null
+                                              : messaging
+                                                    .messageFolds[conversation
+                                                    .id]?[message
+                                                    .record
+                                                    .clientId],
+                                          onReactionTap: conversation == null
+                                              ? null
+                                              : (emoji) => unawaited(
+                                                  messaging.reactToMessage(
+                                                    conversation.id,
+                                                    message,
+                                                    emoji,
+                                                  ),
+                                                ),
+                                          onQuickTaps:
+                                              selectingMessages ||
+                                                  conversation == null ||
+                                                  !message.readable
+                                              ? null
+                                              : (count) => unawaited(
+                                                  messaging.reactToMessage(
+                                                    conversation.id,
+                                                    message,
+                                                    count >= 3 ? '👍' : '❤️',
+                                                  ),
+                                                ),
+                                          onReply:
+                                              message.readable &&
+                                                  !selectingMessages
+                                              ? () => _reply(message)
+                                              : null,
+                                          quotedText:
+                                              quotedId == null && quote == null
+                                              ? null
+                                              : message.content
+                                                        .resolvedReplyExcerpt(
+                                                          quoted?.readable ==
+                                                                  true
+                                                              ? quoted!
+                                                                    .content
+                                                                    .replyExcerpt
+                                                              : null,
+                                                        ) ??
+                                                    tr(
+                                                      context,
+                                                      'Original message unavailable',
+                                                      'پیام اصلی در دسترس نیست',
+                                                    ),
+                                          quotedAuthor: quote == null
+                                              ? null
+                                              : quote['sender'] ==
+                                                    messaging
+                                                        .onboarding
+                                                        .receipt
+                                                        ?.address
+                                              ? tr(context, 'You', 'شما')
+                                              : conversation?.title ??
+                                                    tr(
+                                                      context,
+                                                      'Reply',
+                                                      'پاسخ',
+                                                    ),
+                                          content:
+                                              message.readable &&
+                                                  (message.content.attachment !=
+                                                          null ||
+                                                      message
+                                                              .content
+                                                              .location !=
+                                                          null)
+                                              ? _RichMessageContent(
+                                                  message: message,
+                                                  messaging: messaging,
+                                                )
+                                              : null,
+                                          ownAddress: messaging
+                                              .onboarding
+                                              .receipt
+                                              ?.address,
                                         ),
-                                    onEnd: () => _enteringMessages.remove(
-                                      message.record.clientId,
+                                      ],
                                     ),
-                                    child: KeyedSubtree(
-                                      key: _messageKeys.putIfAbsent(
-                                        message.record.clientId,
-                                        () => GlobalKey(),
-                                      ),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.stretch,
-                                        children: [
-                                          if (showDate &&
-                                              message
-                                                      .record
-                                                      .metadata['groupTimestampKnown'] !=
-                                                  false)
-                                            _MessageDayLabel(date: date),
-                                          _LiveMessageBubble(
-                                            message: message,
-                                            grouped:
-                                                !showDate &&
-                                                index + 1 < messages.length &&
-                                                messages[index + 1]
-                                                        .record
-                                                        .senderAddress ==
-                                                    message
-                                                        .record
-                                                        .senderAddress &&
-                                                message.record.createdAt
-                                                        .difference(
-                                                          messages[index + 1]
-                                                              .record
-                                                              .createdAt,
-                                                        )
-                                                        .abs() <
-                                                    const Duration(minutes: 5),
-                                            highlighted:
-                                                selectedMessage ||
-                                                _highlighted ==
-                                                    message.record.clientId,
-                                            onQuoteTap: quoted == null
-                                                ? null
-                                                : () => unawaited(
-                                                    _jumpToReply(
-                                                      quoted.record.clientId,
-                                                    ),
-                                                  ),
-                                            onActions: selectingMessages
-                                                ? () => _toggleMessageSelection(
-                                                    message,
-                                                  )
-                                                : () =>
-                                                      _messageActions(message),
-                                            onTap: selectingMessages
-                                                ? () => _toggleMessageSelection(
-                                                    message,
-                                                  )
-                                                : null,
-                                            fold: conversation == null
-                                                ? null
-                                                : messaging
-                                                      .messageFolds[conversation
-                                                      .id]?[message
-                                                      .record
-                                                      .clientId],
-                                            onReactionTap: conversation == null
-                                                ? null
-                                                : (emoji) => unawaited(
-                                                    messaging.reactToMessage(
-                                                      conversation.id,
-                                                      message,
-                                                      emoji,
-                                                    ),
-                                                  ),
-                                            onQuickTaps:
-                                                selectingMessages ||
-                                                    conversation == null ||
-                                                    !message.readable
-                                                ? null
-                                                : (count) => unawaited(
-                                                    messaging.reactToMessage(
-                                                      conversation.id,
-                                                      message,
-                                                      count >= 3 ? '👍' : '❤️',
-                                                    ),
-                                                  ),
-                                            onReply:
-                                                message.readable &&
-                                                    !selectingMessages
-                                                ? () => _reply(message)
-                                                : null,
-                                            quotedText:
-                                                quotedId == null &&
-                                                    quote == null
-                                                ? null
-                                                : message.content
-                                                          .resolvedReplyExcerpt(
-                                                            quoted?.readable ==
-                                                                    true
-                                                                ? quoted!
-                                                                      .content
-                                                                      .replyExcerpt
-                                                                : null,
-                                                          ) ??
-                                                      tr(
-                                                        context,
-                                                        'Original message unavailable',
-                                                        'پیام اصلی در دسترس نیست',
-                                                      ),
-                                            quotedAuthor: quote == null
-                                                ? null
-                                                : quote['sender'] ==
-                                                      messaging
-                                                          .onboarding
-                                                          .receipt
-                                                          ?.address
-                                                ? tr(context, 'You', 'شما')
-                                                : conversation?.title ??
-                                                      tr(
-                                                        context,
-                                                        'Reply',
-                                                        'پاسخ',
-                                                      ),
-                                            content:
-                                                message.readable &&
-                                                    (message
-                                                                .content
-                                                                .attachment !=
-                                                            null ||
-                                                        message
-                                                                .content
-                                                                .location !=
-                                                            null)
-                                                ? _RichMessageContent(
-                                                    message: message,
-                                                    messaging: messaging,
-                                                  )
-                                                : null,
-                                            ownAddress: messaging
-                                                .onboarding
-                                                .receipt
-                                                ?.address,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
+                                  );
+
+                                  return KeyedSubtree(
+                                    key: ValueKey(clientId),
+                                    child: entering
+                                        ? LoomSendReveal(
+                                            outgoing: outgoing,
+                                            animate: true,
+                                            onEnd: () => _enteringMessages
+                                                .remove(clientId),
+                                            child: content,
+                                          )
+                                        : choreo
+                                        ? LoomStaggerReveal(
+                                            delay: Duration(
+                                              milliseconds: index * 45,
+                                            ),
+                                            onEnd: () =>
+                                                _openRevealed.add(clientId),
+                                            child: content,
+                                          )
+                                        : content,
                                   );
                                 },
                               ),

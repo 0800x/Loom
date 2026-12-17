@@ -1,10 +1,16 @@
-/// HTTP(S) links only. Does not fetch or preview destinations.
+/// Launchable links plus tappable @mention tokens (`@alice`,
+/// `@alice:home.example`).
+///
+/// Mentions map to `loom-mention:` URIs whose percent-encoded path carries the
+/// raw token (e.g. `loom-mention:%40alice%3Ahome.example`), so consumers can
+/// tell mentions apart from HTTP(S) links before launching anything.
+/// Results are sorted by position and never overlap.
 List<({int start, int end, Uri uri})> loomDetectLinks(String text) {
+  final found = <({int start, int end, Uri uri})>[];
   final pattern = RegExp(
     r'(?:https?://|www\.)[^\s<>\u200c]+|(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?\.)+[a-zA-Z]{2,24}(?:/[^\s<>\u200c]*)?',
     caseSensitive: false,
   );
-  final links = <({int start, int end, Uri uri})>[];
   for (final match in pattern.allMatches(text)) {
     if (match.start > 0 &&
         RegExp(r'[\w@:/.-]').hasMatch(text[match.start - 1])) {
@@ -26,7 +32,31 @@ List<({int start, int end, Uri uri})> loomDetectLinks(String text) {
         uri.userInfo.isNotEmpty) {
       continue;
     }
-    links.add((start: match.start, end: match.start + value.length, uri: uri));
+    found.add((start: match.start, end: match.start + value.length, uri: uri));
+  }
+
+  // Full (`@name:host`) and bare (`@name`) mentions. The bare alternative
+  // stops at a dot so address-shaped text (`@ali.com`) is never half-tapped.
+  final mentionPattern = RegExp(
+    r'(?<![\w@])@(?:[A-Za-z0-9_][A-Za-z0-9_.-]*:[A-Za-z0-9.-]+|[A-Za-z0-9_][A-Za-z0-9_-]*)(?![A-Za-z0-9_.-])',
+  );
+  for (final match in mentionPattern.allMatches(text)) {
+    final value = match.group(0)!.replaceFirst(RegExp(r'[.,!?;:،؛؟]+$'), '');
+    if (value.isEmpty || value == '@') continue;
+    found.add((
+      start: match.start,
+      end: match.start + value.length,
+      uri: Uri(scheme: 'loom-mention', path: Uri.encodeComponent(value)),
+    ));
+  }
+
+  found.sort((a, b) => a.start.compareTo(b.start));
+  final links = <({int start, int end, Uri uri})>[];
+  for (final link in found) {
+    if (links.isNotEmpty && link.start < links.last.end) {
+      continue;
+    }
+    links.add(link);
   }
   return links;
 }
