@@ -669,8 +669,8 @@ class LoomMessageBubble extends StatelessWidget {
                               top: grouped
                                   ? 2
                                   : compact
-                                      ? 4
-                                      : 10,
+                                      ? 2
+                                      : 8,
                               bottom: 2,
                             ),
                             padding: content == null
