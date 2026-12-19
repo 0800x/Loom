@@ -208,7 +208,7 @@ class _LoomGlassComposerState extends State<LoomGlassComposer> {
       ),
       child: LoomGlassSurface(
         strength: LoomGlassStrength.standard,
-        liveBackdrop: false,
+        liveBackdrop: true,
         tint: p.surfaceElevated,
         radius: 26,
         // Symmetric horizontal padding: the same breathing room on both

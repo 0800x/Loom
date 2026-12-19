@@ -742,13 +742,13 @@ class _ConversationPaneState extends State<_ConversationPane>
             LoomAppLock.instance.locked) {
           return;
         }
-        final duration = await _chooseLocation(
+        final selection = await _chooseLocation(
           context,
           LatLng(position.latitude, position.longitude),
           live: choice == 'live',
         );
         if (!mounted ||
-            duration == null ||
+            selection == null ||
             widget.conversation?.id != conversation.id ||
             LoomAppLock.instance.locked) {
           return;
@@ -756,13 +756,13 @@ class _ConversationPaneState extends State<_ConversationPane>
         final ok = choice == 'live'
             ? await messaging.startLiveLocation(
                 conversation.id,
-                duration,
+                selection.duration,
                 initialPosition: position,
               )
             : await messaging.sendLocation(
                 conversation.id,
-                position.latitude,
-                position.longitude,
+                selection.point.latitude,
+                selection.point.longitude,
               );
         if (!ok && mounted) {
           _showComingSoon(

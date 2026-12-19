@@ -461,8 +461,7 @@ class LoomMessageBubble extends StatelessWidget {
           final sticker = presentation == LoomMessagePresentation.sticker;
           final round = presentation == LoomMessagePresentation.roundVideo;
           final framed = presentation == LoomMessagePresentation.photo ||
-              presentation == LoomMessagePresentation.video ||
-              presentation == LoomMessagePresentation.location;
+              presentation == LoomMessagePresentation.video;
           final overlay =
               (framed || round) && text.isEmpty && quotedText == null;
           final foreground = sticker

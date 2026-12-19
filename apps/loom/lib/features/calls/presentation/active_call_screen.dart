@@ -68,6 +68,7 @@ class _LoomActiveCallScreenState extends State<LoomActiveCallScreen> {
   bool _chromeVisible = true;
   Offset? _previewPosition;
   bool _draggingPreview = false;
+  bool _largePreview = false;
 
   @override
   void initState() {
@@ -145,10 +146,18 @@ class _LoomActiveCallScreenState extends State<LoomActiveCallScreen> {
                     final controlsHeight = terminal
                         ? 90.0
                         : (wrapped ? 2 : 1) * (66 + 26 * textScale) + 24;
-                    final previewWidth = constraints.maxWidth < 360
+                    final enlarge =
+                        _largePreview &&
+                        constraints.maxHeight > controlsHeight + 320 &&
+                        constraints.maxWidth >= 320;
+                    final previewWidth = enlarge
+                        ? 156.0
+                        : constraints.maxWidth < 360
                         ? 88.0
                         : 108.0;
-                    final previewHeight = constraints.maxHeight < 450
+                    final previewHeight = enlarge
+                        ? 208.0
+                        : constraints.maxHeight < 450
                         ? 84.0
                         : 144.0;
                     const minY = 80.0;
@@ -202,16 +211,19 @@ class _LoomActiveCallScreenState extends State<LoomActiveCallScreen> {
                               top: 0,
                               left: 0,
                               right: 0,
-                              height: 150,
+                              bottom: 0,
                               child: IgnorePointer(
                                 child: DecoratedBox(
                                   decoration: BoxDecoration(
                                     gradient: LinearGradient(
                                       begin: Alignment.topCenter,
                                       end: Alignment.bottomCenter,
+                                      stops: [0, .23, .62, 1],
                                       colors: [
                                         Colors.black87,
                                         Colors.transparent,
+                                        Colors.transparent,
+                                        Colors.black87,
                                       ],
                                     ),
                                   ),
@@ -240,7 +252,10 @@ class _LoomActiveCallScreenState extends State<LoomActiveCallScreen> {
                                   'پیش‌نمایش دوربین شما',
                                 ),
                                 child: GestureDetector(
-                                  onTap: () {},
+                                  onTap: () => setState(() {
+                                    _largePreview = !_largePreview;
+                                    _previewPosition = null;
+                                  }),
                                   onPanStart: (_) =>
                                       setState(() => _draggingPreview = true),
                                   onPanUpdate: (details) => setState(() {
@@ -461,7 +476,7 @@ class _CallBackdrop extends StatelessWidget {
           radius: 1.3,
           colors: [
             Color.alphaBlend(
-              context.loom.primary.withAlphaFraction(.14),
+              context.loom.primary.withAlphaFraction(.38),
               stage.surfaceElevated,
             ),
             stage.surfaceElevated,
@@ -575,7 +590,7 @@ class _CallBackdrop extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white.withAlphaFraction(.08),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withAlphaFraction(.12)),
+        border: Border.all(color: Colors.white.withAlphaFraction(.18)),
       ),
       child: Wrap(
         alignment: WrapAlignment.center,
@@ -724,7 +739,8 @@ class _LiveControls extends StatelessWidget {
     ];
     return LoomGlassSurface(
       strength: LoomGlassStrength.strong,
-      radius: LoomRadii.sheet,
+      radius: 32,
+      liveBackdrop: true,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -842,7 +858,8 @@ class _ActionState extends State<_Action> {
                   ? const LoomBusyIndicator(color: Colors.white)
                   : Icon(widget.icon),
               style: IconButton.styleFrom(
-                minimumSize: const Size.square(48),
+                minimumSize: const Size.square(52),
+                shape: const CircleBorder(),
                 backgroundColor: widget.destructive
                     ? LoomTheme.darkPalette.critical
                     : widget.selected

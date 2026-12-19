@@ -32,6 +32,7 @@ class _LoomProfileHeaderState extends State<LoomProfileHeader> {
   void didUpdateWidget(covariant LoomProfileHeader oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.identityId != widget.identityId) {
+      _expanded = false;
       _bind();
     }
   }
@@ -109,127 +110,171 @@ class _LoomProfileHeaderState extends State<LoomProfileHeader> {
   @override
   Widget build(BuildContext context) {
     final photo = _store?.photo;
-    final cover = _expanded && photo != null;
+
     final compactHeight =
         300.0 +
         (MediaQuery.textScalerOf(context).scale(28) - 28).clamp(0.0, 28.0) * 3;
-    return SliverAppBar(
-      pinned: true,
-      stretch: true,
-      expandedHeight: _expanded
-          ? (MediaQuery.sizeOf(context).height * .72).clamp(
-              compactHeight + 20,
-              720.0,
-            )
-          : compactHeight,
-      stretchTriggerOffset: 90,
-      onStretchTrigger: _expand,
-      backgroundColor: context.loom.background,
-      surfaceTintColor: Colors.transparent,
-      title: Text(widget.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      actions: [
-        if (_expanded)
-          IconButton(
-            tooltip: tr(context, 'Collapse photo', 'جمع کردن عکس'),
-            onPressed: () => setState(() => _expanded = false),
-            icon: const Icon(LoomIcons.close_fullscreen_rounded),
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(widget.identityId),
+      tween: Tween(begin: 0, end: _expanded ? 1 : 0),
+      duration: LoomAccessibility.fromContext(context).reduceMotion
+          ? Duration.zero
+          : LoomMotion.base,
+      curve: Curves.easeOutCubic,
+      builder: (context, t, _) {
+        final cover = photo != null && t > 0;
+        return SliverAppBar(
+          pinned: true,
+          stretch: true,
+          expandedHeight:
+              compactHeight +
+              t *
+                  ((MediaQuery.sizeOf(context).height * .72).clamp(
+                        compactHeight + 20,
+                        720.0,
+                      ) -
+                      compactHeight),
+          stretchTriggerOffset: 90,
+          onStretchTrigger: _expand,
+          backgroundColor: context.loom.background,
+          surfaceTintColor: Colors.transparent,
+          title: Builder(
+            builder: (context) {
+              final bar = context
+                  .dependOnInheritedWidgetOfExactType<
+                    FlexibleSpaceBarSettings
+                  >();
+              final alpha = bar == null
+                  ? 1.0
+                  : (1 - (bar.currentExtent - bar.minExtent) / 72).clamp(
+                      0.0,
+                      1.0,
+                    );
+              return Opacity(
+                opacity: alpha,
+                child: Text(
+                  widget.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              );
+            },
           ),
-      ],
-      flexibleSpace: FlexibleSpaceBar(
-        stretchModes: const [StretchMode.zoomBackground],
-        background: Material(
-          color: context.loom.surface,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (cover) ...[
-                Image.memory(photo, fit: BoxFit.cover),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        context.loom.background.withValues(alpha: .6),
-                        Colors.transparent,
-                        Colors.black.withValues(alpha: .8),
-                      ],
-                      stops: const [0, .45, 1],
+          actions: [
+            if (_expanded)
+              IconButton(
+                tooltip: tr(context, 'Collapse photo', 'جمع کردن عکس'),
+                onPressed: () => setState(() => _expanded = false),
+                icon: const Icon(LoomIcons.close_fullscreen_rounded),
+              ),
+          ],
+          flexibleSpace: FlexibleSpaceBar(
+            stretchModes: const [StretchMode.zoomBackground],
+            background: Material(
+              color: context.loom.surface,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (cover) ...[
+                    Opacity(
+                      opacity: t,
+                      child: Image.memory(
+                        photo,
+                        fit: BoxFit.cover,
+                        gaplessPlayback: true,
+                      ),
+                    ),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            context.loom.background.withValues(alpha: .6),
+                            Colors.transparent,
+                            Colors.black.withValues(alpha: .8),
+                          ],
+                          stops: const [0, .45, 1],
+                        ),
+                      ),
+                    ),
+                  ],
+                  SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        crossAxisAlignment: cover
+                            ? CrossAxisAlignment.start
+                            : CrossAxisAlignment.center,
+                        children: [
+                          if (!cover)
+                            Tooltip(
+                              message: tr(
+                                context,
+                                'Expand profile photo',
+                                'گسترش عکس پروفایل',
+                              ),
+                              child: InkWell(
+                                key: _avatarOriginKey,
+                                onTap: _expanded ? _viewPhoto : _expand,
+                                customBorder: const CircleBorder(),
+                                child: LoomOwnAvatar(
+                                  name: widget.name,
+                                  identityId: widget.identityId,
+                                  size: 132 + 48 * t,
+                                ),
+                              ),
+                            )
+                          else
+                            Align(
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: IconButton(
+                                key: _avatarOriginKey,
+                                tooltip: tr(context, 'View photo', 'نمایش عکس'),
+                                onPressed: _viewPhoto,
+                                icon: const Icon(
+                                  LoomIcons.fullscreen_rounded,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          const SizedBox(height: 18),
+                          Text(
+                            widget.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: cover
+                                ? TextAlign.start
+                                : TextAlign.center,
+                            style: Theme.of(context).textTheme.headlineSmall
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: cover ? Colors.white : null,
+                                ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            tr(context, 'Loom profile', 'پروفایل لوم'),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: cover
+                                      ? Colors.white70
+                                      : context.loom.textSecondary,
+                                ),
+                          ),
+                          const SizedBox(height: 24),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
-              SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    crossAxisAlignment: cover
-                        ? CrossAxisAlignment.start
-                        : CrossAxisAlignment.center,
-                    children: [
-                      if (!cover)
-                        Tooltip(
-                          message: tr(
-                            context,
-                            'Expand profile photo',
-                            'گسترش عکس پروفایل',
-                          ),
-                          child: InkWell(
-                            key: _avatarOriginKey,
-                            onTap: _expanded ? _viewPhoto : _expand,
-                            customBorder: const CircleBorder(),
-                            child: LoomOwnAvatar(
-                              name: widget.name,
-                              identityId: widget.identityId,
-                              size: _expanded ? 180 : 132,
-                            ),
-                          ),
-                        )
-                      else
-                        Align(
-                          alignment: AlignmentDirectional.centerEnd,
-                          child: IconButton(
-                            key: _avatarOriginKey,
-                            tooltip: tr(context, 'View photo', 'نمایش عکس'),
-                            onPressed: _viewPhoto,
-                            icon: const Icon(
-                              LoomIcons.fullscreen_rounded,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      const SizedBox(height: 18),
-                      Text(
-                        widget.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: cover ? TextAlign.start : TextAlign.center,
-                        style: Theme.of(context).textTheme.headlineSmall
-                            ?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: cover ? Colors.white : null,
-                            ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        tr(context, 'Loom profile', 'پروفایل لوم'),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: cover
-                              ? Colors.white70
-                              : context.loom.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                    ],
-                  ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

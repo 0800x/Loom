@@ -108,9 +108,9 @@ class _WallpaperEditorState extends State<LoomWallpaperEditor> {
 
   Widget _preset(BuildContext context, LoomWallpaper draft, String style) {
     final label = switch (style) {
-      'weave' => tr(context, 'Weave', 'بافت'),
-      'warp' => tr(context, 'Warp', 'تار'),
-      'knots' => tr(context, 'Knots', 'گره'),
+      'weave' => tr(context, 'Doodles', 'طرحک‌ها'),
+      'warp' => tr(context, 'Waves', 'موج‌ها'),
+      'knots' => tr(context, 'Stars', 'ستاره‌ها'),
       'solid' => tr(context, 'Solid', 'یکدست'),
       _ => tr(context, 'Gradient', 'گرادیان'),
     };

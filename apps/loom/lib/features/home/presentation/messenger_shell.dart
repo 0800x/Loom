@@ -1608,11 +1608,27 @@ class _FolderConversationPage extends StatelessWidget {
         final rowDelivery = mine
             ? _designDelivery(latest.record.deliveryState)
             : LoomDeliveryState.none;
-        final rowPreview =
-            latest?.text ??
-            (conversation.kind == models.LoomConversationKind.direct
-                ? tr(context, 'End-to-end encrypted', 'رمزگذاری سرتاسری')
-                : tr(context, 'Encrypted conversation', 'گفتگوی رمزگذاری‌شده'));
+        final pin = latest?.content.location;
+        final rowPreview = pin != null
+            ? pin['session'] == null
+                  ? tr(context, 'Location', 'موقعیت مکانی')
+                  : pin['stopped'] == true ||
+                        (pin['until'] as int) <=
+                            DateTime.now().millisecondsSinceEpoch
+                  ? tr(
+                      context,
+                      'Live location ended',
+                      'اشتراک موقعیت پایان یافت',
+                    )
+                  : tr(context, 'Live location', 'موقعیت زنده')
+            : latest?.text ??
+                  (conversation.kind == models.LoomConversationKind.direct
+                      ? tr(context, 'End-to-end encrypted', 'رمزگذاری سرتاسری')
+                      : tr(
+                          context,
+                          'Encrypted conversation',
+                          'گفتگوی رمزگذاری‌شده',
+                        ));
         final rowTime = latest == null
             ? ''
             : _shortTime(latest.record.createdAt);

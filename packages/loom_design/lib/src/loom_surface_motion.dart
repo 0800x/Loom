@@ -61,6 +61,20 @@ class LoomContainerTransform extends StatelessWidget {
               : linear
                   ? animation.value
                   : const LoomSpringCurve().transform(animation.value);
+          // A portrait destination must never squeeze text into the source
+          // avatar's aspect ratio. Keep a single scale for full-screen pages.
+          if (curvedStretch) {
+            final progress = t.clamp(0.0, 1.0);
+            return Positioned.fromRect(
+                rect: destination,
+                child: Opacity(
+                    opacity: progress,
+                    child: Transform.translate(
+                        offset: (origin.center - destination.center) *
+                            (.12 * (1 - progress)),
+                        child: Transform.scale(
+                            scale: .94 + .06 * progress, child: child))));
+          }
           final rect = Rect.lerp(origin, destination, t)!;
           final sx = rect.width / destination.width;
           final sy = rect.height / destination.height;

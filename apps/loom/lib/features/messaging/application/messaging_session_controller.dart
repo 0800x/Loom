@@ -130,6 +130,34 @@ class LoomVisibleMessage {
       : const LoomMessageContent();
   String get text => readable ? content.preview : _plaintext;
   final bool readable;
+
+  /// Keep the anchor's list identity and the complete authenticated document.
+  /// The public text getter is a lossy preview for lists and search.
+  LoomVisibleMessage withContentOf(LoomVisibleMessage update) =>
+      LoomVisibleMessage(
+        record: record,
+        text: update._plaintext,
+        readable: update.readable,
+      );
+}
+
+bool loomAcceptTyping({
+  required DateTime now,
+  required DateTime sentAt,
+  required String sender,
+  required String? ownId,
+  LoomPeerPresence? presence,
+}) {
+  if (ownId == null ||
+      ownId.isEmpty ||
+      sender.isEmpty ||
+      sender.toLowerCase() == ownId.toLowerCase())
+    return false;
+  final age = now.difference(sentAt);
+  if (age.isNegative || age >= const Duration(seconds: 6)) return false;
+  return presence == null ||
+      presence.online ||
+      now.difference(presence.observedAt) >= const Duration(seconds: 45);
 }
 
 /// Owns the durable encrypted message database, Home-Node sync lifecycle and
@@ -339,6 +367,7 @@ class LoomMessagingSessionController extends ChangeNotifier
     String conversationId,
     Map<String, DateTime> typing,
     String Function(String sender) labelFor,
+    String? ownId,
   ) {
     if (typing.isEmpty) return;
     final peers = _typing.putIfAbsent(conversationId, () => {});
@@ -346,7 +375,13 @@ class LoomMessagingSessionController extends ChangeNotifier
     for (final entry in typing.entries) {
       // Typing frames expire after six seconds; re-reading an old encrypted
       // frame from history must never resurrect a stale indicator.
-      if (now.difference(entry.value) < const Duration(seconds: 6)) {
+      if (loomAcceptTyping(
+        now: now,
+        sentAt: entry.value,
+        sender: entry.key,
+        ownId: ownId,
+        presence: presenceFor(conversationId),
+      )) {
         peers[labelFor(entry.key)] = entry.value;
       }
     }
@@ -358,7 +393,10 @@ class LoomMessagingSessionController extends ChangeNotifier
   /// typing UI never rebuilds for identical state.
   void _publishTyping() {
     final signature = _typing.entries
-        .map((entry) => '${entry.key}=${entry.value.length}')
+        .map(
+          (entry) =>
+              '${entry.key}=${entry.value.entries.map((e) => (e.key, e.value.microsecondsSinceEpoch)).join()}',
+        )
         .join(';');
     if (signature == _typingSignature) return;
     _typingSignature = signature;
@@ -494,7 +532,12 @@ class LoomMessagingSessionController extends ChangeNotifier
               DateTime.fromMillisecondsSinceEpoch(m.sequence, isUtc: true),
         );
         _groupFolds[group.id] = Map.of(fold.folds);
-        _absorbTyping(group.id, fold.typing, groups.senderLabel);
+        _absorbTyping(
+          group.id,
+          fold.typing,
+          groups.senderLabel,
+          groups.ownDeviceId,
+        );
         final blockedNow = _blockedSenders;
         _groupViews[group.id] = List.unmodifiable(
           displayRows.reversed.map((m) {
@@ -730,6 +773,9 @@ class LoomMessagingSessionController extends ChangeNotifier
             value['lastSeenAt'] as String? ?? '',
           )?.toUtc(),
         );
+        if (value['online'] != true && _typing.remove(id) != null) {
+          _publishTyping();
+        }
         notifyListeners();
       }
     } catch (_) {
@@ -887,6 +933,18 @@ class LoomMessagingSessionController extends ChangeNotifier
         ..write(last.record.createdOrder)
         ..write(':')
         ..write(last.record.clientId);
+      // Live updates retain the anchor, list length and delivery state.
+      for (final item in messages) {
+        final point = item.content.location;
+        if (point?['session'] != null) {
+          buffer.write((
+            'live',
+            item.record.clientId,
+            point?['at'],
+            point?['stopped'],
+          ));
+        }
+      }
       // Delivery receipts for messages other than the newest one must still
       // change the signature, or a second tick would wait for the next event.
       final tail = messages.length <= 6
@@ -3182,6 +3240,7 @@ class LoomMessagingSessionController extends ChangeNotifier
         (sender) => conversation.title?.trim().isNotEmpty == true
             ? conversation.title!
             : sender,
+        onboarding.receipt?.address,
       );
       if (_searchEnabled && conversation.kind != LoomConversationKind.group) {
         final watermark = _store?.searchIndexedOrder(conversation.id) ?? 0;
@@ -3210,11 +3269,7 @@ class LoomMessagingSessionController extends ChangeNotifier
               ? byTime
               : a.record.createdOrder.compareTo(b.record.createdOrder);
         },
-        merge: (anchor, latest) => LoomVisibleMessage(
-          record: anchor.record,
-          text: latest.text,
-          readable: latest.readable,
-        ),
+        merge: (anchor, latest) => anchor.withContentOf(latest),
       );
       ordinary.sort((a, b) {
         final byTime = b.record.createdAt.compareTo(a.record.createdAt);

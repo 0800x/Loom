@@ -94,7 +94,7 @@ void main() {
       'all',
     );
     expect(find.byKey(const ValueKey('screenshot')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('screenshot')));
+    await tester.tap(find.byKey(const ValueKey('select-screenshot')));
     await tester.pumpAndSettle();
     generation++;
     await tester.binding.defaultBinaryMessenger.handlePlatformMessage(

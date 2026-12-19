@@ -506,10 +506,12 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
                         ),
                       ),
                     if (MediaQuery.viewInsetsOf(context).bottom == 0) ...[
-                      _buildActionRow(),
                       _buildMediaFilters(),
                     ],
                     _buildGrid(selected),
+                    if (selected.isEmpty &&
+                        MediaQuery.viewInsetsOf(context).bottom == 0)
+                      _buildActionRow(),
                     if (selected.isNotEmpty) _buildTray(selected),
                     if (batch.sending)
                       Padding(
@@ -552,27 +554,30 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
               icon: const Icon(LoomIcons.close),
             ),
             Expanded(
-              child: Text(
-                tr(context, 'Send', 'ارسال'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+              child: Center(
+                child: _mobile
+                    ? _buildAlbumChip(p)
+                    : Text(tr(context, 'Attachments', 'پیوست‌ها')),
               ),
             ),
-            if (_mobile) Flexible(child: _buildAlbumChip(p)),
-            IconButton(
-              tooltip: tr(context, 'Multi-select', 'انتخاب چندتایی'),
-              onPressed: batch.sending
-                  ? null
-                  : () => setState(() => _multiSelect = !_multiSelect),
-              icon: Icon(
-                LoomIcons.done_all,
-                size: 22,
-                color: _multiSelect ? p.primary : p.textSecondary,
+            if (batch.pending.isNotEmpty)
+              TextButton.icon(
+                onPressed: batch.sending ? null : _previewSelection,
+                icon: const Icon(LoomIcons.photo_library_outlined),
+                label: Text('${batch.pending.length}'),
+              )
+            else
+              IconButton(
+                tooltip: tr(context, 'Multi-select', 'انتخاب چندتایی'),
+                onPressed: batch.sending
+                    ? null
+                    : () => setState(() => _multiSelect = !_multiSelect),
+                icon: Icon(
+                  LoomIcons.done_all,
+                  size: 22,
+                  color: _multiSelect ? p.primary : p.textSecondary,
+                ),
               ),
-            ),
           ],
         ),
       ),
@@ -652,7 +657,7 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
                 for (final tile in _actionTiles())
                   Padding(
                     padding: const EdgeInsetsDirectional.only(end: 6),
-                    child: SizedBox(width: 76, height: 66, child: tile),
+                    child: SizedBox(width: 72, height: 66, child: tile),
                   ),
               ],
             ),
@@ -669,55 +674,53 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
       (_GalleryMediaFilter.photos, 'Photos', 'عکس‌ها'),
       (_GalleryMediaFilter.videos, 'Videos', 'ویدیوها'),
     ];
-    return SizedBox(
-      height: 52,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        child: LoomGlassSurface(
-          strength: LoomGlassStrength.weak,
-          radius: 22,
-          liveBackdrop: true,
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.zero,
-            children: [
-              for (final (filter, english, persian) in filters)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 8),
-                  child: ChoiceChip(
-                    label: Text(tr(context, english, persian)),
-                    selected: _mediaFilter == filter,
-                    showCheckmark: false,
-                    onSelected: batch.sending
-                        ? null
-                        : (_) => setState(() => _mediaFilter = filter),
-                    selectedColor: p.primary.withValues(alpha: .18),
-                    backgroundColor: p.surfaceElevated.withValues(alpha: .32),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    labelStyle: TextStyle(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+      child: Row(
+        children: [
+          for (final (filter, en, fa) in filters)
+            Expanded(
+              child: Semantics(
+                selected: _mediaFilter == filter,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: batch.sending
+                      ? null
+                      : () {
+                          setState(() => _mediaFilter = filter);
+                          if (_galleryScroll.hasClients)
+                            _galleryScroll.jumpTo(0);
+                        },
+                  child: AnimatedContainer(
+                    duration:
+                        LoomAccessibility.fromContext(context).reduceMotion
+                        ? Duration.zero
+                        : LoomMotion.fast,
+                    alignment: Alignment.center,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
                       color: _mediaFilter == filter
-                          ? p.primary
-                          : p.textSecondary,
-                      fontWeight: _mediaFilter == filter
-                          ? FontWeight.w700
-                          : FontWeight.w500,
-                      fontSize: 12,
+                          ? p.primary.withValues(alpha: .14)
+                          : Colors.transparent,
                     ),
-                    side: BorderSide(
-                      color: _mediaFilter == filter
-                          ? p.primary.withValues(alpha: .35)
-                          : p.border.withValues(alpha: .5),
+                    child: Text(
+                      tr(context, en, fa),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: _mediaFilter == filter
+                            ? p.primary
+                            : p.textSecondary,
+                      ),
                     ),
-                    visualDensity: VisualDensity.compact,
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                 ),
-            ],
-          ),
-        ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -729,6 +732,24 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
       tooltip: tr(context, 'System picker', 'انتخابگر سیستم'),
       enabled: !batch.sending,
       onTap: _systemPicker,
+    ),
+    _GalleryActionTile(
+      icon: LoomIcons.attach_file_rounded,
+      label: tr(context, 'File', 'فایل'),
+      enabled: !batch.sending,
+      onTap: () => Navigator.pop(context, 'file'),
+    ),
+    _GalleryActionTile(
+      icon: LoomIcons.location_on_outlined,
+      label: tr(context, 'Location', 'موقعیت'),
+      enabled: !batch.sending,
+      onTap: () => Navigator.pop(context, 'location'),
+    ),
+    _GalleryActionTile(
+      icon: LoomIcons.share_location_outlined,
+      label: tr(context, 'Live location', 'موقعیت زنده'),
+      enabled: !batch.sending,
+      onTap: () => Navigator.pop(context, 'live'),
     ),
     if (_mobile)
       _GalleryActionTile(
@@ -744,12 +765,6 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
       onTap: () => Navigator.pop(context, 'video'),
     ),
     _GalleryActionTile(
-      icon: LoomIcons.attach_file_rounded,
-      label: tr(context, 'File', 'فایل'),
-      enabled: !batch.sending,
-      onTap: () => Navigator.pop(context, 'file'),
-    ),
-    _GalleryActionTile(
       icon: LoomIcons.music_note_outlined,
       label: tr(context, 'Music', 'موسیقی'),
       enabled: !batch.sending,
@@ -760,18 +775,6 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
       label: 'GIF',
       enabled: !batch.sending,
       onTap: () => Navigator.pop(context, 'gif'),
-    ),
-    _GalleryActionTile(
-      icon: LoomIcons.location_on_outlined,
-      label: tr(context, 'Location', 'موقعیت'),
-      enabled: !batch.sending,
-      onTap: () => Navigator.pop(context, 'location'),
-    ),
-    _GalleryActionTile(
-      icon: LoomIcons.share_location_outlined,
-      label: tr(context, 'Live location', 'موقعیت زنده'),
-      enabled: !batch.sending,
-      onTap: () => Navigator.pop(context, 'live'),
     ),
     if (widget.canShareAddress)
       _GalleryActionTile(
@@ -846,13 +849,9 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
                       asset: asset,
                       file: _edited[asset.id],
                       number: selected.indexOf(asset.id) + 1,
-                      multiSelect: _multiSelect,
+                      multiSelect: _multiSelect || selected.isNotEmpty,
                       enabled: !batch.sending,
                       onTap: () {
-                        // Tap always toggles selection — opening the heavy
-                        // file-backed preview on a plain tap would also
-                        // resolve AssetEntity.file, which asserts on test
-                        // hosts. Long-press is the preview gesture.
                         final item = _GalleryItem(
                           id: asset.id,
                           asset: asset,
@@ -877,10 +876,17 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
                   }, childCount: visibleAssets.length),
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: columns,
-                    crossAxisSpacing: 6,
-                    mainAxisSpacing: 6,
+                    crossAxisSpacing: 2,
+                    mainAxisSpacing: 2,
                   ),
                 ),
+                if (_more && !_pageLoading && _assets.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: TextButton(
+                      onPressed: _nextPage,
+                      child: Text(tr(context, 'Load more', 'نمایش بیشتر')),
+                    ),
+                  ),
                 if (_pageLoading)
                   const SliverToBoxAdapter(child: LinearProgressIndicator()),
               ],
@@ -1199,6 +1205,16 @@ class _GalleryActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.loom;
+    final tint = switch (icon) {
+      LoomIcons.location_on_outlined ||
+      LoomIcons.share_location_outlined => const Color(0xff159565),
+      LoomIcons.attach_file_rounded => const Color(0xff477ce0),
+      LoomIcons.camera_alt_outlined ||
+      LoomIcons.videocam_outlined => const Color(0xffdc6532),
+      LoomIcons.music_note_outlined => const Color(0xffd64b81),
+      LoomIcons.photo_library_outlined => const Color(0xff8058d6),
+      _ => p.primary,
+    };
     Widget tile = Material(
       type: MaterialType.transparency,
       child: InkWell(
@@ -1208,19 +1224,17 @@ class _GalleryActionTile extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 34,
-              height: 34,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
-                color: (enabled ? p.primary : p.textMuted).withValues(
-                  alpha: .12,
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color.lerp(tint, Colors.white, .24)!, tint],
                 ),
-                borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(
-                icon,
-                size: 19,
-                color: enabled ? p.primary : p.textMuted,
-              ),
+              child: Icon(icon, size: 22, color: Colors.white),
             ),
             const SizedBox(height: 4),
             Padding(
@@ -1292,45 +1306,64 @@ class _GalleryThumbState extends State<_GalleryThumb> {
           child: Transform.scale(scale: .97 + .03 * t, child: child),
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(5),
           child: InkWell(
-            onTap: widget.enabled ? widget.onTap : null,
-            onLongPress: widget.enabled ? widget.onLongPress : null,
+            onTap: widget.enabled
+                ? (widget.multiSelect ? widget.onTap : widget.onLongPress)
+                : null,
+            onLongPress: widget.enabled
+                ? (widget.multiSelect ? widget.onLongPress : widget.onTap)
+                : null,
             child: Stack(
               fit: StackFit.expand,
               children: [
-                _buildMedia(p),
-                if (selected)
-                  const ColoredBox(
-                    color: Colors.black26,
-                    child: Center(child: _GallerySelectionCheck()),
+                ColoredBox(
+                  color: p.primary.withValues(alpha: .2),
+                  child: AnimatedScale(
+                    scale: selected ? .9 : 1,
+                    duration: reduceMotion ? Duration.zero : LoomMotion.fast,
+                    child: _buildMedia(p),
                   ),
+                ),
                 PositionedDirectional(
-                  top: 5,
-                  end: 5,
-                  child: RepaintBoundary(
-                    child: AnimatedContainer(
-                      duration: reduceMotion ? Duration.zero : LoomMotion.fast,
-                      width: 24,
-                      height: 24,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: selected ? p.primary : Colors.black38,
-                        border: Border.all(color: Colors.white, width: 2),
+                  top: 0,
+                  end: 0,
+                  child: Semantics(
+                    button: true,
+                    selected: selected,
+                    label: tr(context, 'Select media', 'انتخاب رسانه'),
+                    child: GestureDetector(
+                      key: ValueKey('select-${widget.asset.id}'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: widget.enabled ? widget.onTap : null,
+                      child: Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: AnimatedContainer(
+                          duration: reduceMotion
+                              ? Duration.zero
+                              : LoomMotion.fast,
+                          width: 24,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: selected ? p.primary : Colors.black38,
+                            border: Border.all(color: Colors.white, width: 2),
+                          ),
+                          alignment: Alignment.center,
+                          child: selected
+                              ? Text(
+                                  '${widget.number}',
+                                  style: TextStyle(
+                                    color: p.onPrimary,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                )
+                              : widget.multiSelect
+                              ? null
+                              : const SizedBox.shrink(),
+                        ),
                       ),
-                      alignment: Alignment.center,
-                      child: selected
-                          ? Text(
-                              '${widget.number}',
-                              style: TextStyle(
-                                color: p.onPrimary,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            )
-                          : widget.multiSelect
-                          ? null
-                          : const SizedBox.shrink(),
                     ),
                   ),
                 ),
@@ -1392,29 +1425,6 @@ class _GalleryThumbState extends State<_GalleryThumb> {
 }
 
 /// Dim + check marker painted on selected grid cells.
-class _GallerySelectionCheck extends StatelessWidget {
-  const _GallerySelectionCheck();
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 30,
-      height: 30,
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        color: Colors.white,
-        boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 6)],
-      ),
-      alignment: Alignment.center,
-      child: const Icon(
-        LoomIcons.check_rounded,
-        size: 18,
-        color: Colors.black87,
-      ),
-    );
-  }
-}
-
-/// 56px circular primary send button with an optional count badge.
 class _GallerySendFab extends StatelessWidget {
   const _GallerySendFab({
     required this.count,

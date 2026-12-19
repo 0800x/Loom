@@ -521,7 +521,8 @@ class _MiniCallBar extends StatelessWidget {
       color: Colors.transparent,
       child: LoomGlassSurface(
         strength: LoomGlassStrength.strong,
-        radius: LoomRadii.control,
+        radius: 32,
+        liveBackdrop: true,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         child: InkWell(
           onTap: onTap,
@@ -551,6 +552,16 @@ class _MiniCallBar extends StatelessWidget {
                   ],
                 ),
               ),
+              IconButton.filled(
+                style: IconButton.styleFrom(
+                  backgroundColor: context.loom.critical,
+                  foregroundColor: Colors.white,
+                ),
+                tooltip: tr(context, 'End call', 'پایان تماس'),
+                onPressed: () => calls.engine?.hangUp(),
+                icon: const Icon(LoomIcons.call_end_rounded),
+              ),
+              const SizedBox(width: 8),
               Icon(
                 state.kind == LoomCallKind.video
                     ? LoomIcons.videocam_rounded
@@ -616,11 +627,65 @@ class _IncomingCallSurfaceState extends State<_IncomingCallSurface> {
               child: LoomReveal(
                 child: LoomGlassSurface(
                   strength: LoomGlassStrength.strong,
-                  radius: LoomRadii.sheet,
+                  radius: 36,
+                  liveBackdrop: true,
                   padding: const EdgeInsets.fromLTRB(24, 24, 24, 22),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(32),
+                          color: context.loom.connectivity.withAlphaFraction(
+                            .12,
+                          ),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 9,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                pending.kind == LoomCallKind.video
+                                    ? LoomIcons.videocam_rounded
+                                    : LoomIcons.call_rounded,
+                                color: context.loom.connectivity,
+                                size: 18,
+                              ),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Semantics(
+                                  liveRegion: true,
+                                  child: Text(
+                                    pending.kind == LoomCallKind.video
+                                        ? tr(
+                                            context,
+                                            'Incoming video call',
+                                            'تماس ویدیویی ورودی',
+                                          )
+                                        : tr(
+                                            context,
+                                            'Incoming audio call',
+                                            'تماس صوتی ورودی',
+                                          ),
+                                    textAlign: TextAlign.center,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleSmall
+                                        ?.copyWith(
+                                          color: context.loom.connectivity,
+                                        ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
                       LoomConnectionPulse(
                         active: !_busy,
                         size: 124,
@@ -645,25 +710,6 @@ class _IncomingCallSurfaceState extends State<_IncomingCallSurface> {
                         ),
                       ],
                       const SizedBox(height: 10),
-                      Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          pending.kind == LoomCallKind.video
-                              ? tr(
-                                  context,
-                                  'Incoming video call',
-                                  'تماس ویدیویی ورودی',
-                                )
-                              : tr(
-                                  context,
-                                  'Incoming audio call',
-                                  'تماس صوتی ورودی',
-                                ),
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.titleSmall
-                              ?.copyWith(color: context.loom.connectivity),
-                        ),
-                      ),
                       const SizedBox(height: 28),
                       Row(
                         children: [
@@ -723,7 +769,8 @@ class _IncomingButton extends StatelessWidget {
           icon: Icon(icon),
           iconSize: 28,
           style: IconButton.styleFrom(
-            minimumSize: const Size.square(64),
+            minimumSize: const Size.square(68),
+            shape: const CircleBorder(),
             backgroundColor: destructive
                 ? context.loom.critical
                 : context.loom.connectivity,

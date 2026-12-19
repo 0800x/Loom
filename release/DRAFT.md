@@ -1,9 +1,9 @@
-# Loom 6.3.0 · Android build 39
+# Loom 6.4.0 · Android build 40
 
-- Grouped messages join on both edges. Quotes stay above the response and Persian text can use a different reading direction from the interface.
-- Cancelling or submitting an edit restores the earlier draft. An edit no longer scrolls the reader away from the message.
-- Settings search includes descriptions and accepts Persian and Arabic keyboard variants.
-- Setup offers QR, address entry and a paged server directory. Changing the address invalidates the previous selection.
-- A new woven speech mark and teal palette cover light, dark and OLED themes.
+- Chat filters typing echoes and recent offline presence. The translucent conversation header returns alongside illustrated wallpapers.
+- Tap an image to preview or use the corner selector to build an ordered album. File and location shortcuts sit below the gallery.
+- Move the map pin before sending a point. Share a live position for 15, 30 or 60 minutes. Updates retain coordinates and stop state in one bubble.
+- Video notes offer hands-free recording and explicit review. Compatible cameras support switching lenses during capture.
+- Incoming and active calls have revised controls. Tap a local video preview to resize it on larger screens. Profile pages scale uniformly during navigation.
 
 This is an alpha build. Keep a recovery backup. The Android workflow checks each APK against the approved existing signing certificate before upload. The protocol epoch and independent Node and manager versions are unchanged.

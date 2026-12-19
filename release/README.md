@@ -1,6 +1,6 @@
-# Loom 6.3.0 — Alpha
+# Loom 6.4.0 — Alpha
 
-Loom 6.3.0 is the current repository alpha snapshot. Public preview artifacts
+Loom 6.4.0 is the current repository alpha snapshot. Public preview artifacts
 are published only after the required GitHub Actions validation and build jobs
 succeed. Check [GitHub Releases](https://github.com/0800x/Loom/releases) for
 the exact commit and available downloads, and [Actions](https://github.com/0800x/Loom/actions/workflows/android.yml)
@@ -8,18 +8,18 @@ for build status.
 
 | Component | Version |
 | --- | --- |
-| Messenger | 6.3.0+39 |
+| Messenger | 6.4.0+40 |
 | Node runtime | 0.10.11 |
 | Terminal Manager | 0.8.7 |
 | Desktop Node UI | 0.7.1+2 |
 
-The app version is `6.3.0` (build 39). Node runtime, Terminal Manager and
+The app version is `6.4.0` (build 40). Node runtime, Terminal Manager and
 Desktop Node UI retain independent component versions. Artifact filenames and
 manifests include the product version, platform, architecture and signing mode.
 
 ## What's included
 
-See [the 6.3.0 release notes](DRAFT.md) for messaging, settings, onboarding and launcher changes. The signed Android workflow produces three ABI-specific APKs plus SHA256SUMS. The manual packaging workflow builds desktop clients and Node bundles. Neither workflow publishes images or public releases.
+See [the 6.4.0 release notes](DRAFT.md) for conversation, media and calling changes. The signed Android workflow produces three ABI-specific APKs plus SHA256SUMS. The manual packaging workflow builds desktop clients and Node bundles. Neither workflow publishes images or public releases.
 
 ## Compatibility and release status
 

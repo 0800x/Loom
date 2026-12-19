@@ -1115,7 +1115,9 @@ class LoomGroupCallSurface extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: LoomSizing.formMax),
               child: LoomGlassSurface(
-                radius: LoomRadii.navigation,
+                radius: 32,
+                liveBackdrop: true,
+                strength: LoomGlassStrength.strong,
                 padding: const EdgeInsets.all(LoomSpacing.sm),
                 child: LayoutBuilder(
                   builder: (context, box) {

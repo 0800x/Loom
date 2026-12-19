@@ -22,8 +22,8 @@ class _UnusedSignaling implements LoomCallSignalingConnection {
       throw StateError('Unexpected signaling');
 }
 
-class _Engine extends LoomCallEngine {
-  _Engine(this.snapshot)
+class PreviewCallEngine extends LoomCallEngine {
+  PreviewCallEngine(this.snapshot)
     : super(
         api: _UnusedApi(),
         signaling: _UnusedSignaling(),
@@ -50,7 +50,7 @@ void main() {
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
-        final engine = _Engine(
+        final engine = PreviewCallEngine(
           LoomCallSnapshot(kind: kind, lifecycle: LoomCallLifecycle.connected),
         );
         addTearDown(engine.dispose);
@@ -86,7 +86,7 @@ void main() {
   testWidgets(
     'ending a video call always reveals Close after hiding controls',
     (tester) async {
-      final engine = _Engine(
+      final engine = PreviewCallEngine(
         const LoomCallSnapshot(
           kind: LoomCallKind.video,
           lifecycle: LoomCallLifecycle.connected,

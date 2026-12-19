@@ -7,12 +7,40 @@ import 'package:loom_next/features/media/application/playback_controller.dart';
 import 'package:loom_next/features/media/presentation/playback_host.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'package:loom_calls/loom_calls.dart';
+import 'package:loom_models/loom_models.dart';
+import 'package:loom_next/features/calls/presentation/active_call_screen.dart';
+import 'active_call_ux_test.dart' show PreviewCallEngine;
 import 'support/ux_evidence.dart';
 import 'widget_smoke_test.dart' show host;
 
 // Real production widgets with explicit fictional fixtures. No account/network.
 void main() {
   setUpAll(loadUxFonts);
+  testWidgets('Audio call screen', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final engine = PreviewCallEngine(
+      LoomCallSnapshot(
+        kind: LoomCallKind.audio,
+        lifecycle: LoomCallLifecycle.connected,
+      ),
+    );
+    addTearDown(engine.dispose);
+    await tester.pumpWidget(
+      host(
+        RepaintBoundary(
+          child: LoomActiveCallScreen(engine: engine, peerLabel: 'Maya Brooks'),
+        ),
+        locale: const Locale('en'),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    await captureUxEvidence(tester, 'mobile-call-en');
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
   for (final mode in LoomThemeMode.values) {
     for (final size in const [Size(390, 844), Size(1440, 960)]) {
       final platform = size.width < 600 ? 'mobile' : 'desktop';
@@ -91,6 +119,14 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      final welcome = tester.element(find.byType(WelcomeScreen));
+      final images = tester.widgetList<Image>(find.byType(Image)).toList();
+      await tester.runAsync(() async {
+        for (final image in images) {
+          if (welcome.mounted) await precacheImage(image.image, welcome);
+        }
+      });
+      await tester.pumpAndSettle();
       await captureUxEvidence(tester, 'mobile-${mode.name}-onboarding-en');
       await tester.pumpWidget(const SizedBox.shrink());
     });

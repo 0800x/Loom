@@ -92,6 +92,7 @@ class _VideoNoteBackend implements VoiceRecorderBackend {
   @override
   Future<void> start() async {
     await LoomPlaybackController.pauseAll();
+    _persistent = true;
     final temp = await getTemporaryDirectory();
     final root = await Directory(
       '${temp.path}/loom_media_record',
@@ -99,10 +100,18 @@ class _VideoNoteBackend implements VoiceRecorderBackend {
     _folder = await root.createTemp('video_');
     // Android requires persistent recording to let CameraController switch
     // camera descriptions without terminating the active capture.
-    await camera!.startVideoRecording(enablePersistentRecording: true);
+    try {
+      await camera!.startVideoRecording(enablePersistentRecording: true);
+    } on CameraException {
+      if (camera!.value.isRecordingVideo) rethrow;
+      await camera!.startVideoRecording(enablePersistentRecording: false);
+      _persistent = false;
+    }
   }
 
+  bool _persistent = true;
   Future<bool> switchCamera() async {
+    if (!_persistent) return false;
     if (_cameraSwitch != null) return false;
     final current = camera;
     if (current == null ||
@@ -569,32 +578,6 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
                                       child: CameraPreview(camera),
                                     ),
                                   ),
-                                  if (capturing && alternateLens != null)
-                                    Positioned(
-                                      top: 8,
-                                      right: 8,
-                                      child: IconButton.filledTonal(
-                                        tooltip: tr(
-                                          context,
-                                          'Switch camera',
-                                          'تعویض دوربین',
-                                        ),
-                                        onPressed: _switchingCamera
-                                            ? null
-                                            : () => unawaited(_switchCamera()),
-                                        icon: _switchingCamera
-                                            ? const SizedBox.square(
-                                                dimension: 20,
-                                                child:
-                                                    CircularProgressIndicator(
-                                                      strokeWidth: 2,
-                                                    ),
-                                              )
-                                            : const Icon(
-                                                LoomIcons.cameraswitch_outlined,
-                                              ),
-                                      ),
-                                    ),
                                 ],
                               )
                             : const ColoredBox(
@@ -689,10 +672,33 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
                       )
                     else if (capturing || paused)
                       _OverlayControlsCard(
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          mainAxisSize: MainAxisSize.min,
+                        child: Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
+                            if (capturing &&
+                                alternateLens != null &&
+                                _camera._persistent)
+                              IconButton.filledTonal(
+                                tooltip: tr(
+                                  context,
+                                  'Switch camera',
+                                  'تعویض دوربین',
+                                ),
+                                onPressed: _switchingCamera
+                                    ? null
+                                    : () => unawaited(_switchCamera()),
+                                icon: _switchingCamera
+                                    ? const SizedBox.square(
+                                        dimension: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : const Icon(
+                                        LoomIcons.cameraswitch_outlined,
+                                      ),
+                              ),
                             TextButton(
                               onPressed: _cancel,
                               child: Text(tr(context, 'Cancel', 'لغو')),
@@ -850,7 +856,7 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
                   ? const SizedBox.shrink()
                   : LoomAudioTile(
                       file: _voice.file!,
-                      title: tr(context, 'Voice draft', 'پیش‌نویس صوتی'),
+                      title: tr(context, 'Voice draft', 'پیش‌نویس'),
                       compact: true,
                       waveform: _voice.waveform,
                       duration: _voice.duration,
@@ -934,7 +940,7 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
                 tr(
                   context,
                   _voice.error == 'send_failed'
-                      ? 'Not sent. Your voice draft is kept; tap Send to retry.'
+                      ? 'Not sent. Your draft is kept; tap Send to retry.'
                       : _video
                       ? 'Video recording unavailable or too short. Check camera and microphone permissions.'
                       : 'Recording unavailable or too short. Check microphone permission and retry.',
@@ -948,6 +954,25 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
                   context,
                 ).textTheme.labelSmall?.copyWith(color: p.critical),
               ),
+            ),
+          if (_video && !active && !hasText && !_retaking)
+            FilledButton.tonalIcon(
+              icon: const Icon(LoomIcons.videocam_outlined),
+              label: Text(
+                tr(
+                  context,
+                  'Start hands-free video · 60s',
+                  'ضبط ویدیو بدون نگه‌داشتن · ۶۰ ثانیه',
+                ),
+              ),
+              onPressed: !widget.enabled || widget.sending
+                  ? null
+                  : () {
+                      if (!_canRetake(_gestureEpoch)) return;
+                      widget.focusNode.unfocus();
+                      _previewAllowed = true;
+                      unawaited(_voice.start(locked: true));
+                    },
             ),
           LoomGlassComposer(
             onContentInserted: widget.onContentInserted,
