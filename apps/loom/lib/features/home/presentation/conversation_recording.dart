@@ -174,8 +174,22 @@ class _VideoNoteBackend implements VoiceRecorderBackend {
     try {
       final output = '${_folder!.path}/video.mp4';
       if (Platform.isAndroid) {
-        await normalizeLoomVideoNote(source.path, output);
-        return File(output);
+        try {
+          await normalizeLoomVideoNote(source.path, output);
+          return File(output);
+        } on PlatformException catch (error) {
+          // A codec may reject a usable camera recording. Preserve only a
+          // verified take inside the same disposable private draft directory.
+          if (error.code != 'encoding_failed' &&
+              error.code != 'invalid_geometry')
+            rethrow;
+          final info = await LoomMediaPreparation.dimensions(
+            source,
+            'video_note',
+          );
+          if (!loomUsableVideoTake(info)) rethrow;
+          return await source.copy('${_folder!.path}/capture.mp4');
+        }
       }
       return await source.copy(output);
     } finally {
@@ -819,7 +833,9 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
     final active = _voice.active;
     final p = context.loom;
     final tooltip = phase == VoicePhase.locked
-        ? tr(context, 'Send recording', 'ارسال ضبط')
+        ? _video
+              ? tr(context, 'Stop and review', 'توقف و بازبینی')
+              : tr(context, 'Send recording', 'ارسال ضبط')
         : phase == VoicePhase.draft || hasText
         ? tr(context, 'Send', 'ارسال')
         : !LoomMediaCapabilities.cameraCapture
@@ -941,11 +957,19 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
                   context,
                   _voice.error == 'send_failed'
                       ? 'Not sent. Your draft is kept; tap Send to retry.'
+                      : _voice.error == 'recording_too_short'
+                      ? 'Record for at least one second after capture starts.'
+                      : _voice.error == 'recording_failed'
+                      ? 'Could not save this take. Check available storage and try again.'
                       : _video
                       ? 'Video recording unavailable or too short. Check camera and microphone permissions.'
                       : 'Recording unavailable or too short. Check microphone permission and retry.',
                   _voice.error == 'send_failed'
-                      ? 'ارسال نشد؛ پیش‌نویس صوتی حفظ شد. دوباره ارسال کنید.'
+                      ? 'ارسال نشد؛ پیش‌نویس حفظ شد. دوباره ارسال کنید.'
+                      : _voice.error == 'recording_too_short'
+                      ? 'بعد از شروع ضبط، حداقل یک ثانیه صبر کنید.'
+                      : _voice.error == 'recording_failed'
+                      ? 'ضبط ذخیره نشد. فضای خالی دستگاه را بررسی کنید و دوباره تلاش کنید.'
                       : _video
                       ? 'ضبط ویدیو ممکن نشد یا کوتاه بود؛ مجوز دوربین و میکروفون را بررسی کنید.'
                       : 'ضبط ممکن نشد یا خیلی کوتاه بود؛ مجوز میکروفون را بررسی کنید.',
@@ -1020,7 +1044,26 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
                     final held = _held;
                     _held = false;
                     if (!held || _voice.phase == VoicePhase.locked) return;
+                    final preparing =
+                        _video && _voice.phase == VoicePhase.starting;
                     await _voice.release();
+                    if (preparing &&
+                        mounted &&
+                        epoch == _gestureEpoch &&
+                        !_voice.active &&
+                        !LoomAppLock.instance.locked) {
+                      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            tr(
+                              context,
+                              'Camera was still starting. Tap Start hands-free video to record without holding.',
+                              'دوربین هنوز آماده نبود. برای ضبط بدون نگه‌داشتن، دکمهٔ شروع ویدیو را بزنید.',
+                            ),
+                          ),
+                        ),
+                      );
+                    }
                     if (mounted && epoch == _gestureEpoch) {
                       // Releasing stops into a local preview. Send is always
                       // explicit so a user can inspect or discard the recording.
@@ -1038,7 +1081,11 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
                           } else if (phase == VoicePhase.locked ||
                               phase == VoicePhase.paused) {
                             // The lock bar owns pause/stop; the circle sends.
-                            unawaited(_sendNow());
+                            if (_video) {
+                              unawaited(_voice.stop());
+                            } else {
+                              unawaited(_sendNow());
+                            }
                           } else if (!active && hasText) {
                             widget.onSend?.call();
                           } else if (!active &&

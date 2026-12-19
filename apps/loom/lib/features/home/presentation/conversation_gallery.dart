@@ -688,8 +688,9 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
                       ? null
                       : () {
                           setState(() => _mediaFilter = filter);
-                          if (_galleryScroll.hasClients)
+                          if (_galleryScroll.hasClients) {
                             _galleryScroll.jumpTo(0);
+                          }
                         },
                   child: AnimatedContainer(
                     duration:
@@ -826,15 +827,21 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
                       padding: const EdgeInsets.all(28),
                       child: Center(
                         child: Text(
-                          tr(
-                            context,
-                            _mediaFilter == _GalleryMediaFilter.photos
-                                ? 'No photos in this album.'
-                                : 'No videos in this album.',
-                            _mediaFilter == _GalleryMediaFilter.photos
-                                ? 'در این آلبوم عکسی نیست.'
-                                : 'در این آلبوم ویدیویی نیست.',
-                          ),
+                          _more
+                              ? tr(
+                                  context,
+                                  'More media is available below',
+                                  'برای ادامه، موارد بیشتری بارگیری کنید',
+                                )
+                              : tr(
+                                  context,
+                                  _mediaFilter == _GalleryMediaFilter.photos
+                                      ? 'No photos in this album.'
+                                      : 'No videos in this album.',
+                                  _mediaFilter == _GalleryMediaFilter.photos
+                                      ? 'در این آلبوم عکسی نیست.'
+                                      : 'در این آلبوم ویدیویی نیست.',
+                                ),
                           style: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(color: context.loom.textMuted),
                         ),
@@ -1237,17 +1244,19 @@ class _GalleryActionTile extends StatelessWidget {
               child: Icon(icon, size: 22, color: Colors.white),
             ),
             const SizedBox(height: 4),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 3),
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  fontSize: 10.5,
-                  height: 1.1,
-                  color: enabled ? p.textSecondary : p.textMuted,
+            Flexible(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    fontSize: 10.5,
+                    height: 1.1,
+                    color: enabled ? p.textSecondary : p.textMuted,
+                  ),
                 ),
               ),
             ),
@@ -1424,7 +1433,7 @@ class _GalleryThumbState extends State<_GalleryThumb> {
   }
 }
 
-/// Dim + check marker painted on selected grid cells.
+/// Send action shared by the tray and full-size preview.
 class _GallerySendFab extends StatelessWidget {
   const _GallerySendFab({
     required this.count,

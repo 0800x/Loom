@@ -48,3 +48,17 @@ Future<String> normalizeLoomVideoNote(String path, String output) async {
   }
   return output;
 }
+
+/// Native metadata reports milliseconds. Reject missing or truncated tracks.
+bool loomUsableVideoTake(Map<String, Object?> metadata) {
+  final width = metadata['width'],
+      height = metadata['height'],
+      ms = metadata['durationMs'];
+  return width is int &&
+      width > 0 &&
+      height is int &&
+      height > 0 &&
+      ms is int &&
+      ms >= 700 &&
+      ms <= 62000;
+}

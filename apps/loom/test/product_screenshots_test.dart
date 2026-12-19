@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:loom_next/features/profile/presentation/profile_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loom_design/loom_design.dart';
 import 'package:loom_next/features/home/presentation/messenger_shell.dart';
@@ -23,7 +24,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final engine = PreviewCallEngine(
-      LoomCallSnapshot(
+      const LoomCallSnapshot(
         kind: LoomCallKind.audio,
         lifecycle: LoomCallLifecycle.connected,
       ),
@@ -39,6 +40,22 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
     await captureUxEvidence(tester, 'mobile-call-en');
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+  testWidgets('Profile capture', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      host(
+        const RepaintBoundary(child: ProfileScreen(preview: true)),
+        theme: LoomTheme.dark(fontFamily: 'Vazirmatn'),
+        locale: const Locale('en'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await captureUxEvidence(tester, 'mobile-dark-profile-en');
     await tester.pumpWidget(const SizedBox.shrink());
   });
   for (final mode in LoomThemeMode.values) {

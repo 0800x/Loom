@@ -190,9 +190,9 @@ class _LoomProfileHeaderState extends State<LoomProfileHeader> {
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: [
-                            context.loom.background.withValues(alpha: .6),
+                            context.loom.background.withValues(alpha: .6 * t),
                             Colors.transparent,
-                            Colors.black.withValues(alpha: .8),
+                            Colors.black.withValues(alpha: .8 * t),
                           ],
                           stops: const [0, .45, 1],
                         ),
@@ -205,53 +205,70 @@ class _LoomProfileHeaderState extends State<LoomProfileHeader> {
                       padding: const EdgeInsets.symmetric(horizontal: 24),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.end,
-                        crossAxisAlignment: cover
-                            ? CrossAxisAlignment.start
-                            : CrossAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          if (!cover)
-                            Tooltip(
-                              message: tr(
-                                context,
-                                'Expand profile photo',
-                                'گسترش عکس پروفایل',
-                              ),
-                              child: InkWell(
-                                key: _avatarOriginKey,
-                                onTap: _expanded ? _viewPhoto : _expand,
-                                customBorder: const CircleBorder(),
-                                child: LoomOwnAvatar(
-                                  name: widget.name,
-                                  identityId: widget.identityId,
-                                  size: 132 + 48 * t,
-                                ),
-                              ),
-                            )
-                          else
-                            Align(
-                              alignment: AlignmentDirectional.centerEnd,
-                              child: IconButton(
-                                key: _avatarOriginKey,
-                                tooltip: tr(context, 'View photo', 'نمایش عکس'),
-                                onPressed: _viewPhoto,
-                                icon: const Icon(
-                                  LoomIcons.fullscreen_rounded,
-                                  color: Colors.white,
-                                ),
-                              ),
+                          Tooltip(
+                            message: _expanded
+                                ? tr(context, 'View photo', 'نمایش عکس')
+                                : tr(
+                                    context,
+                                    'Expand profile photo',
+                                    'گسترش عکس پروفایل',
+                                  ),
+                            child: InkWell(
+                              key: _avatarOriginKey,
+                              onTap: _expanded ? _viewPhoto : _expand,
+                              customBorder: const CircleBorder(),
+                              child: photo == null
+                                  ? LoomOwnAvatar(
+                                      name: widget.name,
+                                      identityId: widget.identityId,
+                                      size: 132 + 48 * t,
+                                    )
+                                  : SizedBox.square(
+                                      dimension: 132 - 80 * t,
+                                      child: Stack(
+                                        alignment: Alignment.center,
+                                        children: [
+                                          Opacity(
+                                            opacity: 1 - t,
+                                            child: LoomOwnAvatar(
+                                              name: widget.name,
+                                              identityId: widget.identityId,
+                                              size: 132 - 80 * t,
+                                            ),
+                                          ),
+                                          Opacity(
+                                            opacity: t,
+                                            child: const CircleAvatar(
+                                              backgroundColor: Colors.black45,
+                                              child: Icon(
+                                                LoomIcons.fullscreen_rounded,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                             ),
+                          ),
                           const SizedBox(height: 18),
                           Text(
                             widget.name,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            textAlign: cover
-                                ? TextAlign.start
-                                : TextAlign.center,
+                            textAlign: TextAlign.center,
                             style: Theme.of(context).textTheme.headlineSmall
                                 ?.copyWith(
                                   fontWeight: FontWeight.w700,
-                                  color: cover ? Colors.white : null,
+                                  color: cover
+                                      ? Color.lerp(
+                                          context.loom.textPrimary,
+                                          Colors.white,
+                                          t,
+                                        )
+                                      : null,
                                 ),
                           ),
                           const SizedBox(height: 8),
@@ -260,7 +277,11 @@ class _LoomProfileHeaderState extends State<LoomProfileHeader> {
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(
                                   color: cover
-                                      ? Colors.white70
+                                      ? Color.lerp(
+                                          context.loom.textSecondary,
+                                          Colors.white70,
+                                          t,
+                                        )
                                       : context.loom.textSecondary,
                                 ),
                           ),

@@ -171,10 +171,12 @@ class _LocationMapState extends State<_LocationMap> {
   @override
   void didUpdateWidget(covariant _LocationMap old) {
     super.didUpdateWidget(old);
+    if (old.point != widget.point && widget.onPick != null) _follow = true;
     if (_ready && _follow && old.point != widget.point) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _follow)
+        if (mounted && _follow) {
           _controller.move(widget.point, _controller.camera.zoom);
+        }
       });
     }
   }

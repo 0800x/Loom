@@ -108,7 +108,7 @@ class _LoomThreadPainter extends CustomPainter {
               ..lineTo(4, -11)
               ..lineTo(6, -8),
             Path()
-              ..addOval(const Rect.fromCircle(center: Offset.zero, radius: 9))
+              ..addOval(Rect.fromCircle(center: Offset.zero, radius: 9))
               ..addOval(const Rect.fromLTRB(-16, -4, 16, 4)),
             Path()
               ..moveTo(-6, 8)
