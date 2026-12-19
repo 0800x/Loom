@@ -105,9 +105,8 @@ class LoomScrollToBottomBadge extends StatelessWidget {
       LoomMotion.fast,
       crossFade: true,
     );
-    final label = unreadCount > 0
-        ? '$semanticsLabel, $unreadCount'
-        : semanticsLabel;
+    final label =
+        unreadCount > 0 ? '$semanticsLabel, $unreadCount' : semanticsLabel;
     return IgnorePointer(
       ignoring: !visible,
       child: AnimatedOpacity(
@@ -134,7 +133,8 @@ class LoomScrollToBottomBadge extends StatelessWidget {
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
-                      Icon(LoomIcons.keyboard_arrow_down_rounded, color: p.textPrimary),
+                      Icon(LoomIcons.keyboard_arrow_down_rounded,
+                          color: p.textPrimary),
                       if (unreadCount > 0)
                         Positioned(
                           top: LoomSpacing.xxs,
@@ -142,7 +142,8 @@ class LoomScrollToBottomBadge extends StatelessWidget {
                           child: DecoratedBox(
                             decoration: BoxDecoration(
                               color: p.primary,
-                              borderRadius: BorderRadius.circular(LoomRadii.pill),
+                              borderRadius:
+                                  BorderRadius.circular(LoomRadii.pill),
                             ),
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
@@ -150,7 +151,9 @@ class LoomScrollToBottomBadge extends StatelessWidget {
                               ),
                               child: Text(
                                 '$unreadCount',
-                                style: Theme.of(context).textTheme.labelSmall
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelSmall
                                     ?.copyWith(color: p.onPrimary),
                               ),
                             ),
@@ -217,17 +220,17 @@ class _LoomShakeState extends State<LoomShake>
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _controller,
-    child: widget.child,
-    builder: (context, child) {
-      final t = _controller.value;
-      // Three decaying swings across the animation, starting and ending at 0.
-      final dx = (t == 0 || t >= 1)
-          ? 0.0
-          : math.sin(t * math.pi * 6) * 8 * (1 - t);
-      return Transform.translate(offset: Offset(dx, 0), child: child);
-    },
-  );
+        animation: _controller,
+        child: widget.child,
+        builder: (context, child) {
+          final t = _controller.value;
+          // Three decaying swings across the animation, starting and ending at 0.
+          final dx = (t == 0 || t >= 1)
+              ? 0.0
+              : math.sin(t * math.pi * 6) * 8 * (1 - t);
+          return Transform.translate(offset: Offset(dx, 0), child: child);
+        },
+      );
 }
 
 /// Width of one reaction slot in [LoomReactionPicker]; equal to the 48dp touch
@@ -374,88 +377,90 @@ Future<void> showLoomMessageOverlay(
       return Material(
         type: MaterialType.transparency,
         child: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(LoomSpacing.md),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 360),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: LoomReactionPicker(
-                      reactions: reactions,
-                      onSelected: (emoji) {
-                        Navigator.of(dialogContext).pop();
-                        onReact(emoji);
-                      },
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(LoomSpacing.md),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 360),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: LoomReactionPicker(
+                        reactions: reactions,
+                        onSelected: (emoji) {
+                          Navigator.of(dialogContext).pop();
+                          onReact(emoji);
+                        },
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: LoomSpacing.md),
-                  preview,
-                  const SizedBox(height: LoomSpacing.md),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: dp.surfaceElevated,
-                      borderRadius: BorderRadius.circular(LoomRadii.surface),
-                      border: Border.all(color: dp.border),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        for (final action in actions)
-                          InkWell(
-                            onTap: () {
-                              Navigator.of(dialogContext).pop();
-                              action.onSelected();
-                            },
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(
-                                minHeight: LoomSizing.minTouch,
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: LoomSpacing.md,
+                    const SizedBox(height: LoomSpacing.md),
+                    preview,
+                    const SizedBox(height: LoomSpacing.md),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: dp.surfaceElevated,
+                        borderRadius: BorderRadius.circular(LoomRadii.surface),
+                        border: Border.all(color: dp.border),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final action in actions)
+                            InkWell(
+                              onTap: () {
+                                Navigator.of(dialogContext).pop();
+                                action.onSelected();
+                              },
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minHeight: LoomSizing.minTouch,
                                 ),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      action.icon,
-                                      color: action.destructive
-                                          ? dp.critical
-                                          : dp.textSecondary,
-                                    ),
-                                    const SizedBox(width: LoomSpacing.sm),
-                                    Expanded(
-                                      child: Text(
-                                        action.label,
-                                        style: TextStyle(
-                                          color: action.destructive
-                                              ? dp.critical
-                                              : dp.textPrimary,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: LoomSpacing.md,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        action.icon,
+                                        color: action.destructive
+                                            ? dp.critical
+                                            : dp.textSecondary,
+                                      ),
+                                      const SizedBox(width: LoomSpacing.sm),
+                                      Expanded(
+                                        child: Text(
+                                          action.label,
+                                          style: TextStyle(
+                                            color: action.destructive
+                                                ? dp.critical
+                                                : dp.textPrimary,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
         ),
-        ),
       );
     },
     transitionBuilder: (transitionContext, animation, _, child) {
-      final reduce = LoomAccessibility.fromContext(transitionContext).reduceMotion;
-      final fade = CurvedAnimation(parent: animation, curve: LoomMotion.standard);
+      final reduce =
+          LoomAccessibility.fromContext(transitionContext).reduceMotion;
+      final fade =
+          CurvedAnimation(parent: animation, curve: LoomMotion.standard);
       if (reduce) return FadeTransition(opacity: fade, child: child);
       return FadeTransition(
         opacity: fade,
@@ -477,44 +482,45 @@ Future<void> showLoomMessageInfoSheet(
   required String title,
   required List<LoomRouteStep> steps,
   String? emptyLabel,
-}) => showModalBottomSheet<void>(
-  context: context,
-  showDragHandle: true,
-  isScrollControlled: true,
-  builder: (sheetContext) {
-    final p = sheetContext.loom;
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          LoomSpacing.md,
-          0,
-          LoomSpacing.md,
-          LoomSpacing.lg,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
-                color: p.textPrimary,
-              ),
+}) =>
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        final p = sheetContext.loom;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              LoomSpacing.md,
+              0,
+              LoomSpacing.md,
+              LoomSpacing.lg,
             ),
-            const SizedBox(height: LoomSpacing.md),
-            if (steps.isEmpty)
-              Text(
-                emptyLabel ?? '',
-                style: TextStyle(color: p.textSecondary),
-              )
-            else
-              LoomRouteThread(steps: steps),
-          ],
-        ),
-      ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
+                        color: p.textPrimary,
+                      ),
+                ),
+                const SizedBox(height: LoomSpacing.md),
+                if (steps.isEmpty)
+                  Text(
+                    emptyLabel ?? '',
+                    style: TextStyle(color: p.textSecondary),
+                  )
+                else
+                  LoomRouteThread(steps: steps),
+              ],
+            ),
+          ),
+        );
+      },
     );
-  },
-);
 
 /// Chat-list row shown while the connection is not healthy. The dot uses the
 /// connectivity color when online and the warning color otherwise; the label

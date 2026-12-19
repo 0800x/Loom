@@ -162,6 +162,7 @@ abstract final class LoomMotion {
   static const Duration base = Duration(milliseconds: 220);
   static const Duration emphasizedDuration = Duration(milliseconds: 340);
   static const Duration slow = Duration(milliseconds: 520);
+
   /// Emoji burst from a double tap: float, scale and fade.
   static const Duration burst = Duration(milliseconds: 700);
   // Legacy names kept so existing call sites keep compiling.
@@ -169,18 +170,23 @@ abstract final class LoomMotion {
   static const Duration component = fast;
   static const Duration route = Duration(milliseconds: 260);
   static const Duration choreography = emphasizedDuration;
+
   /// Typing dots loop; the wave repeats every 900ms.
   static const Duration typingLoop = Duration(milliseconds: 900);
+
   /// Cross-fade used in place of movement under reduce-motion.
   static const Duration reducedFade = Duration(milliseconds: 100);
 
   static const Curve standard = Curves.easeOutCubic;
   static const Curve emphasized = Cubic(0.2, 0.0, 0.0, 1.0);
   static const Curve exit = Curves.easeInCubic;
+
   /// Symmetric ease for cross-fades and ambient easing.
   static const Curve inOut = Curves.easeInOut;
+
   /// Constant-speed marquee and switcher swaps.
   static const Curve linear = Curves.linear;
+
   /// Pop with a small overshoot (double-tap emoji burst).
   static const Curve overshoot = Curves.easeOutBack;
 

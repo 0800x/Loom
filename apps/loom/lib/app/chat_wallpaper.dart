@@ -287,7 +287,9 @@ class _WallpaperBackdropState extends State<LoomWallpaperBackdrop> {
             fit: StackFit.expand,
             children: [
               background,
-              ColoredBox(color: palette.shadow.withValues(alpha: wallpaper.dim)),
+              ColoredBox(
+                color: palette.shadow.withValues(alpha: wallpaper.dim),
+              ),
             ],
           );
         }

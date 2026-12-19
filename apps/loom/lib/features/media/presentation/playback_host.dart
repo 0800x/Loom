@@ -230,9 +230,7 @@ class _PillSeekSliderState extends State<_PillSeekSlider> {
                     PositionedDirectional(
                       start: dx,
                       child: AnimatedContainer(
-                        duration: _dragging
-                            ? Duration.zero
-                            : LoomMotion.fast,
+                        duration: _dragging ? Duration.zero : LoomMotion.fast,
                         width: thumb,
                         height: thumb,
                         decoration: BoxDecoration(
@@ -764,7 +762,9 @@ class _EqualizerBadgeState extends State<_EqualizerBadge>
     with SingleTickerProviderStateMixin {
   late final AnimationController _motion = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 900), // repeating: keep literal period
+    duration: const Duration(
+      milliseconds: 900,
+    ), // repeating: keep literal period
   );
 
   @override
@@ -841,7 +841,9 @@ class _EqualizerPainter extends CustomPainter {
 class _CoverState extends State<_Cover> with SingleTickerProviderStateMixin {
   late final AnimationController _motion = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1800), // repeating: keep literal period
+    duration: const Duration(
+      milliseconds: 1800,
+    ), // repeating: keep literal period
   );
   void _update() {
     final animate =

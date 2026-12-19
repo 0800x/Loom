@@ -1025,9 +1025,7 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
     final reduceMotion = LoomAccessibility.fromContext(context).reduceMotion;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
-      duration: reduceMotion
-          ? Duration.zero
-          : LoomMotion.fast,
+      duration: reduceMotion ? Duration.zero : LoomMotion.fast,
       curve: LoomMotion.standard,
       builder: (context, t, child) => Opacity(opacity: t, child: child),
       child: ColoredBox(
@@ -1287,9 +1285,7 @@ class _GalleryThumbState extends State<_GalleryThumb> {
     return RepaintBoundary(
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: 1),
-        duration: reduceMotion
-            ? Duration.zero
-            : LoomMotion.fast,
+        duration: reduceMotion ? Duration.zero : LoomMotion.fast,
         curve: LoomMotion.standard,
         builder: (context, t, child) => Opacity(
           opacity: t,
@@ -1314,9 +1310,7 @@ class _GalleryThumbState extends State<_GalleryThumb> {
                   end: 5,
                   child: RepaintBoundary(
                     child: AnimatedContainer(
-                      duration: reduceMotion
-                          ? Duration.zero
-                          : LoomMotion.fast,
+                      duration: reduceMotion ? Duration.zero : LoomMotion.fast,
                       width: 24,
                       height: 24,
                       decoration: BoxDecoration(

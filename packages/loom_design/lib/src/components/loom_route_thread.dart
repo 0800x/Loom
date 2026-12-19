@@ -39,12 +39,13 @@ class LoomRouteStep {
     LoomRouteKind kind, {
     required String label,
     String? time,
-  }) => LoomRouteStep(
-    label: label,
-    icon: loomRouteIcon(kind),
-    route: kind,
-    time: time,
-  );
+  }) =>
+      LoomRouteStep(
+        label: label,
+        icon: loomRouteIcon(kind),
+        route: kind,
+        time: time,
+      );
 }
 
 /// Vertical route timeline. Nodes are 12dp, joined by a 2dp line that draws
@@ -95,8 +96,7 @@ class _LoomRouteThreadState extends State<LoomRouteThread>
     final theme = Theme.of(context);
     final steps = widget.steps;
     if (steps.isEmpty) return const SizedBox.shrink();
-    final semantics =
-        widget.semanticsLabel ??
+    final semantics = widget.semanticsLabel ??
         steps
             .map((s) => s.time == null ? s.label : '${s.label}, ${s.time}')
             .join('. ');

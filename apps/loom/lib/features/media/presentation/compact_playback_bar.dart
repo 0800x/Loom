@@ -32,9 +32,7 @@ class LoomCompactPlaybackBar extends StatelessWidget {
         final visible =
             playback.visible && playback.music && !playback.expanded;
         return AnimatedSwitcher(
-          duration: reduceMotion
-              ? Duration.zero
-              : LoomMotion.base,
+          duration: reduceMotion ? Duration.zero : LoomMotion.base,
           switchInCurve: LoomMotion.standard,
           switchOutCurve: LoomMotion.exit,
           transitionBuilder: (child, animation) => SizeTransition(

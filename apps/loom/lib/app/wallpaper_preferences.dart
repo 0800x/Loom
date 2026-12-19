@@ -22,6 +22,7 @@ class LoomWallpaper {
         blurAmount: blurAmount ?? this.blurAmount,
         parallax: parallax ?? this.parallax,
       );
+
   /// Light default: the faint Weave. OLED resolves Weave to Solid at paint
   /// time (see chat_wallpaper.dart); the stored id stays `weave`.
   static const defaultStyle = 'weave';
@@ -60,6 +61,7 @@ class LoomWallpaper {
     }
     return style is String ? style : defaultStyle;
   }
+
   Map<String, Object?> toJson() => {
     'style': style,
     'image': image,

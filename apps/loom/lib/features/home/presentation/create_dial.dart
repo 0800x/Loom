@@ -62,9 +62,7 @@ class _LoomCreateDialState extends State<LoomCreateDial> {
   Widget build(BuildContext context) {
     final p = context.loom;
     final reduced = LoomAccessibility.fromContext(context).reduceMotion;
-    final duration = reduced
-        ? Duration.zero
-        : LoomMotion.base;
+    final duration = reduced ? Duration.zero : LoomMotion.base;
     final actions = <(IconData, String, Color, VoidCallback)>[
       if (widget.onGroups != null)
         (

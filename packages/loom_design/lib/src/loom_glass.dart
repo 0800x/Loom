@@ -44,7 +44,8 @@ class _GlassSheen extends StatelessWidget {
                     (dark ? context.loom.textPrimary : context.loom.surface)
                         .withAlphaFraction(0),
                     context.loom.shadow.withAlphaFraction(0),
-                    context.loom.shadow.withAlphaFraction(LoomOpacity.sheenShadow),
+                    context.loom.shadow
+                        .withAlphaFraction(LoomOpacity.sheenShadow),
                   ],
                 ),
               ),

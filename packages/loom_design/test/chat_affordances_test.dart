@@ -30,7 +30,8 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        _host(const SizedBox(width: 300, child: LoomUnreadDivider(label: 'New messages'))),
+        _host(const SizedBox(
+            width: 300, child: LoomUnreadDivider(label: 'New messages'))),
       );
       expect(find.text('New messages'), findsOneWidget);
       expect(find.byType(Divider), findsNWidgets(2));
@@ -87,8 +88,9 @@ void main() {
   group('failed message shake', () {
     testWidgets('shakes when triggered and returns to rest', (tester) async {
       Widget build(bool shake) => _host(
-        LoomShake(shake: shake, child: const SizedBox(width: 120, height: 40)),
-      );
+            LoomShake(
+                shake: shake, child: const SizedBox(width: 120, height: 40)),
+          );
       await tester.pumpWidget(build(false));
       await tester.pumpWidget(build(true));
       await tester.pump(const Duration(milliseconds: 60));
@@ -111,9 +113,10 @@ void main() {
 
     testWidgets('reduce-motion skips the shake entirely', (tester) async {
       Widget build(bool shake) => _host(
-        LoomShake(shake: shake, child: const SizedBox(width: 120, height: 40)),
-        reduceMotion: true,
-      );
+            LoomShake(
+                shake: shake, child: const SizedBox(width: 120, height: 40)),
+            reduceMotion: true,
+          );
       await tester.pumpWidget(build(false));
       await tester.pumpWidget(build(true));
       await tester.pump(const Duration(milliseconds: 60));
@@ -146,7 +149,8 @@ void main() {
       expect(picked, '❤️');
     });
 
-    testWidgets('drag across slots picks the reaction under the finger on release', (
+    testWidgets(
+        'drag across slots picks the reaction under the finger on release', (
       tester,
     ) async {
       String? picked;
@@ -338,7 +342,8 @@ void main() {
   });
 
   group('accessibility scale', () {
-    testWidgets('overlay and connectivity row fit at 200% text scale on 320dp', (
+    testWidgets('overlay and connectivity row fit at 200% text scale on 320dp',
+        (
       tester,
     ) async {
       tester.view.physicalSize = const Size(320, 640);

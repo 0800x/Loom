@@ -26,36 +26,36 @@ class LoomCallControl extends StatelessWidget {
     // Accept = success, decline/hang up = critical, active toggles =
     // primaryContainer. Destructive uses critical with onPrimary text.
     return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Semantics(
-            toggled: destructive ? null : active,
-            child: IconButton.filledTonal(
-              tooltip: tooltip,
-              onPressed: onPressed,
-              style: IconButton.styleFrom(
-                minimumSize: const Size.square(LoomSizing.minTouch),
-                foregroundColor: destructive
-                    ? p.onPrimary
-                    : active
-                        ? p.onPrimaryContainer
-                        : p.textPrimary,
-                backgroundColor: destructive
-                    ? p.critical
-                    : active
-                        ? p.primaryContainer
-                        : p.surfaceMuted,
-              ),
-              icon: Icon(icon),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Semantics(
+          toggled: destructive ? null : active,
+          child: IconButton.filledTonal(
+            tooltip: tooltip,
+            onPressed: onPressed,
+            style: IconButton.styleFrom(
+              minimumSize: const Size.square(LoomSizing.minTouch),
+              foregroundColor: destructive
+                  ? p.onPrimary
+                  : active
+                      ? p.onPrimaryContainer
+                      : p.textPrimary,
+              backgroundColor: destructive
+                  ? p.critical
+                  : active
+                      ? p.primaryContainer
+                      : p.surfaceMuted,
             ),
+            icon: Icon(icon),
           ),
-          const SizedBox(height: LoomSpacing.xxs),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.labelSmall,
-          ),
-        ],
-      );
+        ),
+        const SizedBox(height: LoomSpacing.xxs),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.labelSmall,
+        ),
+      ],
+    );
   }
 }

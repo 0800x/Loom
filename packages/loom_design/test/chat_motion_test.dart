@@ -3,12 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:loom_design/loom_design.dart';
 
 Widget _themed(Widget child, {bool reduceMotion = false}) => MediaQuery(
-  data: MediaQueryData(disableAnimations: reduceMotion),
-  child: MaterialApp(
-    theme: LoomTheme.light(),
-    home: Scaffold(body: Center(child: child)),
-  ),
-);
+      data: MediaQueryData(disableAnimations: reduceMotion),
+      child: MaterialApp(
+        theme: LoomTheme.light(),
+        home: Scaffold(body: Center(child: child)),
+      ),
+    );
 
 void main() {
   group('rubber band', () {
