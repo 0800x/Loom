@@ -1,0 +1,248 @@
+{
+  "captureRevision": "a2d22d0a444b734da1b8cc7d861bd5ec0a5897be",
+  "captureSourceTree": "6224cf633aa7b40e1ec3e0c0335443a7ba247b03",
+  "locale": "en",
+  "images": [
+    {
+      "file": "desktop-dark-chats-en.png",
+      "sha256": "8ff4b0672b61f0c5b19314a1e52e1374c43b9c01a43d3f85ead6fc38bcbc5148",
+      "renderer": "Flutter production-widget render",
+      "fixture": "fictional; no real account, node or conversation",
+      "toolchains": {
+        "flutter": "3.47.0",
+        "dart": "3.13.0"
+      },
+      "nativeDeviceIntegration": false,
+      "visuallyReviewed": false
+    },
+    {
+      "file": "desktop-dark-conversation-en.png",
+      "sha256": "d06d48cbbac6dc22a99af791a99ef5fcf6c118743acb70fc0591b3cc52e50e2b",
+      "renderer": "Flutter production-widget render",
+      "fixture": "fictional; no real account, node or conversation",
+      "toolchains": {
+        "flutter": "3.47.0",
+        "dart": "3.13.0"
+      },
+      "nativeDeviceIntegration": false,
+      "visuallyReviewed": false
+    },
+    {
+      "file": "desktop-light-chats-en.png",
+      "sha256": "668f5a6b891462b6b7b5b17cd4dfba4749b3187e6181421350ea14524c3f7446",
+      "renderer": "Flutter production-widget render",
+      "fixture": "fictional; no real account, node or conversation",
+      "toolchains": {
+        "flutter": "3.47.0",
+        "dart": "3.13.0"
+      },
+      "nativeDeviceIntegration": false,
+      "visuallyReviewed": false
+    },
+    {
+      "file": "desktop-light-conversation-en.png",
+      "sha256": "a0089ed6581dfdcbe89c9178dea14f19ce227e6685bdb13698b5810a4d859c84",
+      "renderer": "Flutter production-widget render",
+      "fixture": "fictional; no real account, node or conversation",
+      "toolchains": {
+        "flutter": "3.47.0",
+        "dart": "3.13.0"
+      },
+      "nativeDeviceIntegration": false,
+      "visuallyReviewed": false
+    },
+    {
+      "file": "desktop-light-music-mini-en.png",
+      "sha256": "63dd96dfae192925260b8c4ffbf72a8ce3be81f5a5f33aa8a7f76ffecfc88e53",
+      "renderer": "Flutter production-widget render",
+      "fixture": "fictional; no real account, node or conversation",
+      "toolchains": {
+        "flutter": "3.47.0",
+        "dart": "3.13.0"
+      },
+      "nativeDeviceIntegration": false,
+      "visuallyReviewed": false
+    },
+    {
+      "file": "desktop-light-music-player-en.png",
+      "sha256": "11ac52db8553523ef1f95a318f90b59e5443cca06c75ed4c3dc6b71d24f8787f",
+      "renderer": "Flutter production-widget render",
+      "fixture": "fictional; no real account, node or conversation",
+      "toolchains": {
+        "flutter": "3.47.0",
+        "dart": "3.13.0"
+      },
+      "nativeDeviceIntegration": false,
+      "visuallyReviewed": false
+    },
+    {
+      "file": "desktop-oled-chats-en.png",
+      "sha256": "56b032b7486e20fa75f8fe6378dd5e21060477ac2700d8fcc1e76964df061ad4",
+      "renderer": "Flutter production-widget render",
+      "fixture": "fictional; no real account, node or conversation",
+      "toolchains": {
+        "flutter": "3.47.0",
+        "dart": "3.13.0"
+      },
+      "nativeDeviceIntegration": false,
+      "visuallyReviewed": false
+    },
+    {
+      "file": "desktop-oled-conversation-en.png",
+      "sha256": "56b032b7486e20fa75f8fe6378dd5e21060477ac2700d8fcc1e76964df061ad4",
+      "renderer": "Flutter production-widget render",
+      "fixture": "fictional; no real account, node or conversation",
+      "toolchains": {
+        "flutter": "3.47.0",
+        "dart": "3.13.0"
+      },
+      "nativeDeviceIntegration": false,
+      "visuallyReviewed": false
+    },
+    {
+      "file": "mobile-dark-chats-en.png",
+      "sha256": "edeb793e55e3a510dd2e6150e0674d77f901c8ed31a3d9fbdca203bf3b7a3bd2",
+      "renderer": "Flutter production-widget render",
+      "fixture": "fictional; no real account, node or conversation",
+      "toolchains": {
+        "flutter": "3.47.0",
+        "dart": "3.13.0"
+      },
+      "nativeDeviceIntegration": false,
+      "visuallyReviewed": false
+    },
+    {
+      "file": "mobile-dark-conversation-en.png",
+      "sha256": "3776170250e2ca0b0905e0e48ba74a9532e0da76d220d9a63c76ee67da829d6f",
+      "renderer": "Flutter production-widget render",
+      "fixture": "fictional; no real account, node or conversation",
+      "toolchains": {
+        "flutter": "3.47.0",
+        "dart": "3.13.0"
+      },
+      "nativeDeviceIntegration": false,
+      "visuallyReviewed": false
+    },
+    {
+      "file": "mobile-dark-onboarding-en.png",
+      "sha256": "53fda43de7aca55c2840620e19f7dc3cf4d353af413fdfbdc8c3f39cc99a4b8f",
+      "renderer": "Flutter production-widget render",
+      "fixture": "fictional; no real account, node or conversation",
+      "toolchains": {
+        "flutter": "3.47.0",
+        "dart": "3.13.0"
+      },
+      "nativeDeviceIntegration": false,
+      "visuallyReviewed": false
+    },
+    {
+      "file": "mobile-dark-settings-en.png",
+      "sha256": "c497504356e09ddeff1343a2ec32cdbc6e3e8a8ed36f8224488c80028c7acdac",
+      "renderer": "Flutter production-widget render",
+      "fixture": "fictional; no real account, node or conversation",
+      "toolchains": {
+        "flutter": "3.47.0",
+        "dart": "3.13.0"
+      },
+      "nativeDeviceIntegration": false,
+      "visuallyReviewed": false
+    },
+    {
+      "file": "mobile-light-chats-en.png",
+      "sha256": "11f8db52e8f4605d3a2493bc0b9634d4c31eb948159392b7cce7fe6bfb482dbe",
+      "renderer": "Flutter production-widget render",
+      "fixture": "fictional; no real account, node or conversation",
+      "toolchains": {
+        "flutter": "3.47.0",
+        "dart": "3.13.0"
+      },
+      "nativeDeviceIntegration": false,
+      "visuallyReviewed": false
+    },
+    {
+      "file": "mobile-light-conversation-en.png",
+      "sha256": "35a4e14c88ded269d57929618739e846244c6a01dfb452ca8e092b2bc3355ea1",
+      "renderer": "Flutter production-widget render",
+      "fixture": "fictional; no real account, node or conversation",
+      "toolchains": {
+        "flutter": "3.47.0",
+        "dart": "3.13.0"
+      },
+      "nativeDeviceIntegration": false,
+      "visuallyReviewed": false
+    },
+    {
+      "file": "mobile-light-onboarding-en.png",
+      "sha256": "cbcada1bef77fba4dcbf901e1b282326afb0f1da5872060a42cc037b3ef76bb6",
+      "renderer": "Flutter production-widget render",
+      "fixture": "fictional; no real account, node or conversation",
+      "toolchains": {
+        "flutter": "3.47.0",
+        "dart": "3.13.0"
+      },
+      "nativeDeviceIntegration": false,
+      "visuallyReviewed": false
+    },
+    {
+      "file": "mobile-light-settings-en.png",
+      "sha256": "f3980772b368e29345a959060b2cb81609c2458d750224484a67e6b1ffc26852",
+      "renderer": "Flutter production-widget render",
+      "fixture": "fictional; no real account, node or conversation",
+      "toolchains": {
+        "flutter": "3.47.0",
+        "dart": "3.13.0"
+      },
+      "nativeDeviceIntegration": false,
+      "visuallyReviewed": false
+    },
+    {
+      "file": "mobile-oled-chats-en.png",
+      "sha256": "e1da80e5d3aca0d17d5a9dd2feb9ad32037d425f382407832830b7bcbfbc6ce8",
+      "renderer": "Flutter production-widget render",
+      "fixture": "fictional; no real account, node or conversation",
+      "toolchains": {
+        "flutter": "3.47.0",
+        "dart": "3.13.0"
+      },
+      "nativeDeviceIntegration": false,
+      "visuallyReviewed": false
+    },
+    {
+      "file": "mobile-oled-conversation-en.png",
+      "sha256": "790c96bc2deb50ef13ada52b209477c192a778b9c950969f04b3e4040ac37388",
+      "renderer": "Flutter production-widget render",
+      "fixture": "fictional; no real account, node or conversation",
+      "toolchains": {
+        "flutter": "3.47.0",
+        "dart": "3.13.0"
+      },
+      "nativeDeviceIntegration": false,
+      "visuallyReviewed": false
+    },
+    {
+      "file": "mobile-oled-onboarding-en.png",
+      "sha256": "296df84ac0188e4f20fc03fa7ec14e85588a066a14c300e799b5254d70904e34",
+      "renderer": "Flutter production-widget render",
+      "fixture": "fictional; no real account, node or conversation",
+      "toolchains": {
+        "flutter": "3.47.0",
+        "dart": "3.13.0"
+      },
+      "nativeDeviceIntegration": false,
+      "visuallyReviewed": false
+    },
+    {
+      "file": "mobile-oled-settings-en.png",
+      "sha256": "ba902f458c947986a62ed8474174ac3b85acbb46b329d59fb6ef85d0b56a29fb",
+      "renderer": "Flutter production-widget render",
+      "fixture": "fictional; no real account, node or conversation",
+      "toolchains": {
+        "flutter": "3.47.0",
+        "dart": "3.13.0"
+      },
+      "nativeDeviceIntegration": false,
+      "visuallyReviewed": false
+    }
+  ],
+  "note": "Visual-review flags must be updated only after inspecting every image. Playback state is mocked; widget rendering does not verify native playback."
+}
