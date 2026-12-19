@@ -1674,6 +1674,10 @@ class _ConversationPaneState extends State<_ConversationPane>
       await widget.messaging!.deleteLocalMessage(id, message.record.clientId);
       if (!mounted) return;
       setState(() {
+        if (widget.drafts.editing[id]?.record.clientId ==
+            message.record.clientId) {
+          _finishEdit(id);
+        }
         if (widget.drafts.replies[id]?.record.clientId ==
             message.record.clientId) {
           widget.drafts.replies.remove(id);
@@ -1879,6 +1883,9 @@ class _ConversationPaneState extends State<_ConversationPane>
     await messaging.deleteLocalConversation(id);
     widget.drafts.remove(id);
     widget.drafts.replies.remove(id);
+    widget.drafts.editing.remove(id);
+    widget.drafts.beforeEdit.remove(id);
+    widget.drafts.scrollOffsets.remove(id);
     widget.drafts.galleries.remove(id)?.dispose();
     if (mounted) widget.onBack?.call();
   }
@@ -2249,6 +2256,14 @@ class _ConversationPaneState extends State<_ConversationPane>
                                       text: message.text,
                                       time: message.time,
                                       mine: message.mine,
+                                      grouped:
+                                          index + 1 < previewMessages.length &&
+                                          previewMessages[index + 1].mine ==
+                                              message.mine,
+                                      continues:
+                                          index > 0 &&
+                                          previewMessages[index - 1].mine ==
+                                              message.mine,
                                     );
                                   }
                                   final message = messages[index];
@@ -2269,8 +2284,9 @@ class _ConversationPaneState extends State<_ConversationPane>
                                   bool joins(int neighbor) {
                                     if (neighbor < 0 ||
                                         neighbor >= messages.length ||
-                                        needle.isNotEmpty)
+                                        needle.isNotEmpty) {
                                       return false;
+                                    }
                                     final other = messages[neighbor].record;
                                     return other.senderAddress ==
                                             message.record.senderAddress &&
@@ -2463,7 +2479,7 @@ class _ConversationPaneState extends State<_ConversationPane>
                           builder: (context, _) {
                             final show =
                                 messageScroll.hasClients &&
-                                messageScroll.offset > 160;
+                                messageScroll.offset > 80;
                             // FAB fades/scales while the list scrolls below.
                             return RepaintBoundary(
                               child: AnimatedScale(
@@ -2486,6 +2502,9 @@ class _ConversationPaneState extends State<_ConversationPane>
                                   child: show
                                       ? LoomScrollToBottomBadge(
                                           visible: show,
+                                          unreadCount: searching
+                                              ? 0
+                                              : conversation?.unreadCount ?? 0,
                                           semanticsLabel: tr(
                                             context,
                                             'Latest messages',

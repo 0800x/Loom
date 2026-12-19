@@ -65,7 +65,11 @@ class LoomChatRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.loom;
     final avatarKey = GlobalKey();
-    final previewColor = typing ? p.primaryStrong : p.textSecondary;
+    final previewColor = typing
+        ? p.primaryStrong
+        : unread > 0 && !muted
+            ? p.textPrimary
+            : p.textSecondary;
     final radius = BorderRadius.circular(LoomRadii.control);
     final compact = LoomChatLayoutScope.of(context) == LoomChatDensity.compact;
     return Padding(
@@ -176,7 +180,10 @@ class LoomChatRow extends StatelessWidget {
                                   style: Theme.of(context)
                                       .textTheme
                                       .labelSmall
-                                      ?.copyWith(color: p.textMuted),
+                                      ?.copyWith(
+                                          color: unread > 0 && !muted
+                                              ? p.primaryStrong
+                                              : p.textMuted),
                                 ),
                               ],
                             ),
@@ -208,7 +215,11 @@ class LoomChatRow extends StatelessWidget {
                                     style: Theme.of(context)
                                         .textTheme
                                         .bodySmall
-                                        ?.copyWith(color: previewColor),
+                                        ?.copyWith(
+                                            color: previewColor,
+                                            fontWeight: unread > 0 && !muted
+                                                ? FontWeight.w600
+                                                : FontWeight.w400),
                                   ),
                                 ),
                                 if (muted) ...[

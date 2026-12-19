@@ -94,7 +94,7 @@ void main() {
       ),
     );
     expect(
-      tester.widget<SelectableText>(find.text('42 سلام')).textDirection,
+      tester.widget<EditableText>(find.text('42 سلام')).textDirection,
       TextDirection.rtl,
     );
   });

@@ -26,8 +26,8 @@ class LoomAppearancePanel extends StatefulWidget {
 class _LoomAppearancePanelState extends State<LoomAppearancePanel>
     with SingleTickerProviderStateMixin {
   static const int _sectionCount = 7;
-  static const int _staggerMs = 60;
-  static const int _fadeMs = 280;
+  static const int _staggerMs = 24;
+  static const int _fadeMs = 180;
   static const int _entranceMs = _staggerMs * (_sectionCount - 1) + _fadeMs;
 
   late final AnimationController _entrance = AnimationController(
@@ -399,44 +399,6 @@ class _PreviewCard extends StatelessWidget {
   }
 }
 
-/// Miniature chat rendered with the palette of one theme mode.
-class _ThemeMockPalette {
-  const _ThemeMockPalette({
-    required this.canvas,
-    required this.chrome,
-    required this.line,
-    required this.outgoing,
-    required this.onOutgoing,
-  });
-  final Color canvas;
-  final Color chrome;
-  final Color line;
-  final Color outgoing;
-  final Color onOutgoing;
-
-  static const light = _ThemeMockPalette(
-    canvas: Color(0xFFF3F6F4),
-    chrome: Color(0xFFFFFFFF),
-    line: Color(0xFFDDE5E0),
-    outgoing: Color(0xFFD9F2E6),
-    onOutgoing: Color(0xFF0F1F18),
-  );
-  static const dark = _ThemeMockPalette(
-    canvas: Color(0xFF0D1512),
-    chrome: Color(0xFF212D28),
-    line: Color(0xFF2E3D36),
-    outgoing: Color(0xFF1C5A43),
-    onOutgoing: Color(0xFFF0FAF5),
-  );
-  static const oled = _ThemeMockPalette(
-    canvas: Color(0xFF000000),
-    chrome: Color(0xFF151B18),
-    line: Color(0xFF26302B),
-    outgoing: Color(0xFF174D39),
-    onOutgoing: Color(0xFFF0FAF5),
-  );
-}
-
 class _ThemeModeCard extends StatelessWidget {
   const _ThemeModeCard({
     required this.mode,
@@ -449,10 +411,10 @@ class _ThemeModeCard extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  static const _mockPalettes = <LoomThemeMode, _ThemeMockPalette>{
-    LoomThemeMode.light: _ThemeMockPalette.light,
-    LoomThemeMode.dark: _ThemeMockPalette.dark,
-    LoomThemeMode.oled: _ThemeMockPalette.oled,
+  LoomPalette get _previewPalette => switch (mode) {
+    LoomThemeMode.light => LoomTheme.lightPalette,
+    LoomThemeMode.dark => LoomTheme.darkPalette,
+    LoomThemeMode.oled => LoomTheme.oledPalette,
   };
 
   Widget _bubble({
@@ -484,10 +446,10 @@ class _ThemeModeCard extends StatelessWidget {
     ),
   );
 
-  Widget _mock(_ThemeMockPalette palette) => ClipRRect(
+  Widget _mock(LoomPalette palette) => ClipRRect(
     borderRadius: BorderRadius.circular(LoomRadii.compact),
     child: ColoredBox(
-      color: palette.canvas,
+      color: palette.background,
       child: Padding(
         padding: const EdgeInsets.all(7),
         child: Column(
@@ -499,7 +461,7 @@ class _ThemeModeCard extends StatelessWidget {
               alignment: AlignmentDirectional.centerStart,
               padding: const EdgeInsetsDirectional.only(start: 5),
               decoration: BoxDecoration(
-                color: palette.chrome,
+                color: palette.surfaceElevated,
                 borderRadius: BorderRadius.circular(7),
               ),
               child: Row(
@@ -510,7 +472,7 @@ class _ThemeModeCard extends StatelessWidget {
                     height: 6,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: palette.outgoing,
+                      color: palette.bubbleOutgoing,
                     ),
                   ),
                   const SizedBox(width: 4),
@@ -518,7 +480,7 @@ class _ThemeModeCard extends StatelessWidget {
                     width: 24,
                     height: 3,
                     decoration: BoxDecoration(
-                      color: palette.line,
+                      color: palette.borderStrong,
                       borderRadius: BorderRadius.circular(1.5),
                     ),
                   ),
@@ -529,8 +491,8 @@ class _ThemeModeCard extends StatelessWidget {
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: _bubble(
-                fill: palette.chrome,
-                ink: palette.line,
+                fill: palette.surfaceElevated,
+                ink: palette.borderStrong,
                 widths: const [34, 22],
               ),
             ),
@@ -538,8 +500,8 @@ class _ThemeModeCard extends StatelessWidget {
             Align(
               alignment: AlignmentDirectional.centerEnd,
               child: _bubble(
-                fill: palette.outgoing,
-                ink: palette.onOutgoing,
+                fill: palette.bubbleOutgoing,
+                ink: palette.onBubbleOutgoing,
                 widths: const [28],
               ),
             ),
@@ -586,7 +548,7 @@ class _ThemeModeCard extends StatelessWidget {
                 children: [
                   Stack(
                     children: [
-                      _mock(_mockPalettes[mode]!),
+                      _mock(_previewPalette),
                       PositionedDirectional(
                         top: 12,
                         end: 12,

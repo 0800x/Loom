@@ -3,12 +3,12 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [release/version.json]
+    paths: [release/version.json, .github/workflows/android.yml]
 permissions:
   contents: read
 concurrency:
   group: android-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   apk:
     if: github.repository == '0800x/Loom' && github.ref == 'refs/heads/main'

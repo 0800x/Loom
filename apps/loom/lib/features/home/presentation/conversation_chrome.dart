@@ -1,6 +1,6 @@
 part of 'messenger_shell.dart';
 
-/// Independent clipped backdrops let the wallpaper breathe between controls.
+/// One surface keeps the identity and controls together on narrow screens.
 class _ConversationHeader extends StatelessWidget {
   const _ConversationHeader({
     required this.name,
@@ -28,14 +28,14 @@ class _ConversationHeader extends StatelessWidget {
   final models.LoomConversation? conversation;
   final bool archived;
 
-  Widget _glass(Widget child) =>
-      LoomGlassSurface(liveBackdrop: true, radius: 32, child: child);
-
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      if (onBack != null) ...[
-        _glass(
+  Widget build(BuildContext context) => LoomGlassSurface(
+    blur: false,
+    tint: context.loom.surfaceElevated,
+    radius: 22,
+    child: Row(
+      children: [
+        if (onBack != null) ...[
           SizedBox.square(
             dimension: 52,
             child: LoomPressable(
@@ -51,17 +51,14 @@ class _ConversationHeader extends StatelessWidget {
               ),
             ),
           ),
-        ),
-        const SizedBox(width: 6),
-      ],
-      Expanded(
-        child: _glass(
-          InkWell(
+        ],
+        Expanded(
+          child: InkWell(
             key: profileOriginKey,
             onTap: onProfile,
             borderRadius: BorderRadius.circular(32),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
               child: Row(
                 children: [
                   if (saved)
@@ -113,9 +110,6 @@ class _ConversationHeader extends StatelessWidget {
             ),
           ),
         ),
-      ),
-      const SizedBox(width: 6),
-      _glass(
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -123,7 +117,7 @@ class _ConversationHeader extends StatelessWidget {
               onPressed: onSearch,
               tooltip: tr(context, 'Search messages', 'جستجوی پیام‌ها'),
               icon: const Icon(LoomIcons.search_rounded),
-              constraints: const BoxConstraints(minWidth: 44, minHeight: 52),
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 52),
             ),
             _LoomMenuButton(
               label: tr(context, 'Conversation menu', 'منوی گفتگو'),
@@ -162,8 +156,8 @@ class _ConversationHeader extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    ],
+      ],
+    ),
   );
 }
 

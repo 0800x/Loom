@@ -56,99 +56,82 @@ class LoomOnboardingShell extends StatelessWidget {
                 final motionDuration = reduceMotion
                     ? Duration.zero
                     : LoomMotion.component;
-                final scrollWholePage =
-                    compact || MediaQuery.textScalerOf(context).scale(16) > 22;
-                final content = Column(
-                  mainAxisSize: scrollWholePage
-                      ? MainAxisSize.min
-                      : MainAxisSize.max,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    LoomSetupHeader(
-                      step: step,
-                      canPop: canPop,
-                      trailing: headerTrailing,
+                // Keep the main action accessible above the keyboard. In a
+                // very short viewport, let the entire form scroll together.
+                final inline =
+                    constraints.maxHeight < 250 ||
+                    (actions != null &&
+                        (compact ||
+                            MediaQuery.textScalerOf(context).scale(16) > 22));
+                final controls = <Widget>[
+                  if (ctaLabel != null) ...[
+                    const SizedBox(height: LoomSpacing.sm),
+                    LoomOnboardingCta(
+                      label: ctaLabel!,
+                      icon: ctaIcon,
+                      busy: ctaBusy,
+                      onPressed: ctaBusy ? null : onCta,
                     ),
-                    SizedBox(height: compact ? LoomSpacing.sm : LoomSpacing.ml),
-                    AnimatedSwitcher(
-                      duration: motionDuration,
-                      child: Text(
-                        title,
-                        textAlign: TextAlign.center,
-                        key: ValueKey(title),
-                        style: Theme.of(context).textTheme.headlineSmall
-                            ?.copyWith(fontWeight: FontWeight.w700),
+                  ],
+                  if (actions != null) ...[
+                    const SizedBox(height: LoomSpacing.xs),
+                    actions!,
+                  ],
+                ];
+                final form = SingleChildScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      LoomSetupHeader(
+                        step: step,
+                        canPop: canPop,
+                        trailing: headerTrailing,
                       ),
-                    ),
-                    if (!hideSubtitle) ...[
-                      const SizedBox(height: 6),
+                      SizedBox(
+                        height: compact ? LoomSpacing.sm : LoomSpacing.ml,
+                      ),
                       AnimatedSwitcher(
                         duration: motionDuration,
                         child: Text(
-                          subtitle,
+                          title,
                           textAlign: TextAlign.center,
-                          key: ValueKey(subtitle),
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(color: context.loom.textSecondary),
+                          key: ValueKey(title),
+                          style: Theme.of(context).textTheme.headlineSmall
+                              ?.copyWith(fontWeight: FontWeight.w700),
                         ),
                       ),
-                      const SizedBox(height: LoomSpacing.md),
-                    ],
-                    // The error travels with the scrollable content: with
-                    // the keyboard open on a short screen, keeping it in
-                    // the fixed chrome pushed the header stack past the
-                    // viewport (RenderFlex overflow) before the child even
-                    // got a chance to shrink.
-                    if (scrollWholePage)
-                      _errorArea(context, motionDuration, error, child)
-                    else
-                      Expanded(
-                        child: SingleChildScrollView(
-                          keyboardDismissBehavior:
-                              ScrollViewKeyboardDismissBehavior.onDrag,
-                          child: _errorArea(
-                            context,
-                            motionDuration,
-                            error,
-                            child,
+                      if (!hideSubtitle) ...[
+                        const SizedBox(height: 6),
+                        AnimatedSwitcher(
+                          duration: motionDuration,
+                          child: Text(
+                            subtitle,
+                            textAlign: TextAlign.center,
+                            key: ValueKey(subtitle),
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(color: context.loom.textSecondary),
                           ),
                         ),
-                      ),
-                    if (ctaLabel != null) ...[
-                      const SizedBox(height: LoomSpacing.sm),
-                      LoomOnboardingCta(
-                        label: ctaLabel!,
-                        icon: ctaIcon,
-                        busy: ctaBusy,
-                        onPressed: ctaBusy ? null : onCta,
-                      ),
+                        const SizedBox(height: LoomSpacing.md),
+                      ],
+                      _errorArea(context, motionDuration, error, child),
+                      if (inline) ...controls,
                     ],
-                    if (actions != null) ...[
-                      const SizedBox(height: LoomSpacing.xs),
-                      actions!,
-                    ],
-                  ],
+                  ),
                 );
-
                 final padded = Padding(
                   padding: EdgeInsets.all(
                     compact ? LoomSpacing.md : LoomSpacing.lg,
                   ),
-                  child: scrollWholePage
-                      ? SingleChildScrollView(
-                          keyboardDismissBehavior:
-                              ScrollViewKeyboardDismissBehavior.onDrag,
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(
-                              minHeight:
-                                  (constraints.maxHeight - 2 * LoomSpacing.md)
-                                      .clamp(0.0, double.infinity)
-                                      .toDouble(),
-                            ),
-                            child: content,
-                          ),
-                        )
-                      : content,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(child: form),
+                      if (!inline) ...controls,
+                    ],
+                  ),
                 );
 
                 return Center(

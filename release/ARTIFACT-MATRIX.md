@@ -1,21 +1,18 @@
 # Artifacts and signing
 
-Artifacts use the public label `0.3.0-alpha.1`. Check the exact revision and
+Artifacts use the public label `6.3.0`. Check the exact revision and
 signing status in each generated build manifest and the corresponding
 [Actions run](https://github.com/0800x/Loom/actions/workflows/android.yml).
 
 | Platform | Architecture and format | Signing |
 | --- | --- | --- |
-| Android | armeabi-v7a, arm64-v8a, x86_64 APKs | Existing protected production key when selected/required; explicitly labelled engineering artifacts otherwise |
+| Android | armeabi-v7a, arm64-v8a, x86_64 APKs | Existing production key required. APK certificate verified before upload |
 | Windows | x64 complete portable ZIP and installer | Unsigned |
 | Linux | x64 full application bundle | Unsigned; [runtime dependencies](linux-runtime.md) |
 | macOS | Intel x64 and Apple Silicon arm64; full .app ZIP and DMG | Ad-hoc signed; not Developer ID signed or notarized |
 | Node / TUI | Linux amd64/arm64; Windows amd64 | Manager binary and server source bundle; unsigned |
 
-The candidate at `64de59fab2368dc6c0dfd223fe0deebc50542f54` passed all required
-native build jobs, including Android APKs signed with the configured release key.
-Later changes require their own checks. Artifact availability depends on the
-selected Actions run or published release; a draft is not a public download.
+Android packages and SHA256SUMS are attached to the signing run. The desktop and Node packages workflow runs on demand. Check each run for the source revision and signing status.
 
 Universal APK/AAB are optional local build-script outputs. Android 32-bit x86,
 Windows ARM64, Linux ARM64 messenger and universal macOS packages are not

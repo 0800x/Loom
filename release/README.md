@@ -19,18 +19,7 @@ manifests include the product version, platform, architecture and signing mode.
 
 ## What's included
 
-This release rebuilds the conversation surface: message-bubble typography,
-delivery receipts, presence and last-seen copy, an explicit offline/DTN notice
-for the composer, and durable group sending while the Home Node is unreachable.
-The full change list and known limitations are in
-[the 6.3.0 release notes](DRAFT.md).
-
-## Home Node images
-
-The release workflow builds Loom Node and MinIO images for linux/amd64 and
-linux/arm64. MinIO is compiled from a pinned upstream source revision. The
-Home Node installer pulls the matching published images; it does not compile
-the Node runtime or MinIO on the target VPS.
+See [the 6.3.0 release notes](DRAFT.md) for messaging, settings, onboarding and launcher changes. The signed Android workflow produces three ABI-specific APKs plus SHA256SUMS. The manual packaging workflow builds desktop clients and Node bundles. Neither workflow publishes images or public releases.
 
 ## Compatibility and release status
 

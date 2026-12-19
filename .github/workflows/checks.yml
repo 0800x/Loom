@@ -59,11 +59,13 @@ jobs:
         with:
           flutter-version: '3.47.0'
           cache: true
-      - working-directory: packages/loom_design
+      - name: Design component tests
+        working-directory: packages/loom_design
         run: |
           flutter pub get
           flutter test --reporter expanded
-      - working-directory: apps/loom
+      - name: Messenger interaction tests
+        working-directory: apps/loom
         if: always() && !cancelled()
         run: |
           flutter pub get
@@ -71,3 +73,16 @@ jobs:
       - working-directory: apps/loom
         if: always() && !cancelled()
         run: flutter analyze
+      - name: Render messenger previews
+        if: always() && !cancelled()
+        working-directory: apps/loom
+        env:
+          LOOM_UX_EVIDENCE: ${{ runner.temp }}/previews
+        run: flutter test test/product_screenshots_test.dart --reporter expanded
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: messenger-previews
+          path: ${{ runner.temp }}/previews/
+          if-no-files-found: warn
+          retention-days: 14

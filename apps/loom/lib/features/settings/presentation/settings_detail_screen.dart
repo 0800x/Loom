@@ -156,11 +156,11 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
               LoomSpacing.xl,
             ),
             children: [
+              ..._groupedContent(context),
               Padding(
-                padding: const EdgeInsets.fromLTRB(6, 4, 6, 16),
+                padding: const EdgeInsets.fromLTRB(6, 16, 6, 4),
                 child: _Notice(_summary(context)),
               ),
-              ..._groupedContent(context),
             ],
           ),
         ),
