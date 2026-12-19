@@ -19,7 +19,7 @@ manifests include the product version, platform, architecture and signing mode.
 
 ## What's included
 
-See [the 0.6.5 release notes](DRAFT.md) for conversation, media and calling changes. The signed Android workflow produces three ABI-specific APKs plus SHA256SUMS. The manual packaging workflow builds desktop clients and Node bundles. Neither workflow publishes images or public releases.
+See [the 0.6.5 release notes](DRAFT.md) for conversation, media and calling changes. The signed Android workflow produces three ABI-specific APKs plus SHA256SUMS. The packaging workflow builds desktop clients and Node bundles on version changes or manual dispatch. The separate preview workflow checks the three main runs in [preview.json](preview.json) before publishing a GitHub prerelease.
 
 ## Compatibility and release status
 

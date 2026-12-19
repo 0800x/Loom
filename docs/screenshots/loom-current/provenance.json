@@ -1,13 +1,13 @@
 {
-  "version": "6.4.0+40",
-  "captureRevision": "6a03de3298a137b277df5aff7a0dddfe3a60b509",
-  "captureSourceTree": "21bd3f2f4d400caecdb456b197fd34470b1637c8",
-  "workflow": "https://github.com/0800x/Loom/actions/runs/50521991484",
+  "version": "0.6.5+41",
+  "captureRevision": "4367d76c4d0b29a1e89d0fd29800cfe4e7afb5d5",
+  "captureSourceTree": "845ece914b0fcbfcba6a750cfc49d49d12583981",
+  "workflow": "https://github.com/0800x/Loom/actions/runs/50536811842",
   "locale": "en",
   "images": [
     {
       "file": "desktop-dark-conversation-en.png",
-      "sha256": "4c7c92d9878aacd412254b0ef16aca4073501bdac467b2757799343a69558b0a",
+      "sha256": "38a7ba0bcd0c6fee69461b1e75c473c5367e056167950b820d414ea7df1f1bbe",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {
@@ -19,7 +19,7 @@
     },
     {
       "file": "desktop-light-conversation-en.png",
-      "sha256": "ffdcf22226d841cc0b7f3874486ee8993140fd2388a83a157603658560c54461",
+      "sha256": "3b1cfd2aa0da0bfa53dc872828e4ea0dc7205d66056d199c08236ad6ae28308e",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {
@@ -31,7 +31,7 @@
     },
     {
       "file": "desktop-light-music-mini-en.png",
-      "sha256": "05356f4400dd06d8f85dc5f18c8adbdc7e8817c7d1863667e3cb6ae8b00d5f0a",
+      "sha256": "835b7a0d2b305547c734c5812a092ae57cc63f741d534e88e8156817f220b828",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {
@@ -55,7 +55,7 @@
     },
     {
       "file": "desktop-oled-conversation-en.png",
-      "sha256": "7256992b5c37e57a4a14cc2513f13cd46ed88536ce14e4317dbf32be9b988517",
+      "sha256": "6b89f527fb0e89911b626635fae1becb13ea92910995723e4dddd676ea4d5b0c",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {
@@ -91,7 +91,7 @@
     },
     {
       "file": "mobile-dark-conversation-en.png",
-      "sha256": "5d6b0ac35d5114ae1874bbbea94c0fcb561f09931b4ff0ac0867e8e2bf3cc14e",
+      "sha256": "5517cf5560c2cee1d8431c9a7a725e458544247515acf4905551a58200b35048",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {
@@ -103,7 +103,7 @@
     },
     {
       "file": "mobile-dark-onboarding-en.png",
-      "sha256": "347515423ee3b5cffbf965445a404cd418f3382fe668c9fd69984839ad0d473a",
+      "sha256": "ebc3a75641477984a8b29a1542808de04d0bdceaf129cd3c27a06d9ffbac1ec9",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {
@@ -139,7 +139,7 @@
     },
     {
       "file": "mobile-gallery-en.png",
-      "sha256": "b8174c8ff036a639eb595e982615272e3e4a2ac98203e86a08248efa1213833d",
+      "sha256": "6c399d6b3d5d26dd4fded31b3fd7b8e513c6c4bf230b4d758fd6b6b1b9685fea",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {
@@ -163,7 +163,7 @@
     },
     {
       "file": "mobile-light-conversation-en.png",
-      "sha256": "30d541a38dbe95c6e7c8580f15027b9bdbcaa2f64706c1046db49c4d32efc82e",
+      "sha256": "773dd4a3c97c05fddd9434131498f5cc6362365f475ace9df2c0edad70048694",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {
@@ -175,7 +175,7 @@
     },
     {
       "file": "mobile-light-onboarding-en.png",
-      "sha256": "918fe4b0e8cdaf91bdc409383552aab0e9b463b8c7e1f5b3be340b5a3b0c48ad",
+      "sha256": "cba952dd549870cd5a857c5f58bad0e13d4b4826c349a8cf933e40052507b16e",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {
@@ -211,7 +211,7 @@
     },
     {
       "file": "mobile-oled-conversation-en.png",
-      "sha256": "8aa870498ca10ad3affc3d7ae93c3b151e47dfa35e2098682ff8999a5ae40534",
+      "sha256": "caf70de8b54e4026990640261aa52cf26b13c9546494d2f31fe782ebb63793e2",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {
@@ -223,7 +223,7 @@
     },
     {
       "file": "mobile-oled-onboarding-en.png",
-      "sha256": "7f1deec286fa5447e0f761f93a83a26021e21c1dde989576e76a28bc25622534",
+      "sha256": "9cde5fac740de2932cf669555da32b1793b677a76ea04dd0233b6176e5242bf0",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {

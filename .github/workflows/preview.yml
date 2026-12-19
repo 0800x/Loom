@@ -1,0 +1,41 @@
+name: Publish verified preview
+on:
+  push:
+    branches: [main]
+    paths: [release/preview.json]
+permissions: {}
+jobs:
+  publish-preview:
+    if: github.event_name == 'push' && github.repository == '0800x/Loom' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Publish verified alpha ')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Assemble matching signed APKs, desktop clients and Node packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python scripts/release.py preflight
+          python scripts/stage-preview.py
+          (cd preview-assets && sha256sum --check SHA256SUMS)
+      - name: Publish the verified build as a GitHub prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(jq -er .version release/preview.json)
+          revision=$(jq -er .revision release/preview.json)
+          tag="preview-$version-${revision:0:12}"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" = "$GITHUB_SHA"
+          if git rev-parse --verify -q "refs/tags/$tag"; then
+            echo "Refusing to overwrite an existing version"
+            exit 1
+          fi
+          gh release create "$tag" preview-assets/* --prerelease --target "$revision" --title "Loom $version · Alpha" --notes-file release/DRAFT.md

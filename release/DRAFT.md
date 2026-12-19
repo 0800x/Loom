@@ -9,3 +9,7 @@ This public alpha follows 6.4.0 (build 40). The displayed version now uses the 0
 - Registration asks for a display name, username and password in separate steps. You can go back without losing input.
 
 Back up your recovery kit before updating. This alpha has not received an independent security audit. Camera, call and background playback behavior can vary across devices. The protocol epoch, Node and manager versions are unchanged.
+
+Android APKs are signed with the existing certificate. Most Android phones use arm64-v8a. Windows, Linux and Node packages are unsigned. macOS packages use ad hoc signatures without notarization. Verify downloads against SHA256SUMS.
+
+This preview includes standalone Node source bundles and manager binaries for testing. It does not update the server installer channel or publish new container images.

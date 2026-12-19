@@ -5,7 +5,7 @@
 
 **A messenger for Android and desktop with a server you can run yourself.**
 
-[![Alpha 6.4.0](https://img.shields.io/badge/alpha-6.4.0-087F74?style=flat-square)](release/DRAFT.md)
+[![Alpha 0.6.5](https://img.shields.io/badge/alpha-0.6.5-087F74?style=flat-square)](release/DRAFT.md)
 [![Checks](https://img.shields.io/github/actions/workflow/status/0800x/Loom/checks.yml?branch=main&style=flat-square&label=checks)](https://github.com/0800x/Loom/actions/workflows/checks.yml)
 [![Android](https://img.shields.io/github/actions/workflow/status/0800x/Loom/android.yml?branch=main&style=flat-square&label=Android)](https://github.com/0800x/Loom/actions/workflows/android.yml)
 [![Release downloads](https://img.shields.io/github/downloads/0800x/Loom/total?style=flat-square&label=release%20downloads&color=087F74)](https://github.com/0800x/Loom/releases)
@@ -27,14 +27,17 @@ Loom keeps encrypted messages in a local outbox while you’re disconnected. Whe
   <img src="docs/screenshots/loom-current/mobile-call-en.png" width="31%" alt="Audio call with microphone, speaker and end controls" />
 </p>
 
-### Inside 6.4
+### Inside 0.6.5
 
 | In a conversation | What to try |
 | --- | --- |
+| Setup | Choose an existing identity or create one. Enter a display name, username and password in separate steps. |
+| Search | Search in the chat header. Close search to bring back the contact name without losing your draft. |
+| Music | Pause or seek from Android’s media controls. |
 | Photos and videos | Tap a thumbnail to preview it. Use the circles to choose several items in order, then add a caption. |
-| Location | Tap the map to move a pin or share your current position for 15, 30 or 60 minutes. Keep Loom open during live sharing. |
-| Video notes | Tap the microphone to switch modes. Start hands-free, review the recording and send or discard it. |
-| Calls | Drag your local preview out of the way. On larger displays, tap it to enlarge it. |
+| Location | Tap the map to move a pin or share your current position for 15, 30 or 60 minutes. Keep Loom open during live sharing. In Iran, try Snapp Maps or switch to OpenStreetMap if the map fails to load. |
+| Video notes | Tap the microphone to switch modes. Hold the camera and slide up to lock recording. Review the circular preview before sending. |
+| Calls | Choose audio or video directly from the chat menu. Drag your local preview out of the way. On larger displays, tap it to enlarge it. |
 | Appearance | Choose a light, dark or OLED theme and try the illustrated wallpapers. English and Persian layouts support mixed-direction messages. |
 
 <details>
@@ -49,17 +52,17 @@ Loom keeps encrypted messages in a local outbox while you’re disconnected. Whe
 </p>
 </details>
 
-[6.4 screenshot gallery](docs/screenshots/loom-current) · [Capture record](docs/screenshots/loom-current/provenance.json) · [Release notes](release/DRAFT.md)
+[0.6.5 screenshot gallery](docs/screenshots/loom-current) · [Capture record](docs/screenshots/loom-current/provenance.json) · [Release notes](release/DRAFT.md)
 
 Flutter rendered these screens from production widgets with fictional accounts. The conversation fixtures disable live blur. Camera, location and network behavior require device testing.
 
 ## Get started
 
-1. Open the [signed Android build for **6.4.0 · build 40**](https://github.com/0800x/Loom/actions/runs/50499462428) and download the artifact while signed in. Extract the archive and select the APK for your device. Most recent Android phones use `arm64-v8a`.
+1. Download [Loom-0.6.5-arm64-v8a.apk](https://github.com/0800x/Loom/releases/download/preview-0.6.5-4367d76c4d0b/Loom-0.6.5-arm64-v8a.apk) for most recent Android phones or select your architecture from [all downloads](https://github.com/0800x/Loom/releases/tag/preview-0.6.5-4367d76c4d0b). Back up your recovery kit before updating from build 40 to 41.
 2. Scan a trusted Home Node QR code or enter its address. Confirm the fingerprint with the operator if it changes.
 3. Create or restore an identity. Keep the recovery words offline. Add a contact by address and send a test message.
 
-The [build checks](https://github.com/0800x/Loom/actions/runs/50499462481) cover [the signed revision](https://github.com/0800x/Loom/commit/99566f1a46dc823f3b211395e5572ac6c7df2908). Verify the APK against the included `SHA256SUMS`.
+The [build checks](https://github.com/0800x/Loom/actions/runs/50536811842) cover [the signed revision](https://github.com/0800x/Loom/commit/4367d76c4d0b29a1e89d0fd29800cfe4e7afb5d5). Verify the APK against the included `SHA256SUMS`.
 
 [Public releases](https://github.com/0800x/Loom/releases) and [desktop packages](release/ARTIFACT-MATRIX.md) have separate availability. The download badge counts GitHub Release assets across versions. It excludes Actions artifacts and does not measure active users.
 
