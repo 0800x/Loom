@@ -213,15 +213,16 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
-      host(
-        const RepaintBoundary(
-          child: LoomGlassScope(
+      // Capture the Navigator overlay as well as the conversation route.
+      RepaintBoundary(
+        child: host(
+          const LoomGlassScope(
             quality: LoomGlassQuality.disabled,
             child: MessengerShell(preview: true),
           ),
+          theme: LoomTheme.light(fontFamily: 'Vazirmatn'),
+          locale: const Locale('en'),
         ),
-        theme: LoomTheme.light(fontFamily: 'Vazirmatn'),
-        locale: const Locale('en'),
       ),
     );
     await tester.pumpAndSettle();
