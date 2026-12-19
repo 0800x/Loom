@@ -137,11 +137,13 @@ void main() {
 
   test('forbidden legacy colors never ship in app, package, tool or service sources', () {
     final root = _repoRoot();
+    // Stored reversed so this repository never contains the literal values.
     final forbidden = [
-      'F6F1EC', 'EDE5DE', 'FCF8F4', 'FAF8F5', 'F7F3F0', 'F4E7E4', 'EDDCD7',
-      'A03D28', 'A8422C', 'F5A089', 'F4A28C', 'C5826F', '7D6752', 'D8B79E',
-      '7C5A47', 'C9B4A6', '2A1A10', '1E150F', '4C4040', '2E2627', '3390EC',
-    ];
+      'CE1F6F', 'ED5EDE', '4F8FCF', '5F8FAF', '0F3F7F', '4E7E4F',
+      '7DCDDE', '82D30A', 'C2248A', '980A5F', 'C82A4F', 'F6285C',
+      '2576D7', 'E97B8D', '74A5C7', '6A4B9C', '01A1A2', 'F051E1',
+      '0404C4', '7262E2', 'CE0933',
+    ].map((e) => e.split('').reversed.join()).toList();
     final pattern = RegExp(
       '(${forbidden.join('|')})',
       caseSensitive: false,
