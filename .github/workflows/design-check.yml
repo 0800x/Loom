@@ -96,7 +96,6 @@ jobs:
           retention-days: 14
       - name: Write readable report to the branch
         if: always() && github.event_name == 'push' && github.ref_name != 'main'
-        continue-on-error: true
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -114,7 +113,7 @@ jobs:
               tail -60 "$f"
             done
           } > ci-reports/analyze-test.txt
-          ./scripts/ci-report-push.sh ci-reports
+          ./scripts/ci-report-push.sh ci-reports || echo "::warning::CI report was not published to the branch"
 
   captures:
     if: github.event_name != 'workflow_dispatch' || inputs.mode == 'checks'
@@ -154,7 +153,6 @@ jobs:
           retention-days: 14
       - name: Write captures and report to the branch
         if: always() && github.event_name == 'push' && github.ref_name != 'main'
-        continue-on-error: true
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -168,7 +166,7 @@ jobs:
             echo "--- tail ---"
             tail -60 "$RUNNER_TEMP/test-logs/captures.log"
           } > ci-reports/captures.txt
-          ./scripts/ci-report-push.sh ci-reports docs/screenshots/loom-current
+          ./scripts/ci-report-push.sh ci-reports docs/screenshots/loom-current || echo "::warning::CI report was not published to the branch"
 
   android-apk:
     if: github.event_name != 'workflow_dispatch' || inputs.mode == 'checks'
@@ -247,7 +245,6 @@ jobs:
           flutter build apk --release --split-per-abi --split-debug-info="$RUNNER_TEMP/loom-symbols/android" 2>&1 | tee "$RUNNER_TEMP/test-logs/android-apk-build.log"
       - name: Write android build report to the branch
         if: always() && github.event_name == 'push' && github.ref_name != 'main'
-        continue-on-error: true
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -261,7 +258,7 @@ jobs:
             echo "--- tail ---"
             tail -120 "$LOOM_RUNNER_TEMP/test-logs/android-apk-build.log"
           } > ci-reports/android-apk.txt
-          ./scripts/ci-report-push.sh ci-reports
+          ./scripts/ci-report-push.sh ci-reports || echo "::warning::CI report was not published to the branch"
       - name: Collect unsigned engineering APKs
         shell: bash
         run: |
