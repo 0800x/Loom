@@ -97,7 +97,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -uo pipefail
+          # Report generation must not abort on an empty grep; the job result is decided by the test steps.
+          set +e
           mkdir -p ci-reports
           {
             echo "# analyze-test report for $GITHUB_SHA (job result: ${{ job.status }})"
@@ -154,7 +155,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -uo pipefail
+          # Report generation must not abort on an empty grep; the job result is decided by the test steps.
+          set +e
           mkdir -p ci-reports
           {
             echo "# captures report for $GITHUB_SHA (job result: ${{ job.status }})"
