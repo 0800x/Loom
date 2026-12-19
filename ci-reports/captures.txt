@@ -1,0 +1,99 @@
+# captures report for f80903915d9e5504535c5d235e76e46b60ea7f2e (job result: failure)
+116:../../packages/loom_design/lib/src/components/loom_messaging.dart:479:1: Error: Type '_MessageDeliveryPresentation' not found.
+119:lib/features/home/presentation/messenger_shell.dart:1885:15: Error: The getter 'LoomMessagePresentation' isn't defined for the type '_LiveMessageBubble'.
+124:lib/features/home/presentation/messenger_shell.dart:1886:15: Error: The getter 'LoomMessagePresentation' isn't defined for the type '_LiveMessageBubble'.
+129:lib/features/home/presentation/messenger_shell.dart:1887:18: Error: The getter 'LoomMessagePresentation' isn't defined for the type '_LiveMessageBubble'.
+134:lib/features/home/presentation/messenger_shell.dart:1888:18: Error: The getter 'LoomMessagePresentation' isn't defined for the type '_LiveMessageBubble'.
+139:lib/features/home/presentation/messenger_shell.dart:1889:23: Error: The getter 'LoomMessagePresentation' isn't defined for the type '_LiveMessageBubble'.
+144:lib/features/home/presentation/messenger_shell.dart:1890:12: Error: The getter 'LoomMessagePresentation' isn't defined for the type '_LiveMessageBubble'.
+149:lib/features/home/presentation/messenger_shell.dart:1895:13: Error: The getter 'LoomMessagePresentation' isn't defined for the type '_LiveMessageBubble'.
+154:lib/features/home/presentation/messenger_shell.dart:1896:13: Error: The getter 'LoomMessagePresentation' isn't defined for the type '_LiveMessageBubble'.
+159:lib/features/home/presentation/messenger_shell.dart:1920:12: Error: The method 'LoomMessageBubble' isn't defined for the type '_LiveMessageBubble'.
+164:lib/features/home/presentation/conversation_pane.dart:2176:44: Error: The method 'LoomMessageBubble' isn't defined for the type '_ConversationPaneState'.
+169:../../packages/loom_design/lib/src/loom_theme.dart:516:16: Error: Undefined name 'FilledTonalButton'.
+172:../../packages/loom_design/lib/src/loom_theme.dart:515:31: Error: Method not found: 'FilledTonalButtonThemeData'.
+175:../../packages/loom_design/lib/src/loom_theme.dart:618:23: Error: The argument type 'Color' can't be assigned to the parameter type 'WidgetStateProperty<Color?>?'.
+180:../../packages/loom_design/lib/src/loom_theme.dart:515:7: Error: No named parameter with the name 'filledTonalButtonTheme'.
+183:lib/features/settings/presentation/chat_wallpaper_editor.dart:334:11: Error: The method 'LoomMessageBubble' isn't defined for the type 'LoomAppearancePreviewMessages'.
+188:lib/features/settings/presentation/chat_wallpaper_editor.dart:340:11: Error: The method 'LoomMessageBubble' isn't defined for the type 'LoomAppearancePreviewMessages'.
+193:../../packages/loom_design/lib/src/components/loom_messaging.dart:493:12: Error: Method not found: '_MessageDeliveryPresentation'.
+198:  Compilation failed for testPath=/home/runner/work/Loom/Loom/apps/loom/test/product_screenshots_test.dart: ../../packages/loom_design/lib/src/components/loom_messaging.dart:479:1: Error: Type '_MessageDeliveryPresentation' not found.
+201:  lib/features/home/presentation/messenger_shell.dart:1885:15: Error: The getter 'LoomMessagePresentation' isn't defined for the type '_LiveMessageBubble'.
+206:  lib/features/home/presentation/messenger_shell.dart:1886:15: Error: The getter 'LoomMessagePresentation' isn't defined for the type '_LiveMessageBubble'.
+211:  lib/features/home/presentation/messenger_shell.dart:1887:18: Error: The getter 'LoomMessagePresentation' isn't defined for the type '_LiveMessageBubble'.
+216:  lib/features/home/presentation/messenger_shell.dart:1888:18: Error: The getter 'LoomMessagePresentation' isn't defined for the type '_LiveMessageBubble'.
+221:  lib/features/home/presentation/messenger_shell.dart:1889:23: Error: The getter 'LoomMessagePresentation' isn't defined for the type '_LiveMessageBubble'.
+226:  lib/features/home/presentation/messenger_shell.dart:1890:12: Error: The getter 'LoomMessagePresentation' isn't defined for the type '_LiveMessageBubble'.
+231:  lib/features/home/presentation/messenger_shell.dart:1895:13: Error: The getter 'LoomMessagePresentation' isn't defined for the type '_LiveMessageBubble'.
+236:  lib/features/home/presentation/messenger_shell.dart:1896:13: Error: The getter 'LoomMessagePresentation' isn't defined for the type '_LiveMessageBubble'.
+241:  lib/features/home/presentation/messenger_shell.dart:1920:12: Error: The method 'LoomMessageBubble' isn't defined for the type '_LiveMessageBubble'.
+246:  lib/features/home/presentation/conversation_pane.dart:2176:44: Error: The method 'LoomMessageBubble' isn't defined for the type '_ConversationPaneState'.
+251:  ../../packages/loom_design/lib/src/loom_theme.dart:516:16: Error: Undefined name 'FilledTonalButton'.
+254:  ../../packages/loom_design/lib/src/loom_theme.dart:515:31: Error: Method not found: 'FilledTonalButtonThemeData'.
+257:  ../../packages/loom_design/lib/src/loom_theme.dart:618:23: Error: The argument type 'Color' can't be assigned to the parameter type 'WidgetStateProperty<Color?>?'.
+262:  ../../packages/loom_design/lib/src/loom_theme.dart:515:7: Error: No named parameter with the name 'filledTonalButtonTheme'.
+265:  lib/features/settings/presentation/chat_wallpaper_editor.dart:334:11: Error: The method 'LoomMessageBubble' isn't defined for the type 'LoomAppearancePreviewMessages'.
+270:  lib/features/settings/presentation/chat_wallpaper_editor.dart:340:11: Error: The method 'LoomMessageBubble' isn't defined for the type 'LoomAppearancePreviewMessages'.
+275:  ../../packages/loom_design/lib/src/components/loom_messaging.dart:493:12: Error: Method not found: '_MessageDeliveryPresentation'.
+279:00:00 +0 -1: Some tests failed.
+--- tail ---
+  Try correcting the name to the name of an existing getter, or defining a getter or field named 'LoomMessagePresentation'.
+        'video_note' => LoomMessagePresentation.roundVideo,
+                        ^^^^^^^^^^^^^^^^^^^^^^^
+  lib/features/home/presentation/messenger_shell.dart:1890:12: Error: The getter 'LoomMessagePresentation' isn't defined for the type '_LiveMessageBubble'.
+   - '_LiveMessageBubble' is from 'package:loom_next/features/home/presentation/messenger_shell.dart' ('lib/features/home/presentation/messenger_shell.dart').
+  Try correcting the name to the name of an existing getter, or defining a getter or field named 'LoomMessagePresentation'.
+        _ => LoomMessagePresentation.text,
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  lib/features/home/presentation/messenger_shell.dart:1895:13: Error: The getter 'LoomMessagePresentation' isn't defined for the type '_LiveMessageBubble'.
+   - '_LiveMessageBubble' is from 'package:loom_next/features/home/presentation/messenger_shell.dart' ('lib/features/home/presentation/messenger_shell.dart').
+  Try correcting the name to the name of an existing getter, or defining a getter or field named 'LoomMessagePresentation'.
+            ? LoomMessagePresentation.liveLocation
+              ^^^^^^^^^^^^^^^^^^^^^^^
+  lib/features/home/presentation/messenger_shell.dart:1896:13: Error: The getter 'LoomMessagePresentation' isn't defined for the type '_LiveMessageBubble'.
+   - '_LiveMessageBubble' is from 'package:loom_next/features/home/presentation/messenger_shell.dart' ('lib/features/home/presentation/messenger_shell.dart').
+  Try correcting the name to the name of an existing getter, or defining a getter or field named 'LoomMessagePresentation'.
+            : LoomMessagePresentation.location;
+              ^^^^^^^^^^^^^^^^^^^^^^^
+  lib/features/home/presentation/messenger_shell.dart:1920:12: Error: The method 'LoomMessageBubble' isn't defined for the type '_LiveMessageBubble'.
+   - '_LiveMessageBubble' is from 'package:loom_next/features/home/presentation/messenger_shell.dart' ('lib/features/home/presentation/messenger_shell.dart').
+  Try correcting the name to the name of an existing method, or defining a method named 'LoomMessageBubble'.
+      return LoomMessageBubble(
+             ^^^^^^^^^^^^^^^^^
+  lib/features/home/presentation/conversation_pane.dart:2176:44: Error: The method 'LoomMessageBubble' isn't defined for the type '_ConversationPaneState'.
+   - '_ConversationPaneState' is from 'package:loom_next/features/home/presentation/messenger_shell.dart' ('lib/features/home/presentation/messenger_shell.dart').
+  Try correcting the name to the name of an existing method, or defining a method named 'LoomMessageBubble'.
+                                      return LoomMessageBubble(
+                                             ^^^^^^^^^^^^^^^^^
+  ../../packages/loom_design/lib/src/loom_theme.dart:516:16: Error: Undefined name 'FilledTonalButton'.
+          style: FilledTonalButton.styleFrom(
+                 ^^^^^^^^^^^^^^^^^
+  ../../packages/loom_design/lib/src/loom_theme.dart:515:31: Error: Method not found: 'FilledTonalButtonThemeData'.
+        filledTonalButtonTheme: FilledTonalButtonThemeData(
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  ../../packages/loom_design/lib/src/loom_theme.dart:618:23: Error: The argument type 'Color' can't be assigned to the parameter type 'WidgetStateProperty<Color?>?'.
+   - 'Color' is from 'dart:ui'.
+   - 'WidgetStateProperty' is from 'package:flutter/src/widgets/widget_state.dart' ('/opt/hostedtoolcache/flutter/stable-3.47.0-x64/flutter/packages/flutter/lib/src/widgets/widget_state.dart').
+          checkColor: p.onPrimary,
+                        ^
+  ../../packages/loom_design/lib/src/loom_theme.dart:515:7: Error: No named parameter with the name 'filledTonalButtonTheme'.
+        filledTonalButtonTheme: FilledTonalButtonThemeData(
+        ^^^^^^^^^^^^^^^^^^^^^^
+  lib/features/settings/presentation/chat_wallpaper_editor.dart:334:11: Error: The method 'LoomMessageBubble' isn't defined for the type 'LoomAppearancePreviewMessages'.
+   - 'LoomAppearancePreviewMessages' is from 'package:loom_next/features/settings/presentation/chat_wallpaper_editor.dart' ('lib/features/settings/presentation/chat_wallpaper_editor.dart').
+  Try correcting the name to the name of an existing method, or defining a method named 'LoomMessageBubble'.
+            LoomMessageBubble(
+            ^^^^^^^^^^^^^^^^^
+  lib/features/settings/presentation/chat_wallpaper_editor.dart:340:11: Error: The method 'LoomMessageBubble' isn't defined for the type 'LoomAppearancePreviewMessages'.
+   - 'LoomAppearancePreviewMessages' is from 'package:loom_next/features/settings/presentation/chat_wallpaper_editor.dart' ('lib/features/settings/presentation/chat_wallpaper_editor.dart').
+  Try correcting the name to the name of an existing method, or defining a method named 'LoomMessageBubble'.
+            LoomMessageBubble(
+            ^^^^^^^^^^^^^^^^^
+  ../../packages/loom_design/lib/src/components/loom_messaging.dart:493:12: Error: Method not found: '_MessageDeliveryPresentation'.
+      return _MessageDeliveryPresentation(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  .
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  /home/runner/work/Loom/Loom/apps/loom/test/product_screenshots_test.dart: loading /home/runner/work/Loom/Loom/apps/loom/test/product_screenshots_test.dart
