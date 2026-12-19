@@ -109,7 +109,7 @@ jobs:
             for f in "$RUNNER_TEMP"/test-logs/*.log; do
               [ -f "$f" ] || continue
               echo; echo "## $(basename "$f")"
-              grep -n -E "error|Error|FAIL|failed|Exception|Expected|Actual|fatal|warning •|info •|\[E\]" "$f" | head -150
+              grep -n -E "EXCEPTION CAUGHT|══╡|\[E\]|Expected:|Actual:|The following|Some tests failed|issues found|error •|warning •|info •" -A24 "$f" | cut -c1-400 | head -500
               echo "--- tail ---"
               tail -60 "$f"
             done
@@ -181,7 +181,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          persist-credentials: false
+          # Needed by the report-to-branch step on non-main pushes.
+          persist-credentials: true
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
