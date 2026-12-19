@@ -90,11 +90,7 @@ stored in the delayed message outbox or carried by Nearby.
 
 ## Screenshots
 
-The messenger images show real Flutter widgets with fictional contacts and
-synthetic messages. Playback state is mocked. Terminal images show the Bubble
-Tea Node Manager in an isolated fixture; the public node page is a browser
-capture of a running local server. These captures do not establish hardware,
-radio, media-playback or cross-network call support.
+These [6.3.0 Flutter captures](https://github.com/0800x/Loom/actions/runs/50493578532) use fictional contacts and messages. The test renderer disables live glass effects for conversation captures. See [capture details](docs/loom-product-screenshots.md).
 
 <table>
   <tr>
@@ -112,14 +108,6 @@ radio, media-playback or cross-network call support.
 ### Desktop
 
 ![Desktop conversation](docs/screenshots/loom-current/desktop-light-conversation-en.png)
-
-### Node Manager
-
-| Overview | Services |
-| --- | --- |
-| ![Terminal overview](docs/screenshots/loom-current/tui-overview-en.png) | ![Terminal services](docs/screenshots/loom-current/tui-services-en.png) |
-| **Calling** | **Updates** |
-| ![Calling configuration](docs/screenshots/loom-current/tui-calling-en.png) | ![Update status](docs/screenshots/loom-current/tui-updates-en.png) |
 
 [Capture provenance and image hashes](docs/screenshots/loom-current/provenance.json).
 
@@ -384,7 +372,7 @@ headers, Rust, Go, Node.js and the Flutter/Dart toolchains. The smaller
 | Windows client | x64 | ZIP and installer workflows |
 | Linux client | x64 | Application bundle; see [runtime dependencies](release/linux-runtime.md) |
 | macOS client | Intel x64, Apple Silicon arm64 | App ZIP and DMG; ad-hoc signed, not notarized |
-| Linux Home Node | amd64, arm64 | Docker images and terminal manager built by GitHub Actions |
+| Linux Home Node | amd64, arm64 | Manual Node bundles and terminal manager builds. The installer uses published container images. |
 
 Build and signing state is tracked in the [artifact matrix](release/ARTIFACT-MATRIX.md).
 Physical-device background delivery, radio support, media playback and

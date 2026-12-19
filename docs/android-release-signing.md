@@ -4,26 +4,9 @@ Loom's Android application ID is `app.loom.messenger`. Updates must use
 the same distribution key. Builds never create or replace that key, and
 missing credentials never fall back to debug signing.
 
-## First key: one-time owner setup
+## Signed Android workflow
 
-This repository has not yet configured its first Android distribution key.
-From a reviewed checkout, use PowerShell 7, Java 17 or newer (with
-`keytool` on PATH), and GitHub CLI authenticated as `0800x`:
-
-```powershell
-gh auth login
-pwsh -NoProfile -File .\scripts\setup-first-android-key.ps1
-```
-
-The helper checks the GitHub account and existing environment configuration
-before generating anything. It creates an RSA-4096 PKCS12 key with a generic
-Loom certificate in the private local application-data directory, outside
-the checkout. It restricts the directory's Windows permissions and prompts
-for a password of at least 16 characters. No password is saved in source or
-passed in command-line arguments.
-
-It uploads these four encrypted GitHub Actions environment secrets to
-`loom-release-signing`:
+The [Android workflow](../.github/workflows/android.yml) runs on main for a change to release/version.json or the workflow itself. It also supports manual dispatch on main. Updates must reuse the existing identity in the protected loom-release-signing environment. Do not initialize a new key for an update.
 
 | Secret | Value |
 | --- | --- |
@@ -32,43 +15,9 @@ It uploads these four encrypted GitHub Actions environment secrets to
 | LOOM_ANDROID_KEY_PASSWORD | Private-key password |
 | LOOM_ANDROID_KEY_ALIAS | Key alias |
 
-It also sets environment variable `LOOM_ANDROID_CERT_SHA256` to the public
-certificate fingerprint. The workflow verifies every APK against that
-fingerprint. Repository owners should restrict the signing environment to
-approved release branches/tags and configure required reviewers where
-available. The helper preserves existing environment settings.
+The environment variable `LOOM_ANDROID_CERT_SHA256` contains the approved public certificate digest. The signing step decodes the keystore into the ephemeral runner's temporary directory and removes it on exit. Only that step receives signing credentials. Missing credentials fail the build.
 
-Back up `loom-release.p12` and its password privately before distributing
-APKs. Keep an independent backup; GitHub Secrets are not a key-recovery
-service. Never commit the keystore, publish it as an artifact, or paste
-its contents or password into a chat.
-
-If uploading is interrupted, keep the already-created key. The helper
-refuses to overwrite both local keys and existing remote signing settings.
-Reconcile any partially uploaded settings in GitHub, then upload the same
-local key using:
-
-```powershell
-pwsh -NoProfile -File .\scripts\setup-first-android-key.ps1 -UseExistingKey
-```
-
-Use `-SigningDirectory` to select a private directory outside the checkout.
-This setup helper is run explicitly by the owner; CI only parses its syntax
-and never executes key generation.
-
-## CI and release eligibility
-
-After setup, rerun the failed Android job on the reviewed revision, or run
-the candidate workflow with `existing-production-key`. The keystore is
-decoded only into the ephemeral runner's temporary directory and removed
-afterward. Each ABI APK must pass native-library inspection, payload
-identity audit, APK signature verification and certificate pinning.
-
-When all signing secrets are absent, main-branch builds may compile unsigned
-diagnostics, but the signed-candidate check fails and draft assembly remains
-blocked. Partial signing credentials fail immediately. An explicitly
-requested `unsigned-engineering` validation is labeled accordingly;
-unsigned APKs cannot be installed as-is.
+All three ABI-specific APKs must pass the native library inspection and apksigner verification against the approved digest. The workflow uploads the APKs and SHA256SUMS together as an Actions artifact. Public distribution is a separate operation.
 
 Android signing does not provide Windows Authenticode or Apple Developer ID.
 The Windows installer/portable bundle remain unsigned engineering builds;
