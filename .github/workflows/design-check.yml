@@ -93,6 +93,8 @@ jobs:
       - name: Write readable report to the branch
         if: always() && github.event_name == 'push' && github.ref_name != 'main'
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
           mkdir -p ci-reports
@@ -147,6 +149,8 @@ jobs:
       - name: Write captures and report to the branch
         if: always() && github.event_name == 'push' && github.ref_name != 'main'
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
           mkdir -p ci-reports
