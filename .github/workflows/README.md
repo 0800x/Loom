@@ -1,36 +1,7 @@
-# GitHub Actions map
+# Actions
 
-The workflows are grouped by purpose. Pull requests use read-only validation;
-release publication is manual or tied to an approved release ref.
+- **Repository checks** runs on pull requests and main. It checks release contracts and runs the shared validation script with read-only permissions.
+- **Signed Android** runs on a main version change or manual dispatch on main. The protected loom-release-signing environment supplies the existing identity. Download the three verified APKs and SHA256SUMS from the successful run. No fallback key or unsigned output is accepted.
+- **Desktop and Node packages** builds Linux, Windows, macOS and Node bundles on demand.
 
-## Pull-request and push validation
-
-- `flutter-ci.yml` — Dart/Flutter package analysis and tests, plus native MLS
-  integration.
-- `chat-ux-review.yml` — focused UX regressions and actionable Flutter failure
-  summaries.
-- `node-ci.yml` — Home Node server tests.
-- `node-manager-ci.yml` — Go manager tests, installer and production-fixture
-  checks, and cross-platform manager builds.
-- `session-security-ci.yml` — session/DTN contracts and Rust/Dart provider
-  checks.
-- `security-hygiene.yml` and `security-completion.yml` — repository security,
-  dependency, secret, and release-surface checks.
-
-## Build and release operations
-
-- `loom-alpha.yml` — canonical validation and client, Node Manager, Node image,
-  and candidate builds. Use `all-clients` for a build-only run across clients
-  and Node outputs; use `full-release` only for an approved release operation.
-- `flutter-desktop-ci.yml` — manually dispatched iOS simulator and standalone
-  Node UI engineering builds.
-- `product-captures.yml` — manually generated product screenshots.
-- `publish-composed-0.6.yml` and `publish-saved-build.yml` — controlled,
-  manual publication from already verified build artifacts.
-
-## Maintenance policy
-
-Keep one-off branch repair, history rewrite, and self-dispatch workflows out of
-this directory. CI must not format, commit, push, or force-push changes back to a
-contributor's branch. Formatting and validation failures should be fixed in the
-source branch and reported by the regular validation workflows.
+These jobs upload build artifacts. They do not publish public releases or push changes.

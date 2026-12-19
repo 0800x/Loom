@@ -57,7 +57,7 @@ class ReleaseAssembly(unittest.TestCase):
         self.assertIn("'--prerelease'", publisher)
         self.assertIn("if info['tag_name'] != tag or info['draft'] or not info['prerelease']:", publisher)
         self.assertNotIn("'--draft'", publisher)
-        workflow = (release.ROOT / '.github/workflows/loom-alpha.yml').read_text()
+        workflow = (release.ROOT / '.github/workflows/checks.yml').read_text()
         self.assertIn('cancel-in-progress: true', workflow)
 
     def test_release_publication_can_resume_after_partial_success(self):
@@ -76,12 +76,12 @@ class ReleaseAssembly(unittest.TestCase):
         self.assertIn("verify_existing_release(manager_tag, manager_revision, manager_names)", publisher)
         self.assertIn("'reuse_node_manager_release', False", publisher)
 
-    def test_saved_build_publisher_reuses_existing_artifacts(self):
-        workflow = (release.ROOT / '.github/workflows/publish-saved-build.yml').read_text()
-        self.assertIn('workflow_dispatch:', workflow)
-        self.assertIn('actions/download-artifact@v4', workflow)
-        self.assertIn('run-id: ${{ inputs.source_run_id }}', workflow)
-        self.assertIn('LOOM_BUILD_REVISION:', workflow)
+    def test_android_verification_precedes_artifact_upload(self):
+        workflow = (release.ROOT / '.github/workflows/android.yml').read_text()
+        self.assertIn('environment: loom-release-signing', workflow)
+        self.assertIn('vars.LOOM_ANDROID_CERT_SHA256', workflow)
+        self.assertLess(workflow.index('verify-android-signature.py'), workflow.index('actions/upload-artifact'))
+        self.assertNotIn('unsigned-engineering', workflow)
 
     def test_draft_refuses_another_repository_before_any_api_call(self):
         with patch.dict(os.environ, {'GITHUB_REPOSITORY': 'example/fork'}, clear=True):
