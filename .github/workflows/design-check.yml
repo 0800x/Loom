@@ -360,7 +360,16 @@ jobs:
           git add -A -- '*.png' '**/goldens/**'
           if git diff --cached --quiet; then echo 'No golden changes.'; exit 0; fi
           git commit -m 'test: update goldens [skip release]'
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          # The branch can move while this job runs (report commits, other pushes).
+          # Rebase onto the latest branch and retry instead of failing the job.
+          for attempt in 1 2 3 4 5; do
+            if git pull --rebase -X theirs -q origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:${GITHUB_REF_NAME}"; then
+              exit 0
+            fi
+            git rebase --abort >/dev/null 2>&1 || true
+            sleep $((attempt * 3))
+          done
+          exit 1
 
   commit-captures:
     if: github.event_name == 'workflow_dispatch' && inputs.mode == 'commit-captures' && github.ref_name != 'main'
@@ -398,4 +407,13 @@ jobs:
           git add -A -- docs/screenshots/loom-current
           if git diff --cached --quiet; then echo 'No capture changes.'; exit 0; fi
           git commit -m 'docs: refresh widget captures [skip release]'
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          # The branch can move while this job runs (report commits, other pushes).
+          # Rebase onto the latest branch and retry instead of failing the job.
+          for attempt in 1 2 3 4 5; do
+            if git pull --rebase -X theirs -q origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:${GITHUB_REF_NAME}"; then
+              exit 0
+            fi
+            git rebase --abort >/dev/null 2>&1 || true
+            sleep $((attempt * 3))
+          done
+          exit 1
