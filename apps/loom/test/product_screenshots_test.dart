@@ -1,4 +1,7 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:photo_manager/photo_manager.dart';
 import 'package:loom_next/features/profile/presentation/profile_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loom_design/loom_design.dart';
@@ -36,6 +39,7 @@ void main() {
           child: LoomActiveCallScreen(engine: engine, peerLabel: 'Maya Brooks'),
         ),
         locale: const Locale('en'),
+        theme: LoomTheme.dark(fontFamily: 'Vazirmatn'),
       ),
     );
     await tester.pump(const Duration(milliseconds: 500));
@@ -148,6 +152,94 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
   }
+  // Populate a simulated Screenshots album only with this run's own renders.
+  testWidgets('Attachment gallery with Loom screenshots', (tester) async {
+    final folder = Platform.environment['LOOM_UX_EVIDENCE'];
+    if (folder == null) return;
+    final photos = await tester.runAsync(() async {
+      final files = await Directory(folder)
+          .list()
+          .where(
+            (item) =>
+                item.path.endsWith('.png') &&
+                item.uri.pathSegments.last.startsWith('mobile-') &&
+                !item.path.endsWith('gallery-en.png'),
+          )
+          .toList();
+      files.sort((a, b) => a.path.compareTo(b.path));
+      return Future.wait(files.map((item) => File(item.path).readAsBytes()));
+    });
+    if (photos == null || photos.isEmpty) return;
+    const channel = MethodChannel('com.fluttercandies/photo_manager');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      switch (call.method) {
+        case 'requestPermissionExtend':
+          return PermissionState.authorized.index;
+        case 'getAssetPathList':
+          return {
+            'data': [
+              {
+                'id': 'all',
+                'name': 'Screenshots',
+                'isAll': true,
+                'assetCount': photos.length,
+              },
+            ],
+          };
+        case 'getAssetListPaged':
+          return {
+            'data': [
+              for (var i = 0; i < photos.length; i++)
+                {
+                  'id': '$i',
+                  'type': 1,
+                  'width': 390,
+                  'height': 844,
+                  'createDt': 200 - i,
+                  'modifiedDt': 200 - i,
+                },
+            ],
+          };
+        case 'getThumb':
+          return photos[int.parse((call.arguments as Map)['id'] as String)];
+        default:
+          return true;
+      }
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      host(
+        const RepaintBoundary(
+          child: LoomGlassScope(
+            quality: LoomGlassQuality.disabled,
+            child: MessengerShell(preview: true),
+          ),
+        ),
+        theme: LoomTheme.light(fontFamily: 'Vazirmatn'),
+        locale: const Locale('en'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Maya Brooks').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Attach'));
+    await tester.pumpAndSettle();
+    final images = tester.widgetList<Image>(find.byType(Image)).toList();
+    final gallery = tester.element(find.byTooltip('Multi-select'));
+    await tester.runAsync(() async {
+      for (final image in images) {
+        if (gallery.mounted) await precacheImage(image.image, gallery);
+      }
+    });
+    await tester.pumpAndSettle();
+    await captureUxEvidence(tester, 'mobile-gallery-en');
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
   testWidgets('Desktop production music surface with mocked playback state', (
     tester,
   ) async {

@@ -125,6 +125,7 @@ jobs:
             python scripts/verify-android-signature.py "$apk" "$ANDROID_HOME/build-tools/36.0.0/apksigner"
             cp "$apk" "dist/Loom-$LOOM_VERSION-$abi.apk"
           done
+          printf 'Loom %s\nSource https://github.com/%s/commit/%s\n' "$LOOM_VERSION" "$GITHUB_REPOSITORY" "$GITHUB_SHA" > dist/BUILD.txt
           (cd dist && sha256sum *.apk > SHA256SUMS && sha256sum --check SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:

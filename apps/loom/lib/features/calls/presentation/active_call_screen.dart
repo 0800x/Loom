@@ -187,6 +187,10 @@ class _LoomActiveCallScreenState extends State<LoomActiveCallScreen> {
                             // camera stream appears or drops mid-call.
                             child: AnimatedSwitcher(
                               duration: duration,
+                              layoutBuilder: (current, previous) => Stack(
+                                fit: StackFit.expand,
+                                children: [...previous, ?current],
+                              ),
                               child: showRemote
                                   ? RepaintBoundary(
                                       key: const ValueKey('remote-video'),

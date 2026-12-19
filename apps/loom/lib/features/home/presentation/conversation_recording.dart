@@ -181,8 +181,9 @@ class _VideoNoteBackend implements VoiceRecorderBackend {
           // A codec may reject a usable camera recording. Preserve only a
           // verified take inside the same disposable private draft directory.
           if (error.code != 'encoding_failed' &&
-              error.code != 'invalid_geometry')
+              error.code != 'invalid_geometry') {
             rethrow;
+          }
           final info = await LoomMediaPreparation.dimensions(
             source,
             'video_note',
@@ -1048,7 +1049,7 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
                         _video && _voice.phase == VoicePhase.starting;
                     await _voice.release();
                     if (preparing &&
-                        mounted &&
+                        context.mounted &&
                         epoch == _gestureEpoch &&
                         !_voice.active &&
                         !LoomAppLock.instance.locked) {

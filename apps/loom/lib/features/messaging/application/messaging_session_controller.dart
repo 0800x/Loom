@@ -151,8 +151,9 @@ bool loomAcceptTyping({
   if (ownId == null ||
       ownId.isEmpty ||
       sender.isEmpty ||
-      sender.toLowerCase() == ownId.toLowerCase())
+      sender.toLowerCase() == ownId.toLowerCase()) {
     return false;
+  }
   final age = now.difference(sentAt);
   if (age.isNegative || age >= const Duration(seconds: 6)) return false;
   return presence == null ||
