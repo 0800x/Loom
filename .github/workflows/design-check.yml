@@ -1,0 +1,309 @@
+name: Design check
+# Branch CI for the chat/brand redesign. It never publishes, tags, or touches
+# signing secrets. The release pipeline (loom-alpha.yml) is not modified.
+on:
+  push:
+    branches: ['arena/**', 'design/**', 'feature/**']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: checks (default), update-goldens (regenerate goldens on Linux and commit), or commit-captures (regenerate screenshots and commit)
+        type: choice
+        options: [checks, update-goldens, commit-captures]
+        default: checks
+permissions:
+  contents: read
+concurrency:
+  group: design-check-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'checks' }}
+  cancel-in-progress: true
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.47.0'
+  LOOM_VERSION: '0.6.2'
+jobs:
+  analyze-test:
+    if: github.event_name != 'workflow_dispatch' || inputs.mode == 'checks'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.2'
+          cache-dependency-path: tools/loom_node_manager/go.sum
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      - name: Server contract tests
+        working-directory: services/loom_server
+        run: |
+          npm install --ignore-scripts --no-package-lock --no-audit --no-fund
+          npm test
+      - name: TUI tests, vet and build
+        working-directory: tools/loom_node_manager
+        run: |
+          go test -mod=readonly ./...
+          go vet -mod=readonly ./...
+          go build -mod=readonly ./...
+      - name: Native MLS and vodozemac libraries
+        run: |
+          cargo build --locked --manifest-path native/loom_mls/Cargo.toml
+          cargo build --locked --manifest-path native/loom_vodozemac_poc/Cargo.toml
+      - name: Dart and Flutter analyzers and tests
+        env:
+          LOOM_TEST_MLS_LIBRARY: ${{ github.workspace }}/native/loom_mls/target/debug/libloom_mls.so
+          LOOM_VODOZEMAC_POC_LIB: ${{ github.workspace }}/native/loom_vodozemac_poc/target/debug/libloom_vodozemac_poc.so
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/test-logs"
+          for project in packages/loom_models packages/loom_protocol packages/loom_federation packages/loom_storage packages/loom_transport packages/loom_dtn packages/loom_identity packages/loom_sessions packages/loom_messaging packages/loom_session_vodozemac_poc; do
+            (cd "$project"; dart pub get; dart analyze --fatal-infos; dart test --reporter expanded) 2>&1 | tee "$RUNNER_TEMP/test-logs/$(echo "$project" | tr / _).log"
+          done
+          for project in packages/loom_crypto_bridge packages/loom_design packages/loom_calls apps/loom apps/loom_node_ui; do
+            (cd "$project"; flutter pub get; flutter analyze --fatal-infos; flutter test --reporter expanded) 2>&1 | tee "$RUNNER_TEMP/test-logs/$(echo "$project" | tr / _).log"
+          done
+      - name: Upload test logs and golden failures
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: analyze-test-logs
+          path: |
+            ${{ runner.temp }}/test-logs/
+            **/failures/**
+          if-no-files-found: warn
+          retention-days: 14
+
+  captures:
+    if: github.event_name != 'workflow_dispatch' || inputs.mode == 'checks'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Render widget captures
+        working-directory: apps/loom
+        env:
+          LOOM_UX_EVIDENCE: ../../docs/screenshots/loom-current
+        run: |
+          flutter pub get
+          rm -rf ../../docs/screenshots/loom-current
+          flutter test test/product_screenshots_test.dart
+      - name: Capture provenance
+        run: python scripts/capture-provenance.py docs/screenshots/loom-current
+      - uses: actions/upload-artifact@v4
+        with:
+          name: widget-captures
+          path: docs/screenshots/loom-current/
+          if-no-files-found: error
+          retention-days: 14
+
+  android-apk:
+    if: github.event_name != 'workflow_dispatch' || inputs.mode == 'checks'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      LOOM_ANDROID_ENGINEERING_UNSIGNED: 'true'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - name: Make room on the ephemeral Android runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /usr/local/share/powershell /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo rm -rf "$ANDROID_HOME/system-images" "$ANDROID_HOME/ndk"
+      - name: Native MLS dependencies
+        run: |
+          cargo install cargo-ndk --version 4.1.2 --locked
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'ndk;28.2.13676358'
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+          echo "RUSTFLAGS=--remap-path-prefix=$GITHUB_WORKSPACE=/loom --remap-path-prefix=$HOME/.cargo=/cargo" >> "$GITHUB_ENV"
+      - name: Build three ABI engineering APKs
+        working-directory: apps/loom
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter pub get
+          # Same verified media-kit prefetch as the release android job.
+          MEDIA_KIT_CACHE="build/media_kit_libs_android_video/v1.1.7"
+          mkdir -p "$MEDIA_KIT_CACHE"
+          MEDIA_KIT_RELEASE="https://github.com/media-kit/libmpv-android-video-build/releases/download/v1.1.7"
+          fetch_media_kit_jar() {
+            local filename="$1"
+            local expected_md5="$2"
+            local destination="$MEDIA_KIT_CACHE/$filename"
+            local temporary="$destination.part"
+            rm -f "$temporary"
+            curl --http1.1 --fail --location --silent --show-error \
+              --retry 5 --retry-all-errors --retry-delay 4 \
+              --connect-timeout 20 --max-time 300 \
+              --user-agent "Loom-CI/1.0" \
+              --header "Accept: application/octet-stream" \
+              --output "$temporary" "$MEDIA_KIT_RELEASE/$filename"
+            printf '%s  %s\n' "$expected_md5" "$temporary" | md5sum --check --status
+            mv "$temporary" "$destination"
+          }
+          fetch_media_kit_jar "default-arm64-v8a.jar" "83df25b61193af8fa815e373143ac9af"
+          fetch_media_kit_jar "default-armeabi-v7a.jar" "22e21526fefc0a2b8f17adbec9f57590"
+          fetch_media_kit_jar "default-x86_64.jar" "6fa26bf0459b11f1c0b0dbc29e5b940d"
+          fetch_media_kit_jar "default-x86.jar" "0d742b756dc9d1fcd84ea271d8b68f32"
+          python ../../scripts/prepare-native-package-config.py .
+          dart --packages=.dart_tool/package_config.json ../../scripts/check-native-package-config.dart .dart_tool/package_config.json
+          flutter precache --android
+          mkdir -p "$HOME/.gradle/init.d"
+          export LOOM_ANDROID_PROJECT_DIR="$PWD/android"
+          cp ../../scripts/prepare-android-package-config.gradle "$HOME/.gradle/init.d/loom-package-config.gradle"
+          flutter build apk --release --split-per-abi --split-debug-info="$RUNNER_TEMP/loom-symbols/android"
+      - name: Collect unsigned engineering APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          for ABI in armeabi-v7a arm64-v8a x86_64; do
+            cp "apps/loom/build/app/outputs/flutter-apk/app-$ABI-release.apk" "dist/Loom-$LOOM_VERSION-android-$ABI-unsigned-engineering.apk"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-engineering-apk
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  linux-desktop:
+    if: github.event_name != 'workflow_dispatch' || inputs.mode == 'checks'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Linux runtime and build dependencies
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libsecret-1-dev libmpv-dev libpulse-dev libasound2-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+      - name: Build Linux bundle
+        working-directory: apps/loom
+        run: |
+          flutter pub get
+          python ../../scripts/prepare-native-package-config.py .
+          dart --packages=.dart_tool/package_config.json ../../scripts/check-native-package-config.dart .dart_tool/package_config.json
+          flutter build linux --no-pub --release --split-debug-info="$RUNNER_TEMP/loom-symbols/linux"
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          tar -C build/linux/x64/release/bundle -czf "$GITHUB_WORKSPACE/dist/Loom-$LOOM_VERSION-linux-x64-unsigned-engineering.tar.gz" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-engineering-bundle
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  update-goldens:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'update-goldens' && github.ref_name != 'main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: true
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      - name: Regenerate goldens on the Linux runner
+        run: |
+          set -euo pipefail
+          (cd packages/loom_design && flutter pub get && flutter test --update-goldens)
+          (cd apps/loom && flutter pub get && flutter test --update-goldens)
+      - name: Commit changed goldens to this branch
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add -A -- '*.png' '**/goldens/**'
+          if git diff --cached --quiet; then echo 'No golden changes.'; exit 0; fi
+          git commit -m 'test: update goldens [skip release]'
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+  commit-captures:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'commit-captures' && github.ref_name != 'main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Render captures
+        working-directory: apps/loom
+        env:
+          LOOM_UX_EVIDENCE: ../../docs/screenshots/loom-current
+        run: |
+          flutter pub get
+          rm -rf ../../docs/screenshots/loom-current
+          flutter test test/product_screenshots_test.dart
+      - name: Capture provenance
+        run: python scripts/capture-provenance.py docs/screenshots/loom-current
+      - name: Commit captures to this branch
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add -A -- docs/screenshots/loom-current
+          if git diff --cached --quiet; then echo 'No capture changes.'; exit 0; fi
+          git commit -m 'docs: refresh widget captures [skip release]'
+          git push origin "HEAD:${GITHUB_REF_NAME}"
