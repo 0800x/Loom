@@ -16,6 +16,7 @@ if [[ "$#" -eq 0 ]]; then
 fi
 git config user.name 'github-actions[bot]'
 git config user.email 'github-actions[bot]@users.noreply.github.com'
+git status --short | head -40 >&2 || true
 git add -A -- "$@"
 if git diff --cached --quiet; then
   echo "No report changes to publish."
@@ -23,7 +24,8 @@ if git diff --cached --quiet; then
 fi
 git commit -q -m "ci: report run ${GITHUB_RUN_ID:-manual} [skip ci]"
 for attempt in 1 2 3 4 5; do
-  if git pull --rebase -q origin "$branch" && git push -q origin "HEAD:$branch"; then
+  # --autostash: `flutter pub get` may leave tracked lock files modified.
+  if git pull --rebase --autostash -q origin "$branch" && git push -q origin "HEAD:$branch"; then
     echo "Published CI report to $branch."
     exit 0
   fi
