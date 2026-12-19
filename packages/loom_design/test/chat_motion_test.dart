@@ -19,9 +19,10 @@ void main() {
 
     test('small travel is close to 1:1 and never exceeds the limit', () {
       expect(loomRubberBand(10), closeTo(10, 0.8));
-      expect(loomRubberBand(72), closeTo(45.5, 0.1));
+      expect(loomRubberBand(80), closeTo(47.5, 0.1));
       expect(loomRubberBand(10000), lessThan(kLoomSwipeLimit));
       expect(loomRubberBand(10000), closeTo(kLoomSwipeLimit, 0.01));
+      expect(kLoomSwipeLimit, 80);
     });
 
     test('is monotonic and matches the threshold math', () {
@@ -31,8 +32,9 @@ void main() {
         expect(shown, greaterThanOrEqualTo(previous));
         previous = shown;
       }
-      // The displayed threshold is reached at about 108dp of travel.
-      expect(loomRubberBand(108), closeTo(kLoomSwipeThreshold, 0.5));
+      // The reply arms at 64dp of raw travel and displays about 44dp.
+      expect(kLoomSwipeThreshold, 64);
+      expect(loomRubberBand(kLoomSwipeThreshold), closeTo(44.05, 0.1));
     });
   });
 

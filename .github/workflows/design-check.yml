@@ -27,10 +27,13 @@ jobs:
     if: github.event_name != 'workflow_dispatch' || inputs.mode == 'checks'
     runs-on: ubuntu-24.04
     timeout-minutes: 75
+    # Write access is only used by the report step on non-main push events.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v5
         with:
-          persist-credentials: false
+          persist-credentials: true
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -87,15 +90,34 @@ jobs:
             **/failures/**
           if-no-files-found: warn
           retention-days: 14
+      - name: Write readable report to the branch
+        if: always() && github.event_name == 'push' && github.ref_name != 'main'
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p ci-reports
+          {
+            echo "# analyze-test report for $GITHUB_SHA (job result: ${{ job.status }})"
+            for f in "$RUNNER_TEMP"/test-logs/*.log; do
+              [ -f "$f" ] || continue
+              echo; echo "## $(basename "$f")"
+              grep -n -E "error|Error|FAIL|failed|Exception|Expected|Actual|fatal|warning •|info •|\[E\]" "$f" | head -150
+              echo "--- tail ---"
+              tail -60 "$f"
+            done
+          } > ci-reports/analyze-test.txt
+          ./scripts/ci-report-push.sh ci-reports
 
   captures:
     if: github.event_name != 'workflow_dispatch' || inputs.mode == 'checks'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v5
         with:
-          persist-credentials: false
+          persist-credentials: true
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -109,9 +131,11 @@ jobs:
         env:
           LOOM_UX_EVIDENCE: ../../docs/screenshots/loom-current
         run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/test-logs"
           flutter pub get
           rm -rf ../../docs/screenshots/loom-current
-          flutter test test/product_screenshots_test.dart
+          flutter test test/product_screenshots_test.dart --reporter expanded 2>&1 | tee "$RUNNER_TEMP/test-logs/captures.log"
       - name: Capture provenance
         run: python scripts/capture-provenance.py docs/screenshots/loom-current
       - uses: actions/upload-artifact@v4
@@ -120,6 +144,19 @@ jobs:
           path: docs/screenshots/loom-current/
           if-no-files-found: error
           retention-days: 14
+      - name: Write captures and report to the branch
+        if: always() && github.event_name == 'push' && github.ref_name != 'main'
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p ci-reports
+          {
+            echo "# captures report for $GITHUB_SHA (job result: ${{ job.status }})"
+            grep -n -E "error|Error|FAIL|failed|Exception|Expected|Actual|Some tests" "$RUNNER_TEMP/test-logs/captures.log" | head -150
+            echo "--- tail ---"
+            tail -60 "$RUNNER_TEMP/test-logs/captures.log"
+          } > ci-reports/captures.txt
+          ./scripts/ci-report-push.sh ci-reports docs/screenshots/loom-current
 
   android-apk:
     if: github.event_name != 'workflow_dispatch' || inputs.mode == 'checks'

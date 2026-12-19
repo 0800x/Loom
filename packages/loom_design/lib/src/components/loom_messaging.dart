@@ -1,8 +1,6 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/physics.dart';
 import 'package:flutter/gestures.dart'
     show DragStartBehavior, TapGestureRecognizer;
 import 'package:flutter/services.dart';
@@ -361,55 +359,57 @@ class _QuickTapHost extends StatefulWidget {
 
 class _QuickTapHostState extends State<_QuickTapHost>
     with SingleTickerProviderStateMixin {
-  int _taps = 0;
-  Timer? _timer;
+  /// Two taps this close in time and space form a double tap (raw pointer
+  /// timing, not a delayed recognizer, so a single tap is never held back).
+  static const Duration _window = Duration(milliseconds: 250);
+  static const double _maxGap = 40;
+
+  int _run = 0;
+  DateTime? _lastTime;
+  Offset? _lastPosition;
   late final AnimationController _burst = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 700),
+    duration: LoomMotion.burst,
   );
   String? _burstEmoji;
-  // Where the last tap landed; the burst starts here, not at bubble center.
   Offset _burstAt = Offset.zero;
 
   @override
   void dispose() {
-    _timer?.cancel();
     _burst.dispose();
     super.dispose();
   }
 
-  void _handleTap(Offset position) {
-    if (widget.onTap != null) {
-      widget.onTap!.call();
+  /// The first tap runs its own action (link, photo, selection) at once. A
+  /// second tap inside the window reacts instead and does not run that
+  /// action again; a third tap inside the window fires the triple reaction.
+  void _handleTapUp(TapUpDetails details) {
+    final now = DateTime.now();
+    final last = _lastTime;
+    final lastAt = _lastPosition;
+    final inRun =
+        _run > 0 &&
+        last != null &&
+        lastAt != null &&
+        now.difference(last) <= _window &&
+        (details.localPosition - lastAt).distance <= _maxGap;
+    _run = inRun ? _run + 1 : 1;
+    _lastTime = now;
+    _lastPosition = details.localPosition;
+    if (_run == 1 || widget.onQuickTaps == null) {
+      widget.onTap?.call();
       return;
     }
-    if (widget.onQuickTaps == null) return;
-    _burstAt = position;
-    _taps++;
-    _timer?.cancel();
-    if (_taps >= 3) {
-      _fire(3);
-      return;
-    }
-    // Two taps inside this window are a double tap. A slower single tap does
-    // nothing — single taps belong to links, photos and selection.
-    _timer = Timer(const Duration(milliseconds: 300), () {
-      if (_taps >= 2) {
-        _fire(_taps);
-      } else {
-        _taps = 0;
-      }
-    });
+    _burstAt = details.localPosition;
+    _fire(_run >= 3 ? 3 : 2);
+    if (_run >= 3) _run = 0;
   }
 
   void _fire(int count) {
-    _timer?.cancel();
-    _timer = null;
-    _taps = 0;
     widget.onQuickTaps?.call(count);
     final emoji = widget.emojiOf?.call(count);
     if (emoji != null) {
-      HapticFeedback.selectionClick();
+      LoomHaptics.selection();
       if (!LoomAccessibility.fromContext(context).reduceMotion) {
         _burstEmoji = emoji;
         _burst.forward(from: 0);
@@ -423,7 +423,7 @@ class _QuickTapHostState extends State<_QuickTapHost>
       behavior: HitTestBehavior.deferToChild,
       onTapUp: widget.onTap == null && widget.onQuickTaps == null
           ? null
-          : (details) => _handleTap(details.localPosition),
+          : _handleTapUp,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -501,12 +501,16 @@ _MessageDeliveryPresentation? _deliveryPresentation(String value) {
 
 /// Horizontal drag competes normally with the list's vertical recognizer;
 /// trigger once on release, mirror for RTL, and never remove the message.
-/// Swipe-to-reply travel limit, in displayed dp. The bubble never moves
-/// further than this, however far the finger goes.
-const double kLoomSwipeLimit = 72;
+/// Swipe-to-reply displayed travel limit (dp). The bubble never moves further
+/// than this, however far the finger goes.
+const double kLoomSwipeLimit = 80;
 
-/// Displayed offset at which a reply arms (haptic tick + pop).
-const double kLoomSwipeThreshold = 56;
+/// Raw finger travel (dp) at which a reply arms: haptic tick and pop. At this
+/// point the bubble displays about 44dp (see [loomRubberBand]).
+const double kLoomSwipeThreshold = 64;
+
+/// Duration of the spring-back after release.
+const Duration kLoomSwipeSettle = Duration(milliseconds: 260);
 
 /// Rubber-band resistance: the displayed offset approaches [limit] smoothly
 /// instead of tracking the finger one-to-one. Negative distances give zero.
@@ -530,6 +534,8 @@ class _LoomSwipeToReplyState extends State<LoomSwipeToReply>
     with TickerProviderStateMixin {
   /// Displayed offset in dp, always positive toward the reply direction.
   double _offset = 0;
+  /// Raw finger travel in dp (drives the affordance and the threshold).
+  double _raw = 0;
   bool _armed = false;
   double? _startX;
   late final AnimationController _settle = AnimationController.unbounded(
@@ -555,11 +561,18 @@ class _LoomSwipeToReplyState extends State<LoomSwipeToReply>
   void _springBack() {
     if (_reduce) {
       _settle.stop();
-      setState(() => _offset = 0);
+      setState(() {
+        _offset = 0;
+        _raw = 0;
+      });
       return;
     }
     _settle.value = _offset;
-    _settle.animateWith(SpringSimulation(LoomMotion.spring, _offset, 0, 0));
+    _settle.animateTo(
+      0,
+      duration: LoomMotion.durationOf(context, kLoomSwipeSettle),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   void _onDragStart(DragStartDetails details) {
@@ -571,8 +584,9 @@ class _LoomSwipeToReplyState extends State<LoomSwipeToReply>
     final distance =
         (details.globalPosition.dx - (_startX ?? details.globalPosition.dx)) *
         _direction;
+    _raw = distance < 0 ? 0 : distance;
     final shown = loomRubberBand(distance);
-    final nowArmed = shown >= kLoomSwipeThreshold;
+    final nowArmed = _raw >= kLoomSwipeThreshold;
     if (nowArmed && !_armed) {
       LoomHaptics.selection();
       if (!_reduce) _pop.forward(from: 0);
@@ -584,6 +598,7 @@ class _LoomSwipeToReplyState extends State<LoomSwipeToReply>
   void _onDragEnd(DragEndDetails _) {
     final reply = _armed;
     _armed = false;
+    _raw = 0;
     _startX = null;
     _springBack();
     if (reply) widget.onReply?.call();
@@ -591,6 +606,7 @@ class _LoomSwipeToReplyState extends State<LoomSwipeToReply>
 
   void _onDragCancel() {
     _armed = false;
+    _raw = 0;
     _startX = null;
     _springBack();
   }
@@ -607,7 +623,7 @@ class _LoomSwipeToReplyState extends State<LoomSwipeToReply>
         animation: _pop,
         builder: (context, _) {
           final p = context.loom;
-          final progress = (_offset / kLoomSwipeThreshold).clamp(0.0, 1.0);
+          final progress = (_raw / kLoomSwipeThreshold).clamp(0.0, 1.0);
           final pop = _reduce ? 1.0 : 1 + .15 * math.sin(math.pi * _pop.value);
           return Center(
             child: Transform.scale(

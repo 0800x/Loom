@@ -31,8 +31,7 @@ void main() {
       final gesture = await tester.startGesture(
         tester.getCenter(find.byType(LoomSwipeToReply)),
       );
-      // Rubber band: 150dp of finger travel displays ~63dp, past the 56dp
-      // threshold. 60dp only displays ~41dp and must not reply.
+      // Raw threshold is 64dp of finger travel. 60dp must not reply yet.
       await gesture.moveBy(Offset(60 * sign, 0));
       await tester.pump();
       expect(replies, 0);

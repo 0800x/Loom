@@ -163,6 +163,8 @@ abstract final class LoomMotion {
   static const Duration base = Duration(milliseconds: 220);
   static const Duration emphasizedDuration = Duration(milliseconds: 340);
   static const Duration slow = Duration(milliseconds: 520);
+  /// Emoji burst from a double tap: float, scale and fade.
+  static const Duration burst = Duration(milliseconds: 700);
   // Legacy names kept so existing call sites keep compiling.
   static const Duration micro = instant;
   static const Duration component = fast;
