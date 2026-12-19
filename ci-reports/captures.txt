@@ -1,5 +1,19 @@
-# captures report for 023adcf0e2d17e172b93c015ac9a982195e6430b (job result: success)
+# captures report for e6604cf0d0c56d52b21897838b3e16f1e78623b6 (job result: cancelled)
 --- tail ---
+  logger 2.7.0 (2.8.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  mgrs_dart 2.0.0 (3.0.0 available)
+  mime 2.0.0 (2.1.0 available)
+  mobile_scanner 7.4.2 (7.5.1 available)
+  nm 0.5.0 (0.6.0 available)
+  objective_c 9.6.0 (9.6.4 available)
+  package_info_plus 10.2.1 (10.2.2 available)
+  path_provider 2.1.6 (2.1.7 available)
+  path_provider_android 2.3.1 (2.3.2 available)
+  path_provider_foundation 2.6.0 (2.6.1 available)
+  path_provider_linux 2.2.2 (2.2.3 available)
+  path_provider_windows 2.3.0 (2.3.1 available)
+  petitparser 7.0.2 (7.3.0 available)
   platform 3.1.6 (3.2.0 available)
   posix 6.0.1 (6.5.4 available)
   proj4dart 2.1.0 (3.0.1 available)
@@ -46,17 +60,3 @@ Got dependencies!
 108 packages have newer versions incompatible with dependency constraints.
 Try `flutter pub outdated` for more information.
 00:00 +0: loading /home/runner/work/Loom/Loom/apps/loom/test/product_screenshots_test.dart
-00:00 +0: (setUpAll)
-00:00 +0: English product capture mobile light
-00:01 +1: English product capture desktop light
-00:01 +2: English product capture mobile dark
-00:01 +3: English product capture desktop dark
-00:02 +4: English product capture mobile oled
-00:02 +5: English product capture desktop oled
-00:02 +6: English settings and onboarding capture light
-LiquidGlassLens: refraction unavailable (no Impeller and no ancestor LiquidGlassView). Falling back to a frosted (blur + tint) look. Refraction needs Impeller, or an ancestor LiquidGlassView with a backgroundWidget on Skia/Web.
-00:02 +7: English settings and onboarding capture dark
-00:03 +8: English settings and onboarding capture oled
-00:03 +9: Desktop production music surface with mocked playback state (variant: TargetPlatform.windows)
-00:03 +10: (tearDownAll)
-00:03 +10: All tests passed!
