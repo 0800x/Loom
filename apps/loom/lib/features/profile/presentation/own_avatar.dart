@@ -5,13 +5,18 @@ import 'package:flutter/material.dart';
 
 import '../application/local_avatar_store.dart';
 
+/// Profile swatches: the eight deep avatar foregrounds from the shared
+/// palette (white monogram text stays AA on each). No blue default, no warm
+/// tones. Index 0 is the default.
 const loomAvatarColors = <Color>[
-  Color(0xff487ed1),
-  Color(0xff9970c4),
-  Color(0xff318c82),
-  Color(0xffbb665d),
-  Color(0xffac7935),
-  Color(0xff537d92),
+  Color(0xFF086646),
+  Color(0xFF0B6B78),
+  Color(0xFF4B6B1F),
+  Color(0xFF2F5F9E),
+  Color(0xFF5B4A8A),
+  Color(0xFF7A6416),
+  Color(0xFF2F5F4C),
+  Color(0xFF1F5E70),
 ];
 
 /// Shared by the profile, settings card and Chats header.

@@ -27,9 +27,10 @@ class _LoomConnectivityPillState extends State<LoomConnectivityPill> {
     final p = context.loom;
     final state = widget.state;
     final (icon, color) = switch (state) {
-      LoomConnectivity.online => (LoomIcons.circle, p.connectivity),
+      LoomConnectivity.online => (LoomIcons.circle, p.online),
       LoomConnectivity.local => (LoomIcons.lan_outlined, p.connectivity),
-      LoomConnectivity.nearby => (LoomIcons.compare_arrows_rounded, p.info),
+      LoomConnectivity.nearby =>
+        (LoomIcons.compare_arrows_rounded, p.routeNearby),
       LoomConnectivity.relaying => (LoomIcons.route_outlined, p.info),
       LoomConnectivity.queued => (LoomIcons.schedule_rounded, p.warning),
       LoomConnectivity.syncing => (LoomIcons.sync_rounded, p.info),

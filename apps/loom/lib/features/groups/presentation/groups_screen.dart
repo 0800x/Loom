@@ -1122,8 +1122,9 @@ class _LoomGroupsScreenState extends State<LoomGroupsScreen>
                                                                 .check_rounded,
                                                       size: 14,
                                                       color: fullyRead
-                                                          ? LoomTheme
-                                                                .readReceiptBlue
+                                                          ? context
+                                                                .loom
+                                                                .readReceipt
                                                           : context
                                                                 .loom
                                                                 .textMuted,

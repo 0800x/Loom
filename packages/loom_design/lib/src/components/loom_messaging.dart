@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart'
 import 'package:flutter/services.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 
+import '../loom_breakpoints.dart';
 import '../loom_icons.dart';
 import '../loom_surface_motion.dart';
 import '../loom_chat_layout.dart';
@@ -65,7 +66,7 @@ class LoomChatRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.loom;
     final avatarKey = GlobalKey();
-    final previewColor = typing ? p.connectivity : p.textSecondary;
+    final previewColor = typing ? p.primaryStrong : p.textSecondary;
     final radius = BorderRadius.circular(LoomRadii.control);
     final compact = LoomChatLayoutScope.of(context) == LoomChatDensity.compact;
     return Padding(
@@ -96,7 +97,7 @@ class LoomChatRow extends StatelessWidget {
                   vertical: compact ? 5 : LoomSpacing.xs,
                 ),
                 decoration: BoxDecoration(
-                  color: selected ? p.surfaceElevated : Colors.transparent,
+                  color: selected ? p.primaryContainer : Colors.transparent,
                   borderRadius: radius,
                   border: Border.all(
                     color: selected ? p.borderStrong : Colors.transparent,
@@ -225,7 +226,7 @@ class LoomChatRow extends StatelessWidget {
                                     ),
                                     alignment: Alignment.center,
                                     decoration: BoxDecoration(
-                                      color: muted ? p.surfaceMuted : p.primary,
+                                      color: muted ? p.textMuted : p.primary,
                                       borderRadius: BorderRadius.circular(
                                         LoomRadii.pill,
                                       ),
@@ -233,9 +234,7 @@ class LoomChatRow extends StatelessWidget {
                                     child: Text(
                                       unread > 99 ? '99+' : '$unread',
                                       style: TextStyle(
-                                        color: muted
-                                            ? p.textSecondary
-                                            : p.onPrimary,
+                                        color: p.onPrimary,
                                         fontSize: LoomTypeScale.labelSmall,
                                         fontWeight: FontWeight.w700,
                                       ),
@@ -279,7 +278,7 @@ class _DeliveryIcon extends StatelessWidget {
       LoomDeliveryState.none => LoomIcons.check_rounded,
     };
     final color = switch (state) {
-      LoomDeliveryState.read => LoomTheme.readReceiptBlue,
+      LoomDeliveryState.read => p.readReceipt,
       LoomDeliveryState.failed => p.critical,
       _ => neutral ?? p.textMuted,
     };
@@ -324,6 +323,8 @@ class LoomMessageBubble extends StatelessWidget {
     this.delivery = LoomDeliveryState.none,
     this.deliveryLabel = '',
     this.transportLabel,
+    this.routeKind,
+    this.routeLabel,
     this.onActions,
     this.onReply,
     this.onTap,
@@ -353,6 +354,13 @@ class LoomMessageBubble extends StatelessWidget {
   final LoomDeliveryState delivery;
   final String deliveryLabel;
   final String? transportLabel;
+
+  /// Route the message traveled (Route Thread glyph in the meta row).
+  /// Null hides the glyph — never fabricate a route.
+  final LoomRouteKind? routeKind;
+
+  /// Screen-reader label for the route glyph (e.g. "via Home Node").
+  final String? routeLabel;
   final VoidCallback? onActions;
   final VoidCallback? onReply;
   final VoidCallback? onTap;
@@ -407,45 +415,54 @@ class LoomMessageBubble extends StatelessWidget {
               ? p.textPrimary
               : overlay || round
                   ? Colors.white
-                  : p.textPrimary;
+                  : mine
+                      ? p.onBubbleOutgoing
+                      : p.onBubbleIncoming;
           final secondary = foreground.withValues(alpha: .78);
-          final maxWidth = (bounds.maxWidth * .80)
+          // 78% of the pane on mobile; 65% capped at 520dp on desktop.
+          final isDesktop = LoomBreakpoints.ofWidth(bounds.maxWidth) ==
+                  LoomWindowClass.expanded ||
+              LoomBreakpoints.ofWidth(bounds.maxWidth) ==
+                  LoomWindowClass.ultraWide;
+          final maxWidth = (bounds.maxWidth * (isDesktop ? .65 : .78))
               .clamp(
                 0.0,
-                presentation == LoomMessagePresentation.voice
-                    ? 300.0
-                    : LoomSizing.messageMax,
+                isDesktop
+                    ? 520.0
+                    : presentation == LoomMessagePresentation.voice
+                        ? 300.0
+                        : LoomSizing.messageMax,
               )
               .toDouble();
-          // Placement and sender corners stay physical in both reading
-          // directions (outgoing always reads on the same edge); only the
-          // entrance motion and quote markers follow the text direction.
-          final radius = BorderRadius.only(
-            topLeft: Radius.circular(
-              grouped && !mine ? LoomRadii.bubbleTail : LoomRadii.bubble,
-            ),
-            topRight: Radius.circular(
-              grouped && mine ? LoomRadii.bubbleTail : LoomRadii.bubble,
-            ),
-            bottomLeft: Radius.circular(
-              mine ? LoomRadii.bubble : LoomRadii.bubbleTail,
-            ),
-            bottomRight: Radius.circular(
-              mine ? LoomRadii.bubbleTail : LoomRadii.bubble,
-            ),
-          );
-          // Paired flat recipe: mine leans on the primary tint, theirs on a
-          // quiet info tint, each blended over the elevated surface as one
-          // uniform fill — no gradient depth, no fixed slate base per theme.
-          final recipe =
-              mine ? LoomBubbleRecipes.mine : LoomBubbleRecipes.theirs;
-          final tint = mine ? p.primary : p.info;
+          // Directional corners: the small corner sits on the sender side
+          // and mirrors automatically in RTL. Grouped bubbles (first/middle
+          // of a run) also get the small corner on the join side at the top;
+          // the last bubble of a run keeps only the bottom small corner.
+          // No speech-bubble tail anywhere.
+          final radius = mine
+              ? BorderRadiusDirectional.only(
+                  topStart: const Radius.circular(LoomRadii.bubble),
+                  topEnd: Radius.circular(
+                    grouped ? LoomRadii.bubbleTail : LoomRadii.bubble,
+                  ),
+                  bottomStart: const Radius.circular(LoomRadii.bubble),
+                  bottomEnd: const Radius.circular(LoomRadii.bubbleTail),
+                )
+              : BorderRadiusDirectional.only(
+                  topStart: Radius.circular(
+                    grouped ? LoomRadii.bubbleTail : LoomRadii.bubble,
+                  ),
+                  topEnd: const Radius.circular(LoomRadii.bubble),
+                  bottomStart: const Radius.circular(LoomRadii.bubbleTail),
+                  bottomEnd: const Radius.circular(LoomRadii.bubble),
+                );
+          // Explicit palette fills: outgoing is the tonal green bubble,
+          // incoming is white (light) with a 1px border.
           final bubbleFill = round || sticker
               ? null
-              : Color.alphaBlend(
-                  tint.withValues(alpha: recipe.fillAlpha),
-                  p.surfaceElevated,
-                );
+              : mine
+                  ? p.bubbleOutgoing
+                  : p.bubbleIncoming;
           final reduceMotion =
               LoomAccessibility.fromContext(context).reduceMotion;
           final metadata = Wrap(
@@ -454,6 +471,20 @@ class LoomMessageBubble extends StatelessWidget {
             spacing: 4,
             runSpacing: 2,
             children: [
+              if (routeKind != null)
+                Tooltip(
+                  message: routeLabel ?? routeKind!.name,
+                  child: Semantics(
+                    label: routeLabel ?? routeKind!.name,
+                    child: ExcludeSemantics(
+                      child: Icon(
+                        loomRouteIcon(routeKind!),
+                        size: 12,
+                        color: secondary,
+                      ),
+                    ),
+                  ),
+                ),
               if (transportLabel != null)
                 Tooltip(
                   message: transportLabel!,
@@ -523,8 +554,8 @@ class LoomMessageBubble extends StatelessWidget {
                       // without rendering a second card inside the message.
                       border: BorderDirectional(
                         start: BorderSide(
-                          color: mine ? p.primary : p.info,
-                          width: 2.5,
+                          color: p.primary,
+                          width: 3,
                         ),
                       ),
                     ),
@@ -540,7 +571,7 @@ class LoomMessageBubble extends StatelessWidget {
                                 .textTheme
                                 .labelMedium
                                 ?.copyWith(
-                                  color: mine ? p.primary : p.info,
+                                  color: p.primaryStrong,
                                   fontWeight: FontWeight.w700,
                                 ),
                           ),
@@ -560,6 +591,7 @@ class LoomMessageBubble extends StatelessWidget {
           final messageText = _LinkedMessageText(
             text: text,
             onLinkTap: onLinkTap,
+            linkColor: overlay || round ? Colors.white : p.primaryStrong,
             selectable: onActions == null && onReply == null && onTap == null,
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                   color: foreground,
@@ -617,7 +649,7 @@ class LoomMessageBubble extends StatelessWidget {
                           right: 8,
                           bottom: round ? 12 : 8,
                           child: Align(
-                            alignment: Alignment.centerRight,
+                            alignment: AlignmentDirectional.centerEnd,
                             child: Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 7,
@@ -644,7 +676,7 @@ class LoomMessageBubble extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(10, 2, 10, 5),
                       child: Align(
-                        alignment: Alignment.centerRight,
+                        alignment: AlignmentDirectional.centerEnd,
                         child: metadata,
                       ),
                     ),
@@ -652,12 +684,17 @@ class LoomMessageBubble extends StatelessWidget {
               ),
             );
           }
+          final isRtl =
+              Directionality.of(context) == TextDirection.rtl;
           return Align(
-            alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+            alignment: mine
+                ? AlignmentDirectional.centerEnd
+                : AlignmentDirectional.centerStart,
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment:
-                  mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+              crossAxisAlignment: mine
+                  ? (isRtl ? CrossAxisAlignment.start : CrossAxisAlignment.end)
+                  : (isRtl ? CrossAxisAlignment.end : CrossAxisAlignment.start),
               children: [
                 Semantics(
                   customSemanticsActions: onReply == null
@@ -718,14 +755,14 @@ class LoomMessageBubble extends StatelessWidget {
                             foregroundDecoration: BoxDecoration(
                               borderRadius: radius,
                               border: highlighted
-                                  ? Border.all(color: p.info, width: 2)
+                                  ? Border.all(color: p.primary, width: 2)
                                   : round || sticker
                                       ? null
-                                      : Border.all(
-                                          color: tint.withValues(
-                                            alpha: recipe.borderAlpha,
-                                          ),
-                                        ),
+                                      : delivery == LoomDeliveryState.queued
+                                          ? Border.all(color: p.textMuted)
+                                          : mine
+                                              ? null
+                                              : Border.all(color: p.border),
                             ),
                             clipBehavior:
                                 round || sticker ? Clip.none : Clip.antiAlias,
@@ -995,16 +1032,26 @@ class _LoomSwipeToReplyState extends State<LoomSwipeToReply> {
       );
 }
 
+/// Distinct glyph per route so the Route Thread never relies on color alone.
+IconData loomRouteIcon(LoomRouteKind kind) => switch (kind) {
+      LoomRouteKind.homeNode => LoomIcons.hub_outlined,
+      LoomRouteKind.federation => LoomIcons.route_outlined,
+      LoomRouteKind.lan => LoomIcons.lan_outlined,
+      LoomRouteKind.nearby => LoomIcons.wifi_tethering_rounded,
+    };
+
 class _LinkedMessageText extends StatefulWidget {
   const _LinkedMessageText({
     required this.text,
     required this.selectable,
     this.onLinkTap,
+    this.linkColor,
     this.style,
   });
   final String text;
   final bool selectable;
   final TextStyle? style;
+  final Color? linkColor;
   final ValueChanged<Uri>? onLinkTap;
   @override
   State<_LinkedMessageText> createState() => _LinkedMessageTextState();
@@ -1038,7 +1085,10 @@ class _LinkedMessageTextState extends State<_LinkedMessageText> {
       spans.add(
         TextSpan(
           text: widget.text.substring(link.start, link.end),
-          style: const TextStyle(decoration: TextDecoration.underline),
+          style: TextStyle(
+            color: widget.linkColor,
+            decoration: TextDecoration.underline,
+          ),
           recognizer: widget.onLinkTap == null ? null : r,
         ),
       );

@@ -35,12 +35,12 @@ class _GlassSheen extends StatelessWidget {
                   end: Alignment.bottomRight,
                   stops: const [0, .32, .62, 1],
                   colors: [
-                    Colors.white.withAlphaFraction(
+                    context.loom.textPrimary.withAlphaFraction(
                       dark ? LoomOpacity.sheenDark : LoomOpacity.sheenLight,
                     ),
-                    Colors.white.withAlphaFraction(0),
-                    Colors.black.withAlphaFraction(0),
-                    Colors.black.withAlphaFraction(LoomOpacity.sheenShadow),
+                    context.loom.textPrimary.withAlphaFraction(0),
+                    context.loom.shadow.withAlphaFraction(0),
+                    context.loom.shadow.withAlphaFraction(LoomOpacity.sheenShadow),
                   ],
                 ),
               ),

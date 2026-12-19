@@ -415,25 +415,25 @@ class _ThemeMockPalette {
   final Color onOutgoing;
 
   static const light = _ThemeMockPalette(
-    canvas: Color(0xFFF6F1EC),
+    canvas: Color(0xFFF3F6F4),
     chrome: Color(0xFFFFFFFF),
-    line: Color(0xFFE2D8CF),
-    outgoing: Color(0xFFA03D28),
-    onOutgoing: Color(0x9CFFFFFF),
+    line: Color(0xFFDDE5E0),
+    outgoing: Color(0xFFD9F2E6),
+    onOutgoing: Color(0xFF0F1F18),
   );
   static const dark = _ThemeMockPalette(
-    canvas: Color(0xFF0F1115),
-    chrome: Color(0xFF20222A),
-    line: Color(0xFF39414E),
-    outgoing: Color(0xFFF5A089),
-    onOutgoing: Color(0x8C301409),
+    canvas: Color(0xFF0D1512),
+    chrome: Color(0xFF212D28),
+    line: Color(0xFF2E3D36),
+    outgoing: Color(0xFF1C5A43),
+    onOutgoing: Color(0xFFF0FAF5),
   );
   static const oled = _ThemeMockPalette(
     canvas: Color(0xFF000000),
-    chrome: Color(0xFF121216),
-    line: Color(0xFF2A2A31),
-    outgoing: Color(0xFFF5A089),
-    onOutgoing: Color(0x8C301409),
+    chrome: Color(0xFF151B18),
+    line: Color(0xFF26302B),
+    outgoing: Color(0xFF174D39),
+    onOutgoing: Color(0xFFF0FAF5),
   );
 }
 

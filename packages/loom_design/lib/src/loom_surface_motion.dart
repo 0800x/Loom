@@ -333,7 +333,7 @@ class LoomSurfaceRoute<T> extends PopupRoute<T> {
     required this.barrierLabel,
     this.fullscreen = false,
     this.reducedMotion = false,
-    this.backgroundColor = const Color(0xffFFFFFF),
+    this.backgroundColor = const Color(0xFFFFFFFF),
     Color? barrierColor,
     super.settings,
   }) : _barrierColor = barrierColor;
@@ -347,7 +347,7 @@ class LoomSurfaceRoute<T> extends PopupRoute<T> {
   @override
   bool get barrierDismissible => true;
   @override
-  Color get barrierColor => _barrierColor ?? const Color(0x66000000);
+  Color get barrierColor => _barrierColor ?? const Color(0x520A1410);
   @override
   Duration get transitionDuration =>
       reducedMotion ? Duration.zero : const Duration(milliseconds: 280);

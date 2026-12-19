@@ -49,7 +49,7 @@ void main() {
                           builder: (context, value, child) => SizedBox(
                             key: footer,
                             height: value,
-                            child: const ColoredBox(color: Color(0x88111318)),
+                            child: const ColoredBox(color: Color(0x880D1512)),
                           ),
                         ),
                       ),

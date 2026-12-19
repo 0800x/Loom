@@ -1332,9 +1332,7 @@ class _StorageUsageCardState extends State<_StorageUsageCard> {
   @override
   Widget build(BuildContext context) {
     final p = context.loom;
-    final cacheColor = Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFFFBBF24)
-        : const Color(0xFFD97706);
+    final cacheColor = p.warning;
     return FutureBuilder<_StorageBreakdown>(
       future: _breakdown,
       builder: (context, snapshot) {

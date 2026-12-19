@@ -108,19 +108,11 @@ class _WallpaperEditorState extends State<LoomWallpaperEditor> {
 
   Widget _preset(BuildContext context, LoomWallpaper draft, String style) {
     final label = switch (style) {
-      'pattern' => tr(context, 'Pattern', 'الگو'),
-      'plain' => tr(context, 'Plain', 'ساده'),
-      'ocean' => tr(context, 'Ocean', 'اقیانوس'),
-      'sage' => tr(context, 'Sage', 'سبز'),
-      'dusk' => tr(context, 'Dusk', 'غروب'),
-      'sand' => tr(context, 'Sand', 'شن'),
-      'aurora' => tr(context, 'Aurora', 'شفق قطبی'),
-      'rose' => tr(context, 'Rose', 'رز'),
-      'midnight' => tr(context, 'Midnight', 'نیمه‌شب'),
-      'lavender' => tr(context, 'Lavender', 'اسطوخودوس'),
-      'ice' => tr(context, 'Ice', 'یخ'),
-      'ember' => tr(context, 'Ember', 'اخگر'),
-      _ => tr(context, 'Forest', 'جنگل'),
+      'weave' => tr(context, 'Weave', 'بافت'),
+      'warp' => tr(context, 'Warp', 'تار'),
+      'knots' => tr(context, 'Knots', 'گره'),
+      'solid' => tr(context, 'Solid', 'یکدست'),
+      _ => tr(context, 'Gradient', 'گرادیان'),
     };
     return Semantics(
       button: true,
@@ -261,7 +253,7 @@ class _WallpaperEditorState extends State<LoomWallpaperEditor> {
                           : const Icon(LoomIcons.add_photo_alternate_outlined),
                       label: Text(tr(context, 'Your photo', 'عکس شما')),
                     ),
-                    if (draft.style != 'plain' && draft.style != 'pattern') ...[
+                    if (draft.style == 'photo') ...[
                       const SizedBox(height: 20),
                       Text(tr(context, 'Dim background', 'تیرگی پس‌زمینه')),
                       Slider(

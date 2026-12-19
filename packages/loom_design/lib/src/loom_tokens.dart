@@ -18,9 +18,10 @@ abstract final class LoomRadii {
   static const double surface = 18;
 
   /// Message bubbles read rounder than cards: a soft main radius with a
-  /// slightly tighter tail corner keeps grouped senders legible.
+  /// small sender-side corner (no speech-bubble tail) keeps grouped
+  /// senders legible. The small corner is directional so RTL mirrors it.
   static const double bubble = 20;
-  static const double bubbleTail = 10;
+  static const double bubbleTail = 6;
   static const double navigation = 24;
   static const double sheet = 28;
   static const double hero = 32;
@@ -131,7 +132,7 @@ abstract final class LoomTypeScale {
   static const double titleLarge = 23;
   static const double title = 18;
   static const double bodyLarge = 16;
-  static const double body = 14.5;
+  static const double body = 15.5;
   static const double bodySmall = 12.5;
   static const double label = 12.5;
   static const double labelSmall = 11.5;
@@ -139,10 +140,14 @@ abstract final class LoomTypeScale {
   static const double headlineHeight = 1.16;
   static const double titleLargeHeight = 1.20;
   static const double titleHeight = 1.28;
-  static const double bodyLargeHeight = 1.42;
-  static const double bodyHeight = 1.38;
-  static const double bodySmallHeight = 1.36;
-  static const double labelHeight = 1.30;
+
+  /// Persian body needs line-height ≥1.6; Latin reads well at 1.4.
+  /// The shared scale uses 1.55 as the compromise so both scripts stay
+  /// comfortable (see docs/design/redesign-decisions.md).
+  static const double bodyLargeHeight = 1.55;
+  static const double bodyHeight = 1.5;
+  static const double bodySmallHeight = 1.4;
+  static const double labelHeight = 1.3;
 }
 
 abstract final class LoomMotion {
@@ -155,10 +160,10 @@ abstract final class LoomMotion {
   static const Curve exit = Curves.easeInCubic;
 }
 
-/// One half of the paired chat-bubble language. Every message pair renders
-/// from the same flat recipe — a single tint over the elevated surface plus
-/// the hairline border strength for that side — so "mine" and "theirs" read
-/// as a matched pair instead of two unrelated fills, with no gradient depth.
+/// Legacy paired-tint recipe kept for API compatibility. Bubbles now use
+/// explicit palette fills ([LoomPalette.bubbleOutgoing] /
+/// [LoomPalette.bubbleIncoming]) instead of alpha blends; these values
+/// only survive for callers that still read them.
 @immutable
 class LoomBubbleRecipe {
   const LoomBubbleRecipe({required this.fillAlpha, required this.borderAlpha});
@@ -170,9 +175,6 @@ class LoomBubbleRecipe {
   final double borderAlpha;
 }
 
-/// Paired flat fills: outgoing messages lean on the primary tint, incoming
-/// messages stay quiet on the info tint. Both sit on the surface color so
-/// light and dark themes share one recipe.
 abstract final class LoomBubbleRecipes {
   static const LoomBubbleRecipe mine = LoomBubbleRecipe(
     fillAlpha: 0.16,

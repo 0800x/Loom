@@ -21,7 +21,11 @@ class LoomCallControl extends StatelessWidget {
   final bool active, destructive;
 
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context) {
+    final p = context.loom;
+    // Accept = success, decline/hang up = critical, active toggles =
+    // primaryContainer. Destructive uses critical with onPrimary text.
+    return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Semantics(
@@ -32,15 +36,15 @@ class LoomCallControl extends StatelessWidget {
               style: IconButton.styleFrom(
                 minimumSize: const Size.square(LoomSizing.minTouch),
                 foregroundColor: destructive
-                    ? Theme.of(context).colorScheme.onError
+                    ? p.onPrimary
                     : active
-                        ? context.loom.onPrimary
-                        : context.loom.textPrimary,
+                        ? p.onPrimaryContainer
+                        : p.textPrimary,
                 backgroundColor: destructive
-                    ? Theme.of(context).colorScheme.error
+                    ? p.critical
                     : active
-                        ? context.loom.primary
-                        : context.loom.surfaceMuted,
+                        ? p.primaryContainer
+                        : p.surfaceMuted,
               ),
               icon: Icon(icon),
             ),

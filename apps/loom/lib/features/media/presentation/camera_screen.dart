@@ -591,7 +591,7 @@ class _CameraScreenState extends State<LoomCameraScreen>
                 strength: LoomGlassStrength.strong,
                 radius: 34,
                 liveBackdrop: true,
-                tint: const Color(0xFF111318),
+                tint: const Color(0xFF000000),
                 child: Material(
                   type: MaterialType.transparency,
                   borderRadius: BorderRadius.circular(34),
