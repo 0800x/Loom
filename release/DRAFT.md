@@ -13,3 +13,5 @@ Back up your recovery kit before updating. This alpha has not received an indepe
 Android APKs are signed with the existing certificate. Most Android phones use arm64-v8a. Windows, Linux and Node packages are unsigned. macOS packages use ad hoc signatures without notarization. Verify downloads against SHA256SUMS.
 
 This preview includes standalone Node source bundles and manager binaries for testing. It does not update the server installer channel or publish new container images.
+
+Built from [4367d76c4d0b](https://github.com/0800x/Loom/commit/4367d76c4d0b29a1e89d0fd29800cfe4e7afb5d5). The preview tag also includes publication automation, release notes and screenshot updates.

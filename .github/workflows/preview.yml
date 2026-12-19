@@ -32,10 +32,11 @@ jobs:
           set -euo pipefail
           version=$(jq -er .version release/preview.json)
           revision=$(jq -er .revision release/preview.json)
-          tag="preview-$version-${revision:0:12}"
+          tag=$(jq -er .tag release/preview.json)
+          test "$tag" = "preview-$version-${revision:0:12}"
           test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" = "$GITHUB_SHA"
           if git rev-parse --verify -q "refs/tags/$tag"; then
             echo "Refusing to overwrite an existing version"
             exit 1
           fi
-          gh release create "$tag" preview-assets/* --prerelease --target "$revision" --title "Loom $version · Alpha" --notes-file release/DRAFT.md
+          gh release create "$tag" preview-assets/* --prerelease --target "$GITHUB_SHA" --title "Loom $version · Alpha" --notes-file release/DRAFT.md
