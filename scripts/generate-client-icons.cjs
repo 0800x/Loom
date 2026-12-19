@@ -26,10 +26,20 @@ async function main() {
   const design = path.join(root, 'packages/loom_design/assets/branding');
   await output(path.join(design, 'loom_logo.png'), await compact(source));
   await output(path.join(design, 'loom_logo_light.png'), await compact(light));
-  await output(path.join(design, 'loom_launcher.png'), await png(1024));
-  await output(path.join(brand, 'loom-logo.png'), await png(1024));
-  await output(path.join(root, 'icon.png'), await png(1024));
-  await output(path.join(root, 'services/loom_server/src/http/assets/loom-logo.png'), await png(256));
+  // Raster brand set (assets/brand/png) is the source for every shipped
+  // logo PNG. It is AI-generated then recolored; no wordmark is baked in.
+  const rasterSource = path.join(brand, 'png/loom-app-icon-1024.png');
+  const raster = size => sharp(rasterSource).resize(size, size).png().toBuffer();
+  await output(path.join(design, 'loom_logo.png'), await compact(source));
+  await output(path.join(design, 'loom_logo_light.png'), await compact(light));
+  await output(path.join(design, 'loom_launcher.png'), await raster(1024));
+  await output(path.join(brand, 'loom-logo.png'), await raster(1024));
+  await output(path.join(brand, 'loom-app-icon.png'), await raster(1024));
+  await output(path.join(root, 'icon.png'), await raster(1024));
+  await output(path.join(root, 'services/loom_server/src/http/assets/loom-logo.png'), await raster(256));
+  for (const size of [16, 32, 48]) {
+    await output(path.join(brand, 'png', `favicon-${size}.png`), await raster(size));
+  }
   // Existing documented vector paths remain aliases of the approved new mark.
   await output(path.join(brand, 'loom-mark.svg'), source);
   await output(path.join(brand, 'loom-mark-mono.svg'), await fs.readFile(path.join(brand, 'loom-transparent.svg')));

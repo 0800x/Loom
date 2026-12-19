@@ -93,3 +93,25 @@ Merging to `main` is left to the user.
 - Design Lab is already excluded from release builds (`dev_surface_policy.dart`). The
   "debug only" label sits behind that flag.
 - Not done: 200% type audit, 48dp target audit, and desktop chrome restyle.
+
+## Status at this checkpoint (branch arena/9114245d-loom)
+
+Done and committed:
+- Palette tokens (LoomPalette: light, dark, OLED), explicit ColorScheme, copyWith and lerp covering all 29 fields.
+- Bubble geometry: radius 20, small sender corner 6 (physical, no tail). Message body line-height 1.6.
+- Glass sheen and border use surface/textPrimary, not white/black. The ShaderMask white is an alpha mask and is an accepted exception.
+- Wallpapers: procedural Weave/Warp/Knots, Solid, Gradient; default Weave; OLED resolves Weave to Solid; legacy ids migrate; loom-doodles.png removed.
+- Logo: raster PNG set in assets/brand/png (AI-generated mark, recolored; no wordmark in images). Intermediates removed. Icon script now sources its PNG outputs from the raster set.
+- Design Lab gate: `loomDevelopmentSurfacesEnabled = kDebugMode` (debug only).
+- Node public page and TUI recolored; server tests 180/180; Go build and tests pass.
+
+Not verified in this environment:
+- Flutter analyze, flutter test, and golden regeneration: the Dart SDK is unreachable. Checks were static (balance and parser diff against main).
+- scripts/generate-client-icons.cjs was syntax-checked only. `sharp` is not installed in the repo.
+
+Not yet done (open items):
+- Part 2 chat screen layout, chat list, calls and bottom nav restyle beyond the shared components.
+- Part 3 Route Thread UI, Part 6 desktop layout, Part 9 RTL audit and 200% text tests, Part 10 README and color-system doc refresh.
+- Screens still using Colors.white/black are media, camera and call overlays on photo or video. These are the fixed-exception class.
+
+Git: the task text names main as the target, but this session is bound to arena/9114245d-loom. All work is committed and pushed to that branch only. No merge to main was made.
