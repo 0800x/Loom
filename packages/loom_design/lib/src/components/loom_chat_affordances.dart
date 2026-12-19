@@ -370,7 +370,10 @@ Future<void> showLoomMessageOverlay(
     ),
     pageBuilder: (dialogContext, _, __) {
       final dp = dialogContext.loom;
-      return SafeArea(
+      // InkWell rows need a Material ancestor; the dialog route has none.
+      return Material(
+        type: MaterialType.transparency,
+        child: SafeArea(
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(LoomSpacing.md),
@@ -446,6 +449,7 @@ Future<void> showLoomMessageOverlay(
               ),
             ),
           ),
+        ),
         ),
       );
     },
