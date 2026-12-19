@@ -327,6 +327,13 @@ Future<String?> _chooseMessageAction(
         label: tr(context, 'Forward', 'فوروارد'),
       ));
   }
+  if (message.readable) {
+    actions.add((
+      value: 'info',
+      icon: LoomIcons.info_outline_rounded,
+      label: tr(context, 'Message info', 'اطلاعات پیام'),
+    ));
+  }
   if (canEdit) {
     actions.add((
       value: 'edit',
