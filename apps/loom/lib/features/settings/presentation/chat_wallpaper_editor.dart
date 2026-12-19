@@ -132,7 +132,7 @@ class _WallpaperEditorState extends State<LoomWallpaperEditor> {
           decoration: BoxDecoration(
             border: Border.all(
               color: draft.style == style
-                  ? context.loom.primary
+                  ? context.loom.primaryStrong
                   : context.loom.borderStrong,
               width: draft.style == style ? 2 : 1,
             ),

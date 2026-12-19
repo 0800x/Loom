@@ -57,4 +57,5 @@ class LoomCallControl extends StatelessWidget {
           ),
         ],
       );
+  }
 }

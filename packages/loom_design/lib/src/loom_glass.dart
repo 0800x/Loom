@@ -35,10 +35,14 @@ class _GlassSheen extends StatelessWidget {
                   end: Alignment.bottomRight,
                   stops: const [0, .32, .62, 1],
                   colors: [
-                    context.loom.textPrimary.withAlphaFraction(
+                    // Highlight is the light side of the theme: white on light
+                    // surfaces, near-white text on dark ones.
+                    (dark ? context.loom.textPrimary : context.loom.surface)
+                        .withAlphaFraction(
                       dark ? LoomOpacity.sheenDark : LoomOpacity.sheenLight,
                     ),
-                    context.loom.textPrimary.withAlphaFraction(0),
+                    (dark ? context.loom.textPrimary : context.loom.surface)
+                        .withAlphaFraction(0),
                     context.loom.shadow.withAlphaFraction(0),
                     context.loom.shadow.withAlphaFraction(LoomOpacity.sheenShadow),
                   ],
@@ -272,7 +276,8 @@ class LoomGlassSurface extends StatelessWidget {
                 border: Border.all(
                   color: accessibility.highContrast
                       ? p.borderStrong
-                      : Colors.white.withAlphaFraction(edge),
+                      : (dark ? p.textPrimary : p.surface)
+                          .withAlphaFraction(edge),
                 ),
               ),
               child: Stack(

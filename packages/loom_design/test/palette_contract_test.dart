@@ -66,7 +66,7 @@ void main() {
       for (var i = 0; i < 8; i++) {
         expect(
           _contrast(p.avatarForegrounds[i], p.avatarBackgrounds[i]),
-          greaterThanOrEqualTo(3),
+          greaterThanOrEqualTo(4.5),
           reason: '${entry.key} avatar $i',
         );
       }

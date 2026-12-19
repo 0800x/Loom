@@ -420,10 +420,8 @@ class LoomMessageBubble extends StatelessWidget {
                       : p.onBubbleIncoming;
           final secondary = foreground.withValues(alpha: .78);
           // 78% of the pane on mobile; 65% capped at 520dp on desktop.
-          final isDesktop = LoomBreakpoints.ofWidth(bounds.maxWidth) ==
-                  LoomWindowClass.expanded ||
-              LoomBreakpoints.ofWidth(bounds.maxWidth) ==
-                  LoomWindowClass.ultraWide;
+          final isDesktop = LoomBreakpoints.ofWidth(bounds.maxWidth).index >=
+              LoomWindowClass.expanded.index;
           final maxWidth = (bounds.maxWidth * (isDesktop ? .65 : .78))
               .clamp(
                 0.0,
@@ -434,28 +432,24 @@ class LoomMessageBubble extends StatelessWidget {
                         : LoomSizing.messageMax,
               )
               .toDouble();
-          // Directional corners: the small corner sits on the sender side
-          // and mirrors automatically in RTL. Grouped bubbles (first/middle
-          // of a run) also get the small corner on the join side at the top;
-          // the last bubble of a run keeps only the bottom small corner.
-          // No speech-bubble tail anywhere.
-          final radius = mine
-              ? BorderRadiusDirectional.only(
-                  topStart: const Radius.circular(LoomRadii.bubble),
-                  topEnd: Radius.circular(
-                    grouped ? LoomRadii.bubbleTail : LoomRadii.bubble,
-                  ),
-                  bottomStart: const Radius.circular(LoomRadii.bubble),
-                  bottomEnd: const Radius.circular(LoomRadii.bubbleTail),
-                )
-              : BorderRadiusDirectional.only(
-                  topStart: Radius.circular(
-                    grouped ? LoomRadii.bubbleTail : LoomRadii.bubble,
-                  ),
-                  topEnd: const Radius.circular(LoomRadii.bubble),
-                  bottomStart: const Radius.circular(LoomRadii.bubbleTail),
-                  bottomEnd: const Radius.circular(LoomRadii.bubble),
-                );
+          // Sender side stays physical (outgoing on the right, incoming on the
+          // left in both reading directions, as before). The sender-side
+          // small corner is 6dp; grouped runs also get the small corner on
+          // the join side at the top. No speech-bubble tail anywhere.
+          final radius = BorderRadius.only(
+            topLeft: Radius.circular(
+              grouped && !mine ? LoomRadii.bubbleTail : LoomRadii.bubble,
+            ),
+            topRight: Radius.circular(
+              grouped && mine ? LoomRadii.bubbleTail : LoomRadii.bubble,
+            ),
+            bottomLeft: Radius.circular(
+              mine ? LoomRadii.bubble : LoomRadii.bubbleTail,
+            ),
+            bottomRight: Radius.circular(
+              mine ? LoomRadii.bubbleTail : LoomRadii.bubble,
+            ),
+          );
           // Explicit palette fills: outgoing is the tonal green bubble,
           // incoming is white (light) with a 1px border.
           final bubbleFill = round || sticker
@@ -684,17 +678,12 @@ class LoomMessageBubble extends StatelessWidget {
               ),
             );
           }
-          final isRtl =
-              Directionality.of(context) == TextDirection.rtl;
           return Align(
-            alignment: mine
-                ? AlignmentDirectional.centerEnd
-                : AlignmentDirectional.centerStart,
+            alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: mine
-                  ? (isRtl ? CrossAxisAlignment.start : CrossAxisAlignment.end)
-                  : (isRtl ? CrossAxisAlignment.end : CrossAxisAlignment.start),
+              crossAxisAlignment:
+                  mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
               children: [
                 Semantics(
                   customSemanticsActions: onReply == null

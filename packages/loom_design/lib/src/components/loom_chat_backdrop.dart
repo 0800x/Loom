@@ -80,48 +80,49 @@ class _LoomThreadPainter extends CustomPainter {
       ..isAntiAlias = true;
     switch (pattern) {
       case LoomThreadPattern.warp:
-        const step = 18.0;
-        for (var x = 0.0; x <= size.width + step; x += step) {
-          final path = Path()..moveTo(x, 0);
-          for (var y = 0.0; y <= size.height; y += 24) {
-            path.quadraticBezierTo(
-              x + 3 * math.sin(y / 60),
-              y + 12,
-              x,
-              y + 24,
-            );
-          }
-          canvas.drawPath(path, stroke);
-        }
-      case LoomThreadPattern.weave:
-        const step = 22.0;
-        // Two diagonal thread families crossing at low contrast.
-        for (final dir in const [1.0, -1.0]) {
-          for (var k = -size.height; k <= size.width; k += step) {
-            final path = Path()
-              ..moveTo(k, 0)
-              ..lineTo(k + dir * size.height, size.height);
+        {
+          const step = 18.0;
+          for (var x = 0.0; x <= size.width + step; x += step) {
+            final path = Path()..moveTo(x, 0);
+            for (var y = 0.0; y <= size.height; y += 24) {
+              path.quadraticBezierTo(
+                x + 3 * math.sin(y / 60),
+                y + 12,
+                x,
+                y + 24,
+              );
+            }
             canvas.drawPath(path, stroke);
           }
         }
-      case LoomThreadPattern.knots:
-        const cell = 64.0;
-        final knot = Paint()
-          ..color = color
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1
-          ..isAntiAlias = true;
-        var row = 0;
-        for (var y = cell / 2; y < size.height + cell; y += cell) {
-          final offset = row.isEven ? 0.0 : cell / 2;
-          for (var x = cell / 2 + offset; x < size.width + cell; x += cell) {
-            canvas.drawCircle(Offset(x, y), 3, knot);
-            final curve = Path()
-              ..moveTo(x + 3, y)
-              ..quadraticBezierTo(x + cell / 2, y - 10, x + cell - 3, y + 2);
-            canvas.drawPath(curve, knot);
+      case LoomThreadPattern.weave:
+        {
+          const step = 22.0;
+          // Two diagonal thread families crossing at low contrast.
+          for (final dir in const [1.0, -1.0]) {
+            for (var k = -size.height; k <= size.width; k += step) {
+              final path = Path()
+                ..moveTo(k, 0)
+                ..lineTo(k + dir * size.height, size.height);
+              canvas.drawPath(path, stroke);
+            }
           }
-          row++;
+        }
+      case LoomThreadPattern.knots:
+        {
+          const cell = 64.0;
+          var row = 0;
+          for (var y = cell / 2; y < size.height + cell; y += cell) {
+            final offset = row.isEven ? 0.0 : cell / 2;
+            for (var x = cell / 2 + offset; x < size.width + cell; x += cell) {
+              canvas.drawCircle(Offset(x, y), 3, stroke);
+              final curve = Path()
+                ..moveTo(x + 3, y)
+                ..quadraticBezierTo(x + cell / 2, y - 10, x + cell - 3, y + 2);
+              canvas.drawPath(curve, stroke);
+            }
+            row++;
+          }
         }
     }
   }

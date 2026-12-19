@@ -49,12 +49,16 @@ class LoomSettingsRow extends StatelessWidget {
     final p = context.loom;
     // One unified tile style: primaryContainer tile, primaryStrong icon.
     // Destructive rows use a critical container instead. No rainbow.
+    // An explicit iconColor is honored: critical callers stay destructive,
+    // other overrides tint the glyph but keep the calm tile.
     final isDestructive = icon == LoomIcons.logout_rounded ||
-        icon == LoomIcons.cleaning_services_outlined;
+        icon == LoomIcons.cleaning_services_outlined ||
+        iconColor == p.critical;
     final tileColor = isDestructive
         ? p.critical.withAlphaFraction(.12)
         : p.primaryContainer;
-    final glyphColor = isDestructive ? p.critical : p.primaryStrong;
+    final glyphColor =
+        isDestructive ? p.critical : (iconColor ?? p.primaryStrong);
     return Semantics(
       button: onTap != null,
       child: InkWell(

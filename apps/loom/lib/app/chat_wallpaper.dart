@@ -227,16 +227,14 @@ class _WallpaperBackdropState extends State<LoomWallpaperBackdrop> {
       final dark = Theme.of(context).brightness == Brightness.dark;
       final accessible = LoomAccessibility.fromContext(context).highContrast;
       final palette = context.loom;
-      // Soft green gradient: near-white in light, green-tinted near-black in
-      // dark, and a black-based ramp on OLED (background is pure black).
+      // Gradient runs between the surface tokens of the active theme, so the
+      // light theme is white-to-mint and dark/OLED stay green-tinted neutrals.
       final oled = palette.background.toARGB32() == 0xFF000000;
       final gradient = dark
-          ? (oled
-              ? const [Color(0xFF060C09), Color(0xFF000000)]
-              : const [Color(0xFF0F1D17), Color(0xFF0D1512)])
-          : const [Color(0xFFEAF7F0), Color(0xFFFFFFFF)];
-      // Weave is the light default; on OLED it resolves to Solid so the
-      // black base is preserved.
+          ? [palette.background, palette.surfaceMuted]
+          : [palette.surfaceMuted, palette.background];
+      // Weave is the light default; OLED resolves Weave to Solid so the pure
+      // black base is kept (the stored id stays `weave`).
       final resolvedStyle = wallpaper.style == 'weave' && oled
           ? 'solid'
           : wallpaper.style;

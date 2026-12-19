@@ -445,9 +445,7 @@ abstract final class LoomTheme {
         tertiary: p.info,
         onTertiary: p.onPrimary,
         error: p.critical,
-        onError: brightness == Brightness.dark
-            ? const Color(0xFF3A0A10)
-            : Colors.white,
+        onError: p.onPrimary,
         surface: p.surface,
         onSurface: p.textPrimary,
         surfaceContainerHighest: p.surfaceMuted,

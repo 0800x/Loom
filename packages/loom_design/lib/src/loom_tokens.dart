@@ -19,7 +19,7 @@ abstract final class LoomRadii {
 
   /// Message bubbles read rounder than cards: a soft main radius with a
   /// small sender-side corner (no speech-bubble tail) keeps grouped
-  /// senders legible. The small corner is directional so RTL mirrors it.
+  /// senders legible. Sender placement stays physical in both directions.
   static const double bubble = 20;
   static const double bubbleTail = 6;
   static const double navigation = 24;
@@ -141,10 +141,9 @@ abstract final class LoomTypeScale {
   static const double titleLargeHeight = 1.20;
   static const double titleHeight = 1.28;
 
-  /// Persian body needs line-height ≥1.6; Latin reads well at 1.4.
-  /// The shared scale uses 1.55 as the compromise so both scripts stay
-  /// comfortable (see docs/design/redesign-decisions.md).
-  static const double bodyLargeHeight = 1.55;
+  /// Message body (16sp): line-height 1.6 keeps Persian comfortable and
+  /// still reads well for Latin (see docs/design/redesign-decisions.md).
+  static const double bodyLargeHeight = 1.6;
   static const double bodyHeight = 1.5;
   static const double bodySmallHeight = 1.4;
   static const double labelHeight = 1.3;

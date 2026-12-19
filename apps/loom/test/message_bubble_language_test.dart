@@ -105,9 +105,9 @@ void main() {
     await tester.pumpWidget(
       _host(_bubble(mine: true, text: 'grouped', grouped: true)),
     );
-    var radius = _bubbleDecoration(tester).borderRadius! as BorderRadiusDirectional;
-    expect(radius.topEnd, const Radius.circular(LoomRadii.bubbleTail));
-    expect(radius.topStart, const Radius.circular(LoomRadii.bubble));
+    var radius = _bubbleDecoration(tester).borderRadius! as BorderRadius;
+    expect(radius.topRight, const Radius.circular(LoomRadii.bubbleTail));
+    expect(radius.topLeft, const Radius.circular(LoomRadii.bubble));
 
     // Sender corners stay physical with the side spec above.
     await tester.pumpWidget(
@@ -116,9 +116,9 @@ void main() {
         locale: const Locale('fa'),
       ),
     );
-    radius = _bubbleDecoration(tester).borderRadius! as BorderRadiusDirectional;
-    expect(radius.topEnd, const Radius.circular(LoomRadii.bubbleTail));
-    expect(radius.topStart, const Radius.circular(LoomRadii.bubble));
+    radius = _bubbleDecoration(tester).borderRadius! as BorderRadius;
+    expect(radius.topRight, const Radius.circular(LoomRadii.bubbleTail));
+    expect(radius.topLeft, const Radius.circular(LoomRadii.bubble));
   });
 
   testWidgets('bubbles paint flat paired fills with a whisper of shadow', (
@@ -131,6 +131,7 @@ void main() {
     expect(mineColor, isNot(const Color(0xFF263441)));
     // Outgoing has no outline; incoming carries the hairline border.
     expect(_bubbleForeground(tester).border, isNull);
+    expect(mineColor, const Color(0xFFD9F2E6));
     // Flat means flat: one soft shadow, never the old heavy drop.
     expect(mine.boxShadow, hasLength(1));
     expect(mine.boxShadow!.single.blurRadius, lessThanOrEqualTo(8));
@@ -143,7 +144,6 @@ void main() {
     // The pair is a pair: outgoing reads stronger than incoming on both
     // fill and border, without any gradient depth.
     expect(theirs.color, isNot(mineColor));
-    expect(mineColor, const Color(0xFFD9F2E6));
     expect(theirs.color, const Color(0xFFFFFFFF));
     expect(tester.takeException(), isNull);
   });
