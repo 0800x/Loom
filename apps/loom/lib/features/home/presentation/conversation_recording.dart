@@ -259,8 +259,8 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
     super.initState();
     _previewMotion = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 280),
-      reverseDuration: const Duration(milliseconds: 180),
+      duration: LoomMotion.base,
+      reverseDuration: LoomMotion.fast,
     );
     _audio = VoiceDraftController(_NativeVoiceBackend())..addListener(_changed);
     _camera = _VideoNoteBackend();
@@ -1030,7 +1030,7 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
                       duration:
                           LoomAccessibility.fromContext(context).reduceMotion
                           ? Duration.zero
-                          : const Duration(milliseconds: 220),
+                          : LoomMotion.base,
                       width: 48,
                       height: 48,
                       decoration: BoxDecoration(
@@ -1223,7 +1223,7 @@ class _RecordingPulseState extends State<_RecordingPulse>
     with SingleTickerProviderStateMixin {
   late final AnimationController _motion = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 850),
+    duration: const Duration(milliseconds: 850), // repeating: keep literal period
   );
   bool _reduceMotion = false;
 
@@ -1269,7 +1269,7 @@ class _RecordingPulseState extends State<_RecordingPulse>
     return AnimatedBuilder(
       animation: _motion,
       builder: (context, _) {
-        final t = Curves.easeInOut.transform(_motion.value);
+        final t = LoomMotion.inOut.transform(_motion.value);
         return Transform.scale(
           scale: _reduceMotion ? 1 : .8 + .35 * t,
           child: Container(

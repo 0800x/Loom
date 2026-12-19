@@ -744,7 +744,7 @@ class _LoomAppState extends State<LoomApp> with SingleTickerProviderStateMixin {
     if (lerp == null || from == null) {
       return _theme;
     }
-    final eased = Curves.easeOutCubic.transform(lerp.value);
+    final eased = LoomMotion.standard.transform(lerp.value);
     return ThemeData.lerp(from, _theme, eased);
   }
 

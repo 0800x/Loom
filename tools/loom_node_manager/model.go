@@ -67,12 +67,12 @@ var pages = []string{
 }
 
 var (
-	titleStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#F4A28C"))
+	titleStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#3FCB8E"))
 	dimStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("244"))
 	goodStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("42")).Bold(true)
 	warnStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("214")).Bold(true)
 	badStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("196")).Bold(true)
-	selStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#F4A28C")).Bold(true)
+	selStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#04221A")).Background(lipgloss.Color("#3FCB8E")).Bold(true)
 	panelStyle = lipgloss.NewStyle().PaddingLeft(2).PaddingRight(2)
 	navStyle = lipgloss.NewStyle().Width(23).PaddingRight(2).BorderRight(true).BorderStyle(lipgloss.NormalBorder()).BorderForeground(lipgloss.Color("238"))
 	contentStyle = lipgloss.NewStyle().PaddingLeft(2)

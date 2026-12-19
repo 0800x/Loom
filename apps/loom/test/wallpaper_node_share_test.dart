@@ -94,12 +94,12 @@ void main() {
           'identity:private-conversation',
         ))!;
         final store = LoomWallpaperStore(directory: () async => dir);
-        await store.set(null, const LoomWallpaper(style: 'sage', dim: .2));
-        await store.set(key, const LoomWallpaper(style: 'dusk', dim: .4));
+        await store.set(null, const LoomWallpaper(style: 'gradient', dim: .2));
+        await store.set(key, const LoomWallpaper(style: 'knots', dim: .4));
         final restored = LoomWallpaperStore(directory: () async => dir);
         await restored.load();
-        expect(restored.selection(key).style, 'dusk');
-        expect(restored.selection(null).style, 'sage');
+        expect(restored.selection(key).style, 'knots');
+        expect(restored.selection(null).style, 'gradient');
         expect(
           await File(
             '${dir.path}/loom-wallpapers/preferences.json',
@@ -107,7 +107,7 @@ void main() {
           isNot(contains('private-conversation')),
         );
         await restored.set(key, null);
-        expect(restored.selection(key).style, 'sage');
+        expect(restored.selection(key).style, 'gradient');
         expect(restored.hasOverride(key), false);
         expect(
           () => LoomWallpaper.fromJson({

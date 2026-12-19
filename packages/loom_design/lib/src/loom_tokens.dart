@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import 'loom_accessibility.dart';
 
 abstract final class LoomSpacing {
   static const double xxs = 4;
@@ -18,9 +21,10 @@ abstract final class LoomRadii {
   static const double surface = 18;
 
   /// Message bubbles read rounder than cards: a soft main radius with a
-  /// slightly tighter tail corner keeps grouped senders legible.
+  /// small sender-side corner (no speech-bubble tail) keeps grouped
+  /// senders legible. Sender placement stays physical in both directions.
   static const double bubble = 20;
-  static const double bubbleTail = 10;
+  static const double bubbleTail = 6;
   static const double navigation = 24;
   static const double sheet = 28;
   static const double hero = 32;
@@ -131,7 +135,7 @@ abstract final class LoomTypeScale {
   static const double titleLarge = 23;
   static const double title = 18;
   static const double bodyLarge = 16;
-  static const double body = 14.5;
+  static const double body = 15.5;
   static const double bodySmall = 12.5;
   static const double label = 12.5;
   static const double labelSmall = 11.5;
@@ -139,26 +143,84 @@ abstract final class LoomTypeScale {
   static const double headlineHeight = 1.16;
   static const double titleLargeHeight = 1.20;
   static const double titleHeight = 1.28;
-  static const double bodyLargeHeight = 1.42;
-  static const double bodyHeight = 1.38;
-  static const double bodySmallHeight = 1.36;
-  static const double labelHeight = 1.30;
+
+  /// Message body (16sp): line-height 1.6 keeps Persian comfortable and
+  /// still reads well for Latin (see docs/design/redesign-decisions.md).
+  static const double bodyLargeHeight = 1.6;
+  static const double bodyHeight = 1.5;
+  static const double bodySmallHeight = 1.4;
+  static const double labelHeight = 1.3;
 }
 
+/// One motion system for every Loom surface. Durations, curves and the spring
+/// live here so no widget carries a magic number. Reduce-motion is honored by
+/// [durationOf], which collapses motion to zero or a short cross-fade.
 abstract final class LoomMotion {
-  static const Duration micro = Duration(milliseconds: 120);
-  static const Duration component = Duration(milliseconds: 180);
+  // Durations (chat spec: instant / fast / base / emphasized / slow).
+  static const Duration instant = Duration(milliseconds: 90);
+  static const Duration fast = Duration(milliseconds: 140);
+  static const Duration base = Duration(milliseconds: 220);
+  static const Duration emphasizedDuration = Duration(milliseconds: 340);
+  static const Duration slow = Duration(milliseconds: 520);
+  /// Emoji burst from a double tap: float, scale and fade.
+  static const Duration burst = Duration(milliseconds: 700);
+  // Legacy names kept so existing call sites keep compiling.
+  static const Duration micro = instant;
+  static const Duration component = fast;
   static const Duration route = Duration(milliseconds: 260);
-  static const Duration choreography = Duration(milliseconds: 340);
+  static const Duration choreography = emphasizedDuration;
+  /// Typing dots loop; the wave repeats every 900ms.
+  static const Duration typingLoop = Duration(milliseconds: 900);
+  /// Cross-fade used in place of movement under reduce-motion.
+  static const Duration reducedFade = Duration(milliseconds: 100);
+
   static const Curve standard = Curves.easeOutCubic;
-  static const Curve emphasized = Cubic(0.2, 0.8, 0.2, 1);
+  static const Curve emphasized = Cubic(0.2, 0.0, 0.0, 1.0);
   static const Curve exit = Curves.easeInCubic;
+  /// Symmetric ease for cross-fades and ambient easing.
+  static const Curve inOut = Curves.easeInOut;
+  /// Constant-speed marquee and switcher swaps.
+  static const Curve linear = Curves.linear;
+  /// Pop with a small overshoot (double-tap emoji burst).
+  static const Curve overshoot = Curves.easeOutBack;
+
+  /// Slightly underdamped pop / settle spring.
+  static const SpringDescription spring = SpringDescription(
+    mass: 1,
+    stiffness: 420,
+    damping: 26,
+  );
+
+  /// Returns [d] normally; under reduce-motion returns zero, or a cross-fade
+  /// of at most [reducedFade] when [crossFade] is true.
+  static Duration durationOf(
+    BuildContext context,
+    Duration d, {
+    bool crossFade = false,
+  }) {
+    if (!LoomAccessibility.fromContext(context).reduceMotion) return d;
+    if (!crossFade) return Duration.zero;
+    return d < reducedFade ? d : reducedFade;
+  }
 }
 
-/// One half of the paired chat-bubble language. Every message pair renders
-/// from the same flat recipe — a single tint over the elevated surface plus
-/// the hairline border strength for that side — so "mine" and "theirs" read
-/// as a matched pair instead of two unrelated fills, with no gradient depth.
+/// Centralized haptics. Plain taps stay silent; haptics stay on under
+/// reduce-motion because they are not motion (the app has no separate toggle).
+abstract final class LoomHaptics {
+  /// Thresholds crossed, toggles, picker ticks.
+  static void selection() => HapticFeedback.selectionClick();
+
+  /// Long-press lift, send, arming a gesture.
+  static void light() => HapticFeedback.lightImpact();
+
+  /// Destructive confirmation.
+  static void medium() => HapticFeedback.mediumImpact();
+}
+
+/// Legacy paired-tint recipe kept for API compatibility. Bubbles now use
+/// explicit palette fills ([LoomPalette.bubbleOutgoing] /
+/// [LoomPalette.bubbleIncoming]) instead of alpha blends; these values
+/// only survive for callers that still read them.
 @immutable
 class LoomBubbleRecipe {
   const LoomBubbleRecipe({required this.fillAlpha, required this.borderAlpha});
@@ -170,9 +232,6 @@ class LoomBubbleRecipe {
   final double borderAlpha;
 }
 
-/// Paired flat fills: outgoing messages lean on the primary tint, incoming
-/// messages stay quiet on the info tint. Both sit on the surface color so
-/// light and dark themes share one recipe.
 abstract final class LoomBubbleRecipes {
   static const LoomBubbleRecipe mine = LoomBubbleRecipe(
     fillAlpha: 0.16,

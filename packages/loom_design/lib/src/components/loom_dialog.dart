@@ -30,7 +30,7 @@ Future<bool> showLoomConfirmDialog({
           style: destructive
               ? FilledButton.styleFrom(
                   backgroundColor: p.critical,
-                  foregroundColor: Colors.white,
+                  foregroundColor: p.onPrimary,
                 )
               : null,
           child: Text(confirmLabel ?? local.okButtonLabel),

@@ -50,19 +50,9 @@ class LoomGlassNavigation extends StatelessWidget {
                     padding: const EdgeInsets.all(2),
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            p.primary.withAlphaFraction(.17),
-                            p.primary.withAlphaFraction(.055),
-                          ],
-                        ),
+                        color: p.primaryContainer,
                         borderRadius: BorderRadius.circular(
                           LoomRadii.navigation - 2,
-                        ),
-                        border: Border.all(
-                          color: p.primary.withAlphaFraction(.15),
                         ),
                       ),
                     ),
@@ -126,7 +116,7 @@ class LoomGlassNavigation extends StatelessWidget {
                                       .labelSmall
                                       ?.copyWith(
                                         color: selected
-                                            ? p.primary
+                                            ? p.primaryStrong
                                             : p.textSecondary,
                                         fontWeight: selected
                                             ? FontWeight.w700
@@ -173,7 +163,7 @@ class _AnimatedNavigationIcon extends StatelessWidget {
       builder: (context, progress, _) {
         final baseColor = Color.lerp(
           p.textSecondary,
-          p.primary.withAlphaFraction(.72),
+          p.primaryStrong,
           progress,
         );
         return Transform.translate(
@@ -192,7 +182,7 @@ class _AnimatedNavigationIcon extends StatelessWidget {
                     child: Icon(
                       selectedIcon,
                       size: LoomIconSize.standard,
-                      color: p.primary,
+                      color: p.primaryStrong,
                     ),
                   ),
                 ],

@@ -283,12 +283,12 @@ class LoomSetupBackdrop extends StatelessWidget {
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [
-          context.loom.primary.withAlphaFraction(.14),
-          context.loom.background,
-          context.loom.primary.withAlphaFraction(.04),
-        ],
-        stops: const [0, .48, 1],
+        // White to a whisper of mint in light; green-tinted near-black in
+        // dark and OLED. No warm tones.
+        colors: Theme.of(context).brightness == Brightness.dark
+            ? const [Color(0xFF0D1512), Color(0xFF10201A)]
+            : const [Color(0xFFFFFFFF), Color(0xFFE9F7F0)],
+        stops: const [0, 1],
       ),
     ),
     child: Stack(

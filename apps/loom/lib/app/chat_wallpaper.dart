@@ -226,46 +226,40 @@ class _WallpaperBackdropState extends State<LoomWallpaperBackdrop> {
           widget.selection ?? LoomWallpaperStore.instance.selection(_key);
       final dark = Theme.of(context).brightness == Brightness.dark;
       final accessible = LoomAccessibility.fromContext(context).highContrast;
-      final palettes = <String, List<Color>>{
-        'ocean': dark
-            ? [const Color(0xff102c37), const Color(0xff162237)]
-            : [const Color(0xffd6eef1), const Color(0xffe5e8fa)],
-        'sage': dark
-            ? [const Color(0xff1b3024), const Color(0xff142a2b)]
-            : [const Color(0xffdeebd9), const Color(0xffcfe4de)],
-        'dusk': dark
-            ? [const Color(0xff322237), const Color(0xff1d233e)]
-            : [const Color(0xfff1dfe6), const Color(0xffdddff1)],
-      };
-      for (final entry in <String, List<int>>{
-        'sand': [0xffecdac0, 0xffcbb49b, 0xff332c25, 0xff211e1a],
-        'aurora': [0xffa8e7db, 0xffc6b7eb, 0xff133d38, 0xff31224e],
-        'rose': [0xfff4d0d8, 0xffead5bd, 0xff432631, 0xff302724],
-        'midnight': [0xffc2d3eb, 0xffaab5d5, 0xff15233d, 0xff0c1224],
-        'lavender': [0xffe4dbf7, 0xffd3cce8, 0xff302a43, 0xff242038],
-        'ice': [0xffd6edf8, 0xffe5f3ef, 0xff17323e, 0xff142929],
-        'ember': [0xfff0c7a4, 0xffedbbbd, 0xff412a21, 0xff352029],
-        'forest': [0xffc4dccb, 0xffd8dec0, 0xff163127, 0xff242c1b],
-      }.entries) {
-        palettes[entry.key] = entry.value
-            .skip(dark ? 2 : 0)
-            .take(2)
-            .map(Color.new)
-            .toList();
-      }
+      final palette = context.loom;
+      // Gradient runs between the surface tokens of the active theme, so the
+      // light theme is white-to-mint and dark/OLED stay green-tinted neutrals.
+      final oled = palette.background.toARGB32() == 0xFF000000;
+      final gradient = dark
+          ? [palette.background, palette.surfaceMuted]
+          : [palette.surfaceMuted, palette.background];
+      // Weave is the light default; OLED resolves Weave to Solid so the pure
+      // black base is kept (the stored id stays `weave`).
+      final resolvedStyle = wallpaper.style == 'weave' && oled
+          ? 'solid'
+          : wallpaper.style;
       final file = LoomWallpaperStore.instance.imageFile(wallpaper);
       Widget background = ColoredBox(color: context.loom.background);
       if (!accessible) {
-        if (wallpaper.style == 'pattern') {
-          background = const LoomChatBackdrop(child: SizedBox.expand());
+        if (resolvedStyle == 'weave' ||
+            resolvedStyle == 'warp' ||
+            resolvedStyle == 'knots') {
+          background = LoomChatBackdrop(
+            pattern: switch (resolvedStyle) {
+              'warp' => LoomThreadPattern.warp,
+              'knots' => LoomThreadPattern.knots,
+              _ => LoomThreadPattern.weave,
+            },
+            child: const SizedBox.expand(),
+          );
         }
-        if (palettes.containsKey(wallpaper.style)) {
+        if (resolvedStyle == 'gradient') {
           background = DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: palettes[wallpaper.style]!,
+                colors: gradient,
               ),
             ),
           );
@@ -288,12 +282,12 @@ class _WallpaperBackdropState extends State<LoomWallpaperBackdrop> {
             );
           }
         }
-        if (wallpaper.style != 'pattern' && wallpaper.style != 'plain') {
+        if (wallpaper.style == 'photo') {
           background = Stack(
             fit: StackFit.expand,
             children: [
               background,
-              ColoredBox(color: Colors.black.withValues(alpha: wallpaper.dim)),
+              ColoredBox(color: palette.shadow.withValues(alpha: wallpaper.dim)),
             ],
           );
         }

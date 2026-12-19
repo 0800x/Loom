@@ -105,12 +105,8 @@ class _LoomLocationStatusState extends State<LoomLocationStatus>
         .ceil();
     final stale = active && age > 75;
     final p = context.loom;
-    final liveColor = Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFF34D399)
-        : const Color(0xFF059669);
-    final staleColor = Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFFFBBF24)
-        : const Color(0xFFD97706);
+    final liveColor = p.primary;
+    final staleColor = p.warning;
     final accent = stale ? staleColor : liveColor;
 
     final label = !active

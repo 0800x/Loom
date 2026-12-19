@@ -172,9 +172,9 @@ class LoomChatReceiptLine extends StatelessWidget {
     final color = switch (state) {
       LoomDeliveryState.queued => p.textMuted,
       LoomDeliveryState.sending => p.textMuted,
-      LoomDeliveryState.sent => p.textMuted,
-      LoomDeliveryState.delivered => p.textMuted,
-      LoomDeliveryState.read => LoomTheme.readReceiptBlue,
+      LoomDeliveryState.sent => p.textSecondary,
+      LoomDeliveryState.delivered => p.textSecondary,
+      LoomDeliveryState.read => p.readReceipt,
       LoomDeliveryState.failed => p.critical,
       LoomDeliveryState.none => p.textMuted,
     };

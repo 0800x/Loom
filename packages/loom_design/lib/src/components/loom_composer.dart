@@ -228,8 +228,8 @@ class _LoomGlassComposerState extends State<LoomGlassComposer> {
               child: AnimatedSize(
                 duration: reduceMotion
                     ? Duration.zero
-                    : const Duration(milliseconds: 200),
-                curve: Curves.easeOutQuart,
+                    : LoomMotion.base,
+                curve: LoomMotion.emphasized,
                 alignment: Alignment.bottomCenter,
                 child: widget.inputOverride ??
                     LoomComposerKeyboard(
@@ -280,7 +280,7 @@ class _LoomGlassComposerState extends State<LoomGlassComposer> {
                           focusedBorder: InputBorder.none,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: LoomSpacing.sm,
-                            vertical: 14,
+                            vertical: 12,
                           ),
                         ),
                       ),

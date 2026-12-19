@@ -160,7 +160,7 @@ class _ConversationPaneState extends State<_ConversationPane>
         if (nearBottom && newTail) {
           final duration = LoomAccessibility.fromContext(context).reduceMotion
               ? Duration.zero
-              : const Duration(milliseconds: 180);
+              : LoomMotion.fast;
           if (duration == Duration.zero) {
             messageScroll.jumpTo(0);
           } else {
@@ -168,7 +168,7 @@ class _ConversationPaneState extends State<_ConversationPane>
               messageScroll.animateTo(
                 0,
                 duration: duration,
-                curve: Curves.easeOut,
+                curve: LoomMotion.standard,
               ),
             );
           }
@@ -510,8 +510,8 @@ class _ConversationPaneState extends State<_ConversationPane>
           0.0,
           messageScroll.position.maxScrollExtent,
         ),
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOut,
+        duration: LoomMotion.base,
+        curve: LoomMotion.standard,
       );
       await WidgetsBinding.instance.endOfFrame;
     }
@@ -521,7 +521,7 @@ class _ConversationPaneState extends State<_ConversationPane>
     await Scrollable.ensureVisible(
       target,
       alignment: .5,
-      duration: const Duration(milliseconds: 180),
+      duration: LoomMotion.fast,
     );
     if (!mounted || widget.conversation?.id != conversationId) return;
     setState(() => _highlighted = clientId);
@@ -1562,6 +1562,61 @@ class _ConversationPaneState extends State<_ConversationPane>
     }
   }
 
+  /// Message details from real record fields only: creation time, and for
+  /// the sender the stored delivery state. No hops are invented.
+  void _showMessageInfo(LoomVisibleMessage message, {required bool mine}) {
+    final record = message.record;
+    final steps = <LoomRouteStep>[
+      LoomRouteStep(
+        label: tr(context, 'Created', 'ساخته شد'),
+        icon: LoomIcons.edit_outlined,
+        time: _shortTime(record.createdAt),
+      ),
+    ];
+    if (mine) {
+      final (label, icon, failed) = switch (record.deliveryState) {
+        models.LoomDeliveryState.queued => (
+          tr(context, 'Waiting to send', 'در انتظار ارسال'),
+          LoomIcons.schedule_rounded,
+          false,
+        ),
+        models.LoomDeliveryState.sending => (
+          tr(context, 'Sending', 'در حال ارسال'),
+          LoomIcons.send_rounded,
+          false,
+        ),
+        models.LoomDeliveryState.sent => (
+          tr(context, 'Sent', 'ارسال شد'),
+          LoomIcons.send_rounded,
+          false,
+        ),
+        models.LoomDeliveryState.delivered => (
+          tr(context, 'Delivered', 'تحویل داده شد'),
+          LoomIcons.done_all_rounded,
+          false,
+        ),
+        models.LoomDeliveryState.read => (
+          tr(context, 'Read', 'خوانده شد'),
+          LoomIcons.done_all_rounded,
+          false,
+        ),
+        models.LoomDeliveryState.failed => (
+          tr(context, 'Not delivered', 'تحویل داده نشد'),
+          LoomIcons.error_outline_rounded,
+          true,
+        ),
+      };
+      steps.add(LoomRouteStep(label: label, icon: icon, failed: failed));
+    }
+    unawaited(
+      showLoomMessageInfoSheet(
+        context,
+        title: tr(context, 'Message info', 'اطلاعات پیام'),
+        steps: steps,
+      ),
+    );
+  }
+
   Future<void> _messageActions(LoomVisibleMessage message) async {
     final id = widget.conversation?.id;
     final messaging = widget.messaging;
@@ -1594,6 +1649,8 @@ class _ConversationPaneState extends State<_ConversationPane>
     } else if (action != null && action.startsWith('react:')) {
       final emoji = action.substring('react:'.length);
       await messaging.reactToMessage(id, message, emoji);
+    } else if (action == 'info') {
+      _showMessageInfo(message, mine: mine);
     } else if (action == 'delete' && widget.messaging != null) {
       if (!await _confirmLocalDeletion(context) ||
           !mounted ||
@@ -2017,9 +2074,9 @@ class _ConversationPaneState extends State<_ConversationPane>
               AnimatedSwitcher(
                 duration: LoomAccessibility.fromContext(context).reduceMotion
                     ? Duration.zero
-                    : const Duration(milliseconds: 240),
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeInCubic,
+                    : LoomMotion.base,
+                switchInCurve: LoomMotion.standard,
+                switchOutCurve: LoomMotion.exit,
                 transitionBuilder: (child, animation) => SizeTransition(
                   sizeFactor: animation,
                   alignment: Alignment.topCenter,
@@ -2407,16 +2464,14 @@ class _ConversationPaneState extends State<_ConversationPane>
                                     LoomMotion.component.inMilliseconds,
                                   ),
                                   child: show
-                                      ? LoomGlassSurface(
-                                          liveBackdrop: true,
-                                          radius: 28,
-                                          child: IconButton(
-                                            tooltip: tr(
-                                              context,
-                                              'Latest messages',
-                                              'آخرین پیام‌ها',
-                                            ),
-                                            onPressed: () {
+                                      ? LoomScrollToBottomBadge(
+                                          visible: show,
+                                          semanticsLabel: tr(
+                                            context,
+                                            'Latest messages',
+                                            'آخرین پیام‌ها',
+                                          ),
+                                          onPressed: () {
                                               if (LoomAccessibility.fromContext(
                                                 context,
                                               ).reduceMotion) {
@@ -2428,16 +2483,11 @@ class _ConversationPaneState extends State<_ConversationPane>
                                                     duration: const Duration(
                                                       milliseconds: 260,
                                                     ),
-                                                    curve: Curves.easeOutCubic,
+                                                    curve: LoomMotion.standard,
                                                   ),
                                                 );
                                               }
                                             },
-                                            icon: const Icon(
-                                              LoomIcons
-                                                  .keyboard_arrow_down_rounded,
-                                            ),
-                                          ),
                                         )
                                       : const SizedBox(width: 48, height: 48),
                                 ),

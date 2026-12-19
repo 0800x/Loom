@@ -34,9 +34,9 @@ class LoomCompactPlaybackBar extends StatelessWidget {
         return AnimatedSwitcher(
           duration: reduceMotion
               ? Duration.zero
-              : const Duration(milliseconds: 220),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
+              : LoomMotion.base,
+          switchInCurve: LoomMotion.standard,
+          switchOutCurve: LoomMotion.exit,
           transitionBuilder: (child, animation) => SizeTransition(
             sizeFactor: animation,
             alignment: Alignment.bottomCenter,
@@ -139,7 +139,7 @@ class _CompactPlaybackBarBody extends StatelessWidget {
                       : AnimatedSwitcher(
                           duration: reduceMotion
                               ? Duration.zero
-                              : const Duration(milliseconds: 160),
+                              : LoomMotion.fast,
                           transitionBuilder: (child, animation) =>
                               ScaleTransition(scale: animation, child: child),
                           child: Icon(

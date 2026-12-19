@@ -31,7 +31,7 @@ class _LoomPressableState extends State<LoomPressable>
 
   late final AnimationController _emphasis = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 600),
+    duration: LoomMotion.slow,
     value: 1,
   );
 
@@ -67,12 +67,12 @@ class _LoomPressableState extends State<LoomPressable>
         builder: (context, child) {
           final pulse = reduce
               ? 1.0
-              : 1 + .03 * (1 - Curves.easeOutCubic.transform(_emphasis.value));
+              : 1 + .03 * (1 - LoomMotion.standard.transform(_emphasis.value));
           return Transform.scale(scale: pulse, child: child);
         },
         child: AnimatedScale(
           scale: widget.enabled && _pressed && !reduce ? .97 : 1,
-          duration: reduce ? Duration.zero : const Duration(milliseconds: 90),
+          duration: reduce ? Duration.zero : LoomMotion.instant,
           curve: LoomMotion.standard,
           child: widget.child,
         ),
@@ -129,7 +129,7 @@ class LoomStaggerReveal extends StatefulWidget {
     required this.child,
     this.animate = true,
     this.delay = Duration.zero,
-    this.duration = const Duration(milliseconds: 280),
+    this.duration = LoomMotion.base,
     this.offset = 12,
     this.onEnd,
     super.key,
@@ -235,8 +235,8 @@ class LoomSendReveal extends StatelessWidget {
     return TweenAnimationBuilder<double>(
       key: ValueKey(moving),
       tween: Tween(begin: moving ? 0 : 1, end: 1),
-      duration: moving ? const Duration(milliseconds: 330) : Duration.zero,
-      curve: Curves.easeOutCubic,
+      duration: moving ? LoomMotion.emphasizedDuration : Duration.zero,
+      curve: LoomMotion.standard,
       onEnd: onEnd,
       child: child,
       builder: (context, progress, child) => ClipRect(
@@ -290,7 +290,7 @@ class _LoomConnectionPulseState extends State<LoomConnectionPulse>
     with SingleTickerProviderStateMixin {
   late final AnimationController _pulse = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1800),
+    duration: const Duration(milliseconds: 1800), // repeating: keep literal period
   );
 
   void _sync() {
@@ -449,15 +449,15 @@ class LoomComposerMorph extends StatelessWidget {
   Widget build(BuildContext context) {
     final reduced = LoomAccessibility.fromContext(context).reduceMotion;
     return AnimatedSize(
-      duration: reduced ? Duration.zero : const Duration(milliseconds: 260),
-      curve: Curves.easeInOutCubicEmphasized,
+      duration: reduced ? Duration.zero : LoomMotion.base,
+      curve: LoomMotion.emphasized,
       alignment: Alignment.bottomCenter,
       child: AnimatedSwitcher(
-        duration: reduced ? Duration.zero : const Duration(milliseconds: 200),
+        duration: reduced ? Duration.zero : LoomMotion.base,
         reverseDuration:
-            reduced ? Duration.zero : const Duration(milliseconds: 140),
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeInCubic,
+            reduced ? Duration.zero : LoomMotion.fast,
+        switchInCurve: LoomMotion.standard,
+        switchOutCurve: LoomMotion.exit,
         transitionBuilder: (child, animation) => reduced
             ? child
             : FadeTransition(

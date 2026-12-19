@@ -105,7 +105,7 @@ void main() {
     await tester.pumpWidget(
       _host(_bubble(mine: true, text: 'grouped', grouped: true)),
     );
-    var radius = (_bubbleDecoration(tester).borderRadius! as BorderRadius);
+    var radius = _bubbleDecoration(tester).borderRadius! as BorderRadius;
     expect(radius.topRight, const Radius.circular(LoomRadii.bubbleTail));
     expect(radius.topLeft, const Radius.circular(LoomRadii.bubble));
 
@@ -129,7 +129,9 @@ void main() {
     expect(mine.gradient, isNull);
     final mineColor = mine.color!;
     expect(mineColor, isNot(const Color(0xFF263441)));
-    expect(_bubbleForeground(tester).border, isNotNull);
+    // Outgoing has no outline; incoming carries the hairline border.
+    expect(_bubbleForeground(tester).border, isNull);
+    expect(mineColor, const Color(0xFFD9F2E6));
     // Flat means flat: one soft shadow, never the old heavy drop.
     expect(mine.boxShadow, hasLength(1));
     expect(mine.boxShadow!.single.blurRadius, lessThanOrEqualTo(8));
@@ -138,17 +140,11 @@ void main() {
     await tester.pumpWidget(_host(_bubble(mine: false, text: 'Flat theirs')));
     final theirs = _bubbleDecoration(tester);
     expect(theirs.gradient, isNull);
+    expect(_bubbleForeground(tester).border, isNotNull);
     // The pair is a pair: outgoing reads stronger than incoming on both
     // fill and border, without any gradient depth.
     expect(theirs.color, isNot(mineColor));
-    expect(
-      LoomBubbleRecipes.mine.fillAlpha,
-      greaterThan(LoomBubbleRecipes.theirs.fillAlpha),
-    );
-    expect(
-      LoomBubbleRecipes.mine.borderAlpha,
-      greaterThan(LoomBubbleRecipes.theirs.borderAlpha),
-    );
+    expect(theirs.color, const Color(0xFFFFFFFF));
     expect(tester.takeException(), isNull);
   });
 

@@ -1027,8 +1027,8 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
       tween: Tween(begin: 0, end: 1),
       duration: reduceMotion
           ? Duration.zero
-          : const Duration(milliseconds: 160),
-      curve: Curves.easeOut,
+          : LoomMotion.fast,
+      curve: LoomMotion.standard,
       builder: (context, t, child) => Opacity(opacity: t, child: child),
       child: ColoredBox(
         color: Colors.black,
@@ -1289,8 +1289,8 @@ class _GalleryThumbState extends State<_GalleryThumb> {
         tween: Tween(begin: 0, end: 1),
         duration: reduceMotion
             ? Duration.zero
-            : const Duration(milliseconds: 150),
-        curve: Curves.easeOut,
+            : LoomMotion.fast,
+        curve: LoomMotion.standard,
         builder: (context, t, child) => Opacity(
           opacity: t,
           child: Transform.scale(scale: .97 + .03 * t, child: child),
@@ -1316,7 +1316,7 @@ class _GalleryThumbState extends State<_GalleryThumb> {
                     child: AnimatedContainer(
                       duration: reduceMotion
                           ? Duration.zero
-                          : const Duration(milliseconds: 150),
+                          : LoomMotion.fast,
                       width: 24,
                       height: 24,
                       decoration: BoxDecoration(

@@ -34,7 +34,7 @@ void main() {
     expect(find.text('❤️'), findsNothing);
   });
 
-  testWidgets('triple tap reports three immediately', (tester) async {
+  testWidgets('triple tap reports two then three immediately', (tester) async {
     final taps = <int>[];
     await tester.pumpWidget(
       host(
@@ -52,7 +52,8 @@ void main() {
       await tester.tap(find.text('body'));
       await tester.pump(const Duration(milliseconds: 80));
     }
-    expect(taps, [3]);
+    // Double-tap fires count 2 at the second tap; the triple tap fires count 3.
+    expect(taps, [2, 3]);
     expect(find.text('👍'), findsOneWidget);
     await tester.pumpAndSettle();
   });

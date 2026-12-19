@@ -19,3 +19,5 @@ export 'loom_call_control.dart';
 
 export 'loom_composer_overlay.dart';
 export 'loom_dialog.dart';
+export 'loom_route_thread.dart';
+export 'loom_chat_affordances.dart';

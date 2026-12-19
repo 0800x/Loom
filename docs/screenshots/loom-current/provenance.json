@@ -1,11 +1,11 @@
 {
-  "captureRevision": "08e13d6b50674f145ec797abaf41d9b2b3436732",
-  "captureSourceTree": "9360d91362129cb04ff3f78d494bbdbafeac332a",
+  "captureRevision": "3131a71ffe8fa91b2546a10c3e869686b60fb64e",
+  "captureSourceTree": "cab8d8d58db2e8beda423fec133dd0473b1d3f30",
   "locale": "en",
   "images": [
     {
       "file": "desktop-dark-chats-en.png",
-      "sha256": "d1301a83f66cf5dba38ec98a09d85095b39441d70673edf0084ac9d99c97e4ad",
+      "sha256": "f259e382e2a5bcbfed161de3943bd38b0e211c1da9db4114a5e711e8e38f5fa4",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {
@@ -13,12 +13,11 @@
         "dart": "3.13.0"
       },
       "nativeDeviceIntegration": false,
-      "visuallyReviewed": true,
-      "review": "Inspected current capture for clipping, fictional content and renderer labeling."
+      "visuallyReviewed": false
     },
     {
       "file": "desktop-dark-conversation-en.png",
-      "sha256": "b80266d4197e88fa520794d0a77c76838c445d8d25f4c7db6cc57a69136a39f8",
+      "sha256": "ae4b1deacfa5bfd41fcae6384f5d4e0d58ed9847540eda6a7b8db0d1cdb99dde",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {
@@ -26,12 +25,11 @@
         "dart": "3.13.0"
       },
       "nativeDeviceIntegration": false,
-      "visuallyReviewed": true,
-      "review": "Inspected current capture for clipping, fictional content and renderer labeling."
+      "visuallyReviewed": false
     },
     {
       "file": "desktop-light-chats-en.png",
-      "sha256": "576df8598a605281dae29dfba48ea0f7c834303c019aba5d261cdc9a3a559d4c",
+      "sha256": "ec250418ebabfbe49e248bbb13dfe8c616431811f69e6d1a2bcf83afbef0568e",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {
@@ -39,12 +37,11 @@
         "dart": "3.13.0"
       },
       "nativeDeviceIntegration": false,
-      "visuallyReviewed": true,
-      "review": "Inspected current capture for clipping, fictional content and renderer labeling."
+      "visuallyReviewed": false
     },
     {
       "file": "desktop-light-conversation-en.png",
-      "sha256": "88bc5e03d92e8c6812fdcafa87c0539a38a5afc40dbaf9397d95fcdc9f1fe4ef",
+      "sha256": "4744143d86d5400893e66b197c88bfd1fa5ff642649e8f077e1a0c7ebdbd3733",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {
@@ -52,12 +49,11 @@
         "dart": "3.13.0"
       },
       "nativeDeviceIntegration": false,
-      "visuallyReviewed": true,
-      "review": "Inspected current capture for clipping, fictional content and renderer labeling."
+      "visuallyReviewed": false
     },
     {
       "file": "desktop-light-music-mini-en.png",
-      "sha256": "a05dde06accf9ee4569edea3200f2d8c40954ebefe3180e8b5eb2a196f6a6a78",
+      "sha256": "63dd96dfae192925260b8c4ffbf72a8ce3be81f5a5f33aa8a7f76ffecfc88e53",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {
@@ -65,12 +61,11 @@
         "dart": "3.13.0"
       },
       "nativeDeviceIntegration": false,
-      "visuallyReviewed": true,
-      "review": "Inspected current capture for clipping, fictional content and renderer labeling."
+      "visuallyReviewed": false
     },
     {
       "file": "desktop-light-music-player-en.png",
-      "sha256": "5cdc0bca53ce77d3200504228f6f14d15af435c9aa8781f8ec0bc197a49741bd",
+      "sha256": "11ac52db8553523ef1f95a318f90b59e5443cca06c75ed4c3dc6b71d24f8787f",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {
@@ -78,12 +73,11 @@
         "dart": "3.13.0"
       },
       "nativeDeviceIntegration": false,
-      "visuallyReviewed": true,
-      "review": "Inspected current capture for clipping, fictional content and renderer labeling."
+      "visuallyReviewed": false
     },
     {
       "file": "desktop-oled-chats-en.png",
-      "sha256": "c780eb1031f048f0306778e1ad1ba3afd44eb58448de9ecf9d03189299d2598c",
+      "sha256": "200d7aab95fd9113faee45400f52d259a0f070f9bb262802fefc4881f8f5154e",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {
@@ -91,12 +85,11 @@
         "dart": "3.13.0"
       },
       "nativeDeviceIntegration": false,
-      "visuallyReviewed": true,
-      "review": "Inspected current capture for clipping, fictional content and renderer labeling."
+      "visuallyReviewed": false
     },
     {
       "file": "desktop-oled-conversation-en.png",
-      "sha256": "c780eb1031f048f0306778e1ad1ba3afd44eb58448de9ecf9d03189299d2598c",
+      "sha256": "200d7aab95fd9113faee45400f52d259a0f070f9bb262802fefc4881f8f5154e",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {
@@ -104,12 +97,11 @@
         "dart": "3.13.0"
       },
       "nativeDeviceIntegration": false,
-      "visuallyReviewed": true,
-      "review": "Inspected current capture for clipping, fictional content and renderer labeling."
+      "visuallyReviewed": false
     },
     {
       "file": "mobile-dark-chats-en.png",
-      "sha256": "a378a532365daad6796ddc3394d45f6ee57e6b94658b390c3572bf7d5cac1427",
+      "sha256": "edeb793e55e3a510dd2e6150e0674d77f901c8ed31a3d9fbdca203bf3b7a3bd2",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {
@@ -117,12 +109,11 @@
         "dart": "3.13.0"
       },
       "nativeDeviceIntegration": false,
-      "visuallyReviewed": true,
-      "review": "Inspected current capture for clipping, fictional content and renderer labeling."
+      "visuallyReviewed": false
     },
     {
       "file": "mobile-dark-conversation-en.png",
-      "sha256": "17900e361a783129dc493ad00fae6b32e09a27ee7ed50cb8de811cbf36192c8f",
+      "sha256": "4f83f21251324134160d6161bd71fea22fd60b79743f3f8c7728fa47700cc917",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {
@@ -130,12 +121,11 @@
         "dart": "3.13.0"
       },
       "nativeDeviceIntegration": false,
-      "visuallyReviewed": true,
-      "review": "Inspected current capture for clipping, fictional content and renderer labeling."
+      "visuallyReviewed": false
     },
     {
       "file": "mobile-dark-onboarding-en.png",
-      "sha256": "d94cb5266aa9ad0f276a820f89fdec7b9795e68c9f0f7fb20bc37601f2d91a29",
+      "sha256": "53fda43de7aca55c2840620e19f7dc3cf4d353af413fdfbdc8c3f39cc99a4b8f",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {
@@ -143,12 +133,11 @@
         "dart": "3.13.0"
       },
       "nativeDeviceIntegration": false,
-      "visuallyReviewed": true,
-      "review": "Inspected current capture for clipping, fictional content and renderer labeling."
+      "visuallyReviewed": false
     },
     {
       "file": "mobile-dark-settings-en.png",
-      "sha256": "01528e90dd128341ac00a09f1aa5908e31df144c76e0e13e47d7a0aab17e82c9",
+      "sha256": "c497504356e09ddeff1343a2ec32cdbc6e3e8a8ed36f8224488c80028c7acdac",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {
@@ -156,12 +145,11 @@
         "dart": "3.13.0"
       },
       "nativeDeviceIntegration": false,
-      "visuallyReviewed": true,
-      "review": "Inspected current capture for clipping, fictional content and renderer labeling."
+      "visuallyReviewed": false
     },
     {
       "file": "mobile-light-chats-en.png",
-      "sha256": "54abec8a00a2be2c4ac8fc2d098fb93c0f45369b88efca1ad6472ec032bdabdb",
+      "sha256": "11f8db52e8f4605d3a2493bc0b9634d4c31eb948159392b7cce7fe6bfb482dbe",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {
@@ -169,12 +157,11 @@
         "dart": "3.13.0"
       },
       "nativeDeviceIntegration": false,
-      "visuallyReviewed": true,
-      "review": "Inspected current capture for clipping, fictional content and renderer labeling."
+      "visuallyReviewed": false
     },
     {
       "file": "mobile-light-conversation-en.png",
-      "sha256": "3789a640201136dee077b573b150ced9639c1f46096e5ea83227735c31b474c0",
+      "sha256": "54afb1e74b8a64a57ce21561368fc58a25b84641d6dbe5538f819fe321e27d91",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {
@@ -182,12 +169,11 @@
         "dart": "3.13.0"
       },
       "nativeDeviceIntegration": false,
-      "visuallyReviewed": true,
-      "review": "Inspected current capture for clipping, fictional content and renderer labeling."
+      "visuallyReviewed": false
     },
     {
       "file": "mobile-light-onboarding-en.png",
-      "sha256": "9b1d3c6ad8b1411e5a91ecf36780247c5f32516e7885d18d72fff093238046e8",
+      "sha256": "cbcada1bef77fba4dcbf901e1b282326afb0f1da5872060a42cc037b3ef76bb6",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {
@@ -195,12 +181,11 @@
         "dart": "3.13.0"
       },
       "nativeDeviceIntegration": false,
-      "visuallyReviewed": true,
-      "review": "Inspected current capture for clipping, fictional content and renderer labeling."
+      "visuallyReviewed": false
     },
     {
       "file": "mobile-light-settings-en.png",
-      "sha256": "cb9b002145383e85d42b3643ab42853dc320417f94afa29e98fcc59a2f65ba0b",
+      "sha256": "f3980772b368e29345a959060b2cb81609c2458d750224484a67e6b1ffc26852",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {
@@ -208,12 +193,11 @@
         "dart": "3.13.0"
       },
       "nativeDeviceIntegration": false,
-      "visuallyReviewed": true,
-      "review": "Inspected current capture for clipping, fictional content and renderer labeling."
+      "visuallyReviewed": false
     },
     {
       "file": "mobile-oled-chats-en.png",
-      "sha256": "846276758298844af8e8b1e159e000ff756ffec914a01e67aa6a82eb87f979be",
+      "sha256": "e1da80e5d3aca0d17d5a9dd2feb9ad32037d425f382407832830b7bcbfbc6ce8",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {
@@ -221,12 +205,11 @@
         "dart": "3.13.0"
       },
       "nativeDeviceIntegration": false,
-      "visuallyReviewed": true,
-      "review": "Inspected current capture for clipping, fictional content and renderer labeling."
+      "visuallyReviewed": false
     },
     {
       "file": "mobile-oled-conversation-en.png",
-      "sha256": "6103234fbd36f1fae63478f37a76b8a8c75c6a64b7d39edeb2b1e44ca9c353c0",
+      "sha256": "03dd5292369dcb20091342fcb340592ad0306aedbb48fd2e3c768d67097d9976",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {
@@ -234,12 +217,11 @@
         "dart": "3.13.0"
       },
       "nativeDeviceIntegration": false,
-      "visuallyReviewed": true,
-      "review": "Inspected current capture for clipping, fictional content and renderer labeling."
+      "visuallyReviewed": false
     },
     {
       "file": "mobile-oled-onboarding-en.png",
-      "sha256": "33ba8a8560c7fa725f909eb5a1503a737a8aaa8afc61083b9b285a199a5ff02e",
+      "sha256": "296df84ac0188e4f20fc03fa7ec14e85588a066a14c300e799b5254d70904e34",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {
@@ -247,12 +229,11 @@
         "dart": "3.13.0"
       },
       "nativeDeviceIntegration": false,
-      "visuallyReviewed": true,
-      "review": "Inspected current capture for clipping, fictional content and renderer labeling."
+      "visuallyReviewed": false
     },
     {
       "file": "mobile-oled-settings-en.png",
-      "sha256": "2728b7f4995ef4a04cee58517d160c7e109a9896c0d7d2e474f7190dfb18199e",
+      "sha256": "ba902f458c947986a62ed8474174ac3b85acbb46b329d59fb6ef85d0b56a29fb",
       "renderer": "Flutter production-widget render",
       "fixture": "fictional; no real account, node or conversation",
       "toolchains": {
@@ -260,202 +241,7 @@
         "dart": "3.13.0"
       },
       "nativeDeviceIntegration": false,
-      "visuallyReviewed": true,
-      "review": "Inspected current capture for clipping, fictional content and renderer labeling."
-    },
-    {
-      "file": "node-landing-en.png",
-      "sha256": "0be5bc9e1e377153e08d300b20bcd522e690cb465b8e26cc29b8b04238c48a04",
-      "renderer": "Chromium native browser capture",
-      "fixture": "fictional; no real account, node or conversation",
-      "toolchains": {
-        "chromium": "155.0.8059.79",
-        "node": "v24.19.0",
-        "playwright": "1.62.1"
-      },
-      "nativeDeviceIntegration": false,
-      "visuallyReviewed": true,
-      "review": "Inspected current capture for clipping, fictional content and renderer labeling."
-    },
-    {
-      "file": "tui-calling-en.png",
-      "sha256": "b8afc17eb0d7fd5fb77268d4e018c9c77636160816e021a4f86a89ad5ff9aeae",
-      "renderer": "Bubble Tea v2 PTY capture rendered by xterm/Pillow",
-      "fixture": "fictional; no real account, node or conversation",
-      "toolchains": {
-        "xtermHeadless": "6.0.0",
-        "pillow": "12.3.0",
-        "go": "go1.27.2",
-        "binaryModules": [
-          "path\tgithub.com/0800x/Loom/tools/loom_node_manager",
-          "mod\tgithub.com/0800x/Loom/tools/loom_node_manager\t(devel)",
-          "dep\tcharm.land/bubbletea/v2\tv2.0.8\th1:SxTJMhCAI3lbPmy4SgX5LWZ24AdINr4I6UEqzZvYJuY=",
-          "dep\tcharm.land/lipgloss/v2\tv2.0.5\th1:kbNxgeeUOYv5J0YdpxFjfvf3dFvqH8Aci4zB6xqFtrY=",
-          "dep\tgithub.com/charmbracelet/colorprofile\tv0.4.3\th1:QPa1IWkYI+AOB+fE+mg/5/4HRMZcaXex9t5KX76i20Q=",
-          "dep\tgithub.com/charmbracelet/ultraviolet\tv0.0.0-20260703014108-f5a850f9c2b7\th1:3FmWoGNWK4STvqg0O0Aeav2T7rodWJAPeF0QpH+8gFw=",
-          "dep\tgithub.com/charmbracelet/x/ansi\tv0.11.7\th1:kzv1kJvjg2S3r9KHo8hDdHFQLEqn4RBCb39dAYC84jI=",
-          "dep\tgithub.com/charmbracelet/x/term\tv0.2.2\th1:xVRT/S2ZcKdhhOuSP4t5cLi5o+JxklsoEObBSgfgZRk=",
-          "dep\tgithub.com/charmbracelet/x/termios\tv0.1.1\th1:o3Q2bT8eqzGnGPOYheoYS8eEleT5ZVNYNy8JawjaNZY=",
-          "dep\tgithub.com/charmbracelet/x/windows\tv0.2.2\th1:IofanmuvaxnKHuV04sC0eBy/smG6kIKrWG2/jYn2GuM=",
-          "dep\tgithub.com/clipperhouse/displaywidth\tv0.11.0\th1:lBc6kY44VFw+TDx4I8opi/EtL9m20WSEFgwIwO+UVM8=",
-          "dep\tgithub.com/clipperhouse/uax29/v2\tv2.7.0\th1:+gs4oBZ2gPfVrKPthwbMzWZDaAFPGYK72F0NJv2v7Vk=",
-          "dep\tgithub.com/lucasb-eyer/go-colorful\tv1.4.0\th1:UtrWVfLdarDgc44HcS7pYloGHJUjHV/4FwW4TvVgFr4=",
-          "dep\tgithub.com/mattn/go-runewidth\tv0.0.23\th1:7ykA0T0jkPpzSvMS5i9uoNn2Xy3R383f9HDx3RybWcw=",
-          "dep\tgithub.com/muesli/cancelreader\tv0.2.2\th1:3I4Kt4BQjOR54NavqnDogx/MIoWBFa0StPA8ELUXHmA=",
-          "dep\tgithub.com/rivo/uniseg\tv0.4.7\th1:WUdvkW8uEhrYfLC4ZzdpI2ztxP1I582+49Oc5Mq64VQ=",
-          "dep\tgithub.com/xo/terminfo\tv0.0.0-20220910002029-abceb7e1c41e\th1:JVG44RsyaB9T2KIHavMF/ppJZNG9ZpyihvCd0w101no=",
-          "dep\tgolang.org/x/sync\tv0.21.0\th1:HLII4xRRTtCRkxYp4HNFF0Js/Og6q2i++KXbg0gHCwM=",
-          "dep\tgolang.org/x/sys\tv0.46.0\th1:noSf2Fq6F8DBgS+LysIkx7rIExoNHJsxOAtPp4rthXw=",
-          "build\t-buildmode=exe",
-          "build\t-compiler=gc",
-          "build\t-trimpath=true",
-          "build\tDefaultGODEBUG=cryptocustomrand=1,httpservecontentmaxranges=1,tlssecpmlkem=0,tracebacklabels=0,urlstrictcolons=0,x509sslcertoverrideplatform=0",
-          "build\tCGO_ENABLED=0",
-          "build\tGOARCH=amd64",
-          "build\tGOOS=linux",
-          "build\tGOAMD64=v1"
-        ],
-        "manager": "Loom Node Manager 0.8.4 92d037b35b (main)"
-      },
-      "nativeDeviceIntegration": false,
-      "visuallyReviewed": true,
-      "review": "Visually inspected the current CI manager in its read-only fixture. xterm decodes actual terminal cursor erases; no screenshot content is invented.",
-      "sourceRevision": "92d037b35ba6f4b4807e15e57143e19ee4387afa"
-    },
-    {
-      "file": "tui-overview-en.png",
-      "sha256": "f128d712dcd55cf77610ad4959d62d87be4c9e29ed5a0971c9659d5abffbac61",
-      "renderer": "Bubble Tea v2 PTY capture rendered by xterm/Pillow",
-      "fixture": "fictional; no real account, node or conversation",
-      "toolchains": {
-        "xtermHeadless": "6.0.0",
-        "pillow": "12.3.0",
-        "go": "go1.27.2",
-        "binaryModules": [
-          "path\tgithub.com/0800x/Loom/tools/loom_node_manager",
-          "mod\tgithub.com/0800x/Loom/tools/loom_node_manager\t(devel)",
-          "dep\tcharm.land/bubbletea/v2\tv2.0.8\th1:SxTJMhCAI3lbPmy4SgX5LWZ24AdINr4I6UEqzZvYJuY=",
-          "dep\tcharm.land/lipgloss/v2\tv2.0.5\th1:kbNxgeeUOYv5J0YdpxFjfvf3dFvqH8Aci4zB6xqFtrY=",
-          "dep\tgithub.com/charmbracelet/colorprofile\tv0.4.3\th1:QPa1IWkYI+AOB+fE+mg/5/4HRMZcaXex9t5KX76i20Q=",
-          "dep\tgithub.com/charmbracelet/ultraviolet\tv0.0.0-20260703014108-f5a850f9c2b7\th1:3FmWoGNWK4STvqg0O0Aeav2T7rodWJAPeF0QpH+8gFw=",
-          "dep\tgithub.com/charmbracelet/x/ansi\tv0.11.7\th1:kzv1kJvjg2S3r9KHo8hDdHFQLEqn4RBCb39dAYC84jI=",
-          "dep\tgithub.com/charmbracelet/x/term\tv0.2.2\th1:xVRT/S2ZcKdhhOuSP4t5cLi5o+JxklsoEObBSgfgZRk=",
-          "dep\tgithub.com/charmbracelet/x/termios\tv0.1.1\th1:o3Q2bT8eqzGnGPOYheoYS8eEleT5ZVNYNy8JawjaNZY=",
-          "dep\tgithub.com/charmbracelet/x/windows\tv0.2.2\th1:IofanmuvaxnKHuV04sC0eBy/smG6kIKrWG2/jYn2GuM=",
-          "dep\tgithub.com/clipperhouse/displaywidth\tv0.11.0\th1:lBc6kY44VFw+TDx4I8opi/EtL9m20WSEFgwIwO+UVM8=",
-          "dep\tgithub.com/clipperhouse/uax29/v2\tv2.7.0\th1:+gs4oBZ2gPfVrKPthwbMzWZDaAFPGYK72F0NJv2v7Vk=",
-          "dep\tgithub.com/lucasb-eyer/go-colorful\tv1.4.0\th1:UtrWVfLdarDgc44HcS7pYloGHJUjHV/4FwW4TvVgFr4=",
-          "dep\tgithub.com/mattn/go-runewidth\tv0.0.23\th1:7ykA0T0jkPpzSvMS5i9uoNn2Xy3R383f9HDx3RybWcw=",
-          "dep\tgithub.com/muesli/cancelreader\tv0.2.2\th1:3I4Kt4BQjOR54NavqnDogx/MIoWBFa0StPA8ELUXHmA=",
-          "dep\tgithub.com/rivo/uniseg\tv0.4.7\th1:WUdvkW8uEhrYfLC4ZzdpI2ztxP1I582+49Oc5Mq64VQ=",
-          "dep\tgithub.com/xo/terminfo\tv0.0.0-20220910002029-abceb7e1c41e\th1:JVG44RsyaB9T2KIHavMF/ppJZNG9ZpyihvCd0w101no=",
-          "dep\tgolang.org/x/sync\tv0.21.0\th1:HLII4xRRTtCRkxYp4HNFF0Js/Og6q2i++KXbg0gHCwM=",
-          "dep\tgolang.org/x/sys\tv0.46.0\th1:noSf2Fq6F8DBgS+LysIkx7rIExoNHJsxOAtPp4rthXw=",
-          "build\t-buildmode=exe",
-          "build\t-compiler=gc",
-          "build\t-trimpath=true",
-          "build\tDefaultGODEBUG=cryptocustomrand=1,httpservecontentmaxranges=1,tlssecpmlkem=0,tracebacklabels=0,urlstrictcolons=0,x509sslcertoverrideplatform=0",
-          "build\tCGO_ENABLED=0",
-          "build\tGOARCH=amd64",
-          "build\tGOOS=linux",
-          "build\tGOAMD64=v1"
-        ],
-        "manager": "Loom Node Manager 0.8.4 92d037b35b (main)"
-      },
-      "nativeDeviceIntegration": false,
-      "visuallyReviewed": true,
-      "review": "Visually inspected the current CI manager in its read-only fixture. xterm decodes actual terminal cursor erases; no screenshot content is invented.",
-      "sourceRevision": "92d037b35ba6f4b4807e15e57143e19ee4387afa"
-    },
-    {
-      "file": "tui-services-en.png",
-      "sha256": "eb00d7774f9f5487fd1e270926e17a62a1bdc523215823affcfb315a681405a6",
-      "renderer": "Bubble Tea v2 PTY capture rendered by xterm/Pillow",
-      "fixture": "fictional; no real account, node or conversation",
-      "toolchains": {
-        "xtermHeadless": "6.0.0",
-        "pillow": "12.3.0",
-        "go": "go1.27.2",
-        "binaryModules": [
-          "path\tgithub.com/0800x/Loom/tools/loom_node_manager",
-          "mod\tgithub.com/0800x/Loom/tools/loom_node_manager\t(devel)",
-          "dep\tcharm.land/bubbletea/v2\tv2.0.8\th1:SxTJMhCAI3lbPmy4SgX5LWZ24AdINr4I6UEqzZvYJuY=",
-          "dep\tcharm.land/lipgloss/v2\tv2.0.5\th1:kbNxgeeUOYv5J0YdpxFjfvf3dFvqH8Aci4zB6xqFtrY=",
-          "dep\tgithub.com/charmbracelet/colorprofile\tv0.4.3\th1:QPa1IWkYI+AOB+fE+mg/5/4HRMZcaXex9t5KX76i20Q=",
-          "dep\tgithub.com/charmbracelet/ultraviolet\tv0.0.0-20260703014108-f5a850f9c2b7\th1:3FmWoGNWK4STvqg0O0Aeav2T7rodWJAPeF0QpH+8gFw=",
-          "dep\tgithub.com/charmbracelet/x/ansi\tv0.11.7\th1:kzv1kJvjg2S3r9KHo8hDdHFQLEqn4RBCb39dAYC84jI=",
-          "dep\tgithub.com/charmbracelet/x/term\tv0.2.2\th1:xVRT/S2ZcKdhhOuSP4t5cLi5o+JxklsoEObBSgfgZRk=",
-          "dep\tgithub.com/charmbracelet/x/termios\tv0.1.1\th1:o3Q2bT8eqzGnGPOYheoYS8eEleT5ZVNYNy8JawjaNZY=",
-          "dep\tgithub.com/charmbracelet/x/windows\tv0.2.2\th1:IofanmuvaxnKHuV04sC0eBy/smG6kIKrWG2/jYn2GuM=",
-          "dep\tgithub.com/clipperhouse/displaywidth\tv0.11.0\th1:lBc6kY44VFw+TDx4I8opi/EtL9m20WSEFgwIwO+UVM8=",
-          "dep\tgithub.com/clipperhouse/uax29/v2\tv2.7.0\th1:+gs4oBZ2gPfVrKPthwbMzWZDaAFPGYK72F0NJv2v7Vk=",
-          "dep\tgithub.com/lucasb-eyer/go-colorful\tv1.4.0\th1:UtrWVfLdarDgc44HcS7pYloGHJUjHV/4FwW4TvVgFr4=",
-          "dep\tgithub.com/mattn/go-runewidth\tv0.0.23\th1:7ykA0T0jkPpzSvMS5i9uoNn2Xy3R383f9HDx3RybWcw=",
-          "dep\tgithub.com/muesli/cancelreader\tv0.2.2\th1:3I4Kt4BQjOR54NavqnDogx/MIoWBFa0StPA8ELUXHmA=",
-          "dep\tgithub.com/rivo/uniseg\tv0.4.7\th1:WUdvkW8uEhrYfLC4ZzdpI2ztxP1I582+49Oc5Mq64VQ=",
-          "dep\tgithub.com/xo/terminfo\tv0.0.0-20220910002029-abceb7e1c41e\th1:JVG44RsyaB9T2KIHavMF/ppJZNG9ZpyihvCd0w101no=",
-          "dep\tgolang.org/x/sync\tv0.21.0\th1:HLII4xRRTtCRkxYp4HNFF0Js/Og6q2i++KXbg0gHCwM=",
-          "dep\tgolang.org/x/sys\tv0.46.0\th1:noSf2Fq6F8DBgS+LysIkx7rIExoNHJsxOAtPp4rthXw=",
-          "build\t-buildmode=exe",
-          "build\t-compiler=gc",
-          "build\t-trimpath=true",
-          "build\tDefaultGODEBUG=cryptocustomrand=1,httpservecontentmaxranges=1,tlssecpmlkem=0,tracebacklabels=0,urlstrictcolons=0,x509sslcertoverrideplatform=0",
-          "build\tCGO_ENABLED=0",
-          "build\tGOARCH=amd64",
-          "build\tGOOS=linux",
-          "build\tGOAMD64=v1"
-        ],
-        "manager": "Loom Node Manager 0.8.4 92d037b35b (main)"
-      },
-      "nativeDeviceIntegration": false,
-      "visuallyReviewed": true,
-      "review": "Visually inspected the current CI manager in its read-only fixture. xterm decodes actual terminal cursor erases; no screenshot content is invented.",
-      "sourceRevision": "92d037b35ba6f4b4807e15e57143e19ee4387afa"
-    },
-    {
-      "file": "tui-updates-en.png",
-      "sha256": "727474eb9f447f9ce86dffd807e8abcc84ddd4d39e28538850bbf18ff8a9a506",
-      "renderer": "Bubble Tea v2 PTY capture rendered by xterm/Pillow",
-      "fixture": "fictional; no real account, node or conversation",
-      "toolchains": {
-        "xtermHeadless": "6.0.0",
-        "pillow": "12.3.0",
-        "go": "go1.27.2",
-        "binaryModules": [
-          "path\tgithub.com/0800x/Loom/tools/loom_node_manager",
-          "mod\tgithub.com/0800x/Loom/tools/loom_node_manager\t(devel)",
-          "dep\tcharm.land/bubbletea/v2\tv2.0.8\th1:SxTJMhCAI3lbPmy4SgX5LWZ24AdINr4I6UEqzZvYJuY=",
-          "dep\tcharm.land/lipgloss/v2\tv2.0.5\th1:kbNxgeeUOYv5J0YdpxFjfvf3dFvqH8Aci4zB6xqFtrY=",
-          "dep\tgithub.com/charmbracelet/colorprofile\tv0.4.3\th1:QPa1IWkYI+AOB+fE+mg/5/4HRMZcaXex9t5KX76i20Q=",
-          "dep\tgithub.com/charmbracelet/ultraviolet\tv0.0.0-20260703014108-f5a850f9c2b7\th1:3FmWoGNWK4STvqg0O0Aeav2T7rodWJAPeF0QpH+8gFw=",
-          "dep\tgithub.com/charmbracelet/x/ansi\tv0.11.7\th1:kzv1kJvjg2S3r9KHo8hDdHFQLEqn4RBCb39dAYC84jI=",
-          "dep\tgithub.com/charmbracelet/x/term\tv0.2.2\th1:xVRT/S2ZcKdhhOuSP4t5cLi5o+JxklsoEObBSgfgZRk=",
-          "dep\tgithub.com/charmbracelet/x/termios\tv0.1.1\th1:o3Q2bT8eqzGnGPOYheoYS8eEleT5ZVNYNy8JawjaNZY=",
-          "dep\tgithub.com/charmbracelet/x/windows\tv0.2.2\th1:IofanmuvaxnKHuV04sC0eBy/smG6kIKrWG2/jYn2GuM=",
-          "dep\tgithub.com/clipperhouse/displaywidth\tv0.11.0\th1:lBc6kY44VFw+TDx4I8opi/EtL9m20WSEFgwIwO+UVM8=",
-          "dep\tgithub.com/clipperhouse/uax29/v2\tv2.7.0\th1:+gs4oBZ2gPfVrKPthwbMzWZDaAFPGYK72F0NJv2v7Vk=",
-          "dep\tgithub.com/lucasb-eyer/go-colorful\tv1.4.0\th1:UtrWVfLdarDgc44HcS7pYloGHJUjHV/4FwW4TvVgFr4=",
-          "dep\tgithub.com/mattn/go-runewidth\tv0.0.23\th1:7ykA0T0jkPpzSvMS5i9uoNn2Xy3R383f9HDx3RybWcw=",
-          "dep\tgithub.com/muesli/cancelreader\tv0.2.2\th1:3I4Kt4BQjOR54NavqnDogx/MIoWBFa0StPA8ELUXHmA=",
-          "dep\tgithub.com/rivo/uniseg\tv0.4.7\th1:WUdvkW8uEhrYfLC4ZzdpI2ztxP1I582+49Oc5Mq64VQ=",
-          "dep\tgithub.com/xo/terminfo\tv0.0.0-20220910002029-abceb7e1c41e\th1:JVG44RsyaB9T2KIHavMF/ppJZNG9ZpyihvCd0w101no=",
-          "dep\tgolang.org/x/sync\tv0.21.0\th1:HLII4xRRTtCRkxYp4HNFF0Js/Og6q2i++KXbg0gHCwM=",
-          "dep\tgolang.org/x/sys\tv0.46.0\th1:noSf2Fq6F8DBgS+LysIkx7rIExoNHJsxOAtPp4rthXw=",
-          "build\t-buildmode=exe",
-          "build\t-compiler=gc",
-          "build\t-trimpath=true",
-          "build\tDefaultGODEBUG=cryptocustomrand=1,httpservecontentmaxranges=1,tlssecpmlkem=0,tracebacklabels=0,urlstrictcolons=0,x509sslcertoverrideplatform=0",
-          "build\tCGO_ENABLED=0",
-          "build\tGOARCH=amd64",
-          "build\tGOOS=linux",
-          "build\tGOAMD64=v1"
-        ],
-        "manager": "Loom Node Manager 0.8.4 92d037b35b (main)"
-      },
-      "nativeDeviceIntegration": false,
-      "visuallyReviewed": true,
-      "review": "Visually inspected the current CI manager in its read-only fixture. xterm decodes actual terminal cursor erases; no screenshot content is invented.",
-      "sourceRevision": "92d037b35ba6f4b4807e15e57143e19ee4387afa"
+      "visuallyReviewed": false
     }
   ],
   "note": "Visual-review flags must be updated only after inspecting every image. Playback state is mocked; widget rendering does not verify native playback."

@@ -26,10 +26,20 @@ async function main() {
   const design = path.join(root, 'packages/loom_design/assets/branding');
   await output(path.join(design, 'loom_logo.png'), await compact(source));
   await output(path.join(design, 'loom_logo_light.png'), await compact(light));
-  await output(path.join(design, 'loom_launcher.png'), await png(1024));
-  await output(path.join(brand, 'loom-logo.png'), await png(1024));
-  await output(path.join(root, 'icon.png'), await png(1024));
-  await output(path.join(root, 'services/loom_server/src/http/assets/loom-logo.png'), await png(256));
+  // Raster brand set (assets/brand/png) is the source for every shipped
+  // logo PNG. It is AI-generated then recolored; no wordmark is baked in.
+  const rasterSource = path.join(brand, 'png/loom-app-icon-1024.png');
+  const raster = size => sharp(rasterSource).resize(size, size).png().toBuffer();
+  await output(path.join(design, 'loom_logo.png'), await compact(source));
+  await output(path.join(design, 'loom_logo_light.png'), await compact(light));
+  await output(path.join(design, 'loom_launcher.png'), await raster(1024));
+  await output(path.join(brand, 'loom-logo.png'), await raster(1024));
+  await output(path.join(brand, 'loom-app-icon.png'), await raster(1024));
+  await output(path.join(root, 'icon.png'), await raster(1024));
+  await output(path.join(root, 'services/loom_server/src/http/assets/loom-logo.png'), await raster(256));
+  for (const size of [16, 32, 48]) {
+    await output(path.join(brand, 'png', `favicon-${size}.png`), await raster(size));
+  }
   // Existing documented vector paths remain aliases of the approved new mark.
   await output(path.join(brand, 'loom-mark.svg'), source);
   await output(path.join(brand, 'loom-mark-mono.svg'), await fs.readFile(path.join(brand, 'loom-transparent.svg')));
@@ -65,7 +75,7 @@ async function main() {
     `<group android:scaleX="${scale}" android:scaleY="${scale}" android:translateX="${center}" android:translateY="${center}">\n`+
     paths.map(d => `<path android:pathData="${d}" android:fillColor="${color}"/>`).join('\n')+
     '\n</group>\n</vector>\n';
-  await output(path.join(res, 'drawable/ic_launcher_foreground.xml'), vector(108, .108, 54, '#F4A28C'));
+  await output(path.join(res, 'drawable/ic_launcher_foreground.xml'), vector(108, .108, 54, '#FFFFFF'));
   await output(path.join(res, 'drawable/ic_launcher_monochrome.xml'), vector(108, .108, 54, '#FFFFFFFF'));
   await output(path.join(res, 'drawable/ic_stat_message.xml'), vector(24, .038, 12, '#FFFFFFFF'));
   const adaptive = mono =>
@@ -76,7 +86,7 @@ async function main() {
     '</adaptive-icon>\n';
   await output(path.join(res, 'mipmap-anydpi-v26/ic_launcher.xml'), adaptive(false));
   await output(path.join(res, 'mipmap-anydpi-v33/ic_launcher.xml'), adaptive(true));
-  await output(path.join(res, 'values/launcher_colors.xml'), '<resources><color name="loom_launcher_background">#111318</color></resources>\n');
+  await output(path.join(res, 'values/launcher_colors.xml'), '<resources><color name="loom_launcher_background">#0B7D57</color></resources>\n');
   // Native splash references the same new mark, not a legacy/default image.
   const splash = '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n'+
     '<item android:drawable="@color/loom_launcher_background"/>\n'+

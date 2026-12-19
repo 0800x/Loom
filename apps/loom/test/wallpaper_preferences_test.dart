@@ -47,4 +47,30 @@ void main() {
       );
     }
   });
+  test('legacy wallpaper ids migrate to the Weave redesign', () {
+    const legacy = {
+      'pattern': 'weave',
+      'plain': 'solid',
+      'ocean': 'gradient',
+      'forest': 'gradient',
+      'ember': 'gradient',
+    };
+    legacy.forEach((from, to) {
+      final value = LoomWallpaper.fromJson({
+        'style': from,
+        'dim': .1,
+        'blur': false,
+      });
+      expect(value.style, to);
+    });
+    expect(LoomWallpaper.defaultStyle, 'weave');
+    expect(const LoomWallpaper().style, 'weave');
+    expect(
+      LoomWallpaper.styles,
+      containsAll(['weave', 'warp', 'knots', 'solid', 'gradient', 'photo']),
+    );
+    for (final gone in LoomWallpaper.legacyStyles.keys) {
+      expect(LoomWallpaper.styles, isNot(contains(gone)));
+    }
+  });
 }

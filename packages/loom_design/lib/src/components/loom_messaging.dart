@@ -1,11 +1,11 @@
-import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart'
     show DragStartBehavior, TapGestureRecognizer;
-import 'package:flutter/services.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 
+import '../loom_breakpoints.dart';
 import '../loom_icons.dart';
 import '../loom_surface_motion.dart';
 import '../loom_chat_layout.dart';
@@ -65,7 +65,7 @@ class LoomChatRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.loom;
     final avatarKey = GlobalKey();
-    final previewColor = typing ? p.connectivity : p.textSecondary;
+    final previewColor = typing ? p.primaryStrong : p.textSecondary;
     final radius = BorderRadius.circular(LoomRadii.control);
     final compact = LoomChatLayoutScope.of(context) == LoomChatDensity.compact;
     return Padding(
@@ -96,7 +96,7 @@ class LoomChatRow extends StatelessWidget {
                   vertical: compact ? 5 : LoomSpacing.xs,
                 ),
                 decoration: BoxDecoration(
-                  color: selected ? p.surfaceElevated : Colors.transparent,
+                  color: selected ? p.primaryContainer : Colors.transparent,
                   borderRadius: radius,
                   border: Border.all(
                     color: selected ? p.borderStrong : Colors.transparent,
@@ -225,7 +225,7 @@ class LoomChatRow extends StatelessWidget {
                                     ),
                                     alignment: Alignment.center,
                                     decoration: BoxDecoration(
-                                      color: muted ? p.surfaceMuted : p.primary,
+                                      color: muted ? p.textMuted : p.primary,
                                       borderRadius: BorderRadius.circular(
                                         LoomRadii.pill,
                                       ),
@@ -233,9 +233,7 @@ class LoomChatRow extends StatelessWidget {
                                     child: Text(
                                       unread > 99 ? '99+' : '$unread',
                                       style: TextStyle(
-                                        color: muted
-                                            ? p.textSecondary
-                                            : p.onPrimary,
+                                        color: p.onPrimary,
                                         fontSize: LoomTypeScale.labelSmall,
                                         fontWeight: FontWeight.w700,
                                       ),
@@ -259,47 +257,83 @@ class LoomChatRow extends StatelessWidget {
   }
 }
 
-class _DeliveryIcon extends StatelessWidget {
+/// Delivery glyph. It is its own widget, so a tick change rebuilds only this
+/// indicator. Read receipts pop (1.0 → 1.15 → 1.0) once when they arrive.
+class _DeliveryIcon extends StatefulWidget {
   const _DeliveryIcon({required this.state, this.neutral});
   final Color? neutral;
-
   final LoomDeliveryState state;
+
+  @override
+  State<_DeliveryIcon> createState() => _DeliveryIconState();
+}
+
+class _DeliveryIconState extends State<_DeliveryIcon>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pop = AnimationController(
+    vsync: this,
+    duration: LoomMotion.base,
+  );
+
+  @override
+  void didUpdateWidget(covariant _DeliveryIcon oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.state == LoomDeliveryState.read &&
+        oldWidget.state != LoomDeliveryState.read &&
+        !LoomAccessibility.fromContext(context).reduceMotion) {
+      _pop.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pop.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final p = context.loom;
+    final state = widget.state;
     final icon = switch (state) {
       LoomDeliveryState.queued => LoomIcons.schedule_rounded,
       LoomDeliveryState.sending => LoomIcons.sync_rounded,
       LoomDeliveryState.sent => LoomIcons.check_rounded,
       LoomDeliveryState.delivered ||
-      LoomDeliveryState.read =>
-        LoomIcons.done_all_rounded,
+      LoomDeliveryState.read => LoomIcons.done_all_rounded,
       LoomDeliveryState.failed => LoomIcons.error_outline_rounded,
       LoomDeliveryState.none => LoomIcons.check_rounded,
     };
     final color = switch (state) {
-      LoomDeliveryState.read => LoomTheme.readReceiptBlue,
+      LoomDeliveryState.read => p.readReceipt,
       LoomDeliveryState.failed => p.critical,
-      _ => neutral ?? p.textMuted,
+      _ => widget.neutral ?? p.textMuted,
     };
     final reduce = LoomAccessibility.fromContext(context).reduceMotion;
-    return AnimatedSwitcher(
-      duration: reduce ? Duration.zero : LoomMotion.component,
-      switchInCurve: LoomMotion.emphasized,
-      switchOutCurve: LoomMotion.emphasized,
-      transitionBuilder: (child, animation) => FadeTransition(
-        opacity: animation,
-        child: ScaleTransition(
-          scale: Tween<double>(begin: 0.7, end: 1).animate(animation),
-          child: child,
+    return AnimatedBuilder(
+      animation: _pop,
+      builder: (context, child) {
+        final t = _pop.value;
+        final pop = reduce ? 1.0 : 1 + .15 * math.sin(math.pi * t);
+        return Transform.scale(scale: pop, child: child);
+      },
+      child: AnimatedSwitcher(
+        duration: LoomMotion.durationOf(context, LoomMotion.fast),
+        switchInCurve: LoomMotion.emphasized,
+        switchOutCurve: LoomMotion.emphasized,
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.7, end: 1).animate(animation),
+            child: child,
+          ),
         ),
-      ),
-      child: Icon(
-        icon,
-        key: ValueKey<LoomDeliveryState>(state),
-        size: LoomIconSize.compact,
-        color: color,
+        child: Icon(
+          icon,
+          key: ValueKey<LoomDeliveryState>(state),
+          size: LoomIconSize.compact,
+          color: color,
+        ),
       ),
     );
   }
@@ -324,6 +358,8 @@ class LoomMessageBubble extends StatelessWidget {
     this.delivery = LoomDeliveryState.none,
     this.deliveryLabel = '',
     this.transportLabel,
+    this.routeKind,
+    this.routeLabel,
     this.onActions,
     this.onReply,
     this.onTap,
@@ -353,6 +389,13 @@ class LoomMessageBubble extends StatelessWidget {
   final LoomDeliveryState delivery;
   final String deliveryLabel;
   final String? transportLabel;
+
+  /// Route the message traveled (Route Thread glyph in the meta row).
+  /// Null hides the glyph — never fabricate a route.
+  final LoomRouteKind? routeKind;
+
+  /// Screen-reader label for the route glyph (e.g. "via Home Node").
+  final String? routeLabel;
   final VoidCallback? onActions;
   final VoidCallback? onReply;
   final VoidCallback? onTap;
@@ -407,19 +450,27 @@ class LoomMessageBubble extends StatelessWidget {
               ? p.textPrimary
               : overlay || round
                   ? Colors.white
-                  : p.textPrimary;
+                  : mine
+                      ? p.onBubbleOutgoing
+                      : p.onBubbleIncoming;
           final secondary = foreground.withValues(alpha: .78);
-          final maxWidth = (bounds.maxWidth * .80)
+          // 78% of the pane on mobile; 65% capped at 520dp on desktop.
+          final isDesktop = LoomBreakpoints.ofWidth(bounds.maxWidth).index >=
+              LoomWindowClass.expanded.index;
+          final maxWidth = (bounds.maxWidth * (isDesktop ? .65 : .78))
               .clamp(
                 0.0,
-                presentation == LoomMessagePresentation.voice
-                    ? 300.0
-                    : LoomSizing.messageMax,
+                isDesktop
+                    ? 520.0
+                    : presentation == LoomMessagePresentation.voice
+                        ? 300.0
+                        : LoomSizing.messageMax,
               )
               .toDouble();
-          // Placement and sender corners stay physical in both reading
-          // directions (outgoing always reads on the same edge); only the
-          // entrance motion and quote markers follow the text direction.
+          // Sender side stays physical (outgoing on the right, incoming on the
+          // left in both reading directions, as before). The sender-side
+          // small corner is 6dp; grouped runs also get the small corner on
+          // the join side at the top. No speech-bubble tail anywhere.
           final radius = BorderRadius.only(
             topLeft: Radius.circular(
               grouped && !mine ? LoomRadii.bubbleTail : LoomRadii.bubble,
@@ -434,18 +485,13 @@ class LoomMessageBubble extends StatelessWidget {
               mine ? LoomRadii.bubbleTail : LoomRadii.bubble,
             ),
           );
-          // Paired flat recipe: mine leans on the primary tint, theirs on a
-          // quiet info tint, each blended over the elevated surface as one
-          // uniform fill — no gradient depth, no fixed slate base per theme.
-          final recipe =
-              mine ? LoomBubbleRecipes.mine : LoomBubbleRecipes.theirs;
-          final tint = mine ? p.primary : p.info;
+          // Explicit palette fills: outgoing is the tonal green bubble,
+          // incoming is white (light) with a 1px border.
           final bubbleFill = round || sticker
               ? null
-              : Color.alphaBlend(
-                  tint.withValues(alpha: recipe.fillAlpha),
-                  p.surfaceElevated,
-                );
+              : mine
+                  ? p.bubbleOutgoing
+                  : p.bubbleIncoming;
           final reduceMotion =
               LoomAccessibility.fromContext(context).reduceMotion;
           final metadata = Wrap(
@@ -454,6 +500,20 @@ class LoomMessageBubble extends StatelessWidget {
             spacing: 4,
             runSpacing: 2,
             children: [
+              if (routeKind != null)
+                Tooltip(
+                  message: routeLabel ?? routeKind!.name,
+                  child: Semantics(
+                    label: routeLabel ?? routeKind!.name,
+                    child: ExcludeSemantics(
+                      child: Icon(
+                        loomRouteIcon(routeKind!),
+                        size: 12,
+                        color: secondary,
+                      ),
+                    ),
+                  ),
+                ),
               if (transportLabel != null)
                 Tooltip(
                   message: transportLabel!,
@@ -523,8 +583,8 @@ class LoomMessageBubble extends StatelessWidget {
                       // without rendering a second card inside the message.
                       border: BorderDirectional(
                         start: BorderSide(
-                          color: mine ? p.primary : p.info,
-                          width: 2.5,
+                          color: p.primary,
+                          width: 3,
                         ),
                       ),
                     ),
@@ -540,7 +600,7 @@ class LoomMessageBubble extends StatelessWidget {
                                 .textTheme
                                 .labelMedium
                                 ?.copyWith(
-                                  color: mine ? p.primary : p.info,
+                                  color: p.primaryStrong,
                                   fontWeight: FontWeight.w700,
                                 ),
                           ),
@@ -560,6 +620,7 @@ class LoomMessageBubble extends StatelessWidget {
           final messageText = _LinkedMessageText(
             text: text,
             onLinkTap: onLinkTap,
+            linkColor: overlay || round ? Colors.white : p.primaryStrong,
             selectable: onActions == null && onReply == null && onTap == null,
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                   color: foreground,
@@ -617,7 +678,7 @@ class LoomMessageBubble extends StatelessWidget {
                           right: 8,
                           bottom: round ? 12 : 8,
                           child: Align(
-                            alignment: Alignment.centerRight,
+                            alignment: AlignmentDirectional.centerEnd,
                             child: Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 7,
@@ -644,7 +705,7 @@ class LoomMessageBubble extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(10, 2, 10, 5),
                       child: Align(
-                        alignment: Alignment.centerRight,
+                        alignment: AlignmentDirectional.centerEnd,
                         child: metadata,
                       ),
                     ),
@@ -718,14 +779,14 @@ class LoomMessageBubble extends StatelessWidget {
                             foregroundDecoration: BoxDecoration(
                               borderRadius: radius,
                               border: highlighted
-                                  ? Border.all(color: p.info, width: 2)
+                                  ? Border.all(color: p.primary, width: 2)
                                   : round || sticker
                                       ? null
-                                      : Border.all(
-                                          color: tint.withValues(
-                                            alpha: recipe.borderAlpha,
-                                          ),
-                                        ),
+                                      : delivery == LoomDeliveryState.queued
+                                          ? Border.all(color: p.textMuted)
+                                          : mine
+                                              ? null
+                                              : Border.all(color: p.border),
                             ),
                             clipBehavior:
                                 round || sticker ? Clip.none : Clip.antiAlias,
@@ -785,52 +846,57 @@ class _QuickTapHost extends StatefulWidget {
 
 class _QuickTapHostState extends State<_QuickTapHost>
     with SingleTickerProviderStateMixin {
-  int _taps = 0;
-  Timer? _timer;
+  /// Two taps this close in time and space form a double tap (raw pointer
+  /// timing, not a delayed recognizer, so a single tap is never held back).
+  static const Duration _window = Duration(milliseconds: 250);
+  static const double _maxGap = 40;
+
+  int _run = 0;
+  DateTime? _lastTime;
+  Offset? _lastPosition;
   late final AnimationController _burst = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 700),
+    duration: LoomMotion.burst,
   );
   String? _burstEmoji;
+  Offset _burstAt = Offset.zero;
 
   @override
   void dispose() {
-    _timer?.cancel();
     _burst.dispose();
     super.dispose();
   }
 
-  void _handleTap() {
-    if (widget.onTap != null) {
-      widget.onTap!.call();
+  /// The first tap runs its own action (link, photo, selection) at once. A
+  /// second tap inside the window reacts instead and does not run that
+  /// action again; a third tap inside the window fires the triple reaction.
+  void _handleTapUp(TapUpDetails details) {
+    final now = DateTime.now();
+    final last = _lastTime;
+    final lastAt = _lastPosition;
+    final inRun =
+        _run > 0 &&
+        last != null &&
+        lastAt != null &&
+        now.difference(last) <= _window &&
+        (details.localPosition - lastAt).distance <= _maxGap;
+    _run = inRun ? _run + 1 : 1;
+    _lastTime = now;
+    _lastPosition = details.localPosition;
+    if (_run == 1 || widget.onQuickTaps == null) {
+      widget.onTap?.call();
       return;
     }
-    if (widget.onQuickTaps == null) return;
-    _taps++;
-    _timer?.cancel();
-    if (_taps >= 3) {
-      _fire(3);
-      return;
-    }
-    // Two taps inside this window are a double tap. A slower single tap does
-    // nothing — single taps belong to links, photos and selection.
-    _timer = Timer(const Duration(milliseconds: 300), () {
-      if (_taps >= 2) {
-        _fire(_taps);
-      } else {
-        _taps = 0;
-      }
-    });
+    _burstAt = details.localPosition;
+    _fire(_run >= 3 ? 3 : 2);
+    if (_run >= 3) _run = 0;
   }
 
   void _fire(int count) {
-    _timer?.cancel();
-    _timer = null;
-    _taps = 0;
     widget.onQuickTaps?.call(count);
     final emoji = widget.emojiOf?.call(count);
     if (emoji != null) {
-      HapticFeedback.selectionClick();
+      LoomHaptics.selection();
       if (!LoomAccessibility.fromContext(context).reduceMotion) {
         _burstEmoji = emoji;
         _burst.forward(from: 0);
@@ -844,7 +910,7 @@ class _QuickTapHostState extends State<_QuickTapHost>
       behavior: HitTestBehavior.deferToChild,
       onTapUp: widget.onTap == null && widget.onQuickTaps == null
           ? null
-          : (_) => _handleTap(),
+          : _handleTapUp,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -861,20 +927,30 @@ class _QuickTapHostState extends State<_QuickTapHost>
                       return const SizedBox.shrink();
                     }
                     final t = _burst.value;
-                    final scale = 0.4 + 1.05 * Curves.easeOutBack.transform(t);
-                    return Center(
-                      child: Opacity(
-                        opacity: (1 - Curves.easeIn.transform(t)).clamp(0, 1),
-                        child: Transform.translate(
-                          offset: Offset(0, -26 * Curves.easeOut.transform(t)),
-                          child: Transform.scale(
-                            scale: scale,
-                            child: Text(
-                              _burstEmoji!,
-                              style: const TextStyle(fontSize: 46),
+                    final scale = 0.4 + 1.0 * LoomMotion.overshoot.transform(t);
+                    final lift = 40 * LoomMotion.standard.transform(t);
+                    return SizedBox.expand(
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Positioned(
+                            left: _burstAt.dx - 28,
+                            top: _burstAt.dy - 28,
+                            child: Opacity(
+                              opacity: (1 - t).clamp(0.0, 1.0),
+                              child: Transform.translate(
+                                offset: Offset(0, -lift),
+                                child: Transform.scale(
+                                  scale: scale,
+                                  child: Text(
+                                    _burstEmoji!,
+                                    style: const TextStyle(fontSize: 46),
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
-                        ),
+                        ],
                       ),
                     );
                   },
@@ -910,8 +986,27 @@ _MessageDeliveryPresentation? _deliveryPresentation(String value) {
   return null;
 }
 
-/// Horizontal drag competes normally with the list's vertical recognizer;
-/// trigger once on release, mirror for RTL, and never remove the message.
+/// Swipe-to-reply displayed travel limit (dp). The bubble never moves further
+/// than this, however far the finger goes.
+const double kLoomSwipeLimit = 80;
+
+/// Raw finger travel (dp) at which a reply arms: haptic tick and pop. At this
+/// point the bubble displays about 44dp (see [loomRubberBand]).
+const double kLoomSwipeThreshold = 64;
+
+/// Duration of the spring-back after release.
+const Duration kLoomSwipeSettle = Duration(milliseconds: 260); // spec: 260ms swipe settle
+
+/// Rubber-band resistance: the displayed offset approaches [limit] smoothly
+/// instead of tracking the finger one-to-one. Negative distances give zero.
+double loomRubberBand(double distance, {double limit = kLoomSwipeLimit}) {
+  if (distance <= 0) return 0;
+  return limit * (1 - math.exp(-distance / limit));
+}
+
+/// Swipe a bubble toward the reply direction (end edge in LTR, start in RTL)
+/// to reply. Vertical scroll wins unless the drag is clearly horizontal; the
+/// message is never removed; releasing before the threshold springs back.
 class LoomSwipeToReply extends StatefulWidget {
   const LoomSwipeToReply({required this.child, this.onReply, super.key});
   final Widget child;
@@ -920,91 +1015,169 @@ class LoomSwipeToReply extends StatefulWidget {
   State<LoomSwipeToReply> createState() => _LoomSwipeToReplyState();
 }
 
-class _LoomSwipeToReplyState extends State<LoomSwipeToReply> {
+class _LoomSwipeToReplyState extends State<LoomSwipeToReply>
+    with TickerProviderStateMixin {
+  /// Displayed offset in dp, always positive toward the reply direction.
   double _offset = 0;
-  bool _dragging = false;
+  /// Raw finger travel in dp (drives the affordance and the threshold).
+  double _raw = 0;
   bool _armed = false;
-  double? _origin;
+  double? _startX;
+  late final AnimationController _settle = AnimationController.unbounded(
+    vsync: this,
+  )..addListener(() => setState(() => _offset = _settle.value));
+  late final AnimationController _pop = AnimationController(
+    vsync: this,
+    duration: LoomMotion.base,
+  );
+
+  @override
+  void dispose() {
+    _settle.dispose();
+    _pop.dispose();
+    super.dispose();
+  }
+
+  bool get _reduce => LoomAccessibility.fromContext(context).reduceMotion;
+
   double get _direction =>
       Directionality.of(context) == TextDirection.rtl ? -1 : 1;
-  void _reset() => setState(() {
+
+  void _springBack() {
+    if (_reduce) {
+      _settle.stop();
+      setState(() {
         _offset = 0;
-        _armed = false;
-        _dragging = false;
-        _origin = null;
+        _raw = 0;
       });
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        dragStartBehavior: DragStartBehavior.down,
-        onHorizontalDragStart: widget.onReply == null
-            ? null
-            : (details) => setState(() {
-                  _dragging = true;
-                  _origin = details.globalPosition.dx;
-                }),
-        onHorizontalDragUpdate: widget.onReply == null
-            ? null
-            : (details) {
-                final next = ((details.globalPosition.dx -
-                            (_origin ?? details.globalPosition.dx)) *
-                        _direction)
-                    .clamp(0.0, 72.0);
-                if (next >= 52 && !_armed) {
-                  _armed = true;
-                  HapticFeedback.selectionClick();
-                }
-                if (next < 52) {
-                  _armed = false;
-                }
-                setState(() => _offset = next);
-              },
-        onHorizontalDragEnd: widget.onReply == null
-            ? null
-            : (_) {
-                final reply = _armed;
-                _reset();
-                if (reply) {
-                  widget.onReply?.call();
-                }
-              },
-        onHorizontalDragCancel: widget.onReply == null ? null : _reset,
-        child: Stack(
-          alignment: AlignmentDirectional.centerStart,
-          children: [
-            if (_offset > 0)
-              Padding(
-                padding: const EdgeInsetsDirectional.only(start: 12),
-                child: Opacity(
-                  opacity: (_offset / 52).clamp(0.0, 1.0),
-                  child: Icon(LoomIcons.reply_rounded,
-                      color: context.loom.primary),
+      return;
+    }
+    _settle.value = _offset;
+    _settle.animateTo(
+      0,
+      duration: LoomMotion.durationOf(context, kLoomSwipeSettle),
+      curve: LoomMotion.standard,
+    );
+  }
+
+  void _onDragStart(DragStartDetails details) {
+    _settle.stop();
+    _startX = details.globalPosition.dx;
+  }
+
+  void _onDragUpdate(DragUpdateDetails details) {
+    final distance =
+        (details.globalPosition.dx - (_startX ?? details.globalPosition.dx)) *
+        _direction;
+    _raw = distance < 0 ? 0 : distance;
+    final shown = loomRubberBand(distance);
+    final nowArmed = _raw >= kLoomSwipeThreshold;
+    if (nowArmed && !_armed) {
+      LoomHaptics.selection();
+      if (!_reduce) _pop.forward(from: 0);
+    }
+    _armed = nowArmed;
+    setState(() => _offset = shown);
+  }
+
+  void _onDragEnd(DragEndDetails _) {
+    final reply = _armed;
+    _armed = false;
+    _raw = 0;
+    _startX = null;
+    _springBack();
+    if (reply) widget.onReply?.call();
+  }
+
+  void _onDragCancel() {
+    _armed = false;
+    _raw = 0;
+    _startX = null;
+    _springBack();
+  }
+
+  /// Reply affordance behind the bubble. Only this subtree listens to [_pop],
+  /// so the pop never rebuilds the message itself.
+  Widget _affordance(BuildContext context) {
+    return Positioned.directional(
+      textDirection: Directionality.of(context),
+      start: LoomSpacing.sm,
+      top: 0,
+      bottom: 0,
+      child: AnimatedBuilder(
+        animation: _pop,
+        builder: (context, _) {
+          final p = context.loom;
+          final progress = (_raw / kLoomSwipeThreshold).clamp(0.0, 1.0);
+          final pop = _reduce ? 1.0 : 1 + .15 * math.sin(math.pi * _pop.value);
+          return Center(
+            child: Transform.scale(
+              scale: (.6 + .4 * progress) * pop,
+              child: Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  // Alpha fades the affordance in; no Opacity layer.
+                  color: p.primaryContainer.withValues(alpha: progress),
+                ),
+                child: Icon(
+                  LoomIcons.reply_rounded,
+                  size: 18,
+                  color: p.primaryStrong.withValues(alpha: progress),
                 ),
               ),
-            AnimatedContainer(
-              duration: _dragging ||
-                      LoomAccessibility.fromContext(context).reduceMotion
-                  ? Duration.zero
-                  : const Duration(milliseconds: 160),
-              curve: Curves.easeOut,
-              transform: Matrix4.translationValues(_offset * _direction, 0, 0),
-              child: RepaintBoundary(child: widget.child),
             ),
-          ],
-        ),
-      );
+          );
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bubble = Transform.translate(
+      offset: Offset(_offset * _direction, 0),
+      child: RepaintBoundary(child: widget.child),
+    );
+    if (widget.onReply == null) return bubble;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      dragStartBehavior: DragStartBehavior.down,
+      onHorizontalDragStart: _onDragStart,
+      onHorizontalDragUpdate: _onDragUpdate,
+      onHorizontalDragEnd: _onDragEnd,
+      onHorizontalDragCancel: _onDragCancel,
+      child: Stack(
+        children: [
+          if (_offset > 0) _affordance(context),
+          bubble,
+        ],
+      ),
+    );
+  }
 }
+
+/// Distinct glyph per route so the Route Thread never relies on color alone.
+IconData loomRouteIcon(LoomRouteKind kind) => switch (kind) {
+      LoomRouteKind.homeNode => LoomIcons.hub_outlined,
+      LoomRouteKind.federation => LoomIcons.route_outlined,
+      LoomRouteKind.lan => LoomIcons.lan_outlined,
+      LoomRouteKind.nearby => LoomIcons.wifi_tethering_rounded,
+    };
 
 class _LinkedMessageText extends StatefulWidget {
   const _LinkedMessageText({
     required this.text,
     required this.selectable,
     this.onLinkTap,
+    this.linkColor,
     this.style,
   });
   final String text;
   final bool selectable;
   final TextStyle? style;
+  final Color? linkColor;
   final ValueChanged<Uri>? onLinkTap;
   @override
   State<_LinkedMessageText> createState() => _LinkedMessageTextState();
@@ -1038,7 +1211,10 @@ class _LinkedMessageTextState extends State<_LinkedMessageText> {
       spans.add(
         TextSpan(
           text: widget.text.substring(link.start, link.end),
-          style: const TextStyle(decoration: TextDecoration.underline),
+          style: TextStyle(
+            color: widget.linkColor,
+            decoration: TextDecoration.underline,
+          ),
           recognizer: widget.onLinkTap == null ? null : r,
         ),
       );

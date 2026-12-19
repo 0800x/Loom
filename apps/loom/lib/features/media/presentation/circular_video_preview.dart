@@ -31,7 +31,7 @@ class LoomCircularVideoPreview extends StatelessWidget {
               tween: Tween(begin: 0, end: progress!.clamp(0.0, 1.0)),
               duration: LoomAccessibility.fromContext(context).reduceMotion
                   ? Duration.zero
-                  : const Duration(milliseconds: 120),
+                  : LoomMotion.fast,
               builder: (context, value, _) => CircularProgressIndicator(
                 value: value,
                 strokeWidth: 3,

@@ -232,7 +232,7 @@ class _PillSeekSliderState extends State<_PillSeekSlider> {
                       child: AnimatedContainer(
                         duration: _dragging
                             ? Duration.zero
-                            : const Duration(milliseconds: 120),
+                            : LoomMotion.fast,
                         width: thumb,
                         height: thumb,
                         decoration: BoxDecoration(
@@ -526,7 +526,7 @@ class LoomAudioTile extends StatelessWidget {
         return RepaintBoundary(
           child: AnimatedContainer(
             duration: _motionDuration(context, 240),
-            curve: Curves.easeInOutCubicEmphasized,
+            curve: LoomMotion.emphasized,
             margin: embedded
                 ? EdgeInsets.zero
                 : const EdgeInsets.symmetric(vertical: 4),
@@ -764,7 +764,7 @@ class _EqualizerBadgeState extends State<_EqualizerBadge>
     with SingleTickerProviderStateMixin {
   late final AnimationController _motion = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 900),
+    duration: const Duration(milliseconds: 900), // repeating: keep literal period
   );
 
   @override
@@ -841,7 +841,7 @@ class _EqualizerPainter extends CustomPainter {
 class _CoverState extends State<_Cover> with SingleTickerProviderStateMixin {
   late final AnimationController _motion = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1800),
+    duration: const Duration(milliseconds: 1800), // repeating: keep literal period
   );
   void _update() {
     final animate =
@@ -882,13 +882,13 @@ class _CoverState extends State<_Cover> with SingleTickerProviderStateMixin {
     scale: Tween<double>(
       begin: 1,
       end: 1.035,
-    ).animate(CurvedAnimation(parent: _motion, curve: Curves.easeInOut)),
+    ).animate(CurvedAnimation(parent: _motion, curve: LoomMotion.inOut)),
     child: AnimatedScale(
       scale: playing ? 1 : .94,
       duration: LoomAccessibility.fromContext(context).reduceMotion
           ? Duration.zero
-          : const Duration(milliseconds: 350),
-      curve: Curves.easeOutCubic,
+          : LoomMotion.emphasizedDuration,
+      curve: LoomMotion.standard,
       // Playing glow animates in-list; boundary sits inside the scaling chrome.
       child: RepaintBoundary(
         child: AnimatedContainer(
