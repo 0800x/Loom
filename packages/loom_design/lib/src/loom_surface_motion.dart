@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'loom_accessibility.dart';
 import 'loom_theme.dart';
+import 'loom_tokens.dart';
 
 /// Geometry is captured before focus changes or the source is hidden.
 abstract final class LoomOrigin {
@@ -159,7 +160,7 @@ class _LoomGrabHandleState extends State<LoomGrabHandle>
     with SingleTickerProviderStateMixin {
   late final AnimationController _nudge = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 850),
+    duration: LoomMotion.slow,
   )..value = 1;
 
   @override
@@ -191,7 +192,7 @@ class _LoomGrabHandleState extends State<LoomGrabHandle>
         return Transform.translate(offset: Offset(0, dy), child: child);
       },
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 140),
+        duration: LoomMotion.fast,
         padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 7),
         decoration: BoxDecoration(
           color: onSurface.withValues(alpha: widget.dragging ? .14 : .09),
@@ -201,7 +202,7 @@ class _LoomGrabHandleState extends State<LoomGrabHandle>
           ),
         ),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
+          duration: LoomMotion.fast,
           width: widget.dragging ? 42 : 36,
           height: 5,
           decoration: BoxDecoration(
@@ -244,10 +245,10 @@ class _LoomPullToDismissState extends State<LoomPullToDismiss>
 
   late final AnimationController _settle = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 240),
+    duration: LoomMotion.base,
   )..addListener(() {
       _offset.value =
-          _springFrom * (1 - Curves.easeOutCubic.transform(_settle.value));
+          _springFrom * (1 - LoomMotion.standard.transform(_settle.value));
     });
 
   @override
@@ -350,10 +351,10 @@ class LoomSurfaceRoute<T> extends PopupRoute<T> {
   Color get barrierColor => _barrierColor ?? const Color(0x520A1410); // palette scrim (light)
   @override
   Duration get transitionDuration =>
-      reducedMotion ? Duration.zero : const Duration(milliseconds: 280);
+      reducedMotion ? Duration.zero : LoomMotion.base;
   @override
   Duration get reverseTransitionDuration =>
-      reducedMotion ? Duration.zero : const Duration(milliseconds: 180);
+      reducedMotion ? Duration.zero : LoomMotion.fast;
   double _dragStart = 1;
   final _interactive = ValueNotifier(false);
   void _start(DragStartDetails _) {

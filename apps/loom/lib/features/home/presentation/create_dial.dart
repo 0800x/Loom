@@ -64,7 +64,7 @@ class _LoomCreateDialState extends State<LoomCreateDial> {
     final reduced = LoomAccessibility.fromContext(context).reduceMotion;
     final duration = reduced
         ? Duration.zero
-        : const Duration(milliseconds: 220);
+        : LoomMotion.base;
     final actions = <(IconData, String, Color, VoidCallback)>[
       if (widget.onGroups != null)
         (
@@ -208,7 +208,7 @@ class _LoomCreateDialState extends State<LoomCreateDial> {
                         AnimatedSize(
                           duration: duration,
                           alignment: Alignment.bottomCenter,
-                          curve: Curves.easeOutCubic,
+                          curve: LoomMotion.standard,
                           child: menu,
                         ),
                       LoomGlassSurface(

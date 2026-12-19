@@ -361,7 +361,7 @@ class _SelectionStripThumbState extends State<_SelectionStripThumb> {
       onTap: widget.onTap,
       borderRadius: BorderRadius.circular(10),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 140),
+        duration: LoomMotion.fast,
         width: 46,
         height: 46,
         clipBehavior: Clip.antiAlias,

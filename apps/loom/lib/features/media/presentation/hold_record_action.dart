@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
+import 'package:loom_design/loom_design.dart';
 
 /// Retains the same recognizers when recording changes the button appearance.
 class LoomHoldRecordAction extends StatelessWidget {
@@ -25,7 +26,7 @@ class LoomHoldRecordAction extends StatelessWidget {
       LongPressGestureRecognizer:
           GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
             () => LongPressGestureRecognizer(
-              duration: const Duration(milliseconds: 200),
+              duration: LoomMotion.base,
             ),
             (r) => r
               ..onLongPressStart = onStart

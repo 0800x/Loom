@@ -34,7 +34,7 @@ class _LoomNearbyModeScreenState extends State<LoomNearbyModeScreen>
       vsync: this,
       duration: LoomAccessibility.fromContext(context).reduceMotion
           ? Duration.zero
-          : const Duration(milliseconds: 280),
+          : LoomMotion.base,
     )..forward();
   }
 
@@ -54,7 +54,7 @@ class _LoomNearbyModeScreenState extends State<LoomNearbyModeScreen>
         return Opacity(
           opacity: t,
           child: Transform.translate(
-            offset: Offset(0, 12 * (1 - Curves.easeOutCubic.transform(t))),
+            offset: Offset(0, 12 * (1 - LoomMotion.standard.transform(t))),
             child: child,
           ),
         );

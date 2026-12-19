@@ -507,8 +507,8 @@ class _CompactLayoutState extends State<_CompactLayout>
                         duration: reduceMotion
                             ? Duration.zero
                             : LoomMotion.route,
-                        switchInCurve: Curves.linear,
-                        switchOutCurve: Curves.linear,
+                        switchInCurve: LoomMotion.linear,
+                        switchOutCurve: LoomMotion.linear,
                         transitionBuilder: (child, animation) {
                           if (child is SizedBox) return child;
                           return LayoutBuilder(
@@ -1168,9 +1168,9 @@ class _ChatListState extends State<_ChatList> {
                                 context,
                               ).reduceMotion
                               ? Duration.zero
-                              : const Duration(milliseconds: 240),
-                          switchInCurve: Curves.linear,
-                          switchOutCurve: Curves.linear,
+                              : LoomMotion.base,
+                          switchInCurve: LoomMotion.linear,
+                          switchOutCurve: LoomMotion.linear,
                           transitionBuilder: (child, animation) {
                             if (child.key != const ValueKey('chat-search')) {
                               return FadeTransition(
@@ -1458,8 +1458,8 @@ class _ChatListState extends State<_ChatList> {
                 const barFootprint = 58.0;
                 return TweenAnimationBuilder<double>(
                   tween: Tween(end: docked ? barFootprint : 0),
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
+                  duration: LoomMotion.base,
+                  curve: LoomMotion.standard,
                   builder: (context, inset, _) => LoomCreateDial(
                     bottomInset: inset,
                     onChat: widget.onNewChat,

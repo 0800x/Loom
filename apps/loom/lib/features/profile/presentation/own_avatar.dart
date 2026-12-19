@@ -110,7 +110,7 @@ class _LoomOwnAvatarState extends State<LoomOwnAvatar> {
               child: AnimatedSwitcher(
                 duration: LoomAccessibility.fromContext(context).reduceMotion
                     ? Duration.zero
-                    : const Duration(milliseconds: 180),
+                    : LoomMotion.fast,
                 child: photo == null
                     ? KeyedSubtree(
                         key: ValueKey('initials-${_store?.colorIndex}'),

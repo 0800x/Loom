@@ -177,6 +177,12 @@ abstract final class LoomMotion {
   static const Curve standard = Curves.easeOutCubic;
   static const Curve emphasized = Cubic(0.2, 0.0, 0.0, 1.0);
   static const Curve exit = Curves.easeInCubic;
+  /// Symmetric ease for cross-fades and ambient easing.
+  static const Curve inOut = Curves.easeInOut;
+  /// Constant-speed marquee and switcher swaps.
+  static const Curve linear = Curves.linear;
+  /// Pop with a small overshoot (double-tap emoji burst).
+  static const Curve overshoot = Curves.easeOutBack;
 
   /// Slightly underdamped pop / settle spring.
   static const SpringDescription spring = SpringDescription(

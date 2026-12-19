@@ -226,7 +226,7 @@ class _LoomMenuButtonState extends State<_LoomMenuButton>
         _reveal
           ..duration = LoomAccessibility.fromContext(context).reduceMotion
               ? Duration.zero
-              : const Duration(milliseconds: 220)
+              : LoomMotion.base
           ..forward(from: 0);
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted && _controller.isOpen) _firstFocus.requestFocus();

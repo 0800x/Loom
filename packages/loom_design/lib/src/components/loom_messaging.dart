@@ -927,8 +927,8 @@ class _QuickTapHostState extends State<_QuickTapHost>
                       return const SizedBox.shrink();
                     }
                     final t = _burst.value;
-                    final scale = 0.4 + 1.0 * Curves.easeOutBack.transform(t);
-                    final lift = 40 * Curves.easeOut.transform(t);
+                    final scale = 0.4 + 1.0 * LoomMotion.overshoot.transform(t);
+                    final lift = 40 * LoomMotion.standard.transform(t);
                     return SizedBox.expand(
                       child: Stack(
                         clipBehavior: Clip.none,
@@ -995,7 +995,7 @@ const double kLoomSwipeLimit = 80;
 const double kLoomSwipeThreshold = 64;
 
 /// Duration of the spring-back after release.
-const Duration kLoomSwipeSettle = Duration(milliseconds: 260);
+const Duration kLoomSwipeSettle = Duration(milliseconds: 260); // spec: 260ms swipe settle
 
 /// Rubber-band resistance: the displayed offset approaches [limit] smoothly
 /// instead of tracking the finger one-to-one. Negative distances give zero.
@@ -1056,7 +1056,7 @@ class _LoomSwipeToReplyState extends State<LoomSwipeToReply>
     _settle.animateTo(
       0,
       duration: LoomMotion.durationOf(context, kLoomSwipeSettle),
-      curve: Curves.easeOutCubic,
+      curve: LoomMotion.standard,
     );
   }
 

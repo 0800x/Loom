@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../loom_tokens.dart';
 
 /// A selectable row rendered by [LoomAnchoredMenu].
 class LoomAnchoredMenuItem<T> {
@@ -122,7 +123,7 @@ class LoomMenuStagger extends StatelessWidget {
     final start = (index * .055).clamp(0.0, .88).toDouble();
     final interval = CurvedAnimation(
       parent: animation,
-      curve: Interval(start, 1, curve: Curves.easeOutCubic),
+      curve: Interval(start, 1, curve: LoomMotion.standard),
     );
     return FadeTransition(
       opacity: interval,

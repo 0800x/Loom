@@ -160,7 +160,7 @@ class _ConversationPaneState extends State<_ConversationPane>
         if (nearBottom && newTail) {
           final duration = LoomAccessibility.fromContext(context).reduceMotion
               ? Duration.zero
-              : const Duration(milliseconds: 180);
+              : LoomMotion.fast;
           if (duration == Duration.zero) {
             messageScroll.jumpTo(0);
           } else {
@@ -168,7 +168,7 @@ class _ConversationPaneState extends State<_ConversationPane>
               messageScroll.animateTo(
                 0,
                 duration: duration,
-                curve: Curves.easeOut,
+                curve: LoomMotion.standard,
               ),
             );
           }
@@ -510,8 +510,8 @@ class _ConversationPaneState extends State<_ConversationPane>
           0.0,
           messageScroll.position.maxScrollExtent,
         ),
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOut,
+        duration: LoomMotion.base,
+        curve: LoomMotion.standard,
       );
       await WidgetsBinding.instance.endOfFrame;
     }
@@ -521,7 +521,7 @@ class _ConversationPaneState extends State<_ConversationPane>
     await Scrollable.ensureVisible(
       target,
       alignment: .5,
-      duration: const Duration(milliseconds: 180),
+      duration: LoomMotion.fast,
     );
     if (!mounted || widget.conversation?.id != conversationId) return;
     setState(() => _highlighted = clientId);
@@ -2017,9 +2017,9 @@ class _ConversationPaneState extends State<_ConversationPane>
               AnimatedSwitcher(
                 duration: LoomAccessibility.fromContext(context).reduceMotion
                     ? Duration.zero
-                    : const Duration(milliseconds: 240),
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeInCubic,
+                    : LoomMotion.base,
+                switchInCurve: LoomMotion.standard,
+                switchOutCurve: LoomMotion.exit,
                 transitionBuilder: (child, animation) => SizeTransition(
                   sizeFactor: animation,
                   alignment: Alignment.topCenter,
@@ -2428,7 +2428,7 @@ class _ConversationPaneState extends State<_ConversationPane>
                                                     duration: const Duration(
                                                       milliseconds: 260,
                                                     ),
-                                                    curve: Curves.easeOutCubic,
+                                                    curve: LoomMotion.standard,
                                                   ),
                                                 );
                                               }

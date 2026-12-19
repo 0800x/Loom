@@ -375,7 +375,7 @@ Future<String?> _chooseMessageAction(
     barrierColor: Colors.black.withValues(alpha: .30),
     transitionDuration: LoomAccessibility.fromContext(context).reduceMotion
         ? Duration.zero
-        : const Duration(milliseconds: 180),
+        : LoomMotion.fast,
     pageBuilder: (context, animation, secondaryAnimation) {
       final safe = MediaQuery.paddingOf(context);
       return CustomSingleChildLayout(
@@ -488,7 +488,7 @@ Future<String?> _chooseMessageAction(
           opacity: animation,
           child: ScaleTransition(
             scale: Tween<double>(begin: .94, end: 1).animate(
-              CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+              CurvedAnimation(parent: animation, curve: LoomMotion.standard),
             ),
             child: child,
           ),
@@ -747,7 +747,7 @@ class _MessageReactionChips extends StatelessWidget {
           for (final entry in entries)
             LoomStaggerReveal(
               key: ValueKey<String>(entry.key),
-              duration: const Duration(milliseconds: 220),
+              duration: LoomMotion.base,
               offset: 6,
               child: InkWell(
                 borderRadius: BorderRadius.circular(12),
@@ -755,7 +755,7 @@ class _MessageReactionChips extends StatelessWidget {
                 child: AnimatedContainer(
                   duration: LoomAccessibility.fromContext(context).reduceMotion
                       ? Duration.zero
-                      : const Duration(milliseconds: 140),
+                      : LoomMotion.fast,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 9,
                     vertical: 4,
