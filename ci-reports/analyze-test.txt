@@ -1,7 +1,7 @@
-# analyze-test report for 6d3697e4d9a6307071ac82e92f43b42502462ab1 (job result: success)
+# analyze-test report for cbb31f711c8645a2eccd04843e3afb60b95fde32 (job result: failure)
 
 ## apps_loom.log
-230:No issues found! (ran in 16.2s)
+230:No issues found! (ran in 15.3s)
 231-Resolving dependencies...
 232-Downloading packages...
 233-  archive 4.0.2 (4.7.1 available)
@@ -26,70 +26,121 @@
 252-  flutter_cache_manager 3.4.1 (3.6.0 available)
 253-  flutter_lints 4.0.0 (6.0.0 available)
 254-  flutter_map 8.3.2 (8.4.0 available)
+--
+488:══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+489:The following TestFailure was thrown running a test:
+490:Expected: <true>
+491:  Actual: <false>
+492-
+493-When the exception was thrown, this was the stack:
+494-#4      main.<anonymous closure> (file:///home/runner/work/Loom/Loom/apps/loom/test/recording_lifecycle_test.dart:68:5)
+495-<asynchronous suspension>
+496-#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+497-<asynchronous suspension>
+498-#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1953:5)
+499-<asynchronous suspension>
+500-<asynchronous suspension>
+501-(elided one frame from package:stack_trace)
+502-
+503-This was caught by the test expectation on the following line:
+504-  file:///home/runner/work/Loom/Loom/apps/loom/test/recording_lifecycle_test.dart line 68
+505-The test description was:
+506-  hold survives the transition from microphone to recording UI
+507-════════════════════════════════════════════════════════════════════════════════════════════════════
+508:00:26 +130 -1: /home/runner/work/Loom/Loom/apps/loom/test/recording_lifecycle_test.dart: hold survives the transition from microphone to recording UI [E]
+509-  Test failed. See exception logs above.
+510-  The test description was: hold survives the transition from microphone to recording UI
+511-  
+512-00:26 +130 -1: /home/runner/work/Loom/Loom/apps/loom/test/recording_lifecycle_test.dart: release before permission resolves never starts a late recording
+513-00:26 +131 -1: /home/runner/work/Loom/Loom/apps/loom/test/recording_lifecycle_test.dart: rapid resume taps enqueue only one native transition
+514-00:26 +132 -1: /home/runner/work/Loom/Loom/apps/loom/test/recording_lifecycle_test.dart: lock requested during camera initialization survives finger release
+515-00:27 +133 -1: /home/runner/work/Loom/Loom/apps/loom/test/chat_icon_catalog_test.dart: chat sources reference only the Loom icon catalog
+516-00:27 +134 -1: /home/runner/work/Loom/Loom/apps/loom/test/chat_icon_catalog_test.dart: every LoomIcons name used by chat exists in the catalog
+517-00:27 +135 -1: /home/runner/work/Loom/Loom/apps/loom/test/chat_icon_catalog_test.dart: the catalog itself is sourced only from Amicons glyphs
+518-00:27 +136 -1: /home/runner/work/Loom/Loom/apps/loom/test/chat_icon_catalog_test.dart: core chat icons render from the catalog
+519-00:27 +137 -1: /home/runner/work/Loom/Loom/apps/loom/test/chat_icon_catalog_test.dart: core chat icons render from the catalog
+520-00:27 +138 -1: /home/runner/work/Loom/Loom/apps/loom/test/chat_icon_catalog_test.dart: core chat icons render from the catalog
+521-00:28 +139 -1: /home/runner/work/Loom/Loom/apps/loom/test/setup_welcome_test.dart: welcome preference controls expose custom choices
+522-00:28 +140 -1: /home/runner/work/Loom/Loom/apps/loom/test/setup_welcome_test.dart: welcome preference controls expose custom choices
+523-00:28 +141 -1: /home/runner/work/Loom/Loom/apps/loom/test/setup_welcome_test.dart: welcome preference controls expose custom choices
+524-00:28 +142 -1: /home/runner/work/Loom/Loom/apps/loom/test/setup_welcome_test.dart: welcome preference controls expose custom choices
+525-00:28 +143 -1: /home/runner/work/Loom/Loom/apps/loom/test/setup_welcome_test.dart: welcome preference controls expose custom choices
+526-00:29 +144 -1: /home/runner/work/Loom/Loom/apps/loom/test/setup_welcome_test.dart: welcome remains usable on small screen with large text: en
+527-00:29 +145 -1: /home/runner/work/Loom/Loom/apps/loom/test/links_stickers_test.dart: detected message link invokes the external-open callback
+528-00:29 +146 -1: /home/runner/work/Loom/Loom/apps/loom/test/links_stickers_test.dart: detected message link invokes the external-open callback
+529-00:29 +147 -1: /home/runner/work/Loom/Loom/apps/loom/test/links_stickers_test.dart: detects Persian embedded URLs, www and domains, trims punctuation
+530-00:29 +148 -1: /home/runner/work/Loom/Loom/apps/loom/test/links_stickers_test.dart: activates chat addresses but not email or non-web schemes
+531-00:29 +149 -1: /home/runner/work/Loom/Loom/apps/loom/test/links_stickers_test.dart: keyboard transparent PNG remains transparent and survives message decoding
+532-00:30 +150 -1: /home/runner/work/Loom/Loom/apps/loom/test/desktop_shell_ux_test.dart: (setUpAll)
+--
+1007:01:34 +565 ~24 -1: Some tests failed.
+1008-
+1009-Failing tests:
+1010-  /home/runner/work/Loom/Loom/apps/loom/test/recording_lifecycle_test.dart: hold survives the transition from microphone to recording UI
 --- tail ---
-01:51 +511 ~24: /home/runner/work/Loom/Loom/apps/loom/test/groups_controller_native_test.dart: production controller: native groups, encrypted restart history, notifications and removal
-01:51 +512 ~24: /home/runner/work/Loom/Loom/apps/loom/test/groups_controller_native_test.dart: production controller: native groups, encrypted restart history, notifications and removal
-01:53 +513 ~24: /home/runner/work/Loom/Loom/apps/loom/test/ux_refactor_render_test.dart: appearance en light 320.0
+01:31 +534 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:31 +535 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:31 +536 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:31 +537 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:31 +538 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:31 +539 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:31 +540 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:31 +541 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:31 +542 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:31 +543 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:31 +544 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:31 +545 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:31 +546 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:31 +547 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:31 +548 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:31 +549 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:32 +550 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:32 +551 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:32 +552 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
 LiquidGlassLens: refraction unavailable (no Impeller and no ancestor LiquidGlassView). Falling back to a frosted (blur + tint) look. Refraction needs Impeller, or an ancestor LiquidGlassView with a backgroundWidget on Skia/Web.
-01:53 +514 ~24: /home/runner/work/Loom/Loom/apps/loom/test/ux_refactor_render_test.dart: appearance en light 1280.0
-01:54 +515 ~24: /home/runner/work/Loom/Loom/apps/loom/test/ux_refactor_render_test.dart: appearance en dark 320.0
-01:54 +516 ~24: /home/runner/work/Loom/Loom/apps/loom/test/ux_refactor_render_test.dart: appearance en dark 1280.0
-01:54 +517 ~24: /home/runner/work/Loom/Loom/apps/loom/test/ux_refactor_render_test.dart: appearance en oled 320.0
-01:54 +518 ~24: /home/runner/work/Loom/Loom/apps/loom/test/ux_refactor_render_test.dart: appearance en oled 1280.0
-01:54 +519 ~24: /home/runner/work/Loom/Loom/apps/loom/test/ux_refactor_render_test.dart: setup fits and keeps actions above keyboard en
-01:54 +520 ~24: /home/runner/work/Loom/Loom/apps/loom/test/ux_refactor_render_test.dart: setup fits and keeps actions above keyboard en
-01:54 +521 ~24: /home/runner/work/Loom/Loom/apps/loom/test/ux_refactor_render_test.dart: setup fits and keeps actions above keyboard en
-01:55 +522 ~24: /home/runner/work/Loom/Loom/apps/loom/test/ux_refactor_render_test.dart: setup fits and keeps actions above keyboard en
-01:55 +523 ~24: /home/runner/work/Loom/Loom/apps/loom/test/media_capability_geometry_test.dart: Windows capture and QR routes offer truthful fallbacks without starting plugins (variant: TargetPlatform.windows)
-01:55 +524 ~24: /home/runner/work/Loom/Loom/apps/loom/test/ux_refactor_render_test.dart: mobile menu stays bounded above keyboard en
-01:55 +525 ~24: /home/runner/work/Loom/Loom/apps/loom/test/ux_refactor_render_test.dart: chat menu real overlay en
-01:56 +526 ~24: /home/runner/work/Loom/Loom/apps/loom/test/ux_refactor_render_test.dart: appearance fa light 320.0
-01:56 +527 ~24: /home/runner/work/Loom/Loom/apps/loom/test/ux_refactor_render_test.dart: appearance fa light 1280.0
-01:56 +528 ~24: /home/runner/work/Loom/Loom/apps/loom/test/ux_refactor_render_test.dart: appearance fa dark 320.0
-01:56 +529 ~24: /home/runner/work/Loom/Loom/apps/loom/test/ux_refactor_render_test.dart: appearance fa dark 1280.0
-01:56 +530 ~24: /home/runner/work/Loom/Loom/apps/loom/test/ux_refactor_render_test.dart: appearance fa oled 320.0
-01:56 +531 ~24: /home/runner/work/Loom/Loom/apps/loom/test/accepted_send_dtn_mirror_test.dart: accepted online send is mirrored once with the same client id
-01:56 +532 ~24: /home/runner/work/Loom/Loom/apps/loom/test/ux_refactor_render_test.dart: appearance fa oled 1280.0
-01:56 +533 ~24: /home/runner/work/Loom/Loom/apps/loom/test/ux_refactor_render_test.dart: appearance fa oled 1280.0
-01:56 +534 ~24: /home/runner/work/Loom/Loom/apps/loom/test/ux_refactor_render_test.dart: setup fits and keeps actions above keyboard fa
-01:56 +535 ~24: /home/runner/work/Loom/Loom/apps/loom/test/ux_refactor_render_test.dart: mobile menu stays bounded above keyboard fa
-01:57 +536 ~24: /home/runner/work/Loom/Loom/apps/loom/test/ux_refactor_render_test.dart: chat menu real overlay fa
-01:57 +537 ~24: /home/runner/work/Loom/Loom/apps/loom/test/ux_refactor_render_test.dart: stale location exposes freshness without capture or playback
-01:57 +538 ~24: /home/runner/work/Loom/Loom/apps/loom/test/ux_refactor_render_test.dart: (tearDownAll)
-01:57 +538 ~24: /home/runner/work/Loom/Loom/apps/loom/test/music_queue_test.dart: end of queue stops unless repeat is enabled; explicit skip can wrap
-01:57 +539 ~24: /home/runner/work/Loom/Loom/apps/loom/test/music_queue_test.dart: shuffle visits every track once and previous retraces playback
-01:57 +540 ~24: /home/runner/work/Loom/Loom/apps/loom/test/music_queue_test.dart: reordering and deleting the active item leaves a playable queue
-01:58 +541 ~24: /home/runner/work/Loom/Loom/apps/loom/test/media_player_content_test.dart: music name and captured waveform survive rich encrypted-content decoding
-01:58 +542 ~24: /home/runner/work/Loom/Loom/apps/loom/test/media_player_content_test.dart: malformed or oversized waveform is rejected before UI casts
-01:58 +543 ~24: /home/runner/work/Loom/Loom/apps/loom/test/media_player_content_test.dart: legacy audio without optional metadata still decodes
-01:58 +544 ~24: /home/runner/work/Loom/Loom/apps/loom/test/media_player_content_test.dart: accent reaches message palette and Material controls in all themes
-01:59 +545 ~24: /home/runner/work/Loom/Loom/apps/loom/test/chat_folders_test.dart: folder rules filter real conversation metadata
-01:59 +546 ~24: /home/runner/work/Loom/Loom/apps/loom/test/chat_folders_test.dart: new folder setup starts with no category folders
-01:59 +547 ~24: /home/runner/work/Loom/Loom/apps/loom/test/chat_folders_test.dart: folder definitions persist per identity with order
-01:59 +548 ~24: /home/runner/work/Loom/Loom/apps/loom/test/chat_folders_test.dart: settings exposes recommended and custom folder controls without defaults
-01:59 +549 ~24: /home/runner/work/Loom/Loom/apps/loom/test/chat_folders_test.dart: settings exposes recommended and custom folder controls without defaults
-01:59 +550 ~24: /home/runner/work/Loom/Loom/apps/loom/test/chat_folders_test.dart: settings exposes recommended and custom folder controls without defaults
-01:59 +551 ~24: /home/runner/work/Loom/Loom/apps/loom/test/chat_folders_test.dart: settings reorders down and up without moving All Chats
-02:00 +552 ~24: /home/runner/work/Loom/Loom/apps/loom/test/chat_folders_test.dart: chat folder strip supports tap and horizontal page swipe
-02:00 +553 ~24: /home/runner/work/Loom/Loom/apps/loom/test/group_call_layout_test.dart: call controls keep their slots when permission and capture change: en 320.0 LoomThemeMode.light
-LiquidGlassLens: refraction unavailable (no Impeller and no ancestor LiquidGlassView). Falling back to a frosted (blur + tint) look. Refraction needs Impeller, or an ancestor LiquidGlassView with a backgroundWidget on Skia/Web.
-02:01 +554 ~24: /home/runner/work/Loom/Loom/apps/loom/test/group_call_layout_test.dart: call controls keep their slots when permission and capture change: en 320.0 LoomThemeMode.dark
-02:02 +555 ~24: /home/runner/work/Loom/Loom/apps/loom/test/group_call_layout_test.dart: call controls keep their slots when permission and capture change: en 320.0 LoomThemeMode.oled
-02:02 +556 ~24: /home/runner/work/Loom/Loom/apps/loom/test/gallery_library_test.dart: Recent includes screenshots and reloads after library changes (variant: TargetPlatform.android)
-02:02 +557 ~24: /home/runner/work/Loom/Loom/apps/loom/test/gallery_library_test.dart: Recent includes screenshots and reloads after library changes (variant: TargetPlatform.android)
-02:02 +558 ~24: /home/runner/work/Loom/Loom/apps/loom/test/gallery_library_test.dart: Recent includes screenshots and reloads after library changes (variant: TargetPlatform.android)
-02:02 +559 ~24: /home/runner/work/Loom/Loom/apps/loom/test/gallery_library_test.dart: Recent includes screenshots and reloads after library changes (variant: TargetPlatform.android)
-02:02 +560 ~24: /home/runner/work/Loom/Loom/apps/loom/test/gallery_library_test.dart: Recent includes screenshots and reloads after library changes (variant: TargetPlatform.android)
-02:02 +561 ~24: /home/runner/work/Loom/Loom/apps/loom/test/gallery_library_test.dart: Recent includes screenshots and reloads after library changes (variant: TargetPlatform.android)
-02:02 +562 ~24: /home/runner/work/Loom/Loom/apps/loom/test/gallery_library_test.dart: Recent includes screenshots and reloads after library changes (variant: TargetPlatform.android)
-02:03 +563 ~24: /home/runner/work/Loom/Loom/apps/loom/test/gallery_library_test.dart: Recent includes screenshots and reloads after library changes (variant: TargetPlatform.android)
-02:03 +564 ~24: /home/runner/work/Loom/Loom/apps/loom/test/gallery_library_test.dart: Recent includes screenshots and reloads after library changes (variant: TargetPlatform.android)
-LiquidGlassLens: refraction unavailable (no Impeller and no ancestor LiquidGlassView). Falling back to a frosted (blur + tint) look. Refraction needs Impeller, or an ancestor LiquidGlassView with a backgroundWidget on Skia/Web.
-02:03 +565 ~24: /home/runner/work/Loom/Loom/apps/loom/test/gallery_library_test.dart: Recent includes screenshots and reloads after library changes (variant: TargetPlatform.android)
-02:03 +566 ~24: All tests passed!
+01:32 +553 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:32 +554 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:32 +555 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.dark (variant: TargetPlatform.android)
+01:32 +556 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.oled (variant: TargetPlatform.android)
+01:33 +557 -1: /home/runner/work/Loom/Loom/apps/loom/test/active_call_ux_test.dart: Persian LoomCallKind.audio controls fit a narrow phone in light app theme
+01:33 +558 -1: /home/runner/work/Loom/Loom/apps/loom/test/active_call_ux_test.dart: Persian LoomCallKind.audio controls fit a narrow phone in light app theme
+01:33 +559 -1: /home/runner/work/Loom/Loom/apps/loom/test/active_call_ux_test.dart: Persian LoomCallKind.audio controls fit a narrow phone in light app theme
+01:33 +560 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text fa LoomThemeMode.oled (variant: TargetPlatform.android)
+01:33 +561 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text fa LoomThemeMode.oled (variant: TargetPlatform.android)
+01:33 +562 -1: /home/runner/work/Loom/Loom/apps/loom/test/active_call_ux_test.dart: ending a video call always reveals Close after hiding controls
+01:34 +563 -1: /home/runner/work/Loom/Loom/apps/loom/test/amicons_only_test.dart: client iconography is Amicons-only through LoomIcons
+01:34 +564 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Node Selection light
+01:34 +564 ~1 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Chat List light
+01:34 +564 ~2 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Profile light
+01:34 +564 ~3 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Settings light
+01:34 +564 ~4 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Desktop Shell light
+01:34 +564 ~5 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Glass Components light
+01:34 +564 ~6 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Node Selection dark
+01:34 +564 ~7 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Chat List dark
+01:34 +564 ~8 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Profile dark
+01:34 +564 ~9 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Settings dark
+01:34 +564 ~10 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Desktop Shell dark
+01:34 +564 ~11 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Glass Components dark
+01:34 +564 ~12 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Node Selection oled
+01:34 +564 ~13 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Chat List oled
+01:34 +564 ~14 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Profile oled
+01:34 +564 ~15 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Settings oled
+01:34 +564 ~16 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Desktop Shell oled
+01:34 +564 ~17 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Glass Components oled
+01:34 +564 ~18 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Node Selection fa_rtl
+01:34 +564 ~19 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Chat List fa_rtl
+01:34 +564 ~20 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Profile fa_rtl
+01:34 +564 ~21 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Settings fa_rtl
+01:34 +564 ~22 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Desktop Shell fa_rtl
+01:34 +564 ~23 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Glass Components fa_rtl
+01:34 +564 ~24 -1: /home/runner/work/Loom/Loom/apps/loom/test/v2_destination_uplink_runtime_test.dart: gateway custody ACK does not wait for Destination Node uplink
+01:34 +565 ~24 -1: Some tests failed.
+
+Failing tests:
+  /home/runner/work/Loom/Loom/apps/loom/test/recording_lifecycle_test.dart: hold survives the transition from microphone to recording UI
 
 ## apps_loom_node_ui.log
-26:No issues found! (ran in 3.0s)
+26:No issues found! (ran in 3.5s)
 27-Resolving dependencies...
 28-Downloading packages...
 29-  flutter_lints 4.0.0 (6.0.0 available)
@@ -132,7 +183,7 @@ Got dependencies!
 7 packages have newer versions incompatible with dependency constraints.
 Try `flutter pub outdated` for more information.
 Analyzing loom_node_ui...                                       
-No issues found! (ran in 3.0s)
+No issues found! (ran in 3.5s)
 Resolving dependencies...
 Downloading packages...
   flutter_lints 4.0.0 (6.0.0 available)
@@ -151,28 +202,28 @@ LiquidGlassLens: refraction unavailable (no Impeller and no ancestor LiquidGlass
 00:00 +1: All tests passed!
 
 ## packages_loom_calls.log
-68:No issues found! (ran in 4.3s)
+68:No issues found! (ran in 4.1s)
 69-00:00 +0: loading /home/runner/work/Loom/Loom/packages/loom_calls/test/call_snapshot_test.dart
 70-00:00 +0: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_snapshot_test.dart: outgoing ringing distinguishes calling from remote ringing
 71-00:00 +1: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_snapshot_test.dart: connected/reconnecting remain active and ended is not active
 72-00:00 +2: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_snapshot_test.dart: mute camera speaker and remote video state copy independently
-73-00:00 +3: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_signaling_failure_test.dart: a server rejection survives a late RTC config and never starts native media
-74-00:00 +4: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_signaling_failure_test.dart: an error for another call cannot end the current attempt
-75-00:00 +5: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_signaling_failure_test.dart: hangup during setup cannot resume media after config arrives
-76-00:00 +6: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_signaling_failure_test.dart: remote hangup during preparation is handled before a peer exists
-77-00:00 +7: /home/runner/work/Loom/Loom/packages/loom_calls/test/incoming_ice_buffer_test.dart: candidates gathered while ringing survive until answer and are consumed once
-78-00:00 +8: /home/runner/work/Loom/Loom/packages/loom_calls/test/incoming_ice_buffer_test.dart: expired, cancelled and unrelated calls cannot supply candidates
-79-00:00 +9: /home/runner/work/Loom/Loom/packages/loom_calls/test/incoming_ice_buffer_test.dart: retained call and candidate counts are bounded
-80-00:01 +10: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_history_test.dart: persists answered call timestamps and duration
-81-00:01 +11: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_history_test.dart: timeline merge keeps one row per call in start order
-82-00:01 +12: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_history_test.dart: missed filter returns only missed incoming calls
-83-00:01 +13: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_history_test.dart: upsert moves a started call to its final outcome
-84-00:01 +14: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_policy_test.dart: poor video degrades to audio
-85-00:01 +15: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_policy_test.dart: good video remains video
-86-00:01 +16: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_verification_test.dart: derive produces stable four digits and three emoji
-87-00:01 +17: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_verification_test.dart: DTLS fingerprint derivation is order-independent and symmetric
-88-00:01 +18: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_verification_test.dart: DTLS derivation returns null before fingerprints exist
-89-00:01 +19: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_verification_test.dart: group call key derivation is bound to the call id
+73-00:00 +3: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_verification_test.dart: derive produces stable four digits and three emoji
+74-00:00 +4: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_verification_test.dart: DTLS fingerprint derivation is order-independent and symmetric
+75-00:00 +5: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_verification_test.dart: DTLS derivation returns null before fingerprints exist
+76-00:00 +6: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_verification_test.dart: group call key derivation is bound to the call id
+77-00:00 +7: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_history_test.dart: persists answered call timestamps and duration
+78-00:00 +8: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_history_test.dart: timeline merge keeps one row per call in start order
+79-00:00 +9: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_history_test.dart: missed filter returns only missed incoming calls
+80-00:00 +10: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_history_test.dart: upsert moves a started call to its final outcome
+81-00:00 +11: /home/runner/work/Loom/Loom/packages/loom_calls/test/incoming_ice_buffer_test.dart: candidates gathered while ringing survive until answer and are consumed once
+82-00:00 +12: /home/runner/work/Loom/Loom/packages/loom_calls/test/incoming_ice_buffer_test.dart: expired, cancelled and unrelated calls cannot supply candidates
+83-00:00 +13: /home/runner/work/Loom/Loom/packages/loom_calls/test/incoming_ice_buffer_test.dart: retained call and candidate counts are bounded
+84-00:00 +14: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_policy_test.dart: poor video degrades to audio
+85-00:00 +15: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_policy_test.dart: good video remains video
+86-00:01 +16: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_signaling_failure_test.dart: a server rejection survives a late RTC config and never starts native media
+87-00:01 +17: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_signaling_failure_test.dart: an error for another call cannot end the current attempt
+88-00:01 +18: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_signaling_failure_test.dart: hangup during setup cannot resume media after config arrives
+89-00:01 +19: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_signaling_failure_test.dart: remote hangup during preparation is handled before a peer exists
 90-00:01 +20: All tests passed!
 --- tail ---
 + loom_protocol 0.8.0 from path ../loom_protocol
@@ -212,56 +263,56 @@ Changed 61 dependencies!
 6 packages have newer versions incompatible with dependency constraints.
 Try `flutter pub outdated` for more information.
 Analyzing loom_calls...                                         
-No issues found! (ran in 4.3s)
+No issues found! (ran in 4.1s)
 00:00 +0: loading /home/runner/work/Loom/Loom/packages/loom_calls/test/call_snapshot_test.dart
 00:00 +0: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_snapshot_test.dart: outgoing ringing distinguishes calling from remote ringing
 00:00 +1: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_snapshot_test.dart: connected/reconnecting remain active and ended is not active
 00:00 +2: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_snapshot_test.dart: mute camera speaker and remote video state copy independently
-00:00 +3: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_signaling_failure_test.dart: a server rejection survives a late RTC config and never starts native media
-00:00 +4: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_signaling_failure_test.dart: an error for another call cannot end the current attempt
-00:00 +5: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_signaling_failure_test.dart: hangup during setup cannot resume media after config arrives
-00:00 +6: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_signaling_failure_test.dart: remote hangup during preparation is handled before a peer exists
-00:00 +7: /home/runner/work/Loom/Loom/packages/loom_calls/test/incoming_ice_buffer_test.dart: candidates gathered while ringing survive until answer and are consumed once
-00:00 +8: /home/runner/work/Loom/Loom/packages/loom_calls/test/incoming_ice_buffer_test.dart: expired, cancelled and unrelated calls cannot supply candidates
-00:00 +9: /home/runner/work/Loom/Loom/packages/loom_calls/test/incoming_ice_buffer_test.dart: retained call and candidate counts are bounded
-00:01 +10: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_history_test.dart: persists answered call timestamps and duration
-00:01 +11: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_history_test.dart: timeline merge keeps one row per call in start order
-00:01 +12: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_history_test.dart: missed filter returns only missed incoming calls
-00:01 +13: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_history_test.dart: upsert moves a started call to its final outcome
-00:01 +14: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_policy_test.dart: poor video degrades to audio
-00:01 +15: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_policy_test.dart: good video remains video
-00:01 +16: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_verification_test.dart: derive produces stable four digits and three emoji
-00:01 +17: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_verification_test.dart: DTLS fingerprint derivation is order-independent and symmetric
-00:01 +18: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_verification_test.dart: DTLS derivation returns null before fingerprints exist
-00:01 +19: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_verification_test.dart: group call key derivation is bound to the call id
+00:00 +3: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_verification_test.dart: derive produces stable four digits and three emoji
+00:00 +4: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_verification_test.dart: DTLS fingerprint derivation is order-independent and symmetric
+00:00 +5: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_verification_test.dart: DTLS derivation returns null before fingerprints exist
+00:00 +6: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_verification_test.dart: group call key derivation is bound to the call id
+00:00 +7: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_history_test.dart: persists answered call timestamps and duration
+00:00 +8: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_history_test.dart: timeline merge keeps one row per call in start order
+00:00 +9: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_history_test.dart: missed filter returns only missed incoming calls
+00:00 +10: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_history_test.dart: upsert moves a started call to its final outcome
+00:00 +11: /home/runner/work/Loom/Loom/packages/loom_calls/test/incoming_ice_buffer_test.dart: candidates gathered while ringing survive until answer and are consumed once
+00:00 +12: /home/runner/work/Loom/Loom/packages/loom_calls/test/incoming_ice_buffer_test.dart: expired, cancelled and unrelated calls cannot supply candidates
+00:00 +13: /home/runner/work/Loom/Loom/packages/loom_calls/test/incoming_ice_buffer_test.dart: retained call and candidate counts are bounded
+00:00 +14: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_policy_test.dart: poor video degrades to audio
+00:00 +15: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_policy_test.dart: good video remains video
+00:01 +16: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_signaling_failure_test.dart: a server rejection survives a late RTC config and never starts native media
+00:01 +17: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_signaling_failure_test.dart: an error for another call cannot end the current attempt
+00:01 +18: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_signaling_failure_test.dart: hangup during setup cannot resume media after config arrives
+00:01 +19: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_signaling_failure_test.dart: remote hangup during preparation is handled before a peer exists
 00:01 +20: All tests passed!
 
 ## packages_loom_crypto_bridge.log
-100:No issues found! (ran in 6.3s)
-101-00:00 +0: loading /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/direct_message_codec_test.dart
-102-00:00 +0: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/direct_message_codec_test.dart: direct E2EE survives different Node-local conversation IDs
-103-00:00 +1: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/direct_message_codec_test.dart: tampered direct-message sender signature is rejected
-104-00:00 +2: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/direct_message_codec_test.dart: participant identity substitution is rejected before decryption
-105-00:00 +3: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/app_lock_session_persistence_test.dart: protected identity, session and refresh token survive lock and new readers
-106-00:00 +4: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/prekey_authorization_bridge_test.dart: authorized Ed25519 device signature verifies prekey statement
-107-00:00 +5: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/prekey_authorization_bridge_test.dart: revoked resolver result rejects otherwise-valid signature
-108-00:01 +6: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/self_message_codec_test.dart: Saved Message round-trips with identity and conversation binding
-109-00:01 +7: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/self_message_codec_test.dart: Saved Message cannot be moved to another conversation
-110-00:01 +8: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/self_message_codec_test.dart: Saved Message rejects tampered ciphertext
-111-00:01 +9: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/device_security_test.dart: verification validates device and identity binding signatures
-112-00:01 +10: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/device_security_test.dart: verification comparison is order-independent
-113-00:01 +11: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/device_security_test.dart: legacy adapter rejects a different protocol version
-114-00:01 +12: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/identity_recovery_test.dart: generated recovery words reconstruct the same public identity
-115-00:02 +13: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/recovery_file_codec_test.dart: encrypted recovery file round trips generated words
-116-00:02 +14: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/recovery_file_codec_test.dart: encrypted recovery file rejects wrong password
-117-00:02 +15: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/device_link_codec_test.dart: authorization token hash matches the server UTF8 wire contract
-118-00:02 +16: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/device_link_codec_test.dart: device-link QR round-trips only public routing and one-time token data
-119-00:02 +17: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/device_link_codec_test.dart: encrypted device-link package opens with the independent QR encryption secret
-120-00:02 +18: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/device_link_codec_test.dart: wrong encryption secret cannot decrypt a device-link package
-121-00:03 +19: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/account_scope_test.dart: legacy installations retain their original key names
-122-00:03 +20: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/account_scope_test.dart: account keys are namespaced by the active account ID
-123-00:03 +21: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/account_scope_test.dart: rejects malformed account scope identifiers
-124-00:03 +22: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/session_vault_test.dart: stored session metadata round trips without tokens
+100:No issues found! (ran in 6.2s)
+101-00:00 +0: loading /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/relay_sealing_test.dart
+102-00:00 +0: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/recovery_file_codec_test.dart: encrypted recovery file round trips generated words
+103-00:00 +1: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/recovery_file_codec_test.dart: encrypted recovery file round trips generated words
+104-00:00 +2: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/recovery_file_codec_test.dart: encrypted recovery file rejects wrong password
+105-00:00 +3: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/nearby_security_test.dart: trusted devices derive the same rotating rendezvous and pre-authenticate
+106-00:00 +4: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/nearby_security_test.dart: authenticated nearby peers derive interoperable hop-local cipher
+107-00:00 +5: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/namespace_contract_test.dart: namespace cutover preserves the zero-entropy Ed25519 identity
+108-00:00 +6: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/namespace_contract_test.dart: unsupported protected values fail without replacing stored material
+109-00:00 +7: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/namespace_contract_test.dart: recovery rejects a foreign format before deriving a password key
+110-00:01 +8: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/identity_recovery_test.dart: generated recovery words reconstruct the same public identity
+111-00:01 +9: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/self_message_codec_test.dart: Saved Message round-trips with identity and conversation binding
+112-00:01 +10: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/self_message_codec_test.dart: Saved Message cannot be moved to another conversation
+113-00:01 +11: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/self_message_codec_test.dart: Saved Message rejects tampered ciphertext
+114-00:01 +12: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/device_link_codec_test.dart: authorization token hash matches the server UTF8 wire contract
+115-00:01 +13: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/device_link_codec_test.dart: device-link QR round-trips only public routing and one-time token data
+116-00:01 +14: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/device_link_codec_test.dart: encrypted device-link package opens with the independent QR encryption secret
+117-00:01 +15: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/device_link_codec_test.dart: wrong encryption secret cannot decrypt a device-link package
+118-00:01 +16: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/app_lock_session_persistence_test.dart: protected identity, session and refresh token survive lock and new readers
+119-00:02 +17: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/device_security_test.dart: verification validates device and identity binding signatures
+120-00:02 +18: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/device_security_test.dart: verification comparison is order-independent
+121-00:02 +19: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/device_security_test.dart: legacy adapter rejects a different protocol version
+122-00:02 +20: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/session_vault_test.dart: stored session metadata round trips without tokens
+123-00:02 +21: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/legacy_dtn_compatibility_test.dart: compatibility capsule hides message metadata from DTN relays
+124-00:02 +22: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/legacy_dtn_compatibility_test.dart: packet id is stable per client and recipient device
 --- tail ---
 + source_map_stack_trace 2.1.2
 + source_maps 0.10.14
@@ -289,155 +340,155 @@ Changed 93 dependencies!
 11 packages have newer versions incompatible with dependency constraints.
 Try `flutter pub outdated` for more information.
 Analyzing loom_crypto_bridge...                                 
-No issues found! (ran in 6.3s)
-00:00 +0: loading /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/direct_message_codec_test.dart
-00:00 +0: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/direct_message_codec_test.dart: direct E2EE survives different Node-local conversation IDs
-00:00 +1: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/direct_message_codec_test.dart: tampered direct-message sender signature is rejected
-00:00 +2: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/direct_message_codec_test.dart: participant identity substitution is rejected before decryption
-00:00 +3: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/app_lock_session_persistence_test.dart: protected identity, session and refresh token survive lock and new readers
-00:00 +4: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/prekey_authorization_bridge_test.dart: authorized Ed25519 device signature verifies prekey statement
-00:00 +5: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/prekey_authorization_bridge_test.dart: revoked resolver result rejects otherwise-valid signature
-00:01 +6: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/self_message_codec_test.dart: Saved Message round-trips with identity and conversation binding
-00:01 +7: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/self_message_codec_test.dart: Saved Message cannot be moved to another conversation
-00:01 +8: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/self_message_codec_test.dart: Saved Message rejects tampered ciphertext
-00:01 +9: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/device_security_test.dart: verification validates device and identity binding signatures
-00:01 +10: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/device_security_test.dart: verification comparison is order-independent
-00:01 +11: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/device_security_test.dart: legacy adapter rejects a different protocol version
-00:01 +12: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/identity_recovery_test.dart: generated recovery words reconstruct the same public identity
-00:02 +13: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/recovery_file_codec_test.dart: encrypted recovery file round trips generated words
-00:02 +14: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/recovery_file_codec_test.dart: encrypted recovery file rejects wrong password
-00:02 +15: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/device_link_codec_test.dart: authorization token hash matches the server UTF8 wire contract
-00:02 +16: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/device_link_codec_test.dart: device-link QR round-trips only public routing and one-time token data
-00:02 +17: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/device_link_codec_test.dart: encrypted device-link package opens with the independent QR encryption secret
-00:02 +18: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/device_link_codec_test.dart: wrong encryption secret cannot decrypt a device-link package
-00:03 +19: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/account_scope_test.dart: legacy installations retain their original key names
-00:03 +20: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/account_scope_test.dart: account keys are namespaced by the active account ID
-00:03 +21: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/account_scope_test.dart: rejects malformed account scope identifiers
-00:03 +22: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/session_vault_test.dart: stored session metadata round trips without tokens
-00:03 +23: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/legacy_dtn_compatibility_test.dart: compatibility capsule hides message metadata from DTN relays
-00:03 +24: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/legacy_dtn_compatibility_test.dart: packet id is stable per client and recipient device
-00:04 +25: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/namespace_contract_test.dart: namespace cutover preserves the zero-entropy Ed25519 identity
-00:04 +26: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/namespace_contract_test.dart: unsupported protected values fail without replacing stored material
-00:04 +27: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/namespace_contract_test.dart: recovery rejects a foreign format before deriving a password key
-00:04 +28: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/relay_sealing_test.dart: relay payload opens only with recipient key and bound metadata
-00:04 +29: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/nearby_security_test.dart: trusted devices derive the same rotating rendezvous and pre-authenticate
-00:05 +30: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/nearby_security_test.dart: authenticated nearby peers derive interoperable hop-local cipher
-00:05 +31: All tests passed!
+No issues found! (ran in 6.2s)
+00:00 +0: loading /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/relay_sealing_test.dart
+00:00 +0: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/recovery_file_codec_test.dart: encrypted recovery file round trips generated words
+00:00 +1: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/recovery_file_codec_test.dart: encrypted recovery file round trips generated words
+00:00 +2: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/recovery_file_codec_test.dart: encrypted recovery file rejects wrong password
+00:00 +3: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/nearby_security_test.dart: trusted devices derive the same rotating rendezvous and pre-authenticate
+00:00 +4: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/nearby_security_test.dart: authenticated nearby peers derive interoperable hop-local cipher
+00:00 +5: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/namespace_contract_test.dart: namespace cutover preserves the zero-entropy Ed25519 identity
+00:00 +6: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/namespace_contract_test.dart: unsupported protected values fail without replacing stored material
+00:00 +7: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/namespace_contract_test.dart: recovery rejects a foreign format before deriving a password key
+00:01 +8: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/identity_recovery_test.dart: generated recovery words reconstruct the same public identity
+00:01 +9: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/self_message_codec_test.dart: Saved Message round-trips with identity and conversation binding
+00:01 +10: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/self_message_codec_test.dart: Saved Message cannot be moved to another conversation
+00:01 +11: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/self_message_codec_test.dart: Saved Message rejects tampered ciphertext
+00:01 +12: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/device_link_codec_test.dart: authorization token hash matches the server UTF8 wire contract
+00:01 +13: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/device_link_codec_test.dart: device-link QR round-trips only public routing and one-time token data
+00:01 +14: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/device_link_codec_test.dart: encrypted device-link package opens with the independent QR encryption secret
+00:01 +15: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/device_link_codec_test.dart: wrong encryption secret cannot decrypt a device-link package
+00:01 +16: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/app_lock_session_persistence_test.dart: protected identity, session and refresh token survive lock and new readers
+00:02 +17: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/device_security_test.dart: verification validates device and identity binding signatures
+00:02 +18: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/device_security_test.dart: verification comparison is order-independent
+00:02 +19: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/device_security_test.dart: legacy adapter rejects a different protocol version
+00:02 +20: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/session_vault_test.dart: stored session metadata round trips without tokens
+00:02 +21: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/legacy_dtn_compatibility_test.dart: compatibility capsule hides message metadata from DTN relays
+00:02 +22: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/legacy_dtn_compatibility_test.dart: packet id is stable per client and recipient device
+00:02 +23: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/account_scope_test.dart: legacy installations retain their original key names
+00:02 +24: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/account_scope_test.dart: account keys are namespaced by the active account ID
+00:02 +25: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/account_scope_test.dart: rejects malformed account scope identifiers
+00:03 +26: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/prekey_authorization_bridge_test.dart: authorized Ed25519 device signature verifies prekey statement
+00:03 +27: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/prekey_authorization_bridge_test.dart: revoked resolver result rejects otherwise-valid signature
+00:03 +28: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/direct_message_codec_test.dart: direct E2EE survives different Node-local conversation IDs
+00:03 +29: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/direct_message_codec_test.dart: tampered direct-message sender signature is rejected
+00:03 +30: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/direct_message_codec_test.dart: participant identity substitution is rejected before decryption
+00:03 +31: All tests passed!
 
 ## packages_loom_design.log
-35:No issues found! (ran in 5.7s)
-36-00:00 +0: loading /home/runner/work/Loom/Loom/packages/loom_design/test/form_interaction_test.dart
-37-00:00 +0: /home/runner/work/Loom/Loom/packages/loom_design/test/form_interaction_test.dart: selection has one keyboard action and reports checked state
-38-00:00 +1: /home/runner/work/Loom/Loom/packages/loom_design/test/surface_viewport_test.dart: surface stays inside a Navigator shortened by a media bar
-39-00:00 +2: /home/runner/work/Loom/Loom/packages/loom_design/test/form_interaction_test.dart: async form preserves the value on failure and cannot submit twice
-40-LiquidGlassLens: refraction unavailable (no Impeller and no ancestor LiquidGlassView). Drawing lite glass (frost + tint + rim) instead. Refraction needs Impeller, or an ancestor LiquidGlassView with a backgroundWidget on Skia/Web.
-41-00:01 +3: /home/runner/work/Loom/Loom/packages/loom_design/test/form_interaction_test.dart: glass dialog content scrolls above a keyboard at large text size
-42-00:01 +4: /home/runner/work/Loom/Loom/packages/loom_design/test/loom_links_mention_test.dart: a bare mention becomes a loom-mention URI
-43-00:01 +5: /home/runner/work/Loom/Loom/packages/loom_design/test/loom_links_mention_test.dart: a full address mention keeps the host and drops punctuation
-44-00:01 +6: /home/runner/work/Loom/Loom/packages/loom_design/test/loom_links_mention_test.dart: an email address is not a mention
-45-00:01 +7: /home/runner/work/Loom/Loom/packages/loom_design/test/loom_links_mention_test.dart: address-shaped text without a host separator stays untappable
-46-00:01 +8: /home/runner/work/Loom/Loom/packages/loom_design/test/loom_links_mention_test.dart: mentions and http links stay ordered and non-overlapping
-47-00:01 +9: /home/runner/work/Loom/Loom/packages/loom_design/test/loom_links_mention_test.dart: bubble tap on a mention reports the mention URI
-48-00:02 +10: /home/runner/work/Loom/Loom/packages/loom_design/test/action_sheet_material_test.dart: action sheet ListTile has a visible Material ink surface
-49-00:02 +11: /home/runner/work/Loom/Loom/packages/loom_design/test/action_sheet_material_test.dart: action sheet ListTile has a visible Material ink surface
-50-00:02 +12: /home/runner/work/Loom/Loom/packages/loom_design/test/palette_contract_test.dart: palette fields hold the spec values in every theme
-51-00:02 +13: /home/runner/work/Loom/Loom/packages/loom_design/test/palette_contract_test.dart: every theme provides a complete avatar palette without blue default
-52-00:02 +14: /home/runner/work/Loom/Loom/packages/loom_design/test/palette_contract_test.dart: WCAG: body text is 4.5:1 and meaningful graphics are 3:1
-53-00:02 +15: /home/runner/work/Loom/Loom/packages/loom_design/test/palette_contract_test.dart: copyWith and lerp cover every field
-54-00:02 +16: /home/runner/work/Loom/Loom/packages/loom_design/test/palette_contract_test.dart: route and delivery colors are defined for every route kind
-55-00:02 +17: /home/runner/work/Loom/Loom/packages/loom_design/test/palette_contract_test.dart: forbidden legacy colors never ship in app, package, tool or service sources
-56-00:03 +18: /home/runner/work/Loom/Loom/packages/loom_design/test/loom_detail_surface_test.dart: detail row remains usable at 320px, large text, light, TextDirection.rtl
-57-00:03 +19: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.rtl light
-58-00:03 +20: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.rtl light
-59-00:03 +21: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.rtl light
+35:No issues found! (ran in 5.3s)
+36-00:00 +0: loading /home/runner/work/Loom/Loom/packages/loom_design/test/automatic_glass_test.dart
+37-00:00 +0: /home/runner/work/Loom/Loom/packages/loom_design/test/automatic_glass_test.dart: automatic glass degrades on sustained raster cost and recovers with hysteresis
+38-00:00 +1: /home/runner/work/Loom/Loom/packages/loom_design/test/automatic_glass_test.dart: automatic glass degrades on sustained raster cost and recovers with hysteresis
+39-00:00 +2: /home/runner/work/Loom/Loom/packages/loom_design/test/automatic_glass_test.dart: automatic glass degrades on sustained raster cost and recovers with hysteresis
+40-00:00 +3: /home/runner/work/Loom/Loom/packages/loom_design/test/glass_chrome_test.dart: disabled glass quality does not allocate backdrop filters
+41-00:00 +4: /home/runner/work/Loom/Loom/packages/loom_design/test/form_interaction_test.dart: selection has one keyboard action and reports checked state
+42-00:01 +5: /home/runner/work/Loom/Loom/packages/loom_design/test/form_interaction_test.dart: selection has one keyboard action and reports checked state
+43-00:01 +6: /home/runner/work/Loom/Loom/packages/loom_design/test/form_interaction_test.dart: selection has one keyboard action and reports checked state
+44-00:01 +7: /home/runner/work/Loom/Loom/packages/loom_design/test/form_interaction_test.dart: selection has one keyboard action and reports checked state
+45-00:01 +8: /home/runner/work/Loom/Loom/packages/loom_design/test/form_interaction_test.dart: selection has one keyboard action and reports checked state
+46-00:01 +9: /home/runner/work/Loom/Loom/packages/loom_design/test/form_interaction_test.dart: selection has one keyboard action and reports checked state
+47-00:01 +10: /home/runner/work/Loom/Loom/packages/loom_design/test/loom_links_mention_test.dart: bubble tap on a mention reports the mention URI
+48-00:01 +11: /home/runner/work/Loom/Loom/packages/loom_design/test/form_interaction_test.dart: async form preserves the value on failure and cannot submit twice
+49-00:01 +12: /home/runner/work/Loom/Loom/packages/loom_design/test/form_interaction_test.dart: async form preserves the value on failure and cannot submit twice
+50-LiquidGlassLens: refraction unavailable (no Impeller and no ancestor LiquidGlassView). Drawing lite glass (frost + tint + rim) instead. Refraction needs Impeller, or an ancestor LiquidGlassView with a backgroundWidget on Skia/Web.
+51-00:01 +13: /home/runner/work/Loom/Loom/packages/loom_design/test/form_interaction_test.dart: glass dialog content scrolls above a keyboard at large text size
+52-00:02 +14: /home/runner/work/Loom/Loom/packages/loom_design/test/interaction_accessibility_test.dart: iOS routes preserve the SDK native swipe-back gesture
+53-00:02 +15: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_avatar_origin_test.dart: chat transition uses the avatar bounds in TextDirection.rtl
+54-00:02 +16: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_avatar_origin_test.dart: chat transition uses the avatar bounds in TextDirection.rtl
+55-00:02 +17: /home/runner/work/Loom/Loom/packages/loom_design/test/interaction_accessibility_test.dart: modal actions retain reduced transparency and motion preferences
+56-00:02 +18: /home/runner/work/Loom/Loom/packages/loom_design/test/interaction_accessibility_test.dart: modal actions retain reduced transparency and motion preferences
+57-00:02 +19: /home/runner/work/Loom/Loom/packages/loom_design/test/interaction_accessibility_test.dart: navigation destinations expose a semantic tap action
+58-00:02 +20: /home/runner/work/Loom/Loom/packages/loom_design/test/interaction_accessibility_test.dart: reduced motion keeps the connection pulse still
+59-00:03 +21: /home/runner/work/Loom/Loom/packages/loom_design/test/action_sheet_material_test.dart: action sheet ListTile has a visible Material ink surface
 --- tail ---
-00:04 +24: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.rtl light
-00:04 +25: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.rtl dark
-00:04 +26: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.rtl oled
-00:04 +27: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.ltr light
-00:04 +28: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.ltr dark
-00:04 +29: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.ltr oled
-00:04 +30: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: responsive breakpoints are explicit and monotonic
-00:04 +31: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: pane ranges keep preferred widths inside bounds
-00:04 +32: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: pane controller clamps future resize values
-00:04 +33: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: theme accepts a locale-specific bundled font family
-00:04 +34: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: glass disabled mode renders without BackdropFilter
-00:05 +35: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: reduce transparency disables backdrop blur
-00:05 +36: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: chat backdrop never blurs the scrolling content
-00:05 +37: /home/runner/work/Loom/Loom/packages/loom_design/test/media_bubble_layout_test.dart: media stays inside 320.0 viewport in TextDirection.ltr
-00:05 +38: /home/runner/work/Loom/Loom/packages/loom_design/test/media_bubble_layout_test.dart: media stays inside 320.0 viewport in TextDirection.rtl
-00:05 +39: /home/runner/work/Loom/Loom/packages/loom_design/test/media_bubble_layout_test.dart: media stays inside 390.0 viewport in TextDirection.ltr
-00:05 +40: /home/runner/work/Loom/Loom/packages/loom_design/test/media_bubble_layout_test.dart: media stays inside 390.0 viewport in TextDirection.rtl
-00:05 +41: /home/runner/work/Loom/Loom/packages/loom_design/test/media_bubble_layout_test.dart: caption and live location metadata use a separate footer
-00:06 +42: /home/runner/work/Loom/Loom/packages/loom_design/test/interaction_accessibility_test.dart: iOS routes preserve the SDK native swipe-back gesture
-00:06 +43: /home/runner/work/Loom/Loom/packages/loom_design/test/interaction_accessibility_test.dart: primary button labels have readable contrast in all themes
-00:06 +44: /home/runner/work/Loom/Loom/packages/loom_design/test/glass_chrome_test.dart: glass app bar preserves toolbar and bottom sizing
-00:06 +45: /home/runner/work/Loom/Loom/packages/loom_design/test/interaction_accessibility_test.dart: modal actions retain reduced transparency and motion preferences
-00:06 +46: /home/runner/work/Loom/Loom/packages/loom_design/test/interaction_accessibility_test.dart: modal actions retain reduced transparency and motion preferences
-00:06 +47: /home/runner/work/Loom/Loom/packages/loom_design/test/glass_chrome_test.dart: disabled glass quality does not allocate backdrop filters
-00:06 +48: /home/runner/work/Loom/Loom/packages/loom_design/test/glass_chrome_test.dart: disabled glass quality does not allocate backdrop filters
-00:06 +49: /home/runner/work/Loom/Loom/packages/loom_design/test/glass_chrome_test.dart: disabled glass quality does not allocate backdrop filters
-00:07 +50: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_avatar_origin_test.dart: chat transition uses the avatar bounds in TextDirection.rtl
-00:07 +51: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_avatar_origin_test.dart: chat transition uses the avatar bounds in TextDirection.rtl
-00:07 +52: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_avatar_origin_test.dart: chat transition uses the avatar bounds in TextDirection.rtl
-00:07 +53: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_avatar_origin_test.dart: chat transition uses the avatar bounds in TextDirection.rtl
-00:07 +54: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_motion_test.dart: motion tokens normal motion keeps the requested duration
-00:07 +55: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_motion_test.dart: motion tokens normal motion keeps the requested duration
-00:08 +56: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_motion_test.dart: motion tokens reduce-motion collapses durations to zero
-00:08 +57: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_motion_test.dart: motion tokens reduce-motion cross-fade is capped at 100ms
-00:08 +58: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_motion_test.dart: motion tokens the token scale matches the chat motion spec
-00:08 +59: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_motion_test.dart: swipe to reply a drag past the threshold replies, a short one does not
-00:08 +60: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_motion_test.dart: swipe to reply reduce-motion still replies and settles without animation
-00:08 +61: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_motion_test.dart: route thread shows known hops and a retry on a failed hop
-00:08 +62: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_motion_test.dart: route thread an empty thread renders nothing
-00:08 +63: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_motion_test.dart: route thread a retry is not offered when the hop has no callback
-00:08 +64: /home/runner/work/Loom/Loom/packages/loom_design/test/stagger_reveal_test.dart: stagger reveal waits out its delay before rising
-00:09 +65: /home/runner/work/Loom/Loom/packages/loom_design/test/stagger_reveal_test.dart: reduced motion lands on the final frame immediately
-00:09 +66: /home/runner/work/Loom/Loom/packages/loom_design/test/message_gesture_test.dart: TextDirection.rtl reply counts total displacement and fires once
-00:09 +67: /home/runner/work/Loom/Loom/packages/loom_design/test/message_gesture_test.dart: TextDirection.rtl small, reversed and vertical drags do not reply
-00:09 +68: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_test.dart: composer gates blank text and sends with Ctrl Enter
-00:09 +69: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_test.dart: composer gates blank text and sends with Ctrl Enter
-00:09 +70: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_test.dart: composer gates blank text and sends with Ctrl Enter
-00:09 +71: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_test.dart: composer gates blank text and sends with Ctrl Enter
-00:09 +72: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_test.dart: composer gates blank text and sends with Ctrl Enter
-00:09 +73: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_test.dart: composer gates blank text and sends with Ctrl Enter
-00:09 +74: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_test.dart: composer gates blank text and sends with Ctrl Enter
-00:10 +75: /home/runner/work/Loom/Loom/packages/loom_design/test/automatic_glass_test.dart: automatic glass degrades on sustained raster cost and recovers with hysteresis
-00:11 +76: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_alignment_test.dart: composer input and send button align in TextDirection.rtl / light
-00:11 +77: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_alignment_test.dart: composer input and send button align in TextDirection.ltr / light
-00:11 +78: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_alignment_test.dart: composer input and send button align in TextDirection.rtl / dark
-00:11 +79: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_alignment_test.dart: composer input and send button align in TextDirection.ltr / dark
-00:11 +80: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_alignment_test.dart: composer input and send button align in TextDirection.rtl / oled
-00:11 +81: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_alignment_test.dart: composer input and send button align in TextDirection.ltr / oled
-00:11 +82: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_alignment_test.dart: route toolbar does not paint a separate rectangular surface
-00:11 +83: All tests passed!
+00:03 +24: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_alignment_test.dart: composer input and send button align in TextDirection.rtl / dark
+00:03 +25: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_alignment_test.dart: composer input and send button align in TextDirection.ltr / dark
+00:03 +26: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_alignment_test.dart: composer input and send button align in TextDirection.rtl / oled
+00:04 +27: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_alignment_test.dart: composer input and send button align in TextDirection.ltr / oled
+00:04 +28: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_alignment_test.dart: route toolbar does not paint a separate rectangular surface
+00:04 +29: /home/runner/work/Loom/Loom/packages/loom_design/test/media_bubble_layout_test.dart: media stays inside 320.0 viewport in TextDirection.ltr
+00:04 +30: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_test.dart: composer gates blank text and sends with Ctrl Enter
+00:04 +31: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_test.dart: composer gates blank text and sends with Ctrl Enter
+00:04 +32: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_test.dart: composer gates blank text and sends with Ctrl Enter
+00:04 +33: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_test.dart: composer gates blank text and sends with Ctrl Enter
+00:04 +34: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_test.dart: composer gates blank text and sends with Ctrl Enter
+00:05 +35: /home/runner/work/Loom/Loom/packages/loom_design/test/message_gesture_test.dart: TextDirection.rtl reply counts total displacement and fires once
+00:05 +36: /home/runner/work/Loom/Loom/packages/loom_design/test/message_gesture_test.dart: TextDirection.rtl small, reversed and vertical drags do not reply
+00:05 +37: /home/runner/work/Loom/Loom/packages/loom_design/test/message_gesture_test.dart: TextDirection.rtl inner audio seek wins the reply arena
+00:05 +38: /home/runner/work/Loom/Loom/packages/loom_design/test/message_gesture_test.dart: TextDirection.ltr reply counts total displacement and fires once
+00:05 +39: /home/runner/work/Loom/Loom/packages/loom_design/test/message_gesture_test.dart: TextDirection.ltr small, reversed and vertical drags do not reply
+00:05 +40: /home/runner/work/Loom/Loom/packages/loom_design/test/message_gesture_test.dart: TextDirection.ltr inner audio seek wins the reply arena
+00:05 +41: /home/runner/work/Loom/Loom/packages/loom_design/test/message_gesture_test.dart: chat bubbles use distinct lightweight fills and flat quotes
+00:05 +42: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.rtl light
+00:05 +43: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.rtl light
+00:06 +44: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.rtl dark
+00:06 +45: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.rtl oled
+00:06 +46: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.rtl oled
+00:06 +47: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.rtl oled
+00:06 +48: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.rtl oled
+00:06 +49: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_motion_test.dart: motion tokens normal motion keeps the requested duration
+00:06 +50: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_motion_test.dart: motion tokens normal motion keeps the requested duration
+00:06 +51: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_motion_test.dart: motion tokens normal motion keeps the requested duration
+00:06 +52: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.ltr oled
+00:06 +53: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.ltr oled
+00:06 +54: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.ltr oled
+00:06 +55: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.ltr oled
+00:06 +56: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_motion_test.dart: swipe to reply a drag past the threshold replies, a short one does not
+00:06 +57: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_motion_test.dart: swipe to reply reduce-motion still replies and settles without animation
+00:06 +58: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_motion_test.dart: route thread shows known hops and a retry on a failed hop
+00:07 +59: /home/runner/work/Loom/Loom/packages/loom_design/test/stagger_reveal_test.dart: stagger reveal waits out its delay before rising
+00:07 +60: /home/runner/work/Loom/Loom/packages/loom_design/test/stagger_reveal_test.dart: stagger reveal waits out its delay before rising
+00:07 +61: /home/runner/work/Loom/Loom/packages/loom_design/test/stagger_reveal_test.dart: stagger reveal waits out its delay before rising
+00:07 +62: /home/runner/work/Loom/Loom/packages/loom_design/test/stagger_reveal_test.dart: reduced motion lands on the final frame immediately
+00:07 +63: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: responsive breakpoints are explicit and monotonic
+00:07 +64: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: pane ranges keep preferred widths inside bounds
+00:07 +65: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: pane controller clamps future resize values
+00:07 +66: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: theme accepts a locale-specific bundled font family
+00:07 +67: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: glass disabled mode renders without BackdropFilter
+00:07 +68: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: glass disabled mode renders without BackdropFilter
+00:07 +69: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: glass disabled mode renders without BackdropFilter
+00:07 +70: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: glass disabled mode renders without BackdropFilter
+00:07 +71: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: glass disabled mode renders without BackdropFilter
+00:07 +72: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: glass disabled mode renders without BackdropFilter
+00:07 +73: /home/runner/work/Loom/Loom/packages/loom_design/test/palette_contract_test.dart: forbidden legacy colors never ship in app, package, tool or service sources
+00:07 +74: /home/runner/work/Loom/Loom/packages/loom_design/test/palette_contract_test.dart: forbidden legacy colors never ship in app, package, tool or service sources
+00:07 +75: /home/runner/work/Loom/Loom/packages/loom_design/test/palette_contract_test.dart: forbidden legacy colors never ship in app, package, tool or service sources
+00:08 +76: /home/runner/work/Loom/Loom/packages/loom_design/test/loom_detail_surface_test.dart: detail row remains usable at 320px, large text, light, TextDirection.rtl
+00:08 +77: /home/runner/work/Loom/Loom/packages/loom_design/test/surface_viewport_test.dart: surface stays inside a Navigator shortened by a media bar
+00:08 +78: /home/runner/work/Loom/Loom/packages/loom_design/test/surface_viewport_test.dart: surface stays inside a Navigator shortened by a media bar
+00:08 +79: /home/runner/work/Loom/Loom/packages/loom_design/test/surface_viewport_test.dart: surface stays inside a Navigator shortened by a media bar
+00:08 +80: /home/runner/work/Loom/Loom/packages/loom_design/test/surface_viewport_test.dart: surface stays inside a Navigator shortened by a media bar
+00:08 +81: /home/runner/work/Loom/Loom/packages/loom_design/test/surface_viewport_test.dart: surface stays inside a Navigator shortened by a media bar
+00:08 +82: /home/runner/work/Loom/Loom/packages/loom_design/test/loom_detail_surface_test.dart: detail row remains usable at 320px, large text, oled, TextDirection.ltr
+00:09 +83: All tests passed!
 
 ## packages_loom_dtn.log
 59:No issues found!
-60-00:00 +0: loading test/packet_route_store_test.dart
-61-00:00 +0: test/packet_route_store_test.dart: destination route survives restart beside durable packet custody
-62-00:00 +1: test/packet_store_randomized_idempotency_test.dart: randomized PacketStore retries preserve exact bytes and collisions fail
-63-00:00 +2: test/packet_store_randomized_idempotency_test.dart: randomized PacketStore retries preserve exact bytes and collisions fail
-64-00:00 +3: test/transfer_store_test.dart: prepared transfer persists exact next-hop revision before send
-65-00:00 +4: test/transfer_store_test.dart: only one prepared transfer may reserve a packet copy budget
-66-00:00 +5: test/transfer_store_test.dart: accepted Spray-and-Wait split reduces only runtime local copies
-67-00:00 +6: test/transfer_store_test.dart: failed prepared transfer releases reservation without spending copies
-68-00:00 +7: test/transfer_store_test.dart: single-copy verified gateway handoff can be explicitly recovered
-69-00:00 +8: test/transfer_store_test.dart: relay acceptance prevents reclaiming a single-copy gateway handoff
-70-00:00 +9: test/transfer_store_test.dart: prepared transfer and exact bytes survive process restart
-71-00:00 +10: test/transfer_store_test.dart: direct recipient transfer ACK does not consume copy budget or mark delivered
-72-00:00 +11: test/replica_intake_store_test.dart: accepts exact prepared peer transfer into durable carried custody
-73-00:00 +12: test/replica_intake_store_test.dart: duplicate forwarding revision is ACKable and never inflates copies
-74-00:00 +13: test/transfer_executor_test.dart: store-carry transfer is prepared before IO and spends copies on ACK
-75-00:00 +14: test/transfer_executor_test.dart: store-carry transfer is prepared before IO and spends copies on ACK
-76-00:00 +15: test/transfer_executor_test.dart: store-carry transfer is prepared before IO and spends copies on ACK
-77-00:00 +16: test/transfer_executor_test.dart: store-carry transfer is prepared before IO and spends copies on ACK
-78-00:00 +17: test/transfer_executor_test.dart: store-carry transfer is prepared before IO and spends copies on ACK
-79-00:00 +18: test/transfer_executor_test.dart: already accepted transmission is not sent again
-80-00:00 +19: test/transfer_executor_test.dart: mismatched hop ACK cannot mutate prepared transfer or copy budget
-81-00:00 +20: test/transfer_executor_test.dart: direct recipient hop ACK pauses retry but never marks recipient delivered
-82-00:00 +21: test/transfer_executor_test.dart: structured send failure releases prepared lock and reschedules packet
-83-00:00 +22: test/transfer_executor_test.dart: unexpected transport exception is sanitized to structured code
+60-00:00 +0: loading test/destination_node_single_copy_test.dart
+61-00:00 +0: test/destination_node_single_copy_test.dart: single remaining copy can be handed to the destination node
+62-00:00 +1: test/router_test.dart: authenticated direct recipient outranks all relay opportunities
+63-00:00 +2: test/router_test.dart: unauthenticated peers and gateway claims are never routing candidates
+64-00:00 +3: test/router_test.dart: verified gateway outranks claimed gateway and store-carry peer
+65-00:00 +4: test/router_test.dart: binary Spray-and-Wait split is bounded and deterministic
+66-00:00 +5: test/router_test.dart: single-copy wait phase rejects generic and claimed relays
+67-00:00 +6: test/router_test.dart: relay scope mismatch prevents a gateway from receiving the packet
+68-00:00 +7: test/router_test.dart: equal scores use opaque opportunity id as deterministic tie-breaker
+69-00:00 +8: test/router_test.dart: relay-accepted and expired packets are not replanned
+70-00:00 +9: test/inbound_hop_limit_test.dart: packet received at hop limit is durable but never replanned
+71-00:00 +10: test/schema_migration_test.dart: schema v1 packet custody migrates without rewriting source bytes
+72-00:00 +11: test/packet_store_test.dart: persists exact OuterEnvelope bytes before exposing packet
+73-00:00 +12: test/packet_route_store_test.dart: destination route survives restart beside durable packet custody
+74-00:00 +13: test/packet_route_store_test.dart: destination route survives restart beside durable packet custody
+75-00:00 +14: test/packet_route_store_test.dart: destination route survives restart beside durable packet custody
+76-00:00 +15: test/packet_route_store_test.dart: destination route survives restart beside durable packet custody
+77-00:00 +16: test/packet_route_store_test.dart: destination route survives restart beside durable packet custody
+78-00:00 +17: test/packet_store_test.dart: terminal PacketId tombstones survive expiry until retention elapses
+79-00:00 +18: test/packet_route_store_test.dart: destination route is immutable for one PacketId
+80-00:00 +19: test/packet_route_store_test.dart: destination route is immutable for one PacketId
+81-00:00 +20: test/destination_node_router_test.dart: verified destination node outranks generic gateways and carriers
+82-00:00 +21: test/replica_intake_store_test.dart: accepts exact prepared peer transfer into durable carried custody
+83-00:00 +22: test/replica_intake_store_test.dart: accepts exact prepared peer transfer into durable carried custody
 --- tail ---
 + web_socket_channel 3.0.3
 + webkit_inspection_protocol 1.2.1
@@ -447,57 +498,57 @@ Changed 52 dependencies!
 Try `dart pub outdated` for more information.
 Analyzing loom_dtn...
 No issues found!
-00:00 +0: loading test/packet_route_store_test.dart
-00:00 +0: test/packet_route_store_test.dart: destination route survives restart beside durable packet custody
-00:00 +1: test/packet_store_randomized_idempotency_test.dart: randomized PacketStore retries preserve exact bytes and collisions fail
-00:00 +2: test/packet_store_randomized_idempotency_test.dart: randomized PacketStore retries preserve exact bytes and collisions fail
-00:00 +3: test/transfer_store_test.dart: prepared transfer persists exact next-hop revision before send
-00:00 +4: test/transfer_store_test.dart: only one prepared transfer may reserve a packet copy budget
-00:00 +5: test/transfer_store_test.dart: accepted Spray-and-Wait split reduces only runtime local copies
-00:00 +6: test/transfer_store_test.dart: failed prepared transfer releases reservation without spending copies
-00:00 +7: test/transfer_store_test.dart: single-copy verified gateway handoff can be explicitly recovered
-00:00 +8: test/transfer_store_test.dart: relay acceptance prevents reclaiming a single-copy gateway handoff
-00:00 +9: test/transfer_store_test.dart: prepared transfer and exact bytes survive process restart
-00:00 +10: test/transfer_store_test.dart: direct recipient transfer ACK does not consume copy budget or mark delivered
-00:00 +11: test/replica_intake_store_test.dart: accepts exact prepared peer transfer into durable carried custody
-00:00 +12: test/replica_intake_store_test.dart: duplicate forwarding revision is ACKable and never inflates copies
-00:00 +13: test/transfer_executor_test.dart: store-carry transfer is prepared before IO and spends copies on ACK
-00:00 +14: test/transfer_executor_test.dart: store-carry transfer is prepared before IO and spends copies on ACK
-00:00 +15: test/transfer_executor_test.dart: store-carry transfer is prepared before IO and spends copies on ACK
-00:00 +16: test/transfer_executor_test.dart: store-carry transfer is prepared before IO and spends copies on ACK
-00:00 +17: test/transfer_executor_test.dart: store-carry transfer is prepared before IO and spends copies on ACK
-00:00 +18: test/transfer_executor_test.dart: already accepted transmission is not sent again
-00:00 +19: test/transfer_executor_test.dart: mismatched hop ACK cannot mutate prepared transfer or copy budget
-00:00 +20: test/transfer_executor_test.dart: direct recipient hop ACK pauses retry but never marks recipient delivered
-00:00 +21: test/transfer_executor_test.dart: structured send failure releases prepared lock and reschedules packet
-00:00 +22: test/transfer_executor_test.dart: unexpected transport exception is sanitized to structured code
-00:00 +23: test/transfer_executor_test.dart: backwards local wall clock is clamped to durable preparation time
-00:00 +24: test/storage_pressure_and_router_chaos_test.dart: storage pressure never deletes live packets and restricts replication
-00:00 +25: test/storage_pressure_and_router_chaos_test.dart: randomized Spray-and-Wait plans conserve bounded copy authority
-00:00 +26: test/destination_node_router_test.dart: verified destination node outranks generic gateways and carriers
-00:00 +27: test/destination_node_router_test.dart: single-copy wait phase may hand custody to verified destination node
-00:00 +28: test/destination_node_router_test.dart: unauthenticated destination node is never a routing candidate
-00:00 +29: test/inbound_hop_limit_test.dart: packet received at hop limit is durable but never replanned
-00:00 +30: test/replica_forwarding_test.dart: durably carried replica can be planned and prepared for the next hop
-00:00 +31: test/replica_forwarding_test.dart: packet at hop limit may enter custody but router will not forward it
-00:00 +32: test/packet_store_test.dart: persists exact OuterEnvelope bytes before exposing packet
-00:00 +33: test/packet_store_test.dart: same local packet put is idempotent but PacketId collision fails closed
-00:00 +34: test/packet_store_test.dart: file-backed packet custody survives close and reopen byte-for-byte
-00:00 +35: test/packet_store_test.dart: relay acceptance is not recipient delivery confirmation
-00:00 +36: test/packet_store_test.dart: eligible queue is bounded by retry time, state, priority, and expiry
-00:00 +37: test/packet_store_test.dart: terminal PacketId tombstones survive expiry until retention elapses
-00:01 +38: test/packet_store_test.dart: local custody rejects forwarded bytes and mismatched PacketId
-00:01 +39: test/destination_node_single_copy_test.dart: single remaining copy can be handed to the destination node
-00:01 +40: test/router_test.dart: authenticated direct recipient outranks all relay opportunities
-00:01 +41: test/router_test.dart: unauthenticated peers and gateway claims are never routing candidates
+00:00 +0: loading test/destination_node_single_copy_test.dart
+00:00 +0: test/destination_node_single_copy_test.dart: single remaining copy can be handed to the destination node
+00:00 +1: test/router_test.dart: authenticated direct recipient outranks all relay opportunities
+00:00 +2: test/router_test.dart: unauthenticated peers and gateway claims are never routing candidates
+00:00 +3: test/router_test.dart: verified gateway outranks claimed gateway and store-carry peer
+00:00 +4: test/router_test.dart: binary Spray-and-Wait split is bounded and deterministic
+00:00 +5: test/router_test.dart: single-copy wait phase rejects generic and claimed relays
+00:00 +6: test/router_test.dart: relay scope mismatch prevents a gateway from receiving the packet
+00:00 +7: test/router_test.dart: equal scores use opaque opportunity id as deterministic tie-breaker
+00:00 +8: test/router_test.dart: relay-accepted and expired packets are not replanned
+00:00 +9: test/inbound_hop_limit_test.dart: packet received at hop limit is durable but never replanned
+00:00 +10: test/schema_migration_test.dart: schema v1 packet custody migrates without rewriting source bytes
+00:00 +11: test/packet_store_test.dart: persists exact OuterEnvelope bytes before exposing packet
+00:00 +12: test/packet_route_store_test.dart: destination route survives restart beside durable packet custody
+00:00 +13: test/packet_route_store_test.dart: destination route survives restart beside durable packet custody
+00:00 +14: test/packet_route_store_test.dart: destination route survives restart beside durable packet custody
+00:00 +15: test/packet_route_store_test.dart: destination route survives restart beside durable packet custody
+00:00 +16: test/packet_route_store_test.dart: destination route survives restart beside durable packet custody
+00:00 +17: test/packet_store_test.dart: terminal PacketId tombstones survive expiry until retention elapses
+00:00 +18: test/packet_route_store_test.dart: destination route is immutable for one PacketId
+00:00 +19: test/packet_route_store_test.dart: destination route is immutable for one PacketId
+00:00 +20: test/destination_node_router_test.dart: verified destination node outranks generic gateways and carriers
+00:00 +21: test/replica_intake_store_test.dart: accepts exact prepared peer transfer into durable carried custody
+00:00 +22: test/replica_intake_store_test.dart: accepts exact prepared peer transfer into durable carried custody
+00:00 +23: test/replica_intake_store_test.dart: accepts exact prepared peer transfer into durable carried custody
+00:00 +24: test/replica_intake_store_test.dart: duplicate forwarding revision is ACKable and never inflates copies
+00:00 +25: test/replica_intake_store_test.dart: PacketId collision with different encrypted payload fails closed
+00:00 +26: test/replica_intake_store_test.dart: looped copy of local packet is duplicate without overwriting correlation
+00:00 +27: test/replica_intake_store_test.dart: untrusted forwarding copy budget is clamped locally
+00:00 +28: test/replica_intake_store_test.dart: rejects hop-zero, expired, and overlong-lifetime peer packets
+00:00 +29: test/storage_pressure_and_router_chaos_test.dart: storage pressure never deletes live packets and restricts replication
+00:00 +30: test/storage_pressure_and_router_chaos_test.dart: randomized Spray-and-Wait plans conserve bounded copy authority
+00:00 +31: test/packet_store_randomized_idempotency_test.dart: randomized PacketStore retries preserve exact bytes and collisions fail
+00:00 +32: test/packet_store_randomized_idempotency_test.dart: randomized PacketStore retries preserve exact bytes and collisions fail
+00:00 +33: test/packet_store_randomized_idempotency_test.dart: randomized PacketStore retries preserve exact bytes and collisions fail
+00:00 +34: test/transfer_store_test.dart: accepted Spray-and-Wait split reduces only runtime local copies
+00:00 +35: test/transfer_store_test.dart: failed prepared transfer releases reservation without spending copies
+00:00 +36: test/transfer_store_test.dart: single-copy verified gateway handoff can be explicitly recovered
+00:00 +37: test/transfer_store_test.dart: relay acceptance prevents reclaiming a single-copy gateway handoff
+00:00 +38: test/transfer_store_test.dart: prepared transfer and exact bytes survive process restart
+00:00 +39: test/transfer_store_test.dart: direct recipient transfer ACK does not consume copy budget or mark delivered
+00:01 +40: test/transfer_executor_test.dart: store-carry transfer is prepared before IO and spends copies on ACK
+00:01 +41: test/destination_node_custody_test.dart: destination-node custody retains Nearby forwarding without claiming delivery
 00:01 +42: test/destination_node_custody_test.dart: destination-node custody retains Nearby forwarding without claiming delivery
 00:01 +43: test/destination_node_custody_test.dart: destination-node custody retains Nearby forwarding without claiming delivery
 00:01 +44: test/destination_node_custody_test.dart: destination-node custody retains Nearby forwarding without claiming delivery
 00:01 +45: test/destination_node_custody_test.dart: destination-node custody retains Nearby forwarding without claiming delivery
 00:01 +46: test/destination_node_custody_test.dart: destination-node custody retains Nearby forwarding without claiming delivery
 00:01 +47: test/destination_node_custody_test.dart: destination-node custody retains Nearby forwarding without claiming delivery
-00:01 +48: test/destination_node_custody_test.dart: destination-node custody retains Nearby forwarding without claiming delivery
-00:01 +49: test/schema_migration_test.dart: schema v1 packet custody migrates without rewriting source bytes
+00:01 +48: test/replica_forwarding_test.dart: durably carried replica can be planned and prepared for the next hop
+00:01 +49: test/replica_forwarding_test.dart: packet at hop limit may enter custody but router will not forward it
 00:01 +50: All tests passed!
 
 ## packages_loom_federation.log
@@ -643,30 +694,30 @@ No issues found!
 
 ## packages_loom_messaging.log
 64:No issues found!
-65-00:00 +0: loading test/v2_committed_packet_assembler_test.dart
-66-00:00 +0: test/v2_committed_packet_assembler_test.dart: assembler wraps only committed ciphertext into routable outer packet
-67-00:00 +1: test/v2_delivery_receipt_processor_test.dart: verified E2EE receipt is the event that confirms recipient delivery
-68-00:00 +2: test/v2_delivery_receipt_processor_test.dart: verified E2EE receipt is the event that confirms recipient delivery
-69-00:00 +3: test/v2_delivery_receipt_processor_test.dart: verified E2EE receipt is the event that confirms recipient delivery
-70-00:00 +4: test/v2_delivery_receipt_processor_test.dart: unverified session context cannot create delivery state
-71-00:00 +5: test/v2_delivery_receipt_processor_test.dart: same logical message is confirmed independently per recipient device
-72-00:00 +6: test/v2_delivery_receipt_processor_test.dart: verified receipt with no logical/device correlation cannot invent Delivered
-73-00:00 +7: test/v2_delivery_receipt_processor_test.dart: staged receipt survives missing packet and recovery later confirms it
-74-00:00 +8: test/v2_delivery_receipt_processor_test.dart: late authenticated receipt after packet expiry is evidence but does not resurrect routing
-75-00:00 +9: test/v2_inbound_message_deduplicator_test.dart: first authenticated logical message displays, duplicate does not
-76-00:00 +10: test/v2_inbound_message_deduplicator_test.dart: same MessageId from different PacketIds still displays once
-77-00:00 +11: test/v2_inbound_message_deduplicator_test.dart: inner sender not bound to authenticated session is rejected before seen state
-78-00:00 +12: test/v2_inbound_message_deduplicator_test.dart: inner envelope addressed to another local device is rejected
-79-00:00 +13: test/v2_inbound_message_deduplicator_test.dart: MessageId collision under a different authenticated sender fails closed
+65-00:00 +0: loading test/v2_inbound_message_deduplicator_test.dart
+66-00:00 +0: test/v2_inbound_message_deduplicator_test.dart: first authenticated logical message displays, duplicate does not
+67-00:00 +1: test/v2_inbound_message_deduplicator_test.dart: first authenticated logical message displays, duplicate does not
+68-00:00 +2: test/v2_inbound_message_deduplicator_test.dart: first authenticated logical message displays, duplicate does not
+69-00:00 +3: test/v2_inbound_message_deduplicator_test.dart: first authenticated logical message displays, duplicate does not
+70-00:00 +4: test/v2_inbound_message_deduplicator_test.dart: same MessageId from different PacketIds still displays once
+71-00:00 +5: test/v2_inbound_message_deduplicator_test.dart: inner sender not bound to authenticated session is rejected before seen state
+72-00:00 +6: test/v2_inbound_message_deduplicator_test.dart: inner envelope addressed to another local device is rejected
+73-00:00 +7: test/v2_inbound_message_deduplicator_test.dart: MessageId collision under a different authenticated sender fails closed
+74-00:00 +8: test/v2_packet_custody_service_test.dart: crypto outbox becomes routable only after durable DTN custody
+75-00:00 +9: test/v2_packet_custody_correlation_test.dart: durable custody registers local MessageId/PacketId/device correlation
+76-00:00 +10: test/v2_packet_custody_correlation_test.dart: durable custody registers local MessageId/PacketId/device correlation
+77-00:00 +11: test/v2_packet_custody_correlation_test.dart: durable custody registers local MessageId/PacketId/device correlation
+78-00:00 +12: test/v2_packet_custody_correlation_test.dart: replay after a crash between custody and correlation is idempotent
+79-00:00 +13: test/v2_delivery_receipt_processor_test.dart: verified E2EE receipt is the event that confirms recipient delivery
 80-00:00 +14: test/v2_outgoing_message_coordinator_test.dart: text encryption advances session and commits exact outbox before return
-81-00:00 +15: test/v2_outgoing_message_coordinator_test.dart: retry after commit returns existing ciphertext without advancing again
-82-00:00 +16: test/v2_outgoing_message_coordinator_test.dart: reusing operation id with different packet identity fails closed
-83-00:00 +17: test/v2_outgoing_message_coordinator_test.dart: provider result without exact outbox staging rolls back session state
-84-00:00 +18: test/v2_packet_custody_correlation_test.dart: durable custody registers local MessageId/PacketId/device correlation
-85-00:00 +19: test/v2_packet_custody_correlation_test.dart: replay after a crash between custody and correlation is idempotent
-86-00:00 +20: test/v2_packet_custody_service_test.dart: crypto outbox becomes routable only after durable DTN custody
-87-00:00 +21: test/v2_packet_custody_service_test.dart: crash-style replay of the same committed outbox and plan is idempotent
-88-00:00 +22: test/v2_packet_custody_service_test.dart: a PacketId cannot silently acquire different routing metadata after custody
+81-00:00 +15: test/v2_outgoing_message_coordinator_test.dart: text encryption advances session and commits exact outbox before return
+82-00:00 +16: test/v2_outgoing_message_coordinator_test.dart: text encryption advances session and commits exact outbox before return
+83-00:00 +17: test/v2_outgoing_message_coordinator_test.dart: text encryption advances session and commits exact outbox before return
+84-00:00 +18: test/v2_delivery_receipt_processor_test.dart: staged receipt survives missing packet and recovery later confirms it
+85-00:00 +19: test/v2_delivery_receipt_processor_test.dart: staged receipt survives missing packet and recovery later confirms it
+86-00:00 +20: test/v2_outgoing_message_coordinator_test.dart: reusing operation id with different packet identity fails closed
+87-00:00 +21: test/v2_outgoing_message_coordinator_test.dart: reusing operation id with different packet identity fails closed
+88-00:00 +22: test/v2_outgoing_message_coordinator_test.dart: provider result without exact outbox staging rolls back session state
 --- tail ---
 + pool 1.5.3
 + pub_semver 2.2.1
@@ -698,30 +749,30 @@ Changed 57 dependencies!
 Try `dart pub outdated` for more information.
 Analyzing loom_messaging...
 No issues found!
-00:00 +0: loading test/v2_committed_packet_assembler_test.dart
-00:00 +0: test/v2_committed_packet_assembler_test.dart: assembler wraps only committed ciphertext into routable outer packet
-00:00 +1: test/v2_delivery_receipt_processor_test.dart: verified E2EE receipt is the event that confirms recipient delivery
-00:00 +2: test/v2_delivery_receipt_processor_test.dart: verified E2EE receipt is the event that confirms recipient delivery
-00:00 +3: test/v2_delivery_receipt_processor_test.dart: verified E2EE receipt is the event that confirms recipient delivery
-00:00 +4: test/v2_delivery_receipt_processor_test.dart: unverified session context cannot create delivery state
-00:00 +5: test/v2_delivery_receipt_processor_test.dart: same logical message is confirmed independently per recipient device
-00:00 +6: test/v2_delivery_receipt_processor_test.dart: verified receipt with no logical/device correlation cannot invent Delivered
-00:00 +7: test/v2_delivery_receipt_processor_test.dart: staged receipt survives missing packet and recovery later confirms it
-00:00 +8: test/v2_delivery_receipt_processor_test.dart: late authenticated receipt after packet expiry is evidence but does not resurrect routing
-00:00 +9: test/v2_inbound_message_deduplicator_test.dart: first authenticated logical message displays, duplicate does not
-00:00 +10: test/v2_inbound_message_deduplicator_test.dart: same MessageId from different PacketIds still displays once
-00:00 +11: test/v2_inbound_message_deduplicator_test.dart: inner sender not bound to authenticated session is rejected before seen state
-00:00 +12: test/v2_inbound_message_deduplicator_test.dart: inner envelope addressed to another local device is rejected
-00:00 +13: test/v2_inbound_message_deduplicator_test.dart: MessageId collision under a different authenticated sender fails closed
+00:00 +0: loading test/v2_inbound_message_deduplicator_test.dart
+00:00 +0: test/v2_inbound_message_deduplicator_test.dart: first authenticated logical message displays, duplicate does not
+00:00 +1: test/v2_inbound_message_deduplicator_test.dart: first authenticated logical message displays, duplicate does not
+00:00 +2: test/v2_inbound_message_deduplicator_test.dart: first authenticated logical message displays, duplicate does not
+00:00 +3: test/v2_inbound_message_deduplicator_test.dart: first authenticated logical message displays, duplicate does not
+00:00 +4: test/v2_inbound_message_deduplicator_test.dart: same MessageId from different PacketIds still displays once
+00:00 +5: test/v2_inbound_message_deduplicator_test.dart: inner sender not bound to authenticated session is rejected before seen state
+00:00 +6: test/v2_inbound_message_deduplicator_test.dart: inner envelope addressed to another local device is rejected
+00:00 +7: test/v2_inbound_message_deduplicator_test.dart: MessageId collision under a different authenticated sender fails closed
+00:00 +8: test/v2_packet_custody_service_test.dart: crypto outbox becomes routable only after durable DTN custody
+00:00 +9: test/v2_packet_custody_correlation_test.dart: durable custody registers local MessageId/PacketId/device correlation
+00:00 +10: test/v2_packet_custody_correlation_test.dart: durable custody registers local MessageId/PacketId/device correlation
+00:00 +11: test/v2_packet_custody_correlation_test.dart: durable custody registers local MessageId/PacketId/device correlation
+00:00 +12: test/v2_packet_custody_correlation_test.dart: replay after a crash between custody and correlation is idempotent
+00:00 +13: test/v2_delivery_receipt_processor_test.dart: verified E2EE receipt is the event that confirms recipient delivery
 00:00 +14: test/v2_outgoing_message_coordinator_test.dart: text encryption advances session and commits exact outbox before return
-00:00 +15: test/v2_outgoing_message_coordinator_test.dart: retry after commit returns existing ciphertext without advancing again
-00:00 +16: test/v2_outgoing_message_coordinator_test.dart: reusing operation id with different packet identity fails closed
-00:00 +17: test/v2_outgoing_message_coordinator_test.dart: provider result without exact outbox staging rolls back session state
-00:00 +18: test/v2_packet_custody_correlation_test.dart: durable custody registers local MessageId/PacketId/device correlation
-00:00 +19: test/v2_packet_custody_correlation_test.dart: replay after a crash between custody and correlation is idempotent
-00:00 +20: test/v2_packet_custody_service_test.dart: crypto outbox becomes routable only after durable DTN custody
-00:00 +21: test/v2_packet_custody_service_test.dart: crash-style replay of the same committed outbox and plan is idempotent
-00:00 +22: test/v2_packet_custody_service_test.dart: a PacketId cannot silently acquire different routing metadata after custody
+00:00 +15: test/v2_outgoing_message_coordinator_test.dart: text encryption advances session and commits exact outbox before return
+00:00 +16: test/v2_outgoing_message_coordinator_test.dart: text encryption advances session and commits exact outbox before return
+00:00 +17: test/v2_outgoing_message_coordinator_test.dart: text encryption advances session and commits exact outbox before return
+00:00 +18: test/v2_delivery_receipt_processor_test.dart: staged receipt survives missing packet and recovery later confirms it
+00:00 +19: test/v2_delivery_receipt_processor_test.dart: staged receipt survives missing packet and recovery later confirms it
+00:00 +20: test/v2_outgoing_message_coordinator_test.dart: reusing operation id with different packet identity fails closed
+00:00 +21: test/v2_outgoing_message_coordinator_test.dart: reusing operation id with different packet identity fails closed
+00:00 +22: test/v2_outgoing_message_coordinator_test.dart: provider result without exact outbox staging rolls back session state
 00:00 +23: test/v2_inbound_replica_service_test.dart: returns hop ACK only after trusted peer packet is durably visible
 00:00 +24: test/v2_inbound_replica_service_test.dart: durable duplicate is ACKable but does not become delivery confirmation
 00:00 +25: test/v2_inbound_replica_service_test.dart: untrusted peer session is rejected before durable intake
@@ -733,7 +784,7 @@ No issues found!
 53:No issues found!
 54-00:00 +0: loading test/src_models_test.dart
 55-00:00 +0: test/src_models_test.dart: registry schema version must be an integer
-56-00:00 +1: test/src_models_test.dart: registry schema version must be an integer
+56-00:00 +1: test/group_profile_test.dart: profile supports a bounded PNG and explicit removal
 57-00:00 +2: test/group_profile_test.dart: rejects oversized, truncated, animated and oversized-dimension images
 58-00:00 +3: All tests passed!
 --- tail ---
@@ -792,114 +843,114 @@ Analyzing loom_models...
 No issues found!
 00:00 +0: loading test/src_models_test.dart
 00:00 +0: test/src_models_test.dart: registry schema version must be an integer
-00:00 +1: test/src_models_test.dart: registry schema version must be an integer
+00:00 +1: test/group_profile_test.dart: profile supports a bounded PNG and explicit removal
 00:00 +2: test/group_profile_test.dart: rejects oversized, truncated, animated and oversized-dimension images
 00:00 +3: All tests passed!
 
 ## packages_loom_protocol.log
 55:No issues found!
-56-00:00 +0: loading test/envelope_v2_mutation_chaos_test.dart
-57-00:00 +0: test/envelope_v2_mutation_chaos_test.dart: mutated OuterEnvelope corpus either decodes safely or fails with FormatException
-58-00:00 +1: test/call_multiline_sdp_test.dart: audio WebSocket preserves multiline offer and answer SDP
-59-00:00 +2: test/call_multiline_sdp_test.dart: audio WebSocket preserves multiline offer and answer SDP
-60-00:00 +3: test/call_multiline_sdp_test.dart: video WebSocket preserves multiline offer and answer SDP
-61-00:00 +4: test/call_multiline_sdp_test.dart: pending-call recovery accepts multiline SDP and ignores corrupt offers
-62-00:00 +5: test/loom_address_test.dart: bare username resolves on the current Home Node
-63-00:00 +6: test/loom_address_test.dart: user-facing username@node alias becomes canonical address
-64-00:00 +7: test/loom_address_test.dart: canonical address preserves Home Node port for LAN Nodes
-65-00:00 +8: test/loom_address_test.dart: Home Node URL input is reduced to authority
-66-00:00 +9: test/loom_address_test.dart: invalid address is rejected
-67-00:00 +10: test/call_models_test.dart: ICE server serializes one URL compactly
+56-00:00 +0: loading test/node_client_test.dart
+57-00:00 +0: test/node_client_test.dart: discovers and verifies an Easy Mode Node on localhost with a port
+58-00:00 +1: test/node_client_test.dart: discovers and verifies an Easy Mode Node on localhost with a port
+59-00:00 +2: test/node_client_test.dart: discovers and verifies an Easy Mode Node on localhost with a port
+60-00:00 +3: test/node_client_test.dart: discovers and verifies an Easy Mode Node on localhost with a port
+61-00:00 +4: test/node_client_test.dart: rejects a signed discovery document with a mismatched Node ID
+62-00:00 +5: test/node_client_test.dart: rejects a signed discovery endpoint on a different authority
+63-00:00 +6: test/node_client_test.dart: rejects cleartext endpoints on the public Internet
+64-00:00 +7: test/security_client_test.dart: security client rejects insecure remote endpoint before network access
+65-00:00 +8: test/security_client_test.dart: security client rejects newline-bearing bearer token
+66-00:00 +9: test/lan_announcement_test.dart: signed LAN announcement verifies against the trusted Node key
+67-00:00 +10: test/nearby_message_receipt_test.dart: recipient signature binds ciphertext, message, parties and device; relay cannot forge it
 68-00:00 +11: test/nearby_message_receipt_test.dart: recipient signature binds ciphertext, message, parties and device; relay cannot forge it
-69-00:00 +12: test/envelope_v2_codec_test.dart: inner envelope protobuf round trip preserves protected metadata
-70-00:00 +13: test/nearby_message_receipt_test.dart: malformed and oversized receipt frames are rejected
-71-00:00 +14: test/nearby_message_receipt_test.dart: malformed and oversized receipt frames are rejected
-72-00:00 +15: test/envelope_v2_codec_test.dart: outer envelope protobuf round trip preserves only routable metadata
-73-00:00 +16: test/envelope_v2_codec_test.dart: delivery receipt has a pinned protobuf golden vector
-74-00:00 +17: test/envelope_v2_codec_test.dart: delivery receipt protobuf round trip preserves optional timestamp
-75-00:00 +18: test/envelope_v2_codec_test.dart: unknown protobuf fields fail closed for Envelope v2
-76-00:00 +19: test/envelope_v2_codec_test.dart: duplicate singular protobuf fields fail closed
-77-00:00 +20: test/envelope_v2_codec_test.dart: truncated length-delimited protobuf field fails closed
-78-00:00 +21: test/envelope_v2_codec_test.dart: protobuf enum zero is never accepted as an application default
-79-00:00 +22: test/envelope_v2_codec_test.dart: non-minimal protobuf varints fail closed
+69-00:00 +12: test/nearby_message_receipt_test.dart: malformed and oversized receipt frames are rejected
+70-00:00 +13: test/loom_address_test.dart: bare username resolves on the current Home Node
+71-00:00 +14: test/loom_address_test.dart: user-facing username@node alias becomes canonical address
+72-00:00 +15: test/loom_address_test.dart: canonical address preserves Home Node port for LAN Nodes
+73-00:00 +16: test/loom_address_test.dart: Home Node URL input is reduced to authority
+74-00:00 +17: test/loom_address_test.dart: invalid address is rejected
+75-00:00 +18: test/call_multiline_sdp_test.dart: audio WebSocket preserves multiline offer and answer SDP
+76-00:00 +19: test/node_identity_challenge_test.dart: pinned Node challenge proves possession of the discovery key
+77-00:00 +20: test/node_identity_challenge_test.dart: pinned Node challenge proves possession of the discovery key
+78-00:00 +21: test/node_identity_challenge_test.dart: pinned Node challenge proves possession of the discovery key
+79-00:00 +22: test/node_identity_challenge_test.dart: pinned Node challenge rejects a response signed by another key
 --- tail ---
-00:00 +8: test/loom_address_test.dart: Home Node URL input is reduced to authority
-00:00 +9: test/loom_address_test.dart: invalid address is rejected
-00:00 +10: test/call_models_test.dart: ICE server serializes one URL compactly
+00:00 +8: test/security_client_test.dart: security client rejects newline-bearing bearer token
+00:00 +9: test/lan_announcement_test.dart: signed LAN announcement verifies against the trusted Node key
+00:00 +10: test/nearby_message_receipt_test.dart: recipient signature binds ciphertext, message, parties and device; relay cannot forge it
 00:00 +11: test/nearby_message_receipt_test.dart: recipient signature binds ciphertext, message, parties and device; relay cannot forge it
-00:00 +12: test/envelope_v2_codec_test.dart: inner envelope protobuf round trip preserves protected metadata
-00:00 +13: test/nearby_message_receipt_test.dart: malformed and oversized receipt frames are rejected
-00:00 +14: test/nearby_message_receipt_test.dart: malformed and oversized receipt frames are rejected
-00:00 +15: test/envelope_v2_codec_test.dart: outer envelope protobuf round trip preserves only routable metadata
-00:00 +16: test/envelope_v2_codec_test.dart: delivery receipt has a pinned protobuf golden vector
-00:00 +17: test/envelope_v2_codec_test.dart: delivery receipt protobuf round trip preserves optional timestamp
-00:00 +18: test/envelope_v2_codec_test.dart: unknown protobuf fields fail closed for Envelope v2
-00:00 +19: test/envelope_v2_codec_test.dart: duplicate singular protobuf fields fail closed
-00:00 +20: test/envelope_v2_codec_test.dart: truncated length-delimited protobuf field fails closed
-00:00 +21: test/envelope_v2_codec_test.dart: protobuf enum zero is never accepted as an application default
-00:00 +22: test/envelope_v2_codec_test.dart: non-minimal protobuf varints fail closed
-00:00 +23: test/lan_announcement_test.dart: signed LAN announcement verifies against the trusted Node key
-00:00 +24: test/lan_announcement_test.dart: LAN announcement parser rejects plaintext endpoints
-00:00 +25: test/node_identity_challenge_test.dart: pinned Node challenge proves possession of the discovery key
-00:00 +26: test/node_identity_challenge_test.dart: pinned Node challenge rejects a response signed by another key
-00:00 +27: test/node_client_test.dart: discovers and verifies an Easy Mode Node on localhost with a port
-00:00 +28: test/node_client_test.dart: discovers and verifies an Easy Mode Node on localhost with a port
-00:00 +29: test/node_client_test.dart: rejects a signed discovery document with a mismatched Node ID
-00:00 +30: test/node_client_test.dart: rejects a signed discovery endpoint on a different authority
-00:00 +31: test/node_client_test.dart: rejects cleartext endpoints on the public Internet
-00:00 +32: test/call_signaling_error_test.dart: WebSocket call.error preserves its call identity and rejects unscoped errors
-00:01 +33: test/envelope_v2_test.dart: inner envelope keeps identity and message metadata inside protected model
-00:01 +34: test/envelope_v2_test.dart: outer envelope contains only opaque routing material and ciphertext
-00:01 +35: test/envelope_v2_test.dart: routing hints reject short linkable tokens
-00:01 +36: test/envelope_v2_test.dart: forwarding state cannot exceed packet hop budget
-00:01 +37: test/envelope_v2_test.dart: delivery receipt is an end-to-end inner content model
-00:01 +38: test/envelope_v2_test.dart: self-referential reply metadata fails closed
-00:01 +39: test/transport_security_regression_test.dart: one transport policy protects LAN, public and loopback endpoints
-00:01 +40: test/transport_security_regression_test.dart: login, challenge, bundles, messaging and link all refuse plaintext LAN before sending
-00:01 +41: test/transport_security_regression_test.dart: redeem sends exactly authorization fields and never QR encryption secret
-00:01 +42: test/group_client_test.dart: group 404 keeps its HTTP status and distinguishes an unavailable invite: <html>Not Found</html>
-00:01 +43: test/group_client_test.dart: group 404 keeps its HTTP status and distinguishes an unavailable invite: {"error":"not_found"}
-00:01 +44: test/group_client_test.dart: group 404 keeps its HTTP status and distinguishes an unavailable invite: {"error":"group_invite_unavailable"}
-00:01 +45: test/messaging_client_transport_timeout_test.dart: messaging send times out after headers when body stalls
-00:01 +46: test/messaging_client_transport_timeout_test.dart: messaging send times out after headers when body stalls
-00:01 +47: test/messaging_client_transport_timeout_test.dart: messaging send times out after headers when body stalls
-00:01 +48: test/registry_verifier_test.dart: accepts a correctly signed registry manifest
-00:01 +49: test/messaging_client_transport_timeout_test.dart: Node discovery times out after headers when body stalls
-00:01 +50: test/messaging_client_transport_timeout_test.dart: Node discovery times out after headers when body stalls
-00:01 +51: test/messaging_client_transport_timeout_test.dart: Node discovery times out after headers when body stalls
-00:01 +52: test/messaging_client_transport_timeout_test.dart: Node discovery times out after headers when body stalls
-00:01 +53: test/messaging_client_transport_timeout_test.dart: Home-Node peer security lookup has the same bounded body deadline
-00:01 +54: test/messaging_client_transport_timeout_test.dart: Home-Node peer security lookup has the same bounded body deadline
-00:01 +55: test/messaging_client_transport_timeout_test.dart: Home-Node peer security lookup has the same bounded body deadline
-00:01 +56: test/messaging_client_transport_timeout_test.dart: Home-Node peer security lookup has the same bounded body deadline
-00:01 +57: test/messaging_client_transport_timeout_test.dart: Home-Node peer security lookup has the same bounded body deadline
-00:02 +58: test/messaging_client_transport_timeout_test.dart: Home-Node peer security lookup has the same bounded body deadline
-00:02 +59: test/messaging_client_transport_timeout_test.dart: Home-Node peer security lookup has the same bounded body deadline
-00:02 +60: test/messaging_client_transport_timeout_test.dart: Home-Node peer security lookup has the same bounded body deadline
-00:02 +61: test/messaging_client_transport_timeout_test.dart: Home-Node peer security lookup has the same bounded body deadline
-00:02 +62: test/messaging_client_transport_timeout_test.dart: Home-Node peer security lookup has the same bounded body deadline
-00:02 +63: test/messaging_client_transport_timeout_test.dart: Home-Node peer security lookup has the same bounded body deadline
-00:02 +64: test/messaging_client_token_refresh_test.dart: RTC configuration recovers from a stale token without a sign-in loop
-00:02 +65: test/messaging_client_token_refresh_test.dart: 401 retries with a fresh signed proof once (accepted: true)
-00:02 +66: test/messaging_client_token_refresh_test.dart: 401 retries with a fresh signed proof once (accepted: false)
-00:02 +67: All tests passed!
+00:00 +12: test/nearby_message_receipt_test.dart: malformed and oversized receipt frames are rejected
+00:00 +13: test/loom_address_test.dart: bare username resolves on the current Home Node
+00:00 +14: test/loom_address_test.dart: user-facing username@node alias becomes canonical address
+00:00 +15: test/loom_address_test.dart: canonical address preserves Home Node port for LAN Nodes
+00:00 +16: test/loom_address_test.dart: Home Node URL input is reduced to authority
+00:00 +17: test/loom_address_test.dart: invalid address is rejected
+00:00 +18: test/call_multiline_sdp_test.dart: audio WebSocket preserves multiline offer and answer SDP
+00:00 +19: test/node_identity_challenge_test.dart: pinned Node challenge proves possession of the discovery key
+00:00 +20: test/node_identity_challenge_test.dart: pinned Node challenge proves possession of the discovery key
+00:00 +21: test/node_identity_challenge_test.dart: pinned Node challenge proves possession of the discovery key
+00:00 +22: test/node_identity_challenge_test.dart: pinned Node challenge rejects a response signed by another key
+00:00 +23: test/call_signaling_error_test.dart: WebSocket call.error preserves its call identity and rejects unscoped errors
+00:00 +24: test/call_signaling_error_test.dart: WebSocket call.error preserves its call identity and rejects unscoped errors
+00:00 +25: test/messaging_client_transport_timeout_test.dart: messaging send times out after headers when body stalls
+00:00 +26: test/messaging_client_transport_timeout_test.dart: messaging send times out after headers when body stalls
+00:00 +27: test/messaging_client_transport_timeout_test.dart: messaging send times out after headers when body stalls
+00:00 +28: test/messaging_client_transport_timeout_test.dart: messaging send times out after headers when body stalls
+00:00 +29: test/messaging_client_transport_timeout_test.dart: Node discovery times out after headers when body stalls
+00:01 +30: test/messaging_client_transport_timeout_test.dart: Node discovery times out after headers when body stalls
+00:01 +31: test/messaging_client_transport_timeout_test.dart: Node discovery times out after headers when body stalls
+00:01 +32: test/dtn_peer_frame_v2_test.dart: packet-transfer frame round-trips exact OuterEnvelope bytes
+00:01 +33: test/messaging_client_transport_timeout_test.dart: Home-Node peer security lookup has the same bounded body deadline
+00:01 +34: test/messaging_client_transport_timeout_test.dart: Home-Node peer security lookup has the same bounded body deadline
+00:01 +35: test/messaging_client_transport_timeout_test.dart: Home-Node peer security lookup has the same bounded body deadline
+00:01 +36: test/messaging_client_transport_timeout_test.dart: Home-Node peer security lookup has the same bounded body deadline
+00:01 +37: test/messaging_client_transport_timeout_test.dart: Home-Node peer security lookup has the same bounded body deadline
+00:01 +38: test/messaging_client_transport_timeout_test.dart: Home-Node peer security lookup has the same bounded body deadline
+00:01 +39: test/messaging_client_transport_timeout_test.dart: Home-Node peer security lookup has the same bounded body deadline
+00:01 +40: test/messaging_client_transport_timeout_test.dart: Home-Node peer security lookup has the same bounded body deadline
+00:01 +41: test/messaging_client_transport_timeout_test.dart: Home-Node peer security lookup has the same bounded body deadline
+00:01 +42: test/messaging_client_transport_timeout_test.dart: Home-Node peer security lookup has the same bounded body deadline
+00:01 +43: test/envelope_v2_test.dart: inner envelope keeps identity and message metadata inside protected model
+00:01 +44: test/envelope_v2_test.dart: outer envelope contains only opaque routing material and ciphertext
+00:01 +45: test/envelope_v2_test.dart: routing hints reject short linkable tokens
+00:01 +46: test/envelope_v2_test.dart: forwarding state cannot exceed packet hop budget
+00:01 +47: test/envelope_v2_test.dart: delivery receipt is an end-to-end inner content model
+00:01 +48: test/envelope_v2_test.dart: self-referential reply metadata fails closed
+00:01 +49: test/envelope_v2_codec_test.dart: inner envelope protobuf round trip preserves protected metadata
+00:01 +50: test/registry_verifier_test.dart: accepts a correctly signed registry manifest
+00:01 +51: test/registry_verifier_test.dart: accepts a correctly signed registry manifest
+00:01 +52: test/registry_verifier_test.dart: accepts a correctly signed registry manifest
+00:01 +53: test/registry_verifier_test.dart: accepts a correctly signed registry manifest
+00:01 +54: test/registry_verifier_test.dart: accepts a correctly signed registry manifest
+00:01 +55: test/registry_verifier_test.dart: accepts a correctly signed registry manifest
+00:01 +56: test/registry_verifier_test.dart: accepts a correctly signed registry manifest
+00:01 +57: test/registry_verifier_test.dart: accepts a correctly signed registry manifest
+00:01 +58: test/registry_verifier_test.dart: accepts a correctly signed registry manifest
+00:01 +59: test/registry_verifier_test.dart: accepts a correctly signed registry manifest
+00:01 +60: test/registry_verifier_test.dart: rejects a modified registry manifest
+00:01 +61: test/transport_security_regression_test.dart: one transport policy protects LAN, public and loopback endpoints
+00:01 +62: test/transport_security_regression_test.dart: login, challenge, bundles, messaging and link all refuse plaintext LAN before sending
+00:01 +63: test/transport_security_regression_test.dart: redeem sends exactly authorization fields and never QR encryption secret
+00:01 +64: test/envelope_v2_mutation_chaos_test.dart: mutated OuterEnvelope corpus either decodes safely or fails with FormatException
+00:01 +65: test/envelope_v2_mutation_chaos_test.dart: oversized and hostile varint inputs fail closed
+00:01 +66: test/call_models_test.dart: ICE server serializes one URL compactly
+00:01 +67: All tests passed!
 
 ## packages_loom_session_vodozemac_poc.log
 62:No issues found!
-63-00:00 +0: loading test/ffi_provider_integration_test.dart
-64-00:00 +0: test/prekey_bundle_test.dart: v2 prekey bundle preserves fallback kind
-65-00:00 +1: test/ffi_provider_integration_test.dart: Rust FFI engine reports the pinned engine and performs asynchronous round trip
-66-00:00 +2: test/ffi_provider_integration_test.dart: Rust FFI engine reports the pinned engine and performs asynchronous round trip
-67-00:00 +3: test/ffi_provider_integration_test.dart: Rust FFI engine reports the pinned engine and performs asynchronous round trip
-68-00:00 +4: test/ffi_provider_integration_test.dart: Loom provider composition crash rolls back consumed prekey/session and retry succeeds
-69-00:00 +5: test/ffi_provider_integration_test.dart: Loom provider composition reply completes ratchet and delayed messages decrypt out of order
-70-00:00 +6: test/prekey_lifecycle_integration_test.dart: crash-safe vodozemac prekey lifecycle lost publication acknowledgement retries identical stable batch
-71-00:00 +7: test/prekey_lifecycle_integration_test.dart: crash-safe vodozemac prekey lifecycle lost publication acknowledgement retries identical stable batch
-72-00:00 +8: test/prekey_lifecycle_integration_test.dart: crash-safe vodozemac prekey lifecycle consumed inbound OTK is replenished without rotating fallback
-73-00:00 +9: test/prekey_lifecycle_integration_test.dart: crash-safe vodozemac prekey lifecycle fallback rotates before expiry and old private fallback is retained
+63-00:00 +0: loading test/prekey_lifecycle_integration_test.dart
+64-00:00 +0: test/prekey_lifecycle_integration_test.dart: crash-safe vodozemac prekey lifecycle lost publication acknowledgement retries identical stable batch
+65-00:00 +1: test/prekey_lifecycle_integration_test.dart: crash-safe vodozemac prekey lifecycle lost publication acknowledgement retries identical stable batch
+66-00:00 +2: test/prekey_lifecycle_integration_test.dart: crash-safe vodozemac prekey lifecycle lost publication acknowledgement retries identical stable batch
+67-00:00 +3: test/prekey_lifecycle_integration_test.dart: crash-safe vodozemac prekey lifecycle lost publication acknowledgement retries identical stable batch
+68-00:00 +4: test/prekey_lifecycle_integration_test.dart: crash-safe vodozemac prekey lifecycle consumed inbound OTK is replenished without rotating fallback
+69-00:00 +5: test/prekey_lifecycle_integration_test.dart: crash-safe vodozemac prekey lifecycle fallback rotates before expiry and old private fallback is retained
+70-00:00 +6: test/authorized_prekey_publication_test.dart: server payload carries device-authorized opaque prekey envelope
+71-00:00 +7: test/authorized_prekey_publication_test.dart: server payload carries device-authorized opaque prekey envelope
+72-00:00 +8: test/ffi_provider_integration_test.dart: Rust FFI engine reports the pinned engine and performs asynchronous round trip
+73-00:00 +9: test/handle_prekey_lifecycle_integration_test.dart: handle lifecycle retries the exact durable publication batch
 74-00:00 +10: test/handle_prekey_lifecycle_integration_test.dart: handle lifecycle retries the exact durable publication batch
-75-00:00 +11: test/handle_prekey_lifecycle_integration_test.dart: handle lifecycle retries the exact durable publication batch
-76-00:00 +12: test/authorized_prekey_publication_test.dart: server payload carries device-authorized opaque prekey envelope
+75-00:00 +11: test/ffi_provider_integration_test.dart: Loom provider composition reply completes ratchet and delayed messages decrypt out of order
+76-00:00 +12: test/ffi_provider_integration_test.dart: Loom provider composition revocation blocks new sends while delayed inbound traffic still opens
 77-00:00 +13: All tests passed!
 --- tail ---
 + glob 2.2.0
@@ -947,43 +998,43 @@ Changed 55 dependencies!
 Try `dart pub outdated` for more information.
 Analyzing loom_session_vodozemac_poc...
 No issues found!
-00:00 +0: loading test/ffi_provider_integration_test.dart
-00:00 +0: test/prekey_bundle_test.dart: v2 prekey bundle preserves fallback kind
-00:00 +1: test/ffi_provider_integration_test.dart: Rust FFI engine reports the pinned engine and performs asynchronous round trip
-00:00 +2: test/ffi_provider_integration_test.dart: Rust FFI engine reports the pinned engine and performs asynchronous round trip
-00:00 +3: test/ffi_provider_integration_test.dart: Rust FFI engine reports the pinned engine and performs asynchronous round trip
-00:00 +4: test/ffi_provider_integration_test.dart: Loom provider composition crash rolls back consumed prekey/session and retry succeeds
-00:00 +5: test/ffi_provider_integration_test.dart: Loom provider composition reply completes ratchet and delayed messages decrypt out of order
-00:00 +6: test/prekey_lifecycle_integration_test.dart: crash-safe vodozemac prekey lifecycle lost publication acknowledgement retries identical stable batch
-00:00 +7: test/prekey_lifecycle_integration_test.dart: crash-safe vodozemac prekey lifecycle lost publication acknowledgement retries identical stable batch
-00:00 +8: test/prekey_lifecycle_integration_test.dart: crash-safe vodozemac prekey lifecycle consumed inbound OTK is replenished without rotating fallback
-00:00 +9: test/prekey_lifecycle_integration_test.dart: crash-safe vodozemac prekey lifecycle fallback rotates before expiry and old private fallback is retained
+00:00 +0: loading test/prekey_lifecycle_integration_test.dart
+00:00 +0: test/prekey_lifecycle_integration_test.dart: crash-safe vodozemac prekey lifecycle lost publication acknowledgement retries identical stable batch
+00:00 +1: test/prekey_lifecycle_integration_test.dart: crash-safe vodozemac prekey lifecycle lost publication acknowledgement retries identical stable batch
+00:00 +2: test/prekey_lifecycle_integration_test.dart: crash-safe vodozemac prekey lifecycle lost publication acknowledgement retries identical stable batch
+00:00 +3: test/prekey_lifecycle_integration_test.dart: crash-safe vodozemac prekey lifecycle lost publication acknowledgement retries identical stable batch
+00:00 +4: test/prekey_lifecycle_integration_test.dart: crash-safe vodozemac prekey lifecycle consumed inbound OTK is replenished without rotating fallback
+00:00 +5: test/prekey_lifecycle_integration_test.dart: crash-safe vodozemac prekey lifecycle fallback rotates before expiry and old private fallback is retained
+00:00 +6: test/authorized_prekey_publication_test.dart: server payload carries device-authorized opaque prekey envelope
+00:00 +7: test/authorized_prekey_publication_test.dart: server payload carries device-authorized opaque prekey envelope
+00:00 +8: test/ffi_provider_integration_test.dart: Rust FFI engine reports the pinned engine and performs asynchronous round trip
+00:00 +9: test/handle_prekey_lifecycle_integration_test.dart: handle lifecycle retries the exact durable publication batch
 00:00 +10: test/handle_prekey_lifecycle_integration_test.dart: handle lifecycle retries the exact durable publication batch
-00:00 +11: test/handle_prekey_lifecycle_integration_test.dart: handle lifecycle retries the exact durable publication batch
-00:00 +12: test/authorized_prekey_publication_test.dart: server payload carries device-authorized opaque prekey envelope
+00:00 +11: test/ffi_provider_integration_test.dart: Loom provider composition reply completes ratchet and delayed messages decrypt out of order
+00:00 +12: test/ffi_provider_integration_test.dart: Loom provider composition revocation blocks new sends while delayed inbound traffic still opens
 00:00 +13: All tests passed!
 
 ## packages_loom_sessions.log
 53:No issues found!
 54-00:00 +0: loading test/backup_policy_test.dart
 55-00:00 +0: test/backup_policy_test.dart: active ratchet state is excluded from generic backup
-56-00:00 +1: test/backup_policy_test.dart: receive-only history may restore only as receive-only archive
-57-00:00 +2: test/prekey_authorization_test.dart: canonical statement is deterministic and binds bundle digest
-58-00:00 +3: test/prekey_authorization_test.dart: verified result can only be obtained through trust verifier
-59-00:00 +4: test/prekey_authorization_test.dart: revoked or untrusted device fails closed
-60-00:00 +5: test/prekey_authorization_test.dart: wrong provider protocol and expired authorization fail closed
-61-00:00 +6: test/prekey_authorization_test.dart: authorization cannot be assembled with a substituted bundle
-62-00:00 +7: test/prekey_authorization_wire_test.dart: round trips exact signed authorization material
-63-00:00 +8: test/prekey_authorization_wire_test.dart: rejects unknown fields and provider-bundle tampering
-64-00:00 +9: test/prekey_authorization_wire_test.dart: rejects expired or unsupported material at verifier boundary
-65-00:00 +10: test/state_protector_test.dart: state protection context accepts bounded opaque identifiers
-66-00:00 +11: test/state_protector_test.dart: state protection context rejects ambiguous or unbounded input
-67-00:00 +12: test/session_contracts_test.dart: session records require a protected state and valid remote device
-68-00:00 +13: test/session_contracts_test.dart: empty protected session state fails closed
-69-00:00 +14: test/session_contracts_test.dart: crypto outbox accepts an initial committed session revision
-70-00:00 +15: test/session_contracts_test.dart: negative crypto outbox revision fails closed
-71-00:00 +16: test/session_contracts_test.dart: empty packet id fails closed
-72-00:00 +17: test/prekey_retirement_test.dart: private prekey survives claim delay plus DTN lifetime and safety margin
+56-00:00 +1: test/prekey_authorization_wire_test.dart: round trips exact signed authorization material
+57-00:00 +2: test/prekey_authorization_wire_test.dart: round trips exact signed authorization material
+58-00:00 +3: test/prekey_authorization_wire_test.dart: rejects unknown fields and provider-bundle tampering
+59-00:00 +4: test/prekey_authorization_wire_test.dart: rejects expired or unsupported material at verifier boundary
+60-00:00 +5: test/prekey_authorization_test.dart: canonical statement is deterministic and binds bundle digest
+61-00:00 +6: test/prekey_authorization_test.dart: verified result can only be obtained through trust verifier
+62-00:00 +7: test/prekey_authorization_test.dart: revoked or untrusted device fails closed
+63-00:00 +8: test/prekey_authorization_test.dart: wrong provider protocol and expired authorization fail closed
+64-00:00 +9: test/prekey_authorization_test.dart: authorization cannot be assembled with a substituted bundle
+65-00:00 +10: test/prekey_retirement_test.dart: private prekey survives claim delay plus DTN lifetime and safety margin
+66-00:00 +11: test/session_contracts_test.dart: session records require a protected state and valid remote device
+67-00:00 +12: test/session_contracts_test.dart: empty protected session state fails closed
+68-00:00 +13: test/session_contracts_test.dart: crypto outbox accepts an initial committed session revision
+69-00:00 +14: test/session_contracts_test.dart: negative crypto outbox revision fails closed
+70-00:00 +15: test/session_contracts_test.dart: empty packet id fails closed
+71-00:00 +16: test/state_protector_test.dart: state protection context accepts bounded opaque identifiers
+72-00:00 +17: test/state_protector_test.dart: state protection context rejects ambiguous or unbounded input
 73-00:00 +18: All tests passed!
 --- tail ---
 + ffi 2.2.0
@@ -1028,156 +1079,156 @@ Analyzing loom_sessions...
 No issues found!
 00:00 +0: loading test/backup_policy_test.dart
 00:00 +0: test/backup_policy_test.dart: active ratchet state is excluded from generic backup
-00:00 +1: test/backup_policy_test.dart: receive-only history may restore only as receive-only archive
-00:00 +2: test/prekey_authorization_test.dart: canonical statement is deterministic and binds bundle digest
-00:00 +3: test/prekey_authorization_test.dart: verified result can only be obtained through trust verifier
-00:00 +4: test/prekey_authorization_test.dart: revoked or untrusted device fails closed
-00:00 +5: test/prekey_authorization_test.dart: wrong provider protocol and expired authorization fail closed
-00:00 +6: test/prekey_authorization_test.dart: authorization cannot be assembled with a substituted bundle
-00:00 +7: test/prekey_authorization_wire_test.dart: round trips exact signed authorization material
-00:00 +8: test/prekey_authorization_wire_test.dart: rejects unknown fields and provider-bundle tampering
-00:00 +9: test/prekey_authorization_wire_test.dart: rejects expired or unsupported material at verifier boundary
-00:00 +10: test/state_protector_test.dart: state protection context accepts bounded opaque identifiers
-00:00 +11: test/state_protector_test.dart: state protection context rejects ambiguous or unbounded input
-00:00 +12: test/session_contracts_test.dart: session records require a protected state and valid remote device
-00:00 +13: test/session_contracts_test.dart: empty protected session state fails closed
-00:00 +14: test/session_contracts_test.dart: crypto outbox accepts an initial committed session revision
-00:00 +15: test/session_contracts_test.dart: negative crypto outbox revision fails closed
-00:00 +16: test/session_contracts_test.dart: empty packet id fails closed
-00:00 +17: test/prekey_retirement_test.dart: private prekey survives claim delay plus DTN lifetime and safety margin
+00:00 +1: test/prekey_authorization_wire_test.dart: round trips exact signed authorization material
+00:00 +2: test/prekey_authorization_wire_test.dart: round trips exact signed authorization material
+00:00 +3: test/prekey_authorization_wire_test.dart: rejects unknown fields and provider-bundle tampering
+00:00 +4: test/prekey_authorization_wire_test.dart: rejects expired or unsupported material at verifier boundary
+00:00 +5: test/prekey_authorization_test.dart: canonical statement is deterministic and binds bundle digest
+00:00 +6: test/prekey_authorization_test.dart: verified result can only be obtained through trust verifier
+00:00 +7: test/prekey_authorization_test.dart: revoked or untrusted device fails closed
+00:00 +8: test/prekey_authorization_test.dart: wrong provider protocol and expired authorization fail closed
+00:00 +9: test/prekey_authorization_test.dart: authorization cannot be assembled with a substituted bundle
+00:00 +10: test/prekey_retirement_test.dart: private prekey survives claim delay plus DTN lifetime and safety margin
+00:00 +11: test/session_contracts_test.dart: session records require a protected state and valid remote device
+00:00 +12: test/session_contracts_test.dart: empty protected session state fails closed
+00:00 +13: test/session_contracts_test.dart: crypto outbox accepts an initial committed session revision
+00:00 +14: test/session_contracts_test.dart: negative crypto outbox revision fails closed
+00:00 +15: test/session_contracts_test.dart: empty packet id fails closed
+00:00 +16: test/state_protector_test.dart: state protection context accepts bounded opaque identifiers
+00:00 +17: test/state_protector_test.dart: state protection context rejects ambiguous or unbounded input
 00:00 +18: All tests passed!
 
 ## packages_loom_storage.log
 61:No issues found!
-62-00:00 +0: loading test/local_messaging_cleanup_test.dart
-63-00:00 +0: test/local_messaging_cleanup_test.dart: deleting a local message also cancels its pending send
-64-00:00 +1: test/local_messaging_cleanup_test.dart: deleting a local message also cancels its pending send
-65-00:00 +2: test/local_messaging_cleanup_test.dart: deleting a local message also cancels its pending send
-66-00:00 +3: test/local_messaging_cleanup_test.dart: deleting a local message also cancels its pending send
-67-00:00 +4: test/local_messaging_cleanup_test.dart: deleting a local message also cancels its pending send
-68-00:00 +5: test/group_store_test.dart: a quarantined inbox event advances the cursor without touching state
-69-00:00 +6: test/local_messaging_cleanup_test.dart: clearing a local conversation removes its messages and pending sends
-70-00:00 +7: test/account_root_store_v2_test.dart: trusted root pin is idempotent and exact version resolves
-71-00:00 +8: test/provider_state_store_test.dart: provider state and session can commit in one bootstrap transaction
+62-00:00 +0: loading test/peer_identity_pinning_test.dart
+63-00:00 +0: test/peer_identity_pinning_test.dart: first contact persists and changed identity never replaces known binding
+64-00:00 +1: test/offline_read_and_order_test.dart: receipt outbox survives restart, deduplicates, and rolls back with inbox writes
+65-00:00 +2: test/offline_read_and_order_test.dart: observed incoming route survives restart and canonical ID reconciliation
+66-00:00 +3: test/offline_read_and_order_test.dart: an observed outgoing Nearby hop changes route without fabricating delivery
+67-00:00 +4: test/offline_read_and_order_test.dart: an interrupted inbox write leaves the event retryable
+68-00:00 +5: test/offline_read_and_order_test.dart: old DTN microsecond order cannot replace the newer server preview
+69-00:00 +6: test/offline_read_and_order_test.dart: a delayed DTN duplicate preserves the canonical server ID and order
+70-00:00 +7: test/offline_read_and_order_test.dart: offline reads survive restart, stale counts and server reconciliation
+71-00:00 +8: test/offline_read_and_order_test.dart: legacy delivery repair replays evidence once without deleting messages
 72-00:00 +9: test/provider_state_store_test.dart: provider state and session can commit in one bootstrap transaction
 73-00:00 +10: test/provider_state_store_test.dart: provider mutation and session mutation roll back together
 74-00:00 +11: test/provider_state_store_test.dart: provider state revision CAS rejects stale or skipped updates
 75-00:00 +12: test/provider_state_store_test.dart: experimental crypto schema v1 migrates additively to provider-state v2
-76-00:00 +13: test/relay_store_test.dart: relay store deduplicates and prunes expired bundles
-77-00:00 +14: test/conversation_preferences_test.dart: local flags survive stale remote upserts and incoming messages
-78-00:00 +15: test/conversation_preferences_test.dart: mute duration expires without losing archive or pin state
-79-00:00 +16: test/conversation_preferences_test.dart: version 5 migration and disk reopen preserve opaque history
-80-00:00 +17: test/conversation_preferences_test.dart: clearing history keeps the chat and tombstones erased messages
-81-00:00 +18: test/conversation_preferences_test.dart: keyset pages handle identical times and mixed local/server orders
-82-00:00 +19: test/device_directory_store_v2_test.dart: verified directory persists latest key and rejects revision rollback
-83-00:00 +20: test/device_directory_store_v2_test.dart: revocation is sticky but a later higher key version can be authorized
-84-00:00 +21: test/device_directory_store_v2_test.dart: same revision is idempotent only for exact snapshot bytes
-85-00:00 +22: test/security_store_test.dart: observing a changed fingerprint invalidates prior verification
+76-00:00 +13: test/crypto_state_store_test.dart: session advancement, PacketId, and exact ciphertext commit together
+77-00:00 +14: test/crypto_state_store_test.dart: rollback leaves ratchet state, PacketId, and outbox unchanged
+78-00:00 +15: test/crypto_state_store_test.dart: stale session revision fails closed
+79-00:00 +16: test/crypto_state_store_test.dart: same operation id is idempotent only for identical packet and ciphertext
+80-00:00 +17: test/crypto_state_store_test.dart: PacketId cannot be assigned to a second crypto operation
+81-00:00 +18: test/crypto_state_store_test.dart: pending outbox can be rescheduled and acknowledged without rewriting ciphertext
+82-00:00 +19: test/local_deletion_test.dart: message tombstone survives restart, canonical ID change and DTN replay
+83-00:00 +20: test/local_deletion_test.dart: delete chat suppresses catalogue/replay; new message unhides without resurrecting history
+84-00:00 +21: test/local_deletion_test.dart: delete cancels queued sends and retry cannot re-enqueue a tombstoned client ID
+85-00:00 +22: test/relay_store_test.dart: relay store deduplicates and prunes expired bundles
 --- tail ---
-00:00 +4: test/local_messaging_cleanup_test.dart: deleting a local message also cancels its pending send
-00:00 +5: test/group_store_test.dart: a quarantined inbox event advances the cursor without touching state
-00:00 +6: test/local_messaging_cleanup_test.dart: clearing a local conversation removes its messages and pending sends
-00:00 +7: test/account_root_store_v2_test.dart: trusted root pin is idempotent and exact version resolves
-00:00 +8: test/provider_state_store_test.dart: provider state and session can commit in one bootstrap transaction
+00:00 +4: test/offline_read_and_order_test.dart: an interrupted inbox write leaves the event retryable
+00:00 +5: test/offline_read_and_order_test.dart: old DTN microsecond order cannot replace the newer server preview
+00:00 +6: test/offline_read_and_order_test.dart: a delayed DTN duplicate preserves the canonical server ID and order
+00:00 +7: test/offline_read_and_order_test.dart: offline reads survive restart, stale counts and server reconciliation
+00:00 +8: test/offline_read_and_order_test.dart: legacy delivery repair replays evidence once without deleting messages
 00:00 +9: test/provider_state_store_test.dart: provider state and session can commit in one bootstrap transaction
 00:00 +10: test/provider_state_store_test.dart: provider mutation and session mutation roll back together
 00:00 +11: test/provider_state_store_test.dart: provider state revision CAS rejects stale or skipped updates
 00:00 +12: test/provider_state_store_test.dart: experimental crypto schema v1 migrates additively to provider-state v2
-00:00 +13: test/relay_store_test.dart: relay store deduplicates and prunes expired bundles
-00:00 +14: test/conversation_preferences_test.dart: local flags survive stale remote upserts and incoming messages
-00:00 +15: test/conversation_preferences_test.dart: mute duration expires without losing archive or pin state
-00:00 +16: test/conversation_preferences_test.dart: version 5 migration and disk reopen preserve opaque history
-00:00 +17: test/conversation_preferences_test.dart: clearing history keeps the chat and tombstones erased messages
-00:00 +18: test/conversation_preferences_test.dart: keyset pages handle identical times and mixed local/server orders
-00:00 +19: test/device_directory_store_v2_test.dart: verified directory persists latest key and rejects revision rollback
-00:00 +20: test/device_directory_store_v2_test.dart: revocation is sticky but a later higher key version can be authorized
-00:00 +21: test/device_directory_store_v2_test.dart: same revision is idempotent only for exact snapshot bytes
-00:00 +22: test/security_store_test.dart: observing a changed fingerprint invalidates prior verification
-00:00 +23: test/contact_store_test.dart: contact persistence keeps resolved identity and canonical routing data
-00:00 +24: test/contact_store_test.dart: contact persistence keeps resolved identity and canonical routing data
-00:00 +25: test/contact_store_test.dart: contact persistence keeps resolved identity and canonical routing data
-00:00 +26: test/federation_replay_store_test.dart: federation replay store atomically rejects duplicate event ids
-00:00 +27: test/messaging_store_test.dart: group preferences persist without storing MLS plaintext in legacy tables
-00:00 +28: test/messaging_store_test.dart: outbox failure rolls back the message and conversation ordering
-00:00 +29: test/messaging_store_test.dart: stale sync and retry state preserve a delivered or read message
-00:00 +30: test/messaging_store_test.dart: stores conversations, messages, pending operations and cursors
-00:00 +31: test/v2_message_state_store_test.dart: logical MessageId dedup is sender-bound and survives restart
-00:01 +32: test/v2_message_state_store_test.dart: same MessageId from a different authenticated sender fails closed
-00:01 +33: test/v2_message_state_store_test.dart: same logical MessageId may map independently to multiple recipient devices
-00:01 +34: test/v2_message_state_store_test.dart: outbound logical/device mapping is immutable and PacketId is unique
-00:01 +35: test/v2_message_state_store_test.dart: delivery receipt staging is durable and replayable across crash boundary
-00:01 +36: test/prekey_trust_resolver_test.dart: returns signing key only after local verification
-00:01 +37: test/prekey_trust_resolver_test.dart: returns signing key only after local verification
-00:01 +38: test/prekey_trust_resolver_test.dart: returns signing key only after local verification
-00:01 +39: test/prekey_trust_resolver_test.dart: returns signing key only after local verification
-00:01 +40: test/prekey_trust_resolver_test.dart: revocation is sticky and prevents prekey trust resolution
-00:01 +41: test/prekey_trust_resolver_test.dart: fails closed for unmapped account and unsupported key version
-00:01 +42: test/crypto_state_store_test.dart: session advancement, PacketId, and exact ciphertext commit together
-00:01 +43: test/crypto_state_store_test.dart: rollback leaves ratchet state, PacketId, and outbox unchanged
-00:01 +44: test/offline_read_and_order_test.dart: receipt outbox survives restart, deduplicates, and rolls back with inbox writes
-00:01 +45: test/offline_read_and_order_test.dart: receipt outbox survives restart, deduplicates, and rolls back with inbox writes
-00:01 +46: test/offline_read_and_order_test.dart: receipt outbox survives restart, deduplicates, and rolls back with inbox writes
-00:01 +47: test/offline_read_and_order_test.dart: receipt outbox survives restart, deduplicates, and rolls back with inbox writes
-00:01 +48: test/offline_read_and_order_test.dart: receipt outbox survives restart, deduplicates, and rolls back with inbox writes
-00:01 +49: test/offline_read_and_order_test.dart: observed incoming route survives restart and canonical ID reconciliation
-00:01 +50: test/offline_read_and_order_test.dart: an observed outgoing Nearby hop changes route without fabricating delivery
-00:01 +51: test/offline_read_and_order_test.dart: an interrupted inbox write leaves the event retryable
-00:01 +52: test/peer_identity_pinning_test.dart: first contact persists and changed identity never replaces known binding
-00:01 +53: test/peer_identity_pinning_test.dart: first contact persists and changed identity never replaces known binding
-00:01 +54: test/peer_identity_pinning_test.dart: first contact persists and changed identity never replaces known binding
-00:01 +55: test/peer_identity_pinning_test.dart: first contact persists and changed identity never replaces known binding
-00:01 +56: test/peer_identity_pinning_test.dart: first contact persists and changed identity never replaces known binding
-00:01 +57: test/local_deletion_test.dart: message tombstone survives restart, canonical ID change and DTN replay
-00:01 +58: test/local_deletion_test.dart: message tombstone survives restart, canonical ID change and DTN replay
-00:01 +59: test/local_deletion_test.dart: message tombstone survives restart, canonical ID change and DTN replay
-00:01 +60: test/local_deletion_test.dart: message tombstone survives restart, canonical ID change and DTN replay
-00:01 +61: test/local_deletion_test.dart: delete chat suppresses catalogue/replay; new message unhides without resurrecting history
-00:01 +62: test/local_deletion_test.dart: delete cancels queued sends and retry cannot re-enqueue a tombstoned client ID
+00:00 +13: test/crypto_state_store_test.dart: session advancement, PacketId, and exact ciphertext commit together
+00:00 +14: test/crypto_state_store_test.dart: rollback leaves ratchet state, PacketId, and outbox unchanged
+00:00 +15: test/crypto_state_store_test.dart: stale session revision fails closed
+00:00 +16: test/crypto_state_store_test.dart: same operation id is idempotent only for identical packet and ciphertext
+00:00 +17: test/crypto_state_store_test.dart: PacketId cannot be assigned to a second crypto operation
+00:00 +18: test/crypto_state_store_test.dart: pending outbox can be rescheduled and acknowledged without rewriting ciphertext
+00:00 +19: test/local_deletion_test.dart: message tombstone survives restart, canonical ID change and DTN replay
+00:00 +20: test/local_deletion_test.dart: delete chat suppresses catalogue/replay; new message unhides without resurrecting history
+00:00 +21: test/local_deletion_test.dart: delete cancels queued sends and retry cannot re-enqueue a tombstoned client ID
+00:00 +22: test/relay_store_test.dart: relay store deduplicates and prunes expired bundles
+00:00 +23: test/messaging_store_test.dart: group preferences persist without storing MLS plaintext in legacy tables
+00:00 +24: test/messaging_store_test.dart: outbox failure rolls back the message and conversation ordering
+00:00 +25: test/security_store_test.dart: observing a changed fingerprint invalidates prior verification
+00:00 +26: test/security_store_test.dart: observing a changed fingerprint invalidates prior verification
+00:00 +27: test/security_store_test.dart: observing a changed fingerprint invalidates prior verification
+00:00 +28: test/security_store_test.dart: removed device remains revoked if an old signed bundle reappears
+00:00 +29: test/security_store_test.dart: security events are idempotent by event id
+00:00 +30: test/account_root_store_v2_test.dart: trusted root pin is idempotent and exact version resolves
+00:00 +31: test/account_root_store_v2_test.dart: same account root version cannot be rebound to different key
+00:00 +32: test/group_store_test.dart: state CAS commits with each queued message; a pending commit blocks new staging
+00:00 +33: test/group_store_test.dart: acknowledgement records self echo and encrypted history in the same transaction
+00:00 +34: test/group_store_test.dart: an authoritative rejected commit restores checkpoint with a new database version
+00:00 +35: test/group_store_test.dart: a rejected old-epoch message retains advanced ratchet state and a retry draft
+00:00 +36: test/group_store_test.dart: a quarantined inbox event advances the cursor without touching state
+00:00 +37: test/prekey_trust_resolver_test.dart: returns signing key only after local verification
+00:00 +38: test/prekey_trust_resolver_test.dart: revocation is sticky and prevents prekey trust resolution
+00:00 +39: test/prekey_trust_resolver_test.dart: fails closed for unmapped account and unsupported key version
+00:00 +40: test/v2_message_state_store_test.dart: logical MessageId dedup is sender-bound and survives restart
+00:00 +41: test/v2_message_state_store_test.dart: same MessageId from a different authenticated sender fails closed
+00:00 +42: test/v2_message_state_store_test.dart: same logical MessageId may map independently to multiple recipient devices
+00:00 +43: test/v2_message_state_store_test.dart: outbound logical/device mapping is immutable and PacketId is unique
+00:00 +44: test/v2_message_state_store_test.dart: delivery receipt staging is durable and replayable across crash boundary
+00:00 +45: test/v2_message_state_store_test.dart: same logical message can stage independent receipts per device
+00:00 +46: test/v2_message_state_store_test.dart: conflicting receipt packet cannot replace staged logical/device receipt
+00:00 +47: test/v2_message_state_store_test.dart: prune removes expired seen/correlation state but preserves pending receipt mapping
+00:00 +48: test/secure_sqlite_test.dart: unconfigured databases keep legacy SQLite behavior
+00:00 +49: test/secure_sqlite_test.dart: configured key requires SQLCipher and a secure key
+00:00 +50: test/secure_sqlite_test.dart: rejects keys that are not exactly 256 bits
+00:00 +51: test/conversation_preferences_test.dart: local flags survive stale remote upserts and incoming messages
+00:01 +52: test/local_messaging_cleanup_test.dart: deleting a local message also cancels its pending send
+00:01 +53: test/local_messaging_cleanup_test.dart: deleting a local message also cancels its pending send
+00:01 +54: test/local_messaging_cleanup_test.dart: deleting a local message also cancels its pending send
+00:01 +55: test/local_messaging_cleanup_test.dart: deleting a local message also cancels its pending send
+00:01 +56: test/conversation_preferences_test.dart: keyset pages handle identical times and mixed local/server orders
+00:01 +57: test/conversation_preferences_test.dart: keyset pages handle identical times and mixed local/server orders
+00:01 +58: test/federation_replay_store_test.dart: federation replay store atomically rejects duplicate event ids
+00:01 +59: test/contact_store_test.dart: contact persistence keeps resolved identity and canonical routing data
+00:01 +60: test/device_directory_store_v2_test.dart: verified directory persists latest key and rejects revision rollback
+00:01 +61: test/device_directory_store_v2_test.dart: revocation is sticky but a later higher key version can be authorized
+00:01 +62: test/device_directory_store_v2_test.dart: same revision is idempotent only for exact snapshot bytes
 00:01 +63: All tests passed!
 
 ## packages_loom_transport.log
 65:No issues found!
-66-00:00 +0: loading test/nearby_internet_gateway_test.dart
-67-00:00 +0: test/nearby_internet_gateway_test.dart: offline phone hands routed packet to claimed nearby Internet gateway
+66-00:00 +0: loading test/destination_node_uplink_test.dart
+67-00:00 +0: test/destination_node_uplink_test.dart: uploads eligible packet only after destination Node verification
 68-00:00 +1: test/nearby_internet_gateway_test.dart: offline phone hands routed packet to claimed nearby Internet gateway
 69-00:00 +2: test/nearby_internet_gateway_test.dart: offline phone hands routed packet to claimed nearby Internet gateway
 70-00:00 +3: test/nearby_internet_gateway_test.dart: offline phone hands routed packet to claimed nearby Internet gateway
 71-00:00 +4: test/nearby_internet_gateway_test.dart: offline phone hands routed packet to claimed nearby Internet gateway
-72-00:00 +5: test/nearby_internet_gateway_test.dart: offline phone hands routed packet to claimed nearby Internet gateway
-73-00:00 +6: test/nearby_internet_gateway_test.dart: offline phone hands routed packet to claimed nearby Internet gateway
-74-00:00 +7: test/nearby_internet_gateway_test.dart: offline phone hands routed packet to claimed nearby Internet gateway
-75-00:00 +8: test/nearby_internet_gateway_test.dart: offline phone hands routed packet to claimed nearby Internet gateway
-76-00:00 +9: test/nearby_internet_gateway_test.dart: offline phone hands routed packet to claimed nearby Internet gateway
-77-00:00 +10: test/nearby_internet_gateway_test.dart: offline phone hands routed packet to claimed nearby Internet gateway
-78-00:00 +11: test/nearby_internet_gateway_test.dart: claimed nearby Internet gateway never receives the final copy
-79-00:00 +12: test/nearby_dtn_peer_bootstrap_test.dart: nearby DTN peers mutually authenticate and derive a secure link
-80-00:00 +13: test/nearby_dtn_peer_bootstrap_test.dart: peer relay consent is authenticated but never grants gateway trust
-81-00:00 +14: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
-82-00:00 +15: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
-83-00:00 +16: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
+72-00:00 +5: test/nearby_internet_gateway_test.dart: claimed nearby Internet gateway never receives the final copy
+73-00:00 +6: test/connectivity_capabilities_test.dart: capability snapshot derives legacy display without collapsing router state
+74-00:00 +7: test/connectivity_capabilities_test.dart: background restriction disables active discovery without erasing paths
+75-00:00 +8: test/nearby_direct_delivery_test.dart: nearby direct delivery stores only opaque envelope and preserves reconciliation clientId
+76-00:00 +9: test/nearby_direct_delivery_test.dart: nearby direct delivery stores only opaque envelope and preserves reconciliation clientId
+77-00:00 +10: test/nearby_direct_delivery_test.dart: nearby direct delivery stores only opaque envelope and preserves reconciliation clientId
+78-00:00 +11: test/nearby_direct_delivery_test.dart: nearby direct delivery rejects wrong recipient identity
+79-00:00 +12: test/route_policy_test.dart: verified LAN route to the same Home Node is preferred
+80-00:00 +13: test/route_policy_test.dart: unverified or wrong-node LAN candidates are rejected
+81-00:00 +14: test/route_policy_test.dart: identity-verified private LAN endpoints are eligible
+82-00:00 +15: test/route_policy_test.dart: plaintext public endpoints remain ineligible
+83-00:00 +16: test/nearby_dtn_round_runner_test.dart: DTN round advertises only short-lived rendezvous metadata
 84-00:00 +17: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 85-00:00 +18: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 86-00:00 +19: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 87-00:00 +20: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
-88-00:00 +21: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
-89-00:00 +22: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
+88-00:01 +21: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
+89-00:01 +22: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 --- tail ---
-00:00 +16: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
+00:00 +16: test/nearby_dtn_round_runner_test.dart: DTN round advertises only short-lived rendezvous metadata
 00:00 +17: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 00:00 +18: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 00:00 +19: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 00:00 +20: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
-00:00 +21: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
-00:00 +22: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
-00:00 +23: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
-00:00 +24: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
-00:00 +25: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
-00:00 +26: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
-00:00 +27: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
-00:00 +28: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
-00:00 +29: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
-00:00 +30: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
-00:00 +31: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
+00:01 +21: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
+00:01 +22: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
+00:01 +23: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
+00:01 +24: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
+00:01 +25: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
+00:01 +26: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
+00:01 +27: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
+00:01 +28: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
+00:01 +29: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
+00:01 +30: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
+00:01 +31: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 00:01 +32: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 00:01 +33: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 00:01 +34: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
@@ -1202,9 +1253,9 @@ No issues found!
 00:02 +53: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 00:02 +54: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 00:02 +55: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
-00:02 +56: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
-00:02 +57: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
-00:02 +58: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
+00:03 +56: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
+00:03 +57: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
+00:03 +58: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 00:03 +59: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 00:03 +60: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 00:03 +61: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
@@ -1212,13 +1263,13 @@ No issues found!
 00:03 +63: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 00:03 +64: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 00:03 +65: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
-00:04 +66: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
-00:04 +67: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
-00:04 +68: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
-00:04 +69: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
-00:04 +70: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
-00:04 +71: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
+00:03 +66: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
+00:03 +67: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
+00:03 +68: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
+00:03 +69: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
+00:03 +70: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
+00:03 +71: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 00:04 +72: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 00:04 +73: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 00:04 +74: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
-00:05 +75: All tests passed!
+00:04 +75: All tests passed!
