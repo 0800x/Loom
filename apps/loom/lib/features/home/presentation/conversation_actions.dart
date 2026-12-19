@@ -807,7 +807,7 @@ class _TypingIndicatorState extends State<_TypingIndicator>
     with SingleTickerProviderStateMixin {
   late final AnimationController _clock = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1100),
+    duration: LoomMotion.typingLoop,
   );
 
   @override

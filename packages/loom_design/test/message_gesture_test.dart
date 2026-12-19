@@ -31,16 +31,25 @@ void main() {
       final gesture = await tester.startGesture(
         tester.getCenter(find.byType(LoomSwipeToReply)),
       );
+      // Rubber band: 150dp of finger travel displays ~63dp, past the 56dp
+      // threshold. 60dp only displays ~41dp and must not reply.
       await gesture.moveBy(Offset(60 * sign, 0));
       await tester.pump();
       expect(replies, 0);
+      await gesture.moveBy(Offset(90 * sign, 0));
+      await tester.pump();
       await gesture.up();
       await tester.pumpAndSettle();
       expect(replies, 1);
-      final moved = tester.widget<AnimatedContainer>(
-        find.byType(AnimatedContainer),
+      final moved = tester.widget<Transform>(
+        find
+            .descendant(
+              of: find.byType(LoomSwipeToReply),
+              matching: find.byType(Transform),
+            )
+            .first,
       );
-      expect(moved.transform!.getTranslation().x, 0);
+      expect(moved.transform.getTranslation().x, 0);
     });
     testWidgets('$direction small, reversed and vertical drags do not reply', (
       tester,

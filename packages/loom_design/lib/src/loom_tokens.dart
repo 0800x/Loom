@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
+import 'package:flutter/services.dart';
+
+import 'loom_accessibility.dart';
 
 abstract final class LoomSpacing {
   static const double xxs = 4;
@@ -149,14 +153,61 @@ abstract final class LoomTypeScale {
   static const double labelHeight = 1.3;
 }
 
+/// One motion system for every Loom surface. Durations, curves and the spring
+/// live here so no widget carries a magic number. Reduce-motion is honored by
+/// [durationOf], which collapses motion to zero or a short cross-fade.
 abstract final class LoomMotion {
-  static const Duration micro = Duration(milliseconds: 120);
-  static const Duration component = Duration(milliseconds: 180);
+  // Durations (chat spec: instant / fast / base / emphasized / slow).
+  static const Duration instant = Duration(milliseconds: 90);
+  static const Duration fast = Duration(milliseconds: 140);
+  static const Duration base = Duration(milliseconds: 220);
+  static const Duration emphasizedDuration = Duration(milliseconds: 340);
+  static const Duration slow = Duration(milliseconds: 520);
+  // Legacy names kept so existing call sites keep compiling.
+  static const Duration micro = instant;
+  static const Duration component = fast;
   static const Duration route = Duration(milliseconds: 260);
-  static const Duration choreography = Duration(milliseconds: 340);
+  static const Duration choreography = emphasizedDuration;
+  /// Typing dots loop; the wave repeats every 900ms.
+  static const Duration typingLoop = Duration(milliseconds: 900);
+  /// Cross-fade used in place of movement under reduce-motion.
+  static const Duration reducedFade = Duration(milliseconds: 100);
+
   static const Curve standard = Curves.easeOutCubic;
-  static const Curve emphasized = Cubic(0.2, 0.8, 0.2, 1);
+  static const Curve emphasized = Cubic(0.2, 0.0, 0.0, 1.0);
   static const Curve exit = Curves.easeInCubic;
+
+  /// Slightly underdamped pop / settle spring.
+  static const SpringDescription spring = SpringDescription(
+    mass: 1,
+    stiffness: 420,
+    damping: 26,
+  );
+
+  /// Returns [d] normally; under reduce-motion returns zero, or a cross-fade
+  /// of at most [reducedFade] when [crossFade] is true.
+  static Duration durationOf(
+    BuildContext context,
+    Duration d, {
+    bool crossFade = false,
+  }) {
+    if (!LoomAccessibility.fromContext(context).reduceMotion) return d;
+    if (!crossFade) return Duration.zero;
+    return d < reducedFade ? d : reducedFade;
+  }
+}
+
+/// Centralized haptics. Plain taps stay silent; haptics stay on under
+/// reduce-motion because they are not motion (the app has no separate toggle).
+abstract final class LoomHaptics {
+  /// Thresholds crossed, toggles, picker ticks.
+  static void selection() => HapticFeedback.selectionClick();
+
+  /// Long-press lift, send, arming a gesture.
+  static void light() => HapticFeedback.lightImpact();
+
+  /// Destructive confirmation.
+  static void medium() => HapticFeedback.mediumImpact();
 }
 
 /// Legacy paired-tint recipe kept for API compatibility. Bubbles now use
