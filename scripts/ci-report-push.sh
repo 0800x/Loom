@@ -33,7 +33,16 @@ fail() {
 }
 git config user.name 'github-actions[bot]'
 git config user.email 'github-actions[bot]@users.noreply.github.com'
-git add -A -- "$@" >>"$log" 2>&1 || fail "git add failed"
+# Skip paths that were not produced (e.g. captures when rendering failed).
+paths=()
+for p in "$@"; do
+  if [[ -e "$p" ]]; then paths+=("$p"); else echo "skip missing $p" >>"$log"; fi
+done
+if [[ "${#paths[@]}" -eq 0 ]]; then
+  echo "No report paths exist; nothing to publish."
+  exit 0
+fi
+git add -A -- "${paths[@]}" >>"$log" 2>&1 || fail "git add failed"
 if git diff --cached --quiet; then
   echo "No report changes to publish."
   exit 0
