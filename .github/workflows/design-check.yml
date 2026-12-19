@@ -295,17 +295,18 @@ jobs:
       - name: Post git and API diagnostics as commit comments
         shell: bash
         run: |
-          set -uo pipefail
           post() {
             gh api --method POST "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/comments" -f body="$1" > /tmp/post.out 2>&1
             echo "post exit=$? $(head -c 300 /tmp/post.out)"
           }
-          post "diag1 whoami/ref: ref=${GITHUB_REF} head=$(git rev-parse --abbrev-ref HEAD) sha=$(git rev-parse HEAD)"
-          post "diag2 remote: $(git remote -v | tr '\n' ' ') status: $(git status --short | head -20 | tr '\n' ' ')"
-          post "diag3 pull: $(git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>&1; echo exit=$?)"
-          post "diag4 dry push: $(git push --dry-run origin "HEAD:$GITHUB_REF_NAME" 2>&1; echo exit=$?)"
-          post "diag5 perms test: $(git config --get user.name || echo none)"
+          post "diag1 ref=${GITHUB_REF} branch=$(git rev-parse --abbrev-ref HEAD) sha=$(git rev-parse HEAD)"
+          post "diag2 remotes=$(git remote -v | tr '\n' ' ') status=$(git status --short | head -20 | tr '\n' ' ')"
+          post "diag3 pull=$(git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>&1; echo exit=$?)"
+          post "diag4 dryrun=$(git push --dry-run origin "HEAD:$GITHUB_REF_NAME" 2>&1; echo exit=$?)"
+          post "diag5 identity=$(git config --get user.name || echo none)"
 
+  update-goldens:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'update-goldens' && github.ref_name != 'main'
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     permissions:
