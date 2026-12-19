@@ -1,4 +1,4 @@
-# captures report for a2d22d0a444b734da1b8cc7d861bd5ec0a5897be (job result: success)
+# captures report for 3f8bc4a470c20b2b7c26025aabbb46adaa6ea8e3 (job result: success)
 --- tail ---
   platform 3.1.6 (3.2.0 available)
   posix 6.0.1 (6.5.4 available)
@@ -48,15 +48,15 @@ Try `flutter pub outdated` for more information.
 00:00 +0: loading /home/runner/work/Loom/Loom/apps/loom/test/product_screenshots_test.dart
 00:00 +0: (setUpAll)
 00:00 +0: English product capture mobile light
-00:00 +1: English product capture desktop light
-00:01 +2: English product capture mobile dark
-00:01 +3: English product capture desktop dark
-00:01 +4: English product capture mobile oled
-00:01 +5: English product capture desktop oled
-00:02 +6: English settings and onboarding capture light
+00:01 +1: English product capture desktop light
+00:02 +2: English product capture mobile dark
+00:02 +3: English product capture desktop dark
+00:02 +4: English product capture mobile oled
+00:03 +5: English product capture desktop oled
+00:03 +6: English settings and onboarding capture light
 LiquidGlassLens: refraction unavailable (no Impeller and no ancestor LiquidGlassView). Falling back to a frosted (blur + tint) look. Refraction needs Impeller, or an ancestor LiquidGlassView with a backgroundWidget on Skia/Web.
-00:02 +7: English settings and onboarding capture dark
-00:02 +8: English settings and onboarding capture oled
-00:02 +9: Desktop production music surface with mocked playback state (variant: TargetPlatform.windows)
-00:03 +10: (tearDownAll)
-00:03 +10: All tests passed!
+00:03 +7: English settings and onboarding capture dark
+00:04 +8: English settings and onboarding capture oled
+00:04 +9: Desktop production music surface with mocked playback state (variant: TargetPlatform.windows)
+00:05 +10: (tearDownAll)
+00:05 +10: All tests passed!
