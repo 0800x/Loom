@@ -56,7 +56,8 @@ class LoomOnboardingShell extends StatelessWidget {
                 final motionDuration = reduceMotion
                     ? Duration.zero
                     : LoomMotion.component;
-                final scrollWholePage = compact && !keyboardOpen;
+                final scrollWholePage =
+                    compact || MediaQuery.textScalerOf(context).scale(16) > 22;
                 final content = Column(
                   mainAxisSize: scrollWholePage
                       ? MainAxisSize.min
@@ -73,6 +74,7 @@ class LoomOnboardingShell extends StatelessWidget {
                       duration: motionDuration,
                       child: Text(
                         title,
+                        textAlign: TextAlign.center,
                         key: ValueKey(title),
                         style: Theme.of(context).textTheme.headlineSmall
                             ?.copyWith(fontWeight: FontWeight.w700),
@@ -84,6 +86,7 @@ class LoomOnboardingShell extends StatelessWidget {
                         duration: motionDuration,
                         child: Text(
                           subtitle,
+                          textAlign: TextAlign.center,
                           key: ValueKey(subtitle),
                           style: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(color: context.loom.textSecondary),
@@ -138,7 +141,9 @@ class LoomOnboardingShell extends StatelessWidget {
                           child: ConstrainedBox(
                             constraints: BoxConstraints(
                               minHeight:
-                                  constraints.maxHeight - 2 * LoomSpacing.md,
+                                  (constraints.maxHeight - 2 * LoomSpacing.md)
+                                      .clamp(0.0, double.infinity)
+                                      .toDouble(),
                             ),
                             child: content,
                           ),
@@ -148,7 +153,7 @@ class LoomOnboardingShell extends StatelessWidget {
 
                 return Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 720),
+                    constraints: const BoxConstraints(maxWidth: 560),
                     child: padded,
                   ),
                 );

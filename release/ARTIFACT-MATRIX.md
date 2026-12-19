@@ -2,7 +2,7 @@
 
 Artifacts use the public label `0.3.0-alpha.1`. Check the exact revision and
 signing status in each generated build manifest and the corresponding
-[Actions run](https://github.com/0800x/Loom/actions/workflows/loom-alpha.yml).
+[Actions run](https://github.com/0800x/Loom/actions/workflows/android.yml).
 
 | Platform | Architecture and format | Signing |
 | --- | --- | --- |

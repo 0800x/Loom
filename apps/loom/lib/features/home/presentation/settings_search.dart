@@ -3,11 +3,13 @@ part of 'messenger_shell.dart';
 Future<void> _searchSettings(
   BuildContext context,
   List<(IconData, String, String?)> entries,
+  Map<String, String> subtitles,
 ) async {
   final route = await showSearch<String>(
     context: context,
     delegate: _SettingsSearchDelegate(
       entries,
+      subtitles,
       tr(context, 'Search settings', 'جستجوی تنظیمات'),
     ),
   );
@@ -16,9 +18,10 @@ Future<void> _searchSettings(
 }
 
 class _SettingsSearchDelegate extends SearchDelegate<String> {
-  _SettingsSearchDelegate(this.entries, String label)
+  _SettingsSearchDelegate(this.entries, this.subtitles, String label)
     : super(searchFieldLabel: label);
 
+  final Map<String, String> subtitles;
   final List<(IconData, String, String?)> entries;
 
   @override
@@ -45,11 +48,19 @@ class _SettingsSearchDelegate extends SearchDelegate<String> {
   Widget buildSuggestions(BuildContext context) => _results(context);
 
   Widget _results(BuildContext context) {
-    final needle = query.trim().toLowerCase();
+    String normalize(String value) => value
+        .toLowerCase()
+        .replaceAll('ي', 'ی')
+        .replaceAll('ك', 'ک')
+        .replaceAll(RegExp(r'[\s‌]+'), '');
+    final needle = normalize(query);
     final matches = entries
         .where(
           (entry) =>
-              entry.$3 != null && entry.$2.toLowerCase().contains(needle),
+              entry.$3 != null &&
+              normalize(
+                '${entry.$2} ${subtitles[entry.$3] ?? ''} ${entry.$3}',
+              ).contains(needle),
         )
         .toList(growable: false);
     if (matches.isEmpty) {
@@ -65,6 +76,9 @@ class _SettingsSearchDelegate extends SearchDelegate<String> {
         return ListTile(
           leading: Icon(entry.$1),
           title: Text(entry.$2),
+          subtitle: subtitles[entry.$3] == null
+              ? null
+              : Text(subtitles[entry.$3]!),
           onTap: () => close(context, entry.$3!),
         );
       },

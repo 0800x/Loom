@@ -10,12 +10,7 @@ enum LoomThemeMode { light, dark, oled }
 /// icon/shape so state never relies on color alone.
 enum LoomRouteKind { homeNode, federation, lan, nearby }
 
-/// A theme-aware modal scrim so barriers melt into both appearances.
-///
-/// White + emerald identity: white dominates light surfaces, one fresh
-/// emerald green is the only brand color, dark/OLED use green-tinted
-/// neutrals. Green means primary actions, selection, outgoing bubbles,
-/// links, focus, active nav and read ticks — nothing else.
+/// Ink surfaces with a teal accent and independent route and status colors.
 @immutable
 class LoomPalette extends ThemeExtension<LoomPalette> {
   const LoomPalette({
@@ -223,10 +218,8 @@ class LoomPalette extends ThemeExtension<LoomPalette> {
       onBubbleIncoming: c(onBubbleIncoming, other.onBubbleIncoming),
       success: c(success, other.success),
       routeNearby: c(routeNearby, other.routeNearby),
-      avatarBackgrounds:
-          lerpList(avatarBackgrounds, other.avatarBackgrounds),
-      avatarForegrounds:
-          lerpList(avatarForegrounds, other.avatarForegrounds),
+      avatarBackgrounds: lerpList(avatarBackgrounds, other.avatarBackgrounds),
+      avatarForegrounds: lerpList(avatarForegrounds, other.avatarForegrounds),
       scrim: c(scrim, other.scrim),
     );
   }
@@ -236,17 +229,17 @@ abstract final class LoomTheme {
   // White + emerald. White dominates light surfaces; emerald is the only
   // brand color. Dark/OLED use green-tinted neutrals.
   static const LoomPalette _light = LoomPalette(
-    background: Color(0xFFFFFFFF),
+    background: Color(0xFFF4F7FA),
     surface: Color(0xFFFFFFFF),
-    surfaceMuted: Color(0xFFF3F6F4),
+    surfaceMuted: Color(0xFFECF2F6),
     surfaceElevated: Color(0xFFFFFFFF),
     textPrimary: Color(0xFF101814),
-    textSecondary: Color(0xFF4A5A52),
-    textMuted: Color(0xFF5F6F67),
+    textSecondary: Color(0xFF44576A),
+    textMuted: Color(0xFF58697A),
     border: Color(0x1A101814),
     borderStrong: Color(0x33101814),
-    primary: Color(0xFF0B7D57),
-    secondary: Color(0xFF1F5C45),
+    primary: Color(0xFF007482),
+    secondary: Color(0xFF205B71),
     connectivity: Color(0xFF0E7C95),
     warning: Color(0xFF9A5B00),
     critical: Color(0xFFC2413B),
@@ -254,17 +247,17 @@ abstract final class LoomTheme {
     onPrimary: Color(0xFFFFFFFF),
     shadow: Color(0xFF0E1A14),
     scrim: Color(0x520A1410),
-    primaryStrong: Color(0xFF086646),
-    primaryContainer: Color(0xFFDDF3E8),
-    onPrimaryContainer: Color(0xFF06402B),
-    bubbleOutgoing: Color(0xFFD9F2E6),
+    primaryStrong: Color(0xFF005965),
+    primaryContainer: Color(0xFFD6F3F4),
+    onPrimaryContainer: Color(0xFF063B46),
+    bubbleOutgoing: Color(0xFFCEF3ED),
     onBubbleOutgoing: Color(0xFF0F1F18),
     bubbleIncoming: Color(0xFFFFFFFF),
     onBubbleIncoming: Color(0xFF101814),
     success: Color(0xFF2E7D4F),
     routeNearby: Color(0xFF7A5AB8),
     avatarBackgrounds: [
-      Color(0xFFDDF3E8),
+      Color(0xFFD6F3F4),
       Color(0xFFD6EFEF),
       Color(0xFFE4F1D8),
       Color(0xFFE6EEF7),
@@ -274,7 +267,7 @@ abstract final class LoomTheme {
       Color(0xFFE3F0F3),
     ],
     avatarForegrounds: [
-      Color(0xFF086646),
+      Color(0xFF005965),
       Color(0xFF0B6B78),
       Color(0xFF4B6B1F),
       Color(0xFF2F5F9E),
@@ -288,17 +281,17 @@ abstract final class LoomTheme {
   // Green-tinted charcoal. Glass surfaces gain their depth from the
   // low-luminance background underneath.
   static const LoomPalette _dark = LoomPalette(
-    background: Color(0xFF0D1512),
-    surface: Color(0xFF131C18),
-    surfaceMuted: Color(0xFF1A2420),
-    surfaceElevated: Color(0xFF212D28),
+    background: Color(0xFF091222),
+    surface: Color(0xFF101D2D),
+    surfaceMuted: Color(0xFF192A3C),
+    surfaceElevated: Color(0xFF203348),
     textPrimary: Color(0xFFEDF4F0),
     textSecondary: Color(0xFFA6B8AF),
-    textMuted: Color(0xFF81958B),
+    textMuted: Color(0xFF99ADBF),
     border: Color(0x18FFFFFF),
     borderStrong: Color(0x2EFFFFFF),
-    primary: Color(0xFF3FCB8E),
-    secondary: Color(0xFF8FD9B8),
+    primary: Color(0xFF52E3D0),
+    secondary: Color(0xFF8DD5F1),
     connectivity: Color(0xFF4FD1E8),
     warning: Color(0xFFE5AE4E),
     critical: Color(0xFFF2736B),
@@ -306,17 +299,17 @@ abstract final class LoomTheme {
     onPrimary: Color(0xFF04221A),
     shadow: Color(0xFF000000),
     scrim: Color(0x8C040A07),
-    primaryStrong: Color(0xFF7FE3B5),
-    primaryContainer: Color(0xFF14382B),
+    primaryStrong: Color(0xFF85F6E2),
+    primaryContainer: Color(0xFF123744),
     onPrimaryContainer: Color(0xFFC9F2DF),
-    bubbleOutgoing: Color(0xFF1C5A43),
+    bubbleOutgoing: Color(0xFF124D59),
     onBubbleOutgoing: Color(0xFFF0FAF5),
-    bubbleIncoming: Color(0xFF1A2420),
+    bubbleIncoming: Color(0xFF192A3C),
     onBubbleIncoming: Color(0xFFEDF4F0),
     success: Color(0xFF6FD39A),
     routeNearby: Color(0xFFBCA6F0),
     avatarBackgrounds: [
-      Color(0xFF14382B),
+      Color(0xFF123744),
       Color(0xFF123A40),
       Color(0xFF2B3A14),
       Color(0xFF1B2E4A),
@@ -326,7 +319,7 @@ abstract final class LoomTheme {
       Color(0xFF153640),
     ],
     avatarForegrounds: [
-      Color(0xFF7FE3B5),
+      Color(0xFF85F6E2),
       Color(0xFF7FDCE8),
       Color(0xFFBFE37F),
       Color(0xFFA9C8F2),
@@ -340,16 +333,16 @@ abstract final class LoomTheme {
   // True black for OLED panels; surfaces stay hairline-separated.
   static const LoomPalette _oled = LoomPalette(
     background: Color(0xFF000000),
-    surface: Color(0xFF070A09),
-    surfaceMuted: Color(0xFF0E1311),
-    surfaceElevated: Color(0xFF151B18),
+    surface: Color(0xFF070D13),
+    surfaceMuted: Color(0xFF0E1822),
+    surfaceElevated: Color(0xFF14212D),
     textPrimary: Color(0xFFF1F7F3),
     textSecondary: Color(0xFFA9BAB1),
-    textMuted: Color(0xFF84988E),
+    textMuted: Color(0xFF96A9BB),
     border: Color(0x1AFFFFFF),
     borderStrong: Color(0x32FFFFFF),
-    primary: Color(0xFF3FCB8E),
-    secondary: Color(0xFF8FD9B8),
+    primary: Color(0xFF52E3D0),
+    secondary: Color(0xFF8DD5F1),
     connectivity: Color(0xFF4FD1E8),
     warning: Color(0xFFE5AE4E),
     critical: Color(0xFFF2736B),
@@ -357,17 +350,17 @@ abstract final class LoomTheme {
     onPrimary: Color(0xFF04221A),
     shadow: Color(0xFF000000),
     scrim: Color(0x9E000000),
-    primaryStrong: Color(0xFF7FE3B5),
-    primaryContainer: Color(0xFF0F2E23),
+    primaryStrong: Color(0xFF85F6E2),
+    primaryContainer: Color(0xFF0B2933),
     onPrimaryContainer: Color(0xFFC9F2DF),
-    bubbleOutgoing: Color(0xFF174D39),
+    bubbleOutgoing: Color(0xFF103E4D),
     onBubbleOutgoing: Color(0xFFF0FAF5),
-    bubbleIncoming: Color(0xFF111614),
+    bubbleIncoming: Color(0xFF111D29),
     onBubbleIncoming: Color(0xFFF1F7F3),
     success: Color(0xFF6FD39A),
     routeNearby: Color(0xFFBCA6F0),
     avatarBackgrounds: [
-      Color(0xFF14382B),
+      Color(0xFF123744),
       Color(0xFF123A40),
       Color(0xFF2B3A14),
       Color(0xFF1B2E4A),
@@ -377,7 +370,7 @@ abstract final class LoomTheme {
       Color(0xFF153640),
     ],
     avatarForegrounds: [
-      Color(0xFF7FE3B5),
+      Color(0xFF85F6E2),
       Color(0xFF7FDCE8),
       Color(0xFFBFE37F),
       Color(0xFFA9C8F2),

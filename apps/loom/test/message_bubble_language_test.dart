@@ -63,6 +63,42 @@ double _edge(WidgetTester tester, String text) =>
     tester.getCenter(find.byType(LoomMessageBubble)).dx;
 
 void main() {
+  testWidgets('short replies stay below quotes even with room beside them', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        const LoomMessageBubble(
+          text: 'Yes',
+          quotedText: 'Tea?',
+          time: '10:00',
+          mine: true,
+          continues: true,
+        ),
+      ),
+    );
+    expect(
+      tester.getTopLeft(find.text('Yes')).dy,
+      greaterThan(tester.getBottomLeft(find.text('Tea?')).dy),
+    );
+    final shape = _bubbleDecoration(tester).borderRadius! as BorderRadius;
+    expect(shape.bottomRight, const Radius.circular(LoomRadii.bubbleTail));
+  });
+
+  testWidgets('Persian in English UI uses RTL after a numeric prefix', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        const LoomMessageBubble(text: '42 سلام', time: '10:00', mine: false),
+      ),
+    );
+    expect(
+      tester.widget<SelectableText>(find.text('42 سلام')).textDirection,
+      TextDirection.rtl,
+    );
+  });
+
   testWidgets('outgoing stays on the same edge in both directions', (
     tester,
   ) async {
@@ -131,7 +167,7 @@ void main() {
     expect(mineColor, isNot(const Color(0xFF263441)));
     // Outgoing has no outline; incoming carries the hairline border.
     expect(_bubbleForeground(tester).border, isNull);
-    expect(mineColor, const Color(0xFFD9F2E6));
+    expect(mineColor, const Color(0xFFCEF3ED));
     // Flat means flat: one soft shadow, never the old heavy drop.
     expect(mine.boxShadow, hasLength(1));
     expect(mine.boxShadow!.single.blurRadius, lessThanOrEqualTo(8));

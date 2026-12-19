@@ -29,6 +29,7 @@ class _LoomOnboardingNodeSelectionScreenState
   bool selecting = false;
   bool scanning = false;
   bool verifiedHere = false;
+  int serverLimit = 8;
   String? domainError;
 
   @override
@@ -462,17 +463,7 @@ class _LoomOnboardingNodeSelectionScreenState
                   icon: const Icon(LoomIcons.qr_code_scanner_rounded),
                   label: Text(tr(context, 'Scan server QR', 'اسکن QR سرور')),
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  tr(
-                    context,
-                    'Got a QR from your server? Point your camera at it.',
-                    'سرورت QR دارد؟ دوربین را روبه‌روی آن بگیر.',
-                  ),
-                  style: Theme.of(context).textTheme.bodySmall,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
                 Text(
                   tr(context, 'Have a server address?', 'نشانی سرور را دارید؟'),
                   style: Theme.of(context).textTheme.titleMedium,
@@ -482,6 +473,14 @@ class _LoomOnboardingNodeSelectionScreenState
                   textDirection: TextDirection.ltr,
                   child: TextField(
                     controller: manualDomain,
+                    onChanged: (_) {
+                      if (verifiedHere || domainError != null) {
+                        setState(() {
+                          verifiedHere = false;
+                          domainError = null;
+                        });
+                      }
+                    },
                     keyboardType: TextInputType.url,
                     textInputAction: TextInputAction.done,
                     enabled: !loading,
@@ -510,68 +509,6 @@ class _LoomOnboardingNodeSelectionScreenState
             ),
           ),
           const SizedBox(height: LoomSpacing.xs),
-          LoomGlassSurface(
-            blur: false,
-            radius: LoomRadii.control,
-            child: Material(
-              color: Colors.transparent,
-              child: ExpansionTile(
-                key: const ValueKey('advanced-server-options'),
-                tilePadding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: LoomSpacing.sm,
-                ),
-                title: Text(tr(context, 'Advanced', 'پیشرفته')),
-                subtitle: Text(
-                  tr(
-                    context,
-                    'Local HTTPS certificate and trust settings',
-                    'تنظیمات گواهی و اعتماد HTTPS محلی',
-                  ),
-                ),
-                childrenPadding: const EdgeInsetsDirectional.fromSTEB(
-                  LoomSpacing.sm,
-                  0,
-                  LoomSpacing.sm,
-                  LoomSpacing.sm,
-                ),
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: LoomSpacing.xs),
-                    child: Text(
-                      tr(
-                        context,
-                        'Only import a certificate from your server administrator. Compare its SHA256 fingerprint through a separate trusted channel before you accept it.',
-                        'فقط گواهی‌ای را وارد کنید که مدیر سرور داده است. پیش از پذیرش، اثر انگشت SHA256 را از یک مسیر مطمئن و جداگانه مقایسه کنید.',
-                      ),
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ),
-                  TextButton.icon(
-                    onPressed: loading ? null : _trustLocalCertificate,
-                    icon: const Icon(LoomIcons.verified_user_outlined),
-                    label: Text(
-                      tr(
-                        context,
-                        'Import local HTTPS certificate',
-                        'وارد کردن گواهی HTTPS محلی',
-                      ),
-                    ),
-                  ),
-                  TextButton.icon(
-                    onPressed: loading ? null : _manageLocalCertificates,
-                    icon: const Icon(LoomIcons.settings_outlined),
-                    label: Text(
-                      tr(
-                        context,
-                        'Manage local HTTPS trust',
-                        'مدیریت اعتماد به HTTPS محلی',
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
           if (verifiedHere && controller.selectedNodeVerified) ...[
             const SizedBox(height: LoomSpacing.md),
             AnimatedSize(
@@ -688,7 +625,7 @@ class _LoomOnboardingNodeSelectionScreenState
               ),
             )
           else
-            for (final node in controller.nodes.take(30)) ...[
+            for (final node in controller.nodes.take(serverLimit)) ...[
               _NodeChoice(
                 node: node,
                 selected: controller.selectedNode?.domain == node.domain,
@@ -696,21 +633,75 @@ class _LoomOnboardingNodeSelectionScreenState
               ),
               const SizedBox(height: LoomSpacing.xs),
             ],
-          if (controller.nodes.length > 30)
-            Padding(
-              padding: const EdgeInsets.only(top: LoomSpacing.xxs),
+          if (controller.nodes.length > serverLimit)
+            TextButton(
+              onPressed: () => setState(() => serverLimit += 12),
               child: Text(
-                tr(
-                  context,
-                  'Showing the first 30 servers — search by entering an address.',
-                  '۳۰ سرور اول نمایش داده شده — برای جستجو نشانی را وارد کنید.',
-                ),
-                style: Theme.of(
-                  context,
-                ).textTheme.labelSmall?.copyWith(color: palette.textMuted),
-                textAlign: TextAlign.center,
+                tr(context, 'Show more servers', 'نمایش سرورهای بیشتر'),
               ),
             ),
+          LoomGlassSurface(
+            blur: false,
+            radius: LoomRadii.control,
+            child: Material(
+              color: Colors.transparent,
+              child: ExpansionTile(
+                key: const ValueKey('advanced-server-options'),
+                tilePadding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: LoomSpacing.sm,
+                ),
+                title: Text(tr(context, 'Advanced', 'پیشرفته')),
+                subtitle: Text(
+                  tr(
+                    context,
+                    'Local HTTPS certificate and trust settings',
+                    'تنظیمات گواهی و اعتماد HTTPS محلی',
+                  ),
+                ),
+                childrenPadding: const EdgeInsetsDirectional.fromSTEB(
+                  LoomSpacing.sm,
+                  0,
+                  LoomSpacing.sm,
+                  LoomSpacing.sm,
+                ),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: LoomSpacing.xs),
+                    child: Text(
+                      tr(
+                        context,
+                        'Only import a certificate from your server administrator. Compare its SHA256 fingerprint through a separate trusted channel before you accept it.',
+                        'فقط گواهی‌ای را وارد کنید که مدیر سرور داده است. پیش از پذیرش، اثر انگشت SHA256 را از یک مسیر مطمئن و جداگانه مقایسه کنید.',
+                      ),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: loading ? null : _trustLocalCertificate,
+                    icon: const Icon(LoomIcons.verified_user_outlined),
+                    label: Text(
+                      tr(
+                        context,
+                        'Import local HTTPS certificate',
+                        'وارد کردن گواهی HTTPS محلی',
+                      ),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: loading ? null : _manageLocalCertificates,
+                    icon: const Icon(LoomIcons.settings_outlined),
+                    label: Text(
+                      tr(
+                        context,
+                        'Manage local HTTPS trust',
+                        'مدیریت اعتماد به HTTPS محلی',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );

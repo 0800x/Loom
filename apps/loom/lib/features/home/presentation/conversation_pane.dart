@@ -439,7 +439,7 @@ class _ConversationPaneState extends State<_ConversationPane>
     _openChoreoTimer?.cancel();
     _openRevealed.clear();
     _openChoreo = true;
-    _openChoreoTimer = Timer(const Duration(milliseconds: 900), () {
+    _openChoreoTimer = Timer(const Duration(milliseconds: 360), () {
       if (mounted) setState(() => _openChoreo = false);
     });
   }
@@ -553,10 +553,7 @@ class _ConversationPaneState extends State<_ConversationPane>
           submitted.text,
         );
         if (queued && widget.drafts.editing[conversation.id] == editing) {
-          setState(() => widget.drafts.editing.remove(conversation.id));
-        }
-        if (queued && widget.drafts[conversation.id]?.text == submitted.text) {
-          widget.drafts.remove(conversation.id);
+          _finishEdit(conversation.id, submitted: submitted.text);
         }
       } else {
         queued = await messaging.sendText(
@@ -580,10 +577,10 @@ class _ConversationPaneState extends State<_ConversationPane>
         return;
       }
       if (queued && widget.conversation?.id == conversation.id) {
-        if (composer.text == submitted.text) {
+        if (editing == null && composer.text == submitted.text) {
           composer.clear();
         }
-        if (messageScroll.hasClients) {
+        if (editing == null && messageScroll.hasClients) {
           final reduceMotion = LoomAccessibility.fromContext(
             context,
           ).reduceMotion;
@@ -1475,12 +1472,29 @@ class _ConversationPaneState extends State<_ConversationPane>
     }
   }
 
+  void _finishEdit(String id, {String? submitted}) {
+    final previous =
+        widget.drafts.beforeEdit.remove(id) ?? TextEditingValue.empty;
+    widget.drafts.editing.remove(id);
+    // Keep newer input if the user typed while the edit was being queued.
+    if (submitted != null && widget.drafts[id]?.text != submitted) return;
+    if (previous.text.isEmpty) {
+      widget.drafts.remove(id);
+    } else {
+      widget.drafts[id] = previous;
+    }
+    if (mounted && _draftId == id) composer.value = previous;
+  }
+
   void _reply(LoomVisibleMessage message) {
     final id = widget.conversation?.id;
     if (id == null || !message.readable) {
       return;
     }
-    setState(() => widget.drafts.replies[id] = message);
+    setState(() {
+      if (widget.drafts.editing.containsKey(id)) _finishEdit(id);
+      widget.drafts.replies[id] = message;
+    });
     composerFocus.requestFocus();
   }
 
@@ -1698,6 +1712,7 @@ class _ConversationPaneState extends State<_ConversationPane>
     } else if (action == 'edit') {
       setState(() {
         widget.drafts.replies.remove(id);
+        widget.drafts.beforeEdit.putIfAbsent(id, () => composer.value);
         widget.drafts.editing[id] = message;
       });
       composer.value = TextEditingValue(
@@ -2251,6 +2266,24 @@ class _ConversationPaneState extends State<_ConversationPane>
                                             messages[index + 1].record.createdAt
                                                 .toLocal(),
                                           );
+                                  bool joins(int neighbor) {
+                                    if (neighbor < 0 ||
+                                        neighbor >= messages.length ||
+                                        needle.isNotEmpty)
+                                      return false;
+                                    final other = messages[neighbor].record;
+                                    return other.senderAddress ==
+                                            message.record.senderAddress &&
+                                        DateUtils.isSameDay(
+                                          date,
+                                          other.createdAt.toLocal(),
+                                        ) &&
+                                        message.record.createdAt
+                                                .difference(other.createdAt)
+                                                .abs() <
+                                            const Duration(minutes: 5);
+                                  }
+
                                   final quote = message.content.reply;
                                   final quotedId =
                                       message.record.replyToMessageId;
@@ -2266,7 +2299,7 @@ class _ConversationPaneState extends State<_ConversationPane>
                                       _enteringMessages.contains(clientId);
                                   final choreo =
                                       _openChoreo &&
-                                      index < 8 &&
+                                      index < 5 &&
                                       !_openRevealed.contains(clientId);
                                   final content = KeyedSubtree(
                                     key: _messageKeys.putIfAbsent(
@@ -2287,23 +2320,8 @@ class _ConversationPaneState extends State<_ConversationPane>
                                           message: message,
                                           onMentionTap: (token) =>
                                               unawaited(_openMention(token)),
-                                          grouped:
-                                              !showDate &&
-                                              index + 1 < messages.length &&
-                                              messages[index + 1]
-                                                      .record
-                                                      .senderAddress ==
-                                                  message
-                                                      .record
-                                                      .senderAddress &&
-                                              message.record.createdAt
-                                                      .difference(
-                                                        messages[index + 1]
-                                                            .record
-                                                            .createdAt,
-                                                      )
-                                                      .abs() <
-                                                  const Duration(minutes: 5),
+                                          grouped: joins(index + 1),
+                                          continues: joins(index - 1),
                                           highlighted:
                                               selectedMessage ||
                                               _highlighted ==
@@ -2423,8 +2441,10 @@ class _ConversationPaneState extends State<_ConversationPane>
                                           )
                                         : choreo
                                         ? LoomStaggerReveal(
+                                            offset: 6,
+                                            duration: LoomMotion.fast,
                                             delay: Duration(
-                                              milliseconds: index * 45,
+                                              milliseconds: index * 16,
                                             ),
                                             onEnd: () =>
                                                 _openRevealed.add(clientId),
@@ -2472,22 +2492,22 @@ class _ConversationPaneState extends State<_ConversationPane>
                                             'آخرین پیام‌ها',
                                           ),
                                           onPressed: () {
-                                              if (LoomAccessibility.fromContext(
-                                                context,
-                                              ).reduceMotion) {
-                                                messageScroll.jumpTo(0);
-                                              } else {
-                                                unawaited(
-                                                  messageScroll.animateTo(
-                                                    0,
-                                                    duration: const Duration(
-                                                      milliseconds: 260,
-                                                    ),
-                                                    curve: LoomMotion.standard,
+                                            if (LoomAccessibility.fromContext(
+                                              context,
+                                            ).reduceMotion) {
+                                              messageScroll.jumpTo(0);
+                                            } else {
+                                              unawaited(
+                                                messageScroll.animateTo(
+                                                  0,
+                                                  duration: const Duration(
+                                                    milliseconds: 260,
                                                   ),
-                                                );
-                                              }
-                                            },
+                                                  curve: LoomMotion.standard,
+                                                ),
+                                              );
+                                            }
+                                          },
                                         )
                                       : const SizedBox(width: 48, height: 48),
                                 ),
@@ -2749,9 +2769,7 @@ class _ConversationPaneState extends State<_ConversationPane>
                                           'لغو ویرایش',
                                         ),
                                         onPressed: () => setState(
-                                          () => widget.drafts.editing.remove(
-                                            conversation.id,
-                                          ),
+                                          () => _finishEdit(conversation.id),
                                         ),
                                         icon: const Icon(
                                           LoomIcons.close_rounded,

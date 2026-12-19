@@ -208,11 +208,12 @@ class _LoomGlassComposerState extends State<LoomGlassComposer> {
       ),
       child: LoomGlassSurface(
         strength: LoomGlassStrength.standard,
-        liveBackdrop: true,
+        liveBackdrop: false,
+        tint: p.surfaceElevated,
         radius: 26,
         // Symmetric horizontal padding: the same breathing room on both
         // sides of the input, in LTR and RTL alike.
-        padding: const EdgeInsets.symmetric(horizontal: 3),
+        padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
@@ -226,9 +227,7 @@ class _LoomGlassComposerState extends State<LoomGlassComposer> {
               ),
             Expanded(
               child: AnimatedSize(
-                duration: reduceMotion
-                    ? Duration.zero
-                    : LoomMotion.base,
+                duration: reduceMotion ? Duration.zero : LoomMotion.base,
                 curve: LoomMotion.emphasized,
                 alignment: Alignment.bottomCenter,
                 child: widget.inputOverride ??
@@ -264,7 +263,7 @@ class _LoomGlassComposerState extends State<LoomGlassComposer> {
                         textInputAction: TextInputAction.newline,
                         onSubmitted: widget.onSubmitted,
                         onChanged: widget.onChanged,
-                        style: Theme.of(context).textTheme.bodyMedium,
+                        style: Theme.of(context).textTheme.bodyLarge,
                         decoration: InputDecoration(
                           hintText: widget.hintText,
                           // Collapsed decorator: the field is exactly as
@@ -279,7 +278,7 @@ class _LoomGlassComposerState extends State<LoomGlassComposer> {
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,
                           contentPadding: const EdgeInsets.symmetric(
-                            horizontal: LoomSpacing.sm,
+                            horizontal: 6,
                             vertical: 12,
                           ),
                         ),

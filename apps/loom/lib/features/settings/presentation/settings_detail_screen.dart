@@ -145,8 +145,10 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
+          constraints: const BoxConstraints(maxWidth: 640),
           child: ListView(
+            key: PageStorageKey('settings-${section.name}'),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.fromLTRB(
               LoomSpacing.md,
               LoomSpacing.sm,
@@ -154,12 +156,11 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
               LoomSpacing.xl,
             ),
             children: [
-              ..._groupedContent(context),
-              const SizedBox(height: 16),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.fromLTRB(6, 4, 6, 16),
                 child: _Notice(_summary(context)),
               ),
+              ..._groupedContent(context),
             ],
           ),
         ),

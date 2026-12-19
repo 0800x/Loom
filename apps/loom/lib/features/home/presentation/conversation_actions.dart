@@ -11,6 +11,7 @@ class _ConversationDrafts {
   }
 
   final replies = <String, LoomVisibleMessage>{};
+  final beforeEdit = <String, TextEditingValue>{};
   final editing = <String, LoomVisibleMessage>{};
   TextEditingValue? operator [](String? id) => _text[id];
   void operator []=(String id, TextEditingValue value) => _text[id] = value;

@@ -1,19 +1,19 @@
-# Loom 0.6.2 — Alpha
+# Loom 6.3.0 — Alpha
 
-Loom 0.6.2 is the current repository alpha snapshot. Public preview artifacts
+Loom 6.3.0 is the current repository alpha snapshot. Public preview artifacts
 are published only after the required GitHub Actions validation and build jobs
 succeed. Check [GitHub Releases](https://github.com/0800x/Loom/releases) for
-the exact commit and available downloads, and [Actions](https://github.com/0800x/Loom/actions/workflows/loom-alpha.yml)
+the exact commit and available downloads, and [Actions](https://github.com/0800x/Loom/actions/workflows/android.yml)
 for build status.
 
 | Component | Version |
 | --- | --- |
-| Messenger | 0.6.2+37 |
+| Messenger | 6.3.0+39 |
 | Node runtime | 0.10.11 |
 | Terminal Manager | 0.8.7 |
 | Desktop Node UI | 0.7.1+2 |
 
-The app version is `0.6.2` (build 37). Node runtime, Terminal Manager and
+The app version is `6.3.0` (build 39). Node runtime, Terminal Manager and
 Desktop Node UI retain independent component versions. Artifact filenames and
 manifests include the product version, platform, architecture and signing mode.
 
@@ -23,7 +23,7 @@ This release rebuilds the conversation surface: message-bubble typography,
 delivery receipts, presence and last-seen copy, an explicit offline/DTN notice
 for the composer, and durable group sending while the Home Node is unreachable.
 The full change list and known limitations are in
-[the 0.6.2 release notes](DRAFT.md).
+[the 6.3.0 release notes](DRAFT.md).
 
 ## Home Node images
 

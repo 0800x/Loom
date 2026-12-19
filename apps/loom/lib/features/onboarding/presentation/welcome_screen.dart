@@ -35,11 +35,11 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
         : const Locale('en');
 
     return LoomOnboardingShell(
-      title: tr(context, 'Hey, welcome in.', 'سلام، چه خوب که اومدی.'),
+      title: tr(context, 'Welcome to Loom', 'به لوم خوش اومدی'),
       subtitle: tr(
         context,
-        'A private place for you and your people. Let’s get it ready, one step at a time.',
-        'جایی خصوصی برای تو و آدم‌های خودت. قدم‌به‌قدم آماده‌اش می‌کنیم.',
+        'Create a profile, sign in, or restore an account.',
+        'یه پروفایل بساز، وارد شو یا حسابت رو بازیابی کن.',
       ),
       headerTrailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -134,7 +134,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Center(child: _WelcomeBrand()),
-          const SizedBox(height: LoomSpacing.lg),
+          const SizedBox(height: LoomSpacing.md),
           LoomGlassSurface(
             blur: false,
             radius: LoomRadii.surface,
@@ -331,29 +331,9 @@ class _WelcomeBrand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.loom;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(
-          colors: [
-            p.primary.withAlphaFraction(.20),
-            p.surfaceElevated.withAlphaFraction(.94),
-          ],
-        ),
-        border: Border.all(color: p.borderStrong),
-        boxShadow: [
-          BoxShadow(
-            color: p.primary.withAlphaFraction(.10),
-            blurRadius: 30,
-            spreadRadius: 4,
-          ),
-        ],
-      ),
-      child: const SizedBox.square(
-        dimension: 112,
-        child: Center(child: LoomBrandMark(size: 82, glow: false)),
-      ),
+    return const LoomStaggerReveal(
+      offset: 8,
+      child: LoomBrandMark(size: 88, glow: false),
     );
   }
 }

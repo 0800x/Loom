@@ -1847,6 +1847,7 @@ class _LiveMessageBubble extends StatelessWidget {
     this.content,
     this.onQuoteTap,
     this.grouped = false,
+    this.continues = false,
     this.highlighted = false,
     this.fold,
     this.onReactionTap,
@@ -1863,7 +1864,7 @@ class _LiveMessageBubble extends StatelessWidget {
   final String? quotedAuthor;
   final Widget? content;
   final VoidCallback? onQuoteTap;
-  final bool grouped, highlighted;
+  final bool grouped, continues, highlighted;
   final LoomMessageFold? fold;
   final ValueChanged<String>? onReactionTap;
 
@@ -2019,6 +2020,7 @@ class _LiveMessageBubble extends StatelessWidget {
           : content,
       onQuoteTap: onQuoteTap,
       grouped: grouped,
+      continues: continues,
       highlighted: highlighted,
       replyLabel: tr(context, 'Reply', 'پاسخ'),
       time: message.record.metadata['groupTimestampKnown'] == false
@@ -2294,6 +2296,23 @@ class _SettingsPane extends StatelessWidget {
       ],
       [
         (
+          LoomIcons.folder_outlined,
+          tr(context, 'Chat Folders', 'پوشه‌های گفتگو'),
+          '/settings/chat-folders',
+        ),
+        (
+          LoomIcons.palette_outlined,
+          tr(context, 'Appearance', 'ظاهر'),
+          '/settings/appearance',
+        ),
+        (
+          LoomIcons.language_rounded,
+          tr(context, 'Language', 'زبان'),
+          '/settings/language',
+        ),
+      ],
+      [
+        (
           LoomIcons.notifications_none_rounded,
           tr(context, 'Notifications', 'اعلان‌ها'),
           '/settings/notifications',
@@ -2304,19 +2323,16 @@ class _SettingsPane extends StatelessWidget {
           '/settings/privacy',
         ),
         (
+          LoomIcons.devices_outlined,
+          tr(context, 'Devices', 'دستگاه‌ها'),
+          '/security',
+        ),
+      ],
+      [
+        (
           LoomIcons.storage_outlined,
           tr(context, 'Data and Storage', 'داده و ذخیره‌سازی'),
           '/settings/storage',
-        ),
-        (
-          LoomIcons.folder_outlined,
-          tr(context, 'Chat Folders', 'پوشه‌های گفتگو'),
-          '/settings/chat-folders',
-        ),
-        (
-          LoomIcons.palette_outlined,
-          tr(context, 'Appearance', 'ظاهر'),
-          '/settings/appearance',
         ),
         (
           LoomIcons.map_outlined,
@@ -2328,29 +2344,17 @@ class _SettingsPane extends StatelessWidget {
           tr(context, 'Nearby', 'نزدیک'),
           '/settings/nearby',
         ),
-      ],
-      [
-        (
-          LoomIcons.devices_outlined,
-          tr(context, 'Devices', 'دستگاه‌ها'),
-          '/security',
-        ),
-        (
-          LoomIcons.language_rounded,
-          tr(context, 'Language', 'زبان'),
-          '/settings/language',
-        ),
-        (
-          LoomIcons.info_outline_rounded,
-          tr(context, 'About Loom', 'درباره لوم'),
-          '/settings/about',
-        ),
-      ],
-      [
         (
           LoomIcons.dns_outlined,
           tr(context, 'Node directory', 'فهرست Node'),
           '/nodes',
+        ),
+      ],
+      [
+        (
+          LoomIcons.info_outline_rounded,
+          tr(context, 'About Loom', 'درباره لوم'),
+          '/settings/about',
         ),
         (
           LoomIcons.fingerprint_rounded,
@@ -2441,6 +2445,7 @@ class _SettingsPane extends StatelessWidget {
                       _searchSettings(
                         context,
                         groups.expand((group) => group).toList(growable: false),
+                        subtitles,
                       ),
                     ),
                   ),
@@ -2452,6 +2457,8 @@ class _SettingsPane extends StatelessWidget {
               LoomGlassSurface(
                 strength: LoomGlassStrength.strong,
                 radius: LoomRadii.surface,
+                tint: palette.primaryContainer,
+                blur: false,
                 child: InkWell(
                   key: const ValueKey('settings-profile-card'),
                   borderRadius: BorderRadius.circular(LoomRadii.surface),
@@ -2566,11 +2573,24 @@ class _SettingsPane extends StatelessWidget {
                 groupIndex++
               ) ...[
                 Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(16, 26, 16, 10),
+                  padding: const EdgeInsetsDirectional.fromSTEB(12, 20, 12, 8),
                   child: Text(
                     switch (groupIndex) {
-                      1 => tr(context, 'Preferences', 'تنظیمات شخصی'),
-                      2 => tr(context, 'Account', 'حساب'),
+                      1 => tr(
+                        context,
+                        'Chats and appearance',
+                        'گفتگوها و ظاهر',
+                      ),
+                      2 => tr(
+                        context,
+                        'Privacy and alerts',
+                        'حریم خصوصی و اعلان‌ها',
+                      ),
+                      3 => tr(
+                        context,
+                        'Data and connections',
+                        'داده و اتصال‌ها',
+                      ),
                       _ => tr(context, 'Advanced', 'پیشرفته'),
                     },
                     style: Theme.of(

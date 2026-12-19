@@ -242,14 +242,17 @@ class LoomSetupHeader extends StatelessWidget {
                     Expanded(
                       child: AnimatedContainer(
                         duration: motionDuration,
-                        height: 4,
+                        height: index + 1 == current ? 6 : 4,
+                        curve: LoomMotion.standard,
                         margin: EdgeInsetsDirectional.only(
                           end: index == 3 ? 0 : 6,
                         ),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(4),
-                          color: index < current
+                          color: index + 1 == current
                               ? context.loom.primary
+                              : index < current
+                              ? context.loom.primary.withValues(alpha: .55)
                               : context.loom.borderStrong,
                         ),
                       ),
@@ -283,24 +286,15 @@ class LoomSetupBackdrop extends StatelessWidget {
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        // White to a whisper of mint in light; green-tinted near-black in
-        // dark and OLED. No warm tones.
-        colors: Theme.of(context).brightness == Brightness.dark
-            ? const [Color(0xFF0D1512), Color(0xFF10201A)]
-            : const [Color(0xFFFFFFFF), Color(0xFFE9F7F0)],
-        stops: const [0, 1],
+        colors: [
+          context.loom.primaryContainer,
+          context.loom.background,
+          context.loom.background,
+        ],
+        stops: const [0, .42, 1],
       ),
     ),
-    child: Stack(
-      children: [
-        Positioned.fill(
-          child: ColoredBox(
-            color: context.loom.background.withAlphaFraction(.25),
-          ),
-        ),
-        child,
-      ],
-    ),
+    child: child,
   );
 }
 

@@ -14,6 +14,8 @@ class LoomSettingsGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LoomGlassSurface(
         strength: LoomGlassStrength.strong,
+        blur: false,
+        tint: context.loom.surface,
         radius: LoomRadii.surface,
         child: Material(
           type: MaterialType.transparency,
@@ -47,16 +49,12 @@ class LoomSettingsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.loom;
-    // One unified tile style: primaryContainer tile, primaryStrong icon.
-    // Destructive rows use a critical container instead. No rainbow.
-    // An explicit iconColor is honored: critical callers stay destructive,
-    // other overrides tint the glyph but keep the calm tile.
     final isDestructive = icon == LoomIcons.logout_rounded ||
         icon == LoomIcons.cleaning_services_outlined ||
         iconColor == p.critical;
     final tileColor = isDestructive
         ? p.critical.withAlphaFraction(.12)
-        : p.primaryContainer;
+        : (iconColor ?? p.primary).withAlphaFraction(.12);
     final glyphColor =
         isDestructive ? p.critical : (iconColor ?? p.primaryStrong);
     return Semantics(
@@ -64,10 +62,10 @@ class LoomSettingsRow extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 60),
+          constraints: BoxConstraints(minHeight: subtitle == null ? 54 : 64),
           padding: const EdgeInsets.symmetric(
             horizontal: LoomSpacing.md,
-            vertical: LoomSpacing.sm,
+            vertical: 9,
           ),
           decoration: BoxDecoration(
             border: showDivider
@@ -107,7 +105,10 @@ class LoomSettingsRow extends StatelessWidget {
                         const SizedBox(height: LoomSpacing.xxs),
                         Text(
                           subtitle!,
-                          style: Theme.of(context).textTheme.bodySmall,
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(color: p.textSecondary),
                         ),
                       ],
                     ],

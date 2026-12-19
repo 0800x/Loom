@@ -1034,7 +1034,11 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
                       width: 48,
                       height: 48,
                       decoration: BoxDecoration(
-                        color: _voice.capturing ? p.critical : p.primary,
+                        color: _voice.capturing
+                            ? p.critical
+                            : !active && !hasText
+                            ? p.primaryContainer
+                            : p.primary,
                         shape: BoxShape.circle,
                       ),
                       child: busy || widget.sending
@@ -1065,7 +1069,9 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
                                       ? 'video'
                                       : 'voice',
                                 ),
-                                color: p.onPrimary,
+                                color: !active && !hasText
+                                    ? p.primaryStrong
+                                    : p.onPrimary,
                               ),
                             ),
                     ),
@@ -1223,7 +1229,9 @@ class _RecordingPulseState extends State<_RecordingPulse>
     with SingleTickerProviderStateMixin {
   late final AnimationController _motion = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 850), // repeating: keep literal period
+    duration: const Duration(
+      milliseconds: 850,
+    ), // repeating: keep literal period
   );
   bool _reduceMotion = false;
 

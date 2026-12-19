@@ -235,7 +235,7 @@ class LoomSendReveal extends StatelessWidget {
     return TweenAnimationBuilder<double>(
       key: ValueKey(moving),
       tween: Tween(begin: moving ? 0 : 1, end: 1),
-      duration: moving ? LoomMotion.emphasizedDuration : Duration.zero,
+      duration: moving ? LoomMotion.base : Duration.zero,
       curve: LoomMotion.standard,
       onEnd: onEnd,
       child: child,
@@ -249,9 +249,9 @@ class LoomSendReveal extends StatelessWidget {
             child: Transform.translate(
               offset: Offset(
                 (Directionality.of(context) == TextDirection.rtl ? -1 : 1) *
-                    (outgoing ? 14 : 0) *
+                    (outgoing ? 6 : 0) *
                     (1 - progress),
-                (outgoing ? 38 : 8) * (1 - progress),
+                (outgoing ? 18 : 6) * (1 - progress),
               ),
               child: Transform.scale(
                 scale: outgoing ? .94 + .06 * progress : 1,
@@ -290,7 +290,8 @@ class _LoomConnectionPulseState extends State<LoomConnectionPulse>
     with SingleTickerProviderStateMixin {
   late final AnimationController _pulse = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1800), // repeating: keep literal period
+    duration:
+        const Duration(milliseconds: 1800), // repeating: keep literal period
   );
 
   void _sync() {
@@ -454,8 +455,7 @@ class LoomComposerMorph extends StatelessWidget {
       alignment: Alignment.bottomCenter,
       child: AnimatedSwitcher(
         duration: reduced ? Duration.zero : LoomMotion.base,
-        reverseDuration:
-            reduced ? Duration.zero : LoomMotion.fast,
+        reverseDuration: reduced ? Duration.zero : LoomMotion.fast,
         switchInCurve: LoomMotion.standard,
         switchOutCurve: LoomMotion.exit,
         transitionBuilder: (child, animation) => reduced

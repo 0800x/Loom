@@ -93,13 +93,17 @@ class LoomChatRow extends StatelessWidget {
                 ),
                 padding: EdgeInsets.symmetric(
                   horizontal: LoomSpacing.sm,
-                  vertical: compact ? 5 : LoomSpacing.xs,
+                  vertical: compact ? 6 : 10,
                 ),
                 decoration: BoxDecoration(
-                  color: selected ? p.primaryContainer : Colors.transparent,
+                  color: selected
+                      ? p.primaryContainer
+                      : pinned
+                          ? p.primary.withValues(alpha: .045)
+                          : Colors.transparent,
                   borderRadius: radius,
                   border: Border.all(
-                    color: selected ? p.borderStrong : Colors.transparent,
+                    color: Colors.transparent,
                     width: LoomBorders.hairline,
                   ),
                 ),
@@ -133,7 +137,9 @@ class LoomChatRow extends StatelessWidget {
                                     style: Theme.of(context)
                                         .textTheme
                                         .bodyMedium
-                                        ?.copyWith(fontWeight: FontWeight.w700),
+                                        ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: compact ? 15 : 16),
                                   ),
                                 ),
                                 if (pinned) ...[
@@ -300,7 +306,8 @@ class _DeliveryIconState extends State<_DeliveryIcon>
       LoomDeliveryState.sending => LoomIcons.sync_rounded,
       LoomDeliveryState.sent => LoomIcons.check_rounded,
       LoomDeliveryState.delivered ||
-      LoomDeliveryState.read => LoomIcons.done_all_rounded,
+      LoomDeliveryState.read =>
+        LoomIcons.done_all_rounded,
       LoomDeliveryState.failed => LoomIcons.error_outline_rounded,
       LoomDeliveryState.none => LoomIcons.check_rounded,
     };
@@ -371,6 +378,7 @@ class LoomMessageBubble extends StatelessWidget {
     this.onQuoteTap,
     this.onLinkTap,
     this.grouped = false,
+    this.continues = false,
     this.highlighted = false,
     this.banner,
     this.footer,
@@ -382,7 +390,7 @@ class LoomMessageBubble extends StatelessWidget {
 
   final VoidCallback? onQuoteTap;
   final ValueChanged<Uri>? onLinkTap;
-  final bool grouped, highlighted;
+  final bool grouped, continues, highlighted;
   final String text;
   final String time;
   final bool mine;
@@ -473,13 +481,19 @@ class LoomMessageBubble extends StatelessWidget {
           // the join side at the top. No speech-bubble tail anywhere.
           final radius = BorderRadius.only(
             topLeft: Radius.circular(
-              grouped && !mine ? LoomRadii.bubbleTail : LoomRadii.bubble,
+              grouped && !mine
+                  ? (continues ? LoomRadii.bubbleTail : 14)
+                  : LoomRadii.bubble,
             ),
             topRight: Radius.circular(
               grouped && mine ? LoomRadii.bubbleTail : LoomRadii.bubble,
             ),
             bottomLeft: Radius.circular(
-              mine ? LoomRadii.bubble : LoomRadii.bubbleTail,
+              mine
+                  ? LoomRadii.bubble
+                  : continues
+                      ? LoomRadii.bubbleTail
+                      : 14,
             ),
             bottomRight: Radius.circular(
               mine ? LoomRadii.bubbleTail : LoomRadii.bubble,
@@ -630,16 +644,26 @@ class LoomMessageBubble extends StatelessWidget {
           );
           Widget body;
           if (content == null) {
-            body = Wrap(
-              alignment: WrapAlignment.end,
-              crossAxisAlignment: WrapCrossAlignment.end,
-              spacing: 8,
-              runSpacing: 4,
+            // A reply is always above its answer. Keep short messages and
+            // their receipts together, wrapping the receipt on narrow screens.
+            body = Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (banner != null) banner!,
-                if (quote != null) quote,
-                if (text.isNotEmpty) messageText,
-                metadata,
+                if (quote != null)
+                  Padding(
+                      padding: const EdgeInsets.only(bottom: 5), child: quote),
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  crossAxisAlignment: WrapCrossAlignment.end,
+                  spacing: 8,
+                  runSpacing: 2,
+                  children: [
+                    if (text.isNotEmpty) messageText,
+                    metadata,
+                  ],
+                ),
               ],
             );
           } else {
@@ -755,8 +779,8 @@ class LoomMessageBubble extends StatelessWidget {
                             ),
                             padding: content == null
                                 ? EdgeInsets.symmetric(
-                                    horizontal: compact ? 12 : 14,
-                                    vertical: compact ? 6 : 10,
+                                    horizontal: compact ? 10 : 12,
+                                    vertical: compact ? 5 : 7,
                                   )
                                 : presentation == LoomMessagePresentation.voice
                                     ? const EdgeInsets.fromLTRB(10, 6, 6, 0)
@@ -771,8 +795,8 @@ class LoomMessageBubble extends StatelessWidget {
                                   : [
                                       BoxShadow(
                                         color: p.shadow.withValues(alpha: .08),
-                                        blurRadius: 8,
-                                        offset: const Offset(0, 2),
+                                        blurRadius: 3,
+                                        offset: const Offset(0, 1),
                                       ),
                                     ],
                             ),
@@ -874,8 +898,7 @@ class _QuickTapHostState extends State<_QuickTapHost>
     final now = DateTime.now();
     final last = _lastTime;
     final lastAt = _lastPosition;
-    final inRun =
-        _run > 0 &&
+    final inRun = _run > 0 &&
         last != null &&
         lastAt != null &&
         now.difference(last) <= _window &&
@@ -995,7 +1018,8 @@ const double kLoomSwipeLimit = 80;
 const double kLoomSwipeThreshold = 64;
 
 /// Duration of the spring-back after release.
-const Duration kLoomSwipeSettle = Duration(milliseconds: 260); // spec: 260ms swipe settle
+const Duration kLoomSwipeSettle =
+    Duration(milliseconds: 260); // spec: 260ms swipe settle
 
 /// Rubber-band resistance: the displayed offset approaches [limit] smoothly
 /// instead of tracking the finger one-to-one. Negative distances give zero.
@@ -1019,6 +1043,7 @@ class _LoomSwipeToReplyState extends State<LoomSwipeToReply>
     with TickerProviderStateMixin {
   /// Displayed offset in dp, always positive toward the reply direction.
   double _offset = 0;
+
   /// Raw finger travel in dp (drives the affordance and the threshold).
   double _raw = 0;
   bool _armed = false;
@@ -1068,7 +1093,7 @@ class _LoomSwipeToReplyState extends State<LoomSwipeToReply>
   void _onDragUpdate(DragUpdateDetails details) {
     final distance =
         (details.globalPosition.dx - (_startX ?? details.globalPosition.dx)) *
-        _direction;
+            _direction;
     _raw = distance < 0 ? 0 : distance;
     final shown = loomRubberBand(distance);
     final nowArmed = _raw >= kLoomSwipeThreshold;
@@ -1184,6 +1209,7 @@ class _LinkedMessageText extends StatefulWidget {
 }
 
 class _LinkedMessageTextState extends State<_LinkedMessageText> {
+  static final _strong = RegExp(r'[A-Za-zÀ-ɏͰ-ԯא-תء-يٱ-ۓەۺ-ۼ]');
   final _recognizers = <TapGestureRecognizer>[];
   void _clear() {
     for (final r in _recognizers) {
@@ -1222,6 +1248,15 @@ class _LinkedMessageTextState extends State<_LinkedMessageText> {
     }
     spans.add(TextSpan(text: widget.text.substring(offset)));
     final span = TextSpan(style: widget.style, children: spans);
-    return widget.selectable ? SelectableText.rich(span) : Text.rich(span);
+    // Resolve the first strong character independently of the app language.
+    final first = _strong.firstMatch(widget.text)?.group(0);
+    final direction = first == null
+        ? Directionality.of(context)
+        : first.codeUnitAt(0) >= 0x0590
+            ? TextDirection.rtl
+            : TextDirection.ltr;
+    return widget.selectable
+        ? SelectableText.rich(span, textDirection: direction)
+        : Text.rich(span, textDirection: direction);
   }
 }

@@ -36,29 +36,30 @@ LoomPalette _oled() => LoomTheme.oledPalette;
 void main() {
   test('palette fields hold the spec values in every theme', () {
     final light = LoomTheme.lightPalette;
-    expect(light.background, const Color(0xFFFFFFFF));
-    expect(light.primary, const Color(0xFF0B7D57));
+    expect(light.background, const Color(0xFFF4F7FA));
+    expect(light.primary, const Color(0xFF007482));
     expect(light.connectivity, const Color(0xFF0E7C95));
     expect(light.critical, const Color(0xFFC2413B));
-    expect(light.primaryStrong, const Color(0xFF086646));
-    expect(light.primaryContainer, const Color(0xFFDDF3E8));
-    expect(light.bubbleOutgoing, const Color(0xFFD9F2E6));
+    expect(light.primaryStrong, const Color(0xFF005965));
+    expect(light.primaryContainer, const Color(0xFFD6F3F4));
+    expect(light.bubbleOutgoing, const Color(0xFFCEF3ED));
     expect(light.readReceipt, light.primary);
     expect(light.online, light.connectivity);
 
     final dark = LoomTheme.darkPalette;
-    expect(dark.background, const Color(0xFF0D1512));
-    expect(dark.primary, const Color(0xFF3FCB8E));
+    expect(dark.background, const Color(0xFF091222));
+    expect(dark.primary, const Color(0xFF52E3D0));
     expect(dark.onPrimary, const Color(0xFF04221A));
-    expect(dark.bubbleOutgoing, const Color(0xFF1C5A43));
+    expect(dark.bubbleOutgoing, const Color(0xFF124D59));
 
     final oled = LoomTheme.oledPalette;
     expect(oled.background, const Color(0xFF000000));
-    expect(oled.surface, const Color(0xFF070A09));
-    expect(oled.primary, const Color(0xFF3FCB8E));
+    expect(oled.surface, const Color(0xFF070D13));
+    expect(oled.primary, const Color(0xFF52E3D0));
   });
 
-  test('every theme provides a complete avatar palette without blue default', () {
+  test('every theme provides a complete avatar palette without blue default',
+      () {
     for (final entry in _themes.entries) {
       final p = entry.value();
       expect(p.avatarBackgrounds, hasLength(8), reason: entry.key);
@@ -135,23 +136,64 @@ void main() {
     }
   });
 
-  test('forbidden legacy colors never ship in app, package, tool or service sources', () {
+  test(
+      'forbidden legacy colors never ship in app, package, tool or service sources',
+      () {
     final root = _repoRoot();
     // Stored reversed so this repository never contains the literal values.
     final forbidden = [
-      'CE1F6F', 'ED5EDE', '4F8FCF', '5F8FAF', '0F3F7F', '4E7E4F',
-      '7DCDDE', '82D30A', 'C2248A', '980A5F', 'C82A4F', 'F6285C',
-      '2576D7', 'E97B8D', '74A5C7', '6A4B9C', '01A1A2', 'F051E1',
-      '0404C4', '7262E2', 'CE0933',
+      'CE1F6F',
+      'ED5EDE',
+      '4F8FCF',
+      '5F8FAF',
+      '0F3F7F',
+      '4E7E4F',
+      '7DCDDE',
+      '82D30A',
+      'C2248A',
+      '980A5F',
+      'C82A4F',
+      'F6285C',
+      '2576D7',
+      'E97B8D',
+      '74A5C7',
+      '6A4B9C',
+      '01A1A2',
+      'F051E1',
+      '0404C4',
+      '7262E2',
+      'CE0933',
     ].map((e) => e.split('').reversed.join()).toList();
     final pattern = RegExp(
       '(${forbidden.join('|')})',
       caseSensitive: false,
     );
-    const scanned = ['apps', 'packages', 'tools', 'services', 'assets', 'scripts'];
+    const scanned = [
+      'apps',
+      'packages',
+      'tools',
+      'services',
+      'assets',
+      'scripts'
+    ];
     const extensions = [
-      '.dart', '.go', '.ts', '.js', '.cjs', '.mjs', '.css', '.html', '.svg',
-      '.xml', '.json', '.kt', '.swift', '.plist', '.yaml', '.yml', '.py',
+      '.dart',
+      '.go',
+      '.ts',
+      '.js',
+      '.cjs',
+      '.mjs',
+      '.css',
+      '.html',
+      '.svg',
+      '.xml',
+      '.json',
+      '.kt',
+      '.swift',
+      '.plist',
+      '.yaml',
+      '.yml',
+      '.py',
     ];
     final offenders = <String>[];
     for (final dir in scanned) {
