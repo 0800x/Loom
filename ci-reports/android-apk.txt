@@ -1,14 +1,14 @@
-# android-apk report for cbb31f711c8645a2eccd04843e3afb60b95fde32 (job result: success)
+# android-apk report for 023adcf0e2d17e172b93c015ac9a982195e6430b (job result: success)
 115:Running Gradle task 'assembleRelease'...                        
 116:WARNING: Your app uses the following plugins that apply Kotlin Gradle Plugin (KGP): flutter_webrtc, livekit_client, photo_manager
 123:If you are a plugin author, please migrate your plugin to Built-in Kotlin using this guide: https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin/for-plugin-authors
 131:warning: Environment variable `ANDROID_NDK_HOME = "/usr/local/lib/android/sdk/ndk/28.2.13676358"` doesn't match `ANDROID_NDK_ROOT = "/usr/local/lib/android/sdk/ndk/27.3.13750724"`
 134:[1m[33mwarning[0m: patch `hpke-rs-libcrux v0.7.0 (/home/runner/work/Loom/Loom/third_party/hpke-rs-libcrux)` was not used in the crate graph
 137:      what is locked in the Cargo.lock file, run `cargo update` to use the new
-143:[1m[92m  Downloaded[0m rustc_version v0.4.1
-242:[1m[92m  Downloaded[0m thiserror-impl v2.0.21
-256:[1m[92m  Downloaded[0m thiserror v2.0.21
-305:[1m[92m   Compiling[0m rustc_version v0.4.1
+174:[1m[92m  Downloaded[0m rustc_version v0.4.1
+180:[1m[92m  Downloaded[0m thiserror-impl v2.0.21
+198:[1m[92m  Downloaded[0m thiserror v2.0.21
+306:[1m[92m   Compiling[0m rustc_version v0.4.1
 307:[1m[92m   Compiling[0m thiserror v2.0.21
 338:[1m[92m   Compiling[0m thiserror-impl v2.0.21
 396:[1m[33mwarning[0m: patch `hpke-rs-libcrux v0.7.0 (/home/runner/work/Loom/Loom/third_party/hpke-rs-libcrux)` was not used in the crate graph
@@ -23,7 +23,7 @@
 629:Note: Recompile with -Xlint:unchecked for details.
 630:Note: /home/runner/.pub-cache/hosted/pub.dev/geolocator_android-5.1.0/android/src/main/java/com/baseflow/geolocator/location/LocationMapper.java uses or overrides a deprecated API.
 631:Note: Recompile with -Xlint:deprecation for details.
-633:Running Gradle task 'assembleRelease'...                          307.4s
+633:Running Gradle task 'assembleRelease'...                          488.0s
 --- tail ---
 [1m[92m   Compiling[0m getrandom v0.4.3
 [1m[92m   Compiling[0m cmov v0.5.4
@@ -35,16 +35,16 @@
 [1m[92m   Compiling[0m base64ct v1.8.3
 [1m[92m   Compiling[0m ff v0.14.0
 [1m[92m   Compiling[0m pem-rfc7468 v1.0.0
-[1m[92m   Compiling[0m hybrid-array v0.4.15
 [1m[92m   Compiling[0m serde_core v1.0.229
+[1m[92m   Compiling[0m hybrid-array v0.4.15
+[1m[92m   Compiling[0m der v0.8.3
+[1m[92m   Compiling[0m group v0.14.0
 [1m[92m   Compiling[0m crypto-common v0.2.2
 [1m[92m   Compiling[0m block-buffer v0.12.1
 [1m[92m   Compiling[0m crypto-bigint v0.7.10
-[1m[92m   Compiling[0m der v0.8.3
 [1m[92m   Compiling[0m digest v0.11.3
 [1m[92m   Compiling[0m hmac v0.13.0
 [1m[92m   Compiling[0m spki v0.8.1
-[1m[92m   Compiling[0m group v0.14.0
 [1m[92m   Compiling[0m getrandom v0.2.17
 [1m[92m   Compiling[0m base16ct v1.0.0
 [1m[92m   Compiling[0m sec1 v0.8.1
@@ -63,11 +63,11 @@
 [1m[92m   Compiling[0m serde_bytes v0.11.19
 [1m[92m   Compiling[0m universal-hash v0.6.1
 [1m[92m   Compiling[0m crossbeam-utils v0.8.23
-[1m[92m   Compiling[0m curve25519-dalek v5.0.0
 [1m[92m   Compiling[0m primeorder v0.14.0
+[1m[92m   Compiling[0m curve25519-dalek v5.0.0
+[1m[92m   Compiling[0m tls_codec v0.5.0
 [1m[92m   Compiling[0m crypto-common v0.1.7
 [1m[92m   Compiling[0m rfc6979 v0.6.0
-[1m[92m   Compiling[0m tls_codec v0.5.0
 [1m[92m   Compiling[0m sha2 v0.11.1
 [1m[92m   Compiling[0m rand v0.10.3
 [1m[92m   Compiling[0m curve25519-dalek-derive v0.1.1
@@ -80,15 +80,15 @@
 [1m[92m   Compiling[0m polyval v0.7.3
 [1m[92m   Compiling[0m thiserror v2.0.21
 [1m[92m   Compiling[0m aead v0.6.1
-[1m[92m   Compiling[0m log v0.4.35
 [1m[92m   Compiling[0m libcrux-secrets v0.0.7
+[1m[92m   Compiling[0m log v0.4.35
 [1m[92m   Compiling[0m libcrux-traits v0.0.9
 [1m[92m   Compiling[0m libcrux-sha3 v0.0.11
 [1m[92m   Compiling[0m rayon-core v1.13.0
 [1m[92m   Compiling[0m serde_json v1.0.154
 [1m[92m   Compiling[0m ghash v0.6.0
-[1m[92m   Compiling[0m p256 v0.14.0
 [1m[92m   Compiling[0m p384 v0.14.0
+[1m[92m   Compiling[0m p256 v0.14.0
 [1m[92m   Compiling[0m ppv-lite86 v0.2.21
 [1m[92m   Compiling[0m hpke-rs-crypto v0.8.0
 [1m[92m   Compiling[0m poly1305 v0.9.1
@@ -99,20 +99,20 @@
 [1m[92m   Compiling[0m inout v0.1.4
 [1m[92m   Compiling[0m libcrux-platform v0.0.4
 [1m[92m   Compiling[0m memchr v2.8.3
-[1m[92m   Compiling[0m itoa v1.0.18
 [1m[92m   Compiling[0m cpufeatures v0.2.17
+[1m[92m   Compiling[0m itoa v1.0.18
 [1m[92m   Compiling[0m cipher v0.4.4
-[1m[92m   Compiling[0m ed25519-dalek v3.0.0
 [1m[92m   Compiling[0m aes-gcm v0.11.1
+[1m[92m   Compiling[0m ed25519-dalek v3.0.0
 [1m[92m   Compiling[0m chacha20poly1305 v0.11.0
 [1m[92m   Compiling[0m rand_chacha v0.10.0
 [1m[92m   Compiling[0m x25519-dalek v3.0.0
 [1m[92m   Compiling[0m k256 v0.14.0
 [1m[92m   Compiling[0m universal-hash v0.5.1
-[1m[92m   Compiling[0m either v1.19.0
 [1m[92m   Compiling[0m opaque-debug v0.3.1
-[1m[92m   Compiling[0m poly1305 v0.8.0
+[1m[92m   Compiling[0m either v1.19.0
 [1m[92m   Compiling[0m rayon v1.12.0
+[1m[92m   Compiling[0m poly1305 v0.8.0
 [1m[92m   Compiling[0m hpke-rs-rust-crypto v0.8.0
 [1m[92m   Compiling[0m openmls_memory_storage v0.6.0
 [1m[92m   Compiling[0m chacha20 v0.9.1
@@ -121,11 +121,11 @@
 [1m[92m   Compiling[0m aead v0.5.2
 [1m[92m   Compiling[0m openmls_basic_credential v0.6.0 (/home/runner/work/Loom/Loom/third_party/openmls-basic-credential)
 [1m[92m   Compiling[0m chacha20poly1305 v0.10.1
-[1m[92m   Compiling[0m openmls_rust_crypto v0.6.0 (/home/runner/work/Loom/Loom/third_party/openmls-rust-crypto)
 [1m[92m   Compiling[0m rand v0.8.8
+[1m[92m   Compiling[0m openmls_rust_crypto v0.6.0 (/home/runner/work/Loom/Loom/third_party/openmls-rust-crypto)
 [1m[92m   Compiling[0m openmls v0.9.0
 [1m[92m   Compiling[0m loom_mls v0.1.0 (/home/runner/work/Loom/Loom/native/loom_mls)
-[1m[92m    Finished[0m `release` profile [optimized] target(s) in 25.44s
+[1m[92m    Finished[0m `release` profile [optimized] target(s) in 41.21s
      Copying libraries to /home/runner/work/Loom/Loom/apps/loom/android/app/src/main/jniLibs
 Checking the license for package CMake 3.22.1 in /usr/local/lib/android/sdk/licenses
 License for package CMake 3.22.1 accepted.
@@ -141,7 +141,7 @@ Note: Recompile with -Xlint:unchecked for details.
 Note: /home/runner/.pub-cache/hosted/pub.dev/geolocator_android-5.1.0/android/src/main/java/com/baseflow/geolocator/location/LocationMapper.java uses or overrides a deprecated API.
 Note: Recompile with -Xlint:deprecation for details.
 Caught exception: Already watching path: /home/runner/work/Loom/Loom/apps/loom/android
-Running Gradle task 'assembleRelease'...                          307.4s
+Running Gradle task 'assembleRelease'...                          488.0s
 ✓ Built build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk (57.3MB)
 ✓ Built build/app/outputs/flutter-apk/app-arm64-v8a-release.apk (69.5MB)
 ✓ Built build/app/outputs/flutter-apk/app-x86_64-release.apk (81.0MB)
