@@ -10,6 +10,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:video_player_media_kit/video_player_media_kit.dart';
 
 import 'app/loom_app.dart';
+import 'features/media/application/playback_controller.dart';
 import 'features/accounts/application/account_registry.dart';
 import 'features/connectivity/application/default_network_generation_monitor.dart';
 import 'features/messaging/application/map_tile_preferences.dart';
@@ -72,4 +73,7 @@ Future<void> main() async {
   // first store opens the messaging database.
   _defaultNetworkMonitor.start();
   runApp(const LoomApp());
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(LoomPlaybackController.instance.prepareSystemPlayback());
+  });
 }

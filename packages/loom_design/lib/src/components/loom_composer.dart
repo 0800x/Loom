@@ -213,7 +213,7 @@ class _LoomGlassComposerState extends State<LoomGlassComposer> {
         radius: 26,
         // Symmetric horizontal padding: the same breathing room on both
         // sides of the input, in LTR and RTL alike.
-        padding: const EdgeInsets.symmetric(horizontal: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
@@ -227,8 +227,8 @@ class _LoomGlassComposerState extends State<LoomGlassComposer> {
               ),
             Expanded(
               child: AnimatedSize(
-                duration: reduceMotion ? Duration.zero : LoomMotion.base,
-                curve: LoomMotion.emphasized,
+                duration: reduceMotion ? Duration.zero : LoomMotion.fast,
+                curve: Curves.easeOutCubic,
                 alignment: Alignment.bottomCenter,
                 child: widget.inputOverride ??
                     LoomComposerKeyboard(
@@ -255,7 +255,11 @@ class _LoomGlassComposerState extends State<LoomGlassComposer> {
                         focusNode: widget.focusNode,
                         enabled: widget.enabled,
                         minLines: 1,
-                        maxLines: 5,
+                        maxLines: MediaQuery.sizeOf(context).height -
+                                    MediaQuery.viewInsetsOf(context).bottom <
+                                420
+                            ? 3
+                            : 5,
                         textAlign: TextAlign.start,
                         textAlignVertical: TextAlignVertical.center,
                         maxLength: 32000,
@@ -271,7 +275,8 @@ class _LoomGlassComposerState extends State<LoomGlassComposer> {
                           // dead-center between the 48px action buttons.
                           // isDense + a min-height constraint let the text
                           // ride high inside the composer box.
-                          isCollapsed: true,
+                          isDense: true,
+                          constraints: const BoxConstraints(minHeight: 48),
                           counterText: '',
                           filled: false,
                           border: InputBorder.none,
@@ -279,7 +284,7 @@ class _LoomGlassComposerState extends State<LoomGlassComposer> {
                           focusedBorder: InputBorder.none,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 6,
-                            vertical: 12,
+                            vertical: 10,
                           ),
                         ),
                       ),
@@ -287,7 +292,10 @@ class _LoomGlassComposerState extends State<LoomGlassComposer> {
               ),
             ),
             if (widget.actionOverride != null)
-              widget.actionOverride!
+              SizedBox.square(
+                  key: const ValueKey('composer-action'),
+                  dimension: 48,
+                  child: widget.actionOverride!)
             else
               LoomPressable(
                 enabled: _canSend || _canVoice,

@@ -38,8 +38,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       title: tr(context, 'Welcome to Loom', 'به لوم خوش اومدی'),
       subtitle: tr(
         context,
-        'Create a profile, sign in, or restore an account.',
-        'یه پروفایل بساز، وارد شو یا حسابت رو بازیابی کن.',
+        'New here? Start below. Already have an account? Sign in or restore it.',
+        'اولین بارته؟ بزن بریم. قبلاً حساب داشتی؟ وارد شو یا حسابت رو بازیابی کن.',
       ),
       headerTrailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -331,9 +331,40 @@ class _WelcomeBrand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const LoomStaggerReveal(
-      offset: 8,
-      child: LoomBrandMark(size: 88, glow: false),
+    final reduce = LoomAccessibility.fromContext(context).reduceMotion;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: reduce ? 1 : 0, end: 1),
+      duration: reduce ? Duration.zero : const Duration(milliseconds: 520),
+      curve: Curves.easeOutCubic,
+      builder: (context, t, child) => SizedBox(
+        width: 264,
+        height: 116,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            for (final sign in [-1, 1])
+              Transform.translate(
+                offset: Offset(sign * 84.0 * t, sign * 14.0 * t),
+                child: Transform.rotate(
+                  angle: sign * t * .17,
+                  child: CircleAvatar(
+                    radius: 22,
+                    backgroundColor: context.loom.primaryContainer,
+                    child: Icon(
+                      sign == 1
+                          ? LoomIcons.send_rounded
+                          : LoomIcons.key_rounded,
+                      color: context.loom.primaryStrong,
+                      size: 20,
+                    ),
+                  ),
+                ),
+              ),
+            Transform.scale(scale: .75 + .25 * t, child: child),
+          ],
+        ),
+      ),
+      child: const LoomBrandMark(size: 88, glow: false),
     );
   }
 }

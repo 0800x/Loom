@@ -30,7 +30,7 @@ void _phone(WidgetTester tester) {
 }
 
 void main() {
-  testWidgets('conversation call chooser exposes audio and video options', (
+  testWidgets('conversation menu directly exposes audio and video options', (
     tester,
   ) async {
     _phone(tester);
@@ -40,8 +40,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Conversation menu'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Call'));
-    await tester.pumpAndSettle();
+    expect(find.text('Call'), findsNothing);
     expect(find.text('Audio call'), findsOneWidget);
     expect(find.text('Video call'), findsOneWidget);
     expect(find.byIcon(LoomIcons.call_outlined), findsWidgets);

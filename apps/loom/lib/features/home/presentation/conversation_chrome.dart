@@ -12,24 +12,28 @@ class _ConversationHeader extends StatelessWidget {
     this.profileOriginKey,
     this.menuOriginKey,
     this.onBack,
-    this.onCall,
+    required this.canCall,
     this.status,
     this.online = false,
     this.conversation,
     this.archived = false,
   });
   final String name;
-  final bool saved, online;
+  final bool saved, online, canCall;
   final String? status;
   final Widget avatar;
-  final VoidCallback? onBack, onProfile, onSearch, onCall;
+  final VoidCallback? onBack, onProfile, onSearch;
   final Key? profileOriginKey, menuOriginKey;
   final ValueChanged<String> onMenu;
   final models.LoomConversation? conversation;
   final bool archived;
 
-  Widget _glass(Widget child) =>
-      LoomGlassSurface(liveBackdrop: true, radius: 32, child: child);
+  Widget _glass(Widget child, {bool live = false}) => LoomGlassSurface(
+    blur: live,
+    liveBackdrop: live,
+    radius: 32,
+    child: child,
+  );
 
   @override
   Widget build(BuildContext context) => Row(
@@ -112,6 +116,7 @@ class _ConversationHeader extends StatelessWidget {
               ),
             ),
           ),
+          live: true,
         ),
       ),
       const SizedBox(width: 6),
@@ -133,12 +138,25 @@ class _ConversationHeader extends StatelessWidget {
               // Intentionally slim: everything else lives in the chat
               // settings screen so the menu stays glanceable.
               items: [
-                if (onCall != null)
+                if (canCall &&
+                    conversation?.kind == models.LoomConversationKind.group)
                   (
                     'call',
                     LoomIcons.call_outlined,
-                    tr(context, 'Call', 'تماس'),
+                    tr(context, 'Group call', 'تماس گروهی'),
+                  )
+                else if (canCall) ...[
+                  (
+                    'call',
+                    LoomIcons.call_outlined,
+                    tr(context, 'Audio call', 'تماس صوتی'),
                   ),
+                  (
+                    'video-call',
+                    LoomIcons.videocam_outlined,
+                    tr(context, 'Video call', 'تماس تصویری'),
+                  ),
+                ],
                 (
                   'search',
                   LoomIcons.search_rounded,

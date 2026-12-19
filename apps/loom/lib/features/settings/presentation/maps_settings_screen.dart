@@ -46,6 +46,10 @@ class _LoomMapsSettingsScreenState extends State<LoomMapsSettingsScreen> {
         listenable: LoomMapTilePreferences.instance,
         builder: (context, _) {
           final preferences = LoomMapTilePreferences.instance;
+          final recommend =
+              Localizations.localeOf(context).languageCode == 'fa' ||
+              WidgetsBinding.instance.platformDispatcher.locale.countryCode ==
+                  'IR';
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
@@ -59,7 +63,13 @@ class _LoomMapsSettingsScreenState extends State<LoomMapsSettingsScreen> {
                 ),
                 child: LoomSettingsGroup(
                   children: [
-                    for (final provider in LoomMapTileProvider.values)
+                    for (final provider in [
+                      if (recommend) LoomMapTileProvider.snappmaps,
+                      ...LoomMapTileProvider.values.where(
+                        (item) =>
+                            !recommend || item != LoomMapTileProvider.snappmaps,
+                      ),
+                    ])
                       _providerRow(context, preferences, provider),
                   ],
                 ),
@@ -228,7 +238,11 @@ class _LoomMapsSettingsScreenState extends State<LoomMapsSettingsScreen> {
       ),
       LoomMapTileProvider.snappmaps => (
         tr(context, 'Snapp Maps', 'اسنپ‌مپ'),
-        tr(context, 'Persian labels · no key', 'برچسب فارسی · بدون کلید'),
+        tr(
+          context,
+          'Recommended for Iran · Persian labels',
+          'پیشنهادی برای ایران · برچسب فارسی',
+        ),
         LoomIcons.map_outlined,
       ),
       LoomMapTileProvider.carto => (

@@ -197,7 +197,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(onboarding.createCount, 0);
     expect(find.text('Enter the name people will see.'), findsOneWidget);
-    expect(find.text('Use a password with 12–256 characters.'), findsOneWidget);
+    expect(find.text('Use a password with 12–256 characters.'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

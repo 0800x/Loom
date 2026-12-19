@@ -1,11 +1,11 @@
 {
   "name": "Loom",
-  "version": "6.4.0",
+  "version": "0.6.5",
   "channel": "alpha",
   "releaseBranch": "main",
   "published": false,
   "components": {
-    "client": "6.4.0+40",
+    "client": "0.6.5+41",
     "node": "0.10.11",
     "terminalManager": "0.8.7",
     "nodeUi": "0.7.1+2"

@@ -1,9 +1,11 @@
-# Loom 6.4.0 · Android build 40
+# Loom 0.6.5 · Android build 41
 
-- Chat filters typing echoes and recent offline presence. The translucent conversation header returns alongside illustrated wallpapers.
-- Tap an image to preview or use the corner selector to build an ordered album. File and location shortcuts sit below the gallery.
-- Move the map pin before sending a point. Share a live position for 15, 30 or 60 minutes. Updates retain coordinates and stop state in one bubble.
-- Video notes offer hands-free recording and explicit review. Compatible cameras support switching lenses during capture.
-- Incoming and active calls have revised controls. Tap a local video preview to resize it on larger screens. Profile pages scale uniformly during navigation.
+This public alpha follows 6.4.0 (build 40). The displayed version now uses the 0.6.x series. Android uses the higher build code and the existing signing identity for updates.
 
-This is an alpha build. Keep a recovery backup. The Android workflow checks each APK against the approved existing signing certificate before upload. The protocol epoch and independent Node and manager versions are unchanged.
+- Select audio or video directly in the conversation menu. Search replaces the contact name in the header and leaves your draft intact.
+- The composer keeps its controls aligned while text grows. Hold for a video note, slide up to lock, then stop and review the circular preview.
+- Snapp Maps is suggested for Iran. Open the selected point in the Snapp viewer or switch to OpenStreetMap if tiles fail.
+- Music playback prepares the mobile media session on startup and synchronizes the queue and seek position with system controls.
+- Registration asks for a display name, username and password in separate steps. You can go back without losing input.
+
+Back up your recovery kit before updating. This alpha has not received an independent security audit. Camera, call and background playback behavior can vary across devices. The protocol epoch, Node and manager versions are unchanged.

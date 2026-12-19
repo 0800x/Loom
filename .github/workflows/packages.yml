@@ -1,11 +1,18 @@
 name: Desktop and Node packages
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [release/version.json]
+concurrency:
+  group: packages-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 env:
   FLUTTER_VERSION: '3.47.0'
   XCODE_VERSION: '26.3'
-  LOOM_VERSION: '6.4.0'
+  LOOM_VERSION: '0.6.5'
 jobs:
   preflight:
     runs-on: ubuntu-24.04

@@ -67,7 +67,12 @@ Future<void> _pumpIdentity(
   await tester.pumpAndSettle();
 }
 
-Finder _usernameField() => _fieldAt(1);
+Finder _usernameField() => _fieldAt(0);
+Future<void> _next(WidgetTester tester, String text) async {
+  await tester.enterText(_fieldAt(0), text);
+  await tester.testTextInput.receiveAction(TextInputAction.next);
+  await tester.pumpAndSettle();
+}
 
 Finder _fieldAt(int index) => find
     .byWidgetPredicate(
@@ -127,6 +132,7 @@ void main() {
   testWidgets('specific feedback while typing', (tester) async {
     await _pumpIdentity(tester, nodes, onboarding);
 
+    await _next(tester, 'Alice');
     await tester.enterText(_usernameField(), '.abc');
     await tester.pumpAndSettle();
     expect(
@@ -175,9 +181,17 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     expect(onboarding.createCount, 0);
-    expect(find.text('Enter a username.'), findsOneWidget);
     expect(find.text('Enter the name people will see.'), findsOneWidget);
+    await _next(tester, 'Alice');
+    expect(find.text('Welcome, Alice'), findsOneWidget);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a username.'), findsOneWidget);
+    await _next(tester, 'alice_01');
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
     expect(find.text('Use a password with 12–256 characters.'), findsOneWidget);
+    expect(onboarding.createCount, 0);
     expect(tester.takeException(), isNull);
   });
 
@@ -189,12 +203,9 @@ void main() {
       onboarding,
       routes: {'/recovery': (_) => const Scaffold(body: Text('RECOVERY STEP'))},
     );
-    final fields = find.byWidgetPredicate(
-      (widget) => widget is TextFormField && widget.controller != null,
-    );
-    await tester.enterText(fields.at(0), 'Alice');
-    await tester.enterText(fields.at(1), 'alice_01');
-    await tester.enterText(fields.at(2), 'longenoughpass');
+    await _next(tester, 'Alice');
+    await _next(tester, 'alice_01');
+    await tester.enterText(_fieldAt(0), 'longenoughpass');
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Continue'));
     await tester.pumpAndSettle();
@@ -212,6 +223,7 @@ void main() {
       Directionality.of(tester.element(find.byType(IdentityCreationScreen))),
       TextDirection.rtl,
     );
+    await _next(tester, 'Alice');
     await tester.enterText(_usernameField(), '.abc');
     await tester.pumpAndSettle();
     expect(
@@ -233,7 +245,7 @@ void main() {
       textScale: 1.8,
       keyboardOpen: true,
     );
-    expect(find.byType(TextFormField), findsNWidgets(3));
+    expect(find.byType(TextFormField), findsOneWidget);
     await tester.ensureVisible(find.text('Continue'));
     await tester.pumpAndSettle();
     expect(find.text('Continue'), findsOneWidget);
@@ -248,6 +260,7 @@ void main() {
   testWidgets('the username error is exposed to semantics', (tester) async {
     final handle = tester.ensureSemantics();
     await _pumpIdentity(tester, nodes, onboarding);
+    await _next(tester, 'Alice');
     await tester.enterText(_usernameField(), '.abc');
     await tester.pumpAndSettle();
     expect(

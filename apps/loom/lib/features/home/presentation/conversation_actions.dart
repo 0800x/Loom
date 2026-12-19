@@ -216,41 +216,6 @@ Future<bool> _manageConversation(
   return true;
 }
 
-Future<models.LoomCallKind?> _chooseConversationCall(
-  BuildContext context,
-  String name, {
-  required bool enabled,
-}) => showLoomActionSheet<models.LoomCallKind>(
-  context: context,
-  title: tr(context, 'Call $name', 'تماس با $name'),
-  subtitle: tr(
-    context,
-    'Choose how you want to connect.',
-    'صوتی صحبت کنیم یا تصویری؟',
-  ),
-  builder: (context) => LoomActionGrid(
-    children: [
-      LoomActionTile(
-        icon: LoomIcons.call_outlined,
-        label: tr(context, 'Audio call', 'تماس صوتی'),
-        subtitle: tr(context, 'Just your voice', 'فقط صدا'),
-        color: context.loom.connectivity,
-        onTap: enabled
-            ? () => Navigator.pop(context, models.LoomCallKind.audio)
-            : null,
-      ),
-      LoomActionTile(
-        icon: LoomIcons.videocam_outlined,
-        label: tr(context, 'Video call', 'تماس ویدیویی'),
-        subtitle: tr(context, 'Face to face', 'رو در رو'),
-        onTap: enabled
-            ? () => Navigator.pop(context, models.LoomCallKind.video)
-            : null,
-      ),
-    ],
-  ),
-);
-
 class _MessageSelectionHeader extends StatelessWidget {
   const _MessageSelectionHeader({
     required this.count,

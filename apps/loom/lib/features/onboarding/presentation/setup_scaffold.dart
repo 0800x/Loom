@@ -283,15 +283,11 @@ class LoomSetupBackdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          context.loom.primaryContainer,
-          context.loom.background,
-          context.loom.background,
-        ],
-        stops: const [0, .42, 1],
+      gradient: RadialGradient(
+        center: const Alignment(0, -.72),
+        radius: 1.04,
+        colors: [context.loom.primaryContainer, context.loom.background],
+        stops: const [0, 1],
       ),
     ),
     child: child,

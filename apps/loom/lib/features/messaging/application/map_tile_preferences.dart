@@ -43,6 +43,15 @@ class LoomMapTilePreferences extends ChangeNotifier {
 
   static final LoomMapTilePreferences instance = LoomMapTilePreferences._();
 
+  static Uri snappViewer(
+    double latitude,
+    double longitude, {
+    double zoom = 15,
+  }) => Uri.https('tile.snappmaps.ir', '/').replace(
+    fragment:
+        '${zoom.clamp(1, 19).toStringAsFixed(2)}/${latitude.toStringAsFixed(5)}/${longitude.toStringAsFixed(5)}',
+  );
+
   static const _fileName = 'loom-map-tiles.json';
 
   LoomMapTileProvider _provider = LoomMapTileProvider.osm;
@@ -170,7 +179,8 @@ class LoomMapTilePreferences extends ChangeNotifier {
       case LoomMapTileProvider.snappmaps:
         return const LoomMapTileSource(
           provider: LoomMapTileProvider.snappmaps,
-          urlTemplate: 'https://tile.snappmaps.ir/{z}/{x}/{y}.png',
+          urlTemplate:
+              'https://tile.snappmaps.ir/styles/snapp-style/{z}/{x}/{y}.png',
           attribution: '© Snapp Maps · OpenStreetMap contributors',
           invertInDark: true,
         );

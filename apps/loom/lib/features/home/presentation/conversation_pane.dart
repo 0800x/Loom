@@ -1430,7 +1430,7 @@ class _ConversationPaneState extends State<_ConversationPane>
     composerFocus.requestFocus();
   }
 
-  Future<void> _call() async {
+  Future<void> _call(models.LoomCallKind kind) async {
     if (calling) {
       return;
     }
@@ -1448,16 +1448,7 @@ class _ConversationPaneState extends State<_ConversationPane>
       }
       return;
     }
-    final kind = await _chooseConversationCall(
-      context,
-      conversation == null
-          ? LoomPreviewData.conversations.first.name
-          : _conversationTitle(context, conversation),
-      enabled: conversation != null,
-    );
-    if (!mounted ||
-        kind == null ||
-        conversation == null ||
+    if (conversation == null ||
         conversation.id != widget.conversation?.id ||
         calling) {
       return;
@@ -1890,6 +1881,14 @@ class _ConversationPaneState extends State<_ConversationPane>
     if (mounted) widget.onBack?.call();
   }
 
+  void _closeSearch() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      searching = false;
+      query = '';
+    });
+  }
+
   void _menuAction(String action) {
     final conversation = widget.conversation;
     final messaging = widget.messaging;
@@ -1911,8 +1910,11 @@ class _ConversationPaneState extends State<_ConversationPane>
       case 'delete':
         unawaited(_deleteChat());
         break;
+      case 'video-call':
+        unawaited(_call(models.LoomCallKind.video));
+        break;
       case 'call':
-        unawaited(_call());
+        unawaited(_call(models.LoomCallKind.audio));
         break;
       case 'settings':
         if (conversation != null && messaging != null) {
@@ -2064,7 +2066,7 @@ class _ConversationPaneState extends State<_ConversationPane>
       onSearch: conversation == null && !preview
           ? null
           : () => _menuAction('search'),
-      onCall: canCall && !calling ? () => unawaited(_call()) : null,
+      canCall: canCall && !calling,
       onMenu: _menuAction,
     );
     return LoomWallpaperBackdrop(
@@ -2093,55 +2095,6 @@ class _ConversationPaneState extends State<_ConversationPane>
                     ],
                   ),
                 ),
-              AnimatedSwitcher(
-                duration: LoomAccessibility.fromContext(context).reduceMotion
-                    ? Duration.zero
-                    : LoomMotion.base,
-                switchInCurve: LoomMotion.standard,
-                switchOutCurve: LoomMotion.exit,
-                transitionBuilder: (child, animation) => SizeTransition(
-                  sizeFactor: animation,
-                  alignment: Alignment.topCenter,
-                  child: FadeTransition(opacity: animation, child: child),
-                ),
-                child: !searching
-                    ? const SizedBox.shrink(key: ValueKey('search-closed'))
-                    : Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          10,
-                          headerInset + 8,
-                          10,
-                          10,
-                        ),
-                        child: TextField(
-                          key: ValueKey(
-                            'message-search-${conversation?.id ?? "preview"}',
-                          ),
-                          autofocus: true,
-                          onChanged: (value) => setState(() => query = value),
-                          decoration: InputDecoration(
-                            hintText: tr(
-                              context,
-                              'Search loaded messages',
-                              'جستجو در پیام‌های بارگذاری‌شده',
-                            ),
-                            prefixIcon: const Icon(LoomIcons.search_rounded),
-                            suffixIcon: IconButton(
-                              tooltip: MaterialLocalizations.of(
-                                context,
-                              ).closeButtonLabel,
-                              icon: const Icon(LoomIcons.close_rounded),
-                              onPressed: () => setState(() {
-                                composerFocus.unfocus();
-                                FocusManager.instance.primaryFocus?.unfocus();
-                                searching = false;
-                                query = '';
-                              }),
-                            ),
-                          ),
-                        ),
-                      ),
-              ),
               Expanded(
                 child: LoomComposerOverlay(
                   historyBuilder: (context, bottomExtent) => Stack(
@@ -2188,7 +2141,7 @@ class _ConversationPaneState extends State<_ConversationPane>
                                     ScrollViewKeyboardDismissBehavior.onDrag,
                                 padding: EdgeInsets.fromLTRB(
                                   12,
-                                  searching ? 12 : headerInset + 16,
+                                  headerInset + 16,
                                   12,
                                   bottomExtent + 12,
                                 ),
@@ -2931,9 +2884,9 @@ class _ConversationPaneState extends State<_ConversationPane>
                         Padding(
                           padding: EdgeInsets.fromLTRB(
                             10,
-                            4,
+                            6,
                             10,
-                            4 + MediaQuery.paddingOf(context).bottom,
+                            8 + MediaQuery.paddingOf(context).bottom,
                           ),
                           child: _InlineVoiceComposer(
                             key: ValueKey(
@@ -3018,14 +2971,98 @@ class _ConversationPaneState extends State<_ConversationPane>
             top: 0,
             left: 0,
             right: 0,
-            child: LoomTopGlassFade(height: headerInset + 32),
+            height: headerInset + 12,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      context.loom.background.withValues(alpha: .95),
+                      context.loom.background.withValues(alpha: 0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
           PositionedDirectional(
             top: topInset + 8,
             start: 10,
             end: 10,
             child: _selectedMessageIds.isEmpty
-                ? header
+                ? PopScope(
+                    canPop: !searching,
+                    onPopInvokedWithResult: (didPop, _) {
+                      if (!didPop && searching) _closeSearch();
+                    },
+                    child: AnimatedSwitcher(
+                      duration:
+                          LoomAccessibility.fromContext(context).reduceMotion
+                          ? Duration.zero
+                          : LoomMotion.fast,
+                      transitionBuilder: (child, animation) => FadeTransition(
+                        opacity: animation,
+                        child: SlideTransition(
+                          position: Tween<Offset>(
+                            begin: Offset(
+                              Directionality.of(context) == TextDirection.rtl
+                                  ? -.07
+                                  : .07,
+                              0,
+                            ),
+                            end: Offset.zero,
+                          ).animate(animation),
+                          child: child,
+                        ),
+                      ),
+                      child: !searching
+                          ? header
+                          : LoomGlassSurface(
+                              radius: 32,
+                              liveBackdrop: true,
+                              padding: const EdgeInsetsDirectional.only(
+                                start: 7,
+                                end: 3,
+                              ),
+                              child: Row(
+                                children: [
+                                  ExcludeSemantics(child: header.avatar),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: TextField(
+                                      key: ValueKey(
+                                        'message-search-${conversation?.id ?? "preview"}',
+                                      ),
+                                      autofocus: true,
+                                      textInputAction: TextInputAction.search,
+                                      onChanged: (value) =>
+                                          setState(() => query = value),
+                                      decoration: InputDecoration(
+                                        isCollapsed: true,
+                                        filled: false,
+                                        border: InputBorder.none,
+                                        hintText: tr(
+                                          context,
+                                          'Search loaded messages',
+                                          'جستجو در پیام‌ها',
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: MaterialLocalizations.of(
+                                      context,
+                                    ).closeButtonLabel,
+                                    onPressed: _closeSearch,
+                                    icon: const Icon(LoomIcons.close_rounded),
+                                  ),
+                                ],
+                              ),
+                            ),
+                    ),
+                  )
                 : _MessageSelectionHeader(
                     count: _selectedMessageIds.length,
                     onCancel: _clearMessageSelection,

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
 
+import '../../calls/application/call_platform_bridge.dart';
 import 'music_queue.dart';
 import 'media_audio_route.dart';
 import 'playback_volume.dart';
@@ -459,7 +460,17 @@ class LoomPlaybackController extends ChangeNotifier
     }
   }
 
-  Future<void> _setupSystem() => _systemSetup ??= _initializeSystem();
+  bool _askedForNotifications = false;
+  Future<void> prepareSystemPlayback() async {
+    if (_voiceSession || (!Platform.isAndroid && !Platform.isIOS)) return;
+    final pending = _systemSetup ??= _initializeSystem();
+    try {
+      await pending;
+    } catch (error) {
+      if (identical(_systemSetup, pending)) _systemSetup = null;
+      debugPrint('Loom media session unavailable: ${error.runtimeType}');
+    }
+  }
 
   Future<void> _initializeSystem() async {
     if (_voiceSession || (!Platform.isAndroid && !Platform.isIOS)) return;
@@ -474,9 +485,9 @@ class LoomPlaybackController extends ChangeNotifier
         androidNotificationChannelId: 'app.loom.messenger.music',
         androidNotificationChannelName: 'Music playback',
         androidNotificationIcon: 'drawable/ic_stat_music',
-        // audio_service requires Ongoing=false when foreground is retained on pause.
-        androidNotificationOngoing: false,
-        androidStopForegroundOnPause: false,
+        androidNotificationOngoing: true,
+        androidStopForegroundOnPause: true,
+        androidShowNotificationBadge: false,
         artDownscaleWidth: 512,
         artDownscaleHeight: 512,
       ),
@@ -512,6 +523,7 @@ class LoomPlaybackController extends ChangeNotifier
             title: title,
             artist: subtitle,
             duration: duration,
+            album: 'Loom',
             artUri: artwork?.uri,
             playable: true,
             extras: const {'mediaType': 'music'},
@@ -532,6 +544,9 @@ class LoomPlaybackController extends ChangeNotifier
               )
               .toList()
         : <MediaItem>[];
+    if (item != null && !systemQueue.any((track) => track.id == item.id)) {
+      systemQueue.add(item);
+    }
     final queueIndex = systemQueue.indexWhere((track) => track.id == sourceId);
     publisher.publish(
       item: item,
@@ -650,14 +665,14 @@ class LoomPlaybackController extends ChangeNotifier
       notifyListeners();
       try {
         if (music) {
-          try {
-            await _setupSystem();
-          } catch (_) {
-            // The media session is a bonus, not a precondition: when the
-            // platform session cannot start (missing notification resource,
-            // OEM quirk) the in-app player must still work. Retry next open.
-            _systemSetup = null;
+          if (Platform.isAndroid && !_askedForNotifications) {
+            _askedForNotifications = true;
+            await LoomCallPlatformBridge().requestNotificationPermission();
           }
+          await prepareSystemPlayback();
+          if (request != _epoch || focusRequest != _focusEpoch || _blocked)
+            return;
+          _syncSystem();
         }
         await LoomMediaAudioRoute.prepare();
         MediaKit.ensureInitialized();
@@ -766,14 +781,17 @@ class LoomPlaybackController extends ChangeNotifier
       if (!playing && duration > Duration.zero && position >= duration) {
         await _player?.seek(Duration.zero);
       }
-      if (!playing) await LoomMediaAudioRoute.prepare();
+      if (!playing) {
+        if (music) await prepareSystemPlayback();
+        await LoomMediaAudioRoute.prepare();
+      }
       if (_blocked || focusRequest != _focusEpoch) {
         return;
       }
       final player = _player;
       await player?.playOrPause();
       if (player != null) _syncPlayerSnapshot(player);
-      unawaited(_activateAudioSession());
+      if (playing) unawaited(_activateAudioSession());
     } catch (_) {
       error = 'playback_failed';
       notifyListeners();
@@ -795,6 +813,7 @@ class LoomPlaybackController extends ChangeNotifier
         _resetPositionAnchor(target);
         timeline.value = target;
         await _player?.seek(target);
+        if (music) _syncSystem();
       }
     } catch (_) {}
   }

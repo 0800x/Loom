@@ -168,6 +168,42 @@ class _LocationMapState extends State<_LocationMap> {
   bool _ready = false;
   bool _follow = true;
   bool _tilesFailed = false;
+  bool _useOsm = false;
+  bool get _snapp =>
+      LoomMapTilePreferences.instance.provider == LoomMapTileProvider.snappmaps;
+  void _providerChanged() {
+    if (mounted)
+      setState(() {
+        _tilesFailed = false;
+        _useOsm = false;
+      });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    LoomMapTilePreferences.instance.addListener(_providerChanged);
+  }
+
+  Future<void> _openSnapp() async {
+    final uri = LoomMapTilePreferences.snappViewer(
+      widget.point.latitude,
+      widget.point.longitude,
+      zoom: _ready ? _controller.camera.zoom : 15,
+    );
+    try {
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+    } catch (_) {}
+    if (mounted)
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          content: Text(
+            tr(context, 'Could not open Snapp Maps', 'نقشهٔ اسنپ باز نشد'),
+          ),
+        ),
+      );
+  }
+
   @override
   void didUpdateWidget(covariant _LocationMap old) {
     super.didUpdateWidget(old);
@@ -183,6 +219,7 @@ class _LocationMapState extends State<_LocationMap> {
 
   @override
   void dispose() {
+    LoomMapTilePreferences.instance.removeListener(_providerChanged);
     _controller.dispose();
     super.dispose();
   }
@@ -218,9 +255,15 @@ class _LocationMapState extends State<_LocationMap> {
               Builder(
                 builder: (context) {
                   final dark = Theme.of(context).brightness == Brightness.dark;
-                  final source = LoomMapTilePreferences.instance.resolve(
-                    dark: dark,
-                  );
+                  final source = _useOsm
+                      ? const LoomMapTileSource(
+                          provider: LoomMapTileProvider.osm,
+                          urlTemplate:
+                              "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+                          attribution: "© OpenStreetMap contributors",
+                          invertInDark: true,
+                        )
+                      : LoomMapTilePreferences.instance.resolve(dark: dark);
                   final effective = dark && source.darkUrlTemplate != null
                       ? source.darkUrlTemplate!
                       : source.urlTemplate;
@@ -256,10 +299,18 @@ class _LocationMapState extends State<_LocationMap> {
                             BlendMode.srcOver,
                           ),
                     child: TileLayer(
+                      key: ValueKey(effective),
                       urlTemplate: effective,
                       userAgentPackageName: 'Loom',
                       errorTileCallback: (_, _, _) {
-                        if (mounted && !_tilesFailed) {
+                        if (mounted &&
+                            !_tilesFailed &&
+                            (_useOsm
+                                    ? LoomMapTileProvider.osm
+                                    : LoomMapTilePreferences
+                                          .instance
+                                          .provider) ==
+                                source.provider) {
                           setState(() => _tilesFailed = true);
                         }
                       },
@@ -298,7 +349,9 @@ class _LocationMapState extends State<_LocationMap> {
               RichAttributionWidget(
                 attributions: [
                   TextSourceAttribution(
-                    LoomMapTilePreferences.instance.resolve().attribution,
+                    _useOsm
+                        ? '© OpenStreetMap contributors'
+                        : LoomMapTilePreferences.instance.resolve().attribution,
                     onTap: () => launchUrl(
                       Uri.parse('https://www.openstreetmap.org/copyright'),
                     ),
@@ -308,7 +361,40 @@ class _LocationMapState extends State<_LocationMap> {
             ],
           ),
         ),
-        if (_tilesFailed)
+        if (_snapp && widget.interactive)
+          PositionedDirectional(
+            start: 8,
+            bottom: 10,
+            child: FilledButton.tonalIcon(
+              icon: const Icon(LoomIcons.map_outlined, size: 16),
+              label: Text(tr(context, 'Open Snapp', 'باز کردن اسنپ')),
+              onPressed: _openSnapp,
+            ),
+          ),
+        if (_tilesFailed && _snapp && widget.interactive && !_useOsm)
+          PositionedDirectional(
+            start: 8,
+            end: 66,
+            top: 10,
+            child: Material(
+              color: context.loom.surfaceElevated,
+              borderRadius: BorderRadius.circular(20),
+              child: TextButton(
+                onPressed: () => setState(() {
+                  _useOsm = true;
+                  _tilesFailed = false;
+                }),
+                child: Text(
+                  tr(
+                    context,
+                    'Tiles unavailable · Use OpenStreetMap',
+                    'نقشه باز نشد · نمایش با OpenStreetMap',
+                  ),
+                ),
+              ),
+            ),
+          )
+        else if (_tilesFailed)
           Positioned(
             left: 8,
             right: 8,
@@ -1257,10 +1343,9 @@ class _LocalVideoPreviewState extends State<_LocalVideoPreview>
         builder: (context, value, _) => Stack(
           fit: StackFit.expand,
           children: [
-            // Contain instead of cover: the preview must never crop the
-            // recorded content, whatever aspect ratio the encoder produced.
             FittedBox(
-              fit: BoxFit.contain,
+              fit: widget.fill || widget.round ? BoxFit.cover : BoxFit.contain,
+              clipBehavior: Clip.hardEdge,
               child: SizedBox(
                 width: value.size.width,
                 height: value.size.height,

@@ -382,7 +382,7 @@ class LoomAudioTile extends StatelessWidget {
   final Uint8List? artworkBytes;
   @override
   Widget build(BuildContext context) {
-    final p = music && sourceId != null
+    final p = music
         ? LoomPlaybackController.instance
         : LoomPlaybackController.voice;
     final color = foreground ?? context.loom.textPrimary;
@@ -446,7 +446,7 @@ class LoomAudioTile extends StatelessWidget {
               id: sourceId,
               subtitle: subtitle,
               waveform: waveform,
-              music: music && sourceId != null,
+              music: music,
             );
           },
           icon: active && p.loading
