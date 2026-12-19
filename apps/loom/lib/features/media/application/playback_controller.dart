@@ -670,8 +670,9 @@ class LoomPlaybackController extends ChangeNotifier
             await LoomCallPlatformBridge().requestNotificationPermission();
           }
           await prepareSystemPlayback();
-          if (request != _epoch || focusRequest != _focusEpoch || _blocked)
+          if (request != _epoch || focusRequest != _focusEpoch || _blocked) {
             return;
+          }
           _syncSystem();
         }
         await LoomMediaAudioRoute.prepare();

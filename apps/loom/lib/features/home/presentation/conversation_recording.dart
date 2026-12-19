@@ -470,8 +470,9 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
         _voice.active ||
         _retaking ||
         widget.controller.text.trim().isNotEmpty ||
-        !_canRetake(_gestureEpoch))
+        !_canRetake(_gestureEpoch)) {
       return;
+    }
     _swipe = 0;
     _gestureEpoch++;
     _held = false;
@@ -1138,8 +1139,7 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
                             LoomAccessibility.fromContext(context).reduceMotion
                             ? Duration.zero
                             : LoomMotion.base,
-                        width: 48,
-                        height: 48,
+                        margin: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
                           color: _voice.capturing
                               ? p.critical

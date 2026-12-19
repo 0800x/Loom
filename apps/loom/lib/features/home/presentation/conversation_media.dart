@@ -172,11 +172,11 @@ class _LocationMapState extends State<_LocationMap> {
   bool get _snapp =>
       LoomMapTilePreferences.instance.provider == LoomMapTileProvider.snappmaps;
   void _providerChanged() {
-    if (mounted)
-      setState(() {
-        _tilesFailed = false;
-        _useOsm = false;
-      });
+    if (!mounted) return;
+    setState(() {
+      _tilesFailed = false;
+      _useOsm = false;
+    });
   }
 
   @override
@@ -194,14 +194,14 @@ class _LocationMapState extends State<_LocationMap> {
     try {
       if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
     } catch (_) {}
-    if (mounted)
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(
-          content: Text(
-            tr(context, 'Could not open Snapp Maps', 'نقشهٔ اسنپ باز نشد'),
-          ),
+    if (!mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(
+        content: Text(
+          tr(context, 'Could not open Snapp Maps', 'نقشهٔ اسنپ باز نشد'),
         ),
-      );
+      ),
+    );
   }
 
   @override

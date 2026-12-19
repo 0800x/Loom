@@ -213,7 +213,7 @@ class _LoomGlassComposerState extends State<LoomGlassComposer> {
         radius: 26,
         // Symmetric horizontal padding: the same breathing room on both
         // sides of the input, in LTR and RTL alike.
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
@@ -270,11 +270,7 @@ class _LoomGlassComposerState extends State<LoomGlassComposer> {
                         style: Theme.of(context).textTheme.bodyLarge,
                         decoration: InputDecoration(
                           hintText: widget.hintText,
-                          // Collapsed decorator: the field is exactly as
-                          // tall as its content, so the caret and text sit
-                          // dead-center between the 48px action buttons.
-                          // isDense + a min-height constraint let the text
-                          // ride high inside the composer box.
+                          // Match the touch targets with one line, then grow upward.
                           isDense: true,
                           constraints: const BoxConstraints(minHeight: 48),
                           counterText: '',
