@@ -6,17 +6,14 @@ session requires all work to stay on that branch, so the redesign is committed t
 Merging to `main` is left to the user.
 
 ## Environment limits
-- No Flutter SDK and no Go toolchain exist in the sandbox (`go.dev` is blocked). I could
-  not run `flutter analyze`, `flutter test`, `go build`, or `go test`. Dart and Go changes
-  were checked by reading the code and by symbol lookups. **Run these before merging:**
-  - `cd apps/loom && flutter analyze && flutter test`
-  - `cd packages/loom_design && flutter test`
-  - `cd tools/loom_node_manager && go build ./... && go test ./...`
-- Golden images under `apps/loom/test/goldens` were not regenerated (they depend on the old
-  palette and bubble geometry). Regenerate with `flutter test --update-goldens`.
-- `services/loom_server`: `npm ci` then `npm test` → 180 pass, 0 fail (verified).
-- No device or emulator. Screenshots in `docs/screenshots/loom-current` were not
-  regenerated. Command to run later: the existing capture tooling in `scripts/`.
+- The sandbox has no Flutter SDK and no Go toolchain, and pub.dev and storage.googleapis.com
+  are unreachable. Dart analysis, tests, and golden regeneration therefore run only on GitHub
+  Actions (`.github/workflows/design-check.yml`). Nothing in this file is "proven" unless a
+  green CI run on the branch HEAD says so.
+- Logs and artifacts of CI runs are not always downloadable from the sandbox. Each analyze
+  run publishes `ci-reports/analyze-test.txt` back to the branch through
+  `scripts/ci-report-push.sh`.
+- No device or emulator. Screenshots come from the CI capture job.
 
 ## Part 0: audit classification
 - (a) palette: `loom_theme.dart` (all tokens), `loom_tokens.dart`, `appearance_panel.dart` preview.
@@ -94,24 +91,39 @@ Merging to `main` is left to the user.
   "debug only" label sits behind that flag.
 - Not done: 200% type audit, 48dp target audit, and desktop chrome restyle.
 
-## Status at this checkpoint (branch arena/9114245d-loom)
+## Status (current)
 
-Done and committed:
-- Palette tokens (LoomPalette: light, dark, OLED), explicit ColorScheme, copyWith and lerp covering all 29 fields.
-- Bubble geometry: radius 20, small sender corner 6 (physical, no tail). Message body line-height 1.6.
-- Glass sheen and border use surface/textPrimary, not white/black. The ShaderMask white is an alpha mask and is an accepted exception.
-- Wallpapers: procedural Weave/Warp/Knots, Solid, Gradient; default Weave; OLED resolves Weave to Solid; legacy ids migrate; loom-doodles.png removed.
-- Logo: raster PNG set in assets/brand/png (AI-generated mark, recolored; no wordmark in images). Intermediates removed. Icon script now sources its PNG outputs from the raster set.
-- Design Lab gate: `loomDevelopmentSurfacesEnabled = kDebugMode` (debug only).
-- Node public page and TUI recolored; server tests 180/180; Go build and tests pass.
+Proven by CI on the branch (see the run links in the final summary):
+- `flutter analyze --fatal-infos` and all tests pass for `apps/loom`, `packages/loom_design`,
+  and the other Dart packages (analyze-test job).
+- Captures, the Linux desktop build, and the Android APK build pass (captures, linux-desktop,
+  android-apk jobs).
+- The security hygiene workflow passes (validate-security-config, repository_audit, chaos_node).
+- Banned legacy colors: no occurrence in the repository (`palette_contract_test` enforces this
+  for source files, and the test list is stored reversed so it cannot match itself).
+- Motion: durations, curves, and springs come from `LoomMotion`. Exempt literals are listed in
+  `docs/design/chat-ux.md`.
 
-Not verified in this environment:
-- Flutter analyze, flutter test, and golden regeneration: the Dart SDK is unreachable. Checks were static (balance and parser diff against main).
-- scripts/generate-client-icons.cjs was syntax-checked only. `sharp` is not installed in the repo.
+Done in code and covered by tests, verified by CI:
+- Swipe to reply at 64dp raw, displayed offset capped at 80, 260ms settle.
+- Double tap with raw Listener events, first tap not delayed.
+- New components in `loom_chat_affordances.dart`: date chip, unread divider, scroll badge,
+  failed-message shake, reaction picker (tap and drag), long-press overlay, message info sheet,
+  connectivity row. Tests in `chat_affordances_test.dart`, including 200% text scale on 320dp.
+- Message info is reachable from the message action list and shows only stored delivery
+  state and creation time.
+- The jump-to-latest control uses the new scroll badge.
 
-Not yet done (open items):
-- Part 2 chat screen layout, chat list, calls and bottom nav restyle beyond the shared components.
-- Part 3 Route Thread UI, Part 6 desktop layout, Part 9 RTL audit and 200% text tests, Part 10 README and color-system doc refresh.
-- Screens still using Colors.white/black are media, camera and call overlays on photo or video. These are the fixed-exception class.
+Not done (open items, stated plainly):
+- The unread divider and the long-press overlay are built but not mounted in the message list
+  or on bubbles.
+- Media Hero, header morph, pinned bar, composer attachment tray, voice recording chrome, empty,
+  loading, and offline states, and the chat-list connectivity row are not mounted.
+- `LoomChatRow`, desktop hover toolbar, and keyboard navigation are not built.
+- The 2,000-message frame benchmark and the "Chat Motion Lab" in Design Lab are not built.
+- Screens that still use `Colors.white` or `Colors.black` are the photo, video, and call
+  overlays (accepted exception class).
+- `scripts/generate-client-icons.cjs` still needs `npm i sharp` before it can run.
 
-Git: the task text names main as the target, but this session is bound to arena/9114245d-loom. All work is committed and pushed to that branch only. No merge to main was made.
+Git: all work is on `arena/9114245d-loom`. Nothing was merged or pushed to `main` by direct
+commit. Merge is handled in the final step, using a pull request.
