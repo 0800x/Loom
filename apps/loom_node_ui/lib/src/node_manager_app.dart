@@ -262,10 +262,10 @@ class _ConnectionBar extends StatelessWidget {
 class _DisconnectedState extends StatelessWidget {
   const _DisconnectedState();
   @override
-  Widget build(BuildContext context) => Align(
-        alignment: Alignment.topLeft,
-        child: Padding(
-          padding: const EdgeInsets.only(top: 48),
+  Widget build(BuildContext context) => SingleChildScrollView(
+        padding: const EdgeInsets.only(top: 48),
+        child: Align(
+          alignment: Alignment.topLeft,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
             child: const Column(

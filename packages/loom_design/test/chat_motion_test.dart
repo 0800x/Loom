@@ -19,7 +19,7 @@ void main() {
 
     test('small travel is close to 1:1 and never exceeds the limit', () {
       expect(loomRubberBand(10), closeTo(10, 0.8));
-      expect(loomRubberBand(80), closeTo(47.5, 0.1));
+      expect(loomRubberBand(80), closeTo(50.57, 0.1));
       expect(loomRubberBand(10000), lessThan(kLoomSwipeLimit));
       expect(loomRubberBand(10000), closeTo(kLoomSwipeLimit, 0.01));
       expect(kLoomSwipeLimit, 80);

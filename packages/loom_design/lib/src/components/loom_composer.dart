@@ -280,7 +280,7 @@ class _LoomGlassComposerState extends State<LoomGlassComposer> {
                           focusedBorder: InputBorder.none,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: LoomSpacing.sm,
-                            vertical: 14,
+                            vertical: 12,
                           ),
                         ),
                       ),

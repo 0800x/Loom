@@ -157,6 +157,12 @@ void main() {
       expect(find.text('Recommended Folders'), findsOneWidget);
       expect(find.text('Muted'), findsOneWidget);
       expect(find.text('All Chats'), findsNothing);
+      // The settings page is a lazy ListView: bring the section into the tree first.
+      await tester.scrollUntilVisible(
+        find.textContaining('No folders added'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.textContaining('No folders added'), findsOneWidget);
 
       await tester.drag(find.byType(ListView).first, const Offset(0, -420));
@@ -187,6 +193,12 @@ void main() {
       );
     }
     await tester.pumpAndSettle();
+    // Lazy page list: scroll the reorderable folder list into the tree first.
+    await tester.scrollUntilVisible(
+      find.byType(ReorderableListView),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     var list = tester.widget<ReorderableListView>(
       find.byType(ReorderableListView),
     );

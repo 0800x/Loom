@@ -479,8 +479,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
 String _colorLabel(BuildContext context, int index) => tr(
   context,
-  const ['Ocean', 'Violet', 'Jade', 'Coral', 'Amber', 'Slate'][index],
-  const ['اقیانوسی', 'بنفش', 'یشمی', 'مرجانی', 'کهربایی', 'خاکستری آبی'][index],
+  const [
+    'Ocean',
+    'Violet',
+    'Jade',
+    'Coral',
+    'Amber',
+    'Slate',
+    'Pine',
+    'Lagoon',
+  ][index],
+  const [
+    'اقیانوسی',
+    'بنفش',
+    'یشمی',
+    'مرجانی',
+    'کهربایی',
+    'خاکستری آبی',
+    'صنوبری',
+    'لاگونی',
+  ][index],
 );
 
 class _DisplayNameDialog extends StatefulWidget {
