@@ -59,10 +59,10 @@ def color(value, fallback):
 def capture(name):
     renderer = Path(__file__).parent / 'tui-renderer/render.mjs'
     decoded = json.loads(subprocess.check_output(['node', str(renderer)], input=bytes(recording)))
-    image = Image.new('RGB', (columns*11+32, rows*24+32), '#111318'); draw = ImageDraw.Draw(image)
+    image = Image.new('RGB', (columns*11+32, rows*24+32), '#0D1512'); draw = ImageDraw.Draw(image)
     for y, row in enumerate(decoded['cells']):
         for x, (text, fg, bg, inverse) in enumerate(row):
-            background, foreground = color(bg, '#111318'), color(fg, '#e9edf2')
+            background, foreground = color(bg, '#0D1512'), color(fg, '#F1F7F3')
             if inverse: foreground, background = background, foreground
             draw.rectangle((16+x*11,16+y*24,27+x*11,40+y*24), fill=background)
             if text: draw.text((16+x*11,17+y*24),text,font=font,fill=foreground)

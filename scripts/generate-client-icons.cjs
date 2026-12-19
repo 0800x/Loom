@@ -65,7 +65,7 @@ async function main() {
     `<group android:scaleX="${scale}" android:scaleY="${scale}" android:translateX="${center}" android:translateY="${center}">\n`+
     paths.map(d => `<path android:pathData="${d}" android:fillColor="${color}"/>`).join('\n')+
     '\n</group>\n</vector>\n';
-  await output(path.join(res, 'drawable/ic_launcher_foreground.xml'), vector(108, .108, 54, '#F4A28C'));
+  await output(path.join(res, 'drawable/ic_launcher_foreground.xml'), vector(108, .108, 54, '#FFFFFF'));
   await output(path.join(res, 'drawable/ic_launcher_monochrome.xml'), vector(108, .108, 54, '#FFFFFFFF'));
   await output(path.join(res, 'drawable/ic_stat_message.xml'), vector(24, .038, 12, '#FFFFFFFF'));
   const adaptive = mono =>
@@ -76,7 +76,7 @@ async function main() {
     '</adaptive-icon>\n';
   await output(path.join(res, 'mipmap-anydpi-v26/ic_launcher.xml'), adaptive(false));
   await output(path.join(res, 'mipmap-anydpi-v33/ic_launcher.xml'), adaptive(true));
-  await output(path.join(res, 'values/launcher_colors.xml'), '<resources><color name="loom_launcher_background">#111318</color></resources>\n');
+  await output(path.join(res, 'values/launcher_colors.xml'), '<resources><color name="loom_launcher_background">#0B7D57</color></resources>\n');
   // Native splash references the same new mark, not a legacy/default image.
   const splash = '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n'+
     '<item android:drawable="@color/loom_launcher_background"/>\n'+

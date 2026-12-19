@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000" role="img" aria-label="Animated Loom logo">
-<rect width="1000" height="1000" fill="#111318"/>
+<rect width="1000" height="1000" fill="#0B7D57"/>
 <style>
 @keyframes appear {0%{opacity:0;transform:translate(500px,525px) scale(.90)} 48%{opacity:1;transform:translate(500px,500px) scale(1.025)} 70%,100%{opacity:1;transform:translate(500px,500px) scale(1)}}
 #mark{transform-origin:0 0;animation:appear 2.6s cubic-bezier(.2,.8,.2,1) infinite}
