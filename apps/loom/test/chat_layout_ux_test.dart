@@ -152,7 +152,8 @@ void main() {
       matching: find.byType(LoomSwipeToReply),
     );
     expect(tester.getSize(target).height, greaterThanOrEqualTo(48));
-    // Rubber-band resistance: 160dp of travel displays ~64dp (threshold 56dp).
+    // 160dp of raw travel crosses the 64dp reply threshold; the displayed
+    // offset is capped at 80dp by the rubber band.
     await tester.drag(find.text('Hi'), const Offset(160, 0));
     await tester.pumpAndSettle();
     expect(replies, 1);

@@ -1,124 +1,171 @@
-# Chat UX: motion system, interactions, decisions
+# Chat UX
 
-Status: partial and unverified. The Dart/Flutter SDK could not be installed in
-this environment (storage.googleapis.com and pub.dev are unreachable), so
-nothing here was compiled, run, or screenshotted. Every change was reviewed
-line by line and checked with a bracket-balance scan and a parser-error diff
-against `main`. Run `flutter analyze` and `flutter test` before trusting it.
+This file records the chat interaction specs as implemented, the decisions
+taken where the brief was ambiguous, and what remains open. Status words are
+exact: **CI-verified** means a green GitHub Actions run on the branch HEAD
+proved it; **wired** means the code path is connected but has not been
+exercised by a green run yet; **open** means not done.
 
-## Motion tokens (`LoomMotion`, packages/loom_design/lib/src/loom_tokens.dart)
+## Geometry (4dp grid)
 
-| Token | Value | Use |
-| --- | --- | --- |
-| `instant` | 90ms | press feedback, text clear |
-| `fast` | 140ms | icon swaps, read pop, scroll-to-bottom appear |
-| `base` | 220ms | receive slide, reply strip, swipe pop |
-| `emphasizedDuration` | 340ms | scroll to target, route line draw, hero |
-| `slow` | 520ms | reserved |
-| `typingLoop` | 900ms | typing dots wave |
-| `reducedFade` | 100ms | max cross-fade under reduce-motion |
-| `standard` | easeOutCubic | general |
-| `emphasized` | Cubic(0.2, 0, 0, 1) | entrances, swaps |
-| `exit` | easeInCubic | exits |
-| `spring` | mass 1, stiffness 420, damping 26 | swipe spring-back, pop |
+- Chat horizontal padding 12; group gap 2; gap between groups 10; date chips
+  16 from the surrounding content.
+- Bubble max width 80% of the pane on mobile, and 65% capped at
+  `LoomSizing.messageMax` (600) on desktop.
+- Bubble radius 20 with a 6dp tail (`LoomRadii.bubble`, `LoomRadii.bubbleTail`).
+- Outgoing bubbles stay on the same physical edge in LTR and RTL.
 
-`LoomMotion.durationOf(context, d, crossFade:)` returns `d`, or zero, or a
-≤100ms cross-fade under reduce-motion (platform `disableAnimations` or the app
-override). Legacy names (`micro`, `component`, `route`, `choreography`) alias the
-new values so existing call sites keep compiling.
+## Motion and haptics
 
-`LoomHaptics`: `selection()` (thresholds, toggles), `light()` (lift, send),
-`medium()` (destructive). Haptics are not motion, so they stay on under
-reduce-motion. The app has no separate haptics toggle to honor.
+- Durations, curves, and springs come from `LoomMotion` (90 / 140 / 220 / 340 /
+  520ms; `emphasized` = Cubic(0.2, 0, 0, 1); spring mass 1, stiffness 420,
+  damping 26). Colors come from `LoomPalette`. Haptics come from `LoomHaptics`.
+- Exempt literals, each documented in the source:
+  - Repeating loops keep their period as a literal: recording pulse 850ms,
+    playback loops 900ms and 1800ms, the interactions pulse 1800ms, and the
+    location status pulse 1600ms.
+  - `kLoomSwipeSettle` is 260ms, as the spec requires.
+  - Staggered entrances are composites (`280 + 35·order`) and stay literal.
+  - The hold-to-record long-press threshold is 200ms. It is a gesture
+    threshold, not an animation, so it is not a motion token.
+- Reduce-motion is honored through `LoomAccessibility` and
+  `LoomMotion.durationOf`. Haptics stay on under reduce-motion because they
+  are not motion.
+- `LoomHaptics`: `selection()` (thresholds, toggles, picker ticks), `light()`
+  (lift, send), `medium()` (destructive).
 
-## Interaction specs (implemented)
+## Interaction specs
 
-- **Swipe to reply** (`LoomSwipeToReply`, loom_messaging.dart)
-  - Displayed offset = `72 * (1 - exp(-d / 72))` (`loomRubberBand`), d = finger
-    travel toward the reply direction (end edge LTR, start edge RTL).
-  - Arms at a displayed offset of 56dp (≈108dp of finger travel). Arming fires
-    `LoomHaptics.selection()` and a 1 → 1.15 → 1 pop of the reply affordance.
-  - Release at or beyond the threshold calls `onReply`; the message is never
-    removed. Release before the threshold does nothing. Both spring back with
-    `LoomMotion.spring` (reduce-motion: jump to 0).
-  - Affordance: 32dp `primaryContainer` circle, `primaryStrong` reply glyph,
-    scale .6 → 1 and alpha fade as the drag approaches the threshold.
-  - Disabled (no gesture installed) when `onReply` is null.
-- **Read receipt** (`_DeliveryIcon`): the indicator is its own stateful widget.
-  A transition into `read` runs a 1 → 1.15 → 1 pop over `base`. Tick changes
-  rebuild only this widget.
-- **Double-tap quick reaction** (`_QuickTapHost`): the emoji burst starts at the
-  tap position, floats up 40dp, scales .4 → 1.4 with `easeOutBack`, and fades
-  over 700ms.
-- **Route thread** (`LoomRouteThread`, loom_route_thread.dart): 12dp nodes
-  joined by a 2dp line that draws top to bottom over 340ms (instant under
-  reduce-motion). Steps are passed in by the caller and built only from real
-  delivery and transport fields. Failed hops use critical color, a ring shape,
-  and an optional retry button (48dp target).
-- **Typing indicator**: the wave loop is now `LoomMotion.typingLoop` (900ms),
+- **Swipe to reply** (`LoomSwipeToReply`, `loom_messaging.dart`) — *CI-verified*
+  (`message_gesture_test.dart`, `chat_motion_test.dart`).
+  - Raw finger travel toward the reply edge (end edge LTR, start edge RTL) is
+    `d`. Displayed offset = `80 · (1 − exp(−d / 80))`, capped at 80.
+  - The threshold fires at **64dp of raw travel**, which is about 44dp of
+    displayed offset. Crossing it fires `LoomHaptics.selection()` and a pop of
+    the reply affordance.
+  - Horizontal intent: the drag starts after 8dp of slop and only counts as a
+    swipe when `dx > 2·dy`. Vertical scroll keeps the gesture.
+  - Release at or beyond the threshold calls `onReply`. The message is never
+    removed. Both paths settle with `LoomMotion.spring` over 260ms; under
+    reduce-motion the offset jumps to 0.
+- **Double tap and triple tap** (`_QuickTapHost`, `loom_messaging.dart`) —
+  *CI-verified* (`quick_reactions_test.dart`).
+  - Raw `Listener` events detect the second and third tap: 250ms window, taps
+    less than 40dp apart.
+  - The first tap fires its action **immediately**. It does not wait for a
+    possible second tap.
+  - A recognized double tap fires the quick reaction at the tap position and
+    suppresses the second tap's action. Triple tap is supported and reports
+    tap count 3.
+  - Taps on links, photos, and selection still reach their own handlers.
+- **Read receipt** (`_DeliveryIcon`) — *CI-verified* as part of the layout
+  suite. A transition into `read` runs a 1 → 1.15 → 1 pop over `base`. Tick
+  changes rebuild only this widget.
+- **Quick-reaction burst**: floats up 40dp, scales .4 → 1.4 with
+  `LoomMotion.overshoot`, fades over `LoomMotion.burst` (700ms).
+- **Failed-message shake** (`LoomShake`, `loom_chat_affordances.dart`) —
+  *CI-verified* (`chat_affordances_test.dart`). Three decaying swings of 8dp
+  over `base`. Skipped entirely under reduce-motion; the failure still reads
+  from the icon and the label.
+- **Reaction picker** (`LoomReactionPicker`) — *CI-verified*. A tap picks the
+  reaction under the finger. A horizontal drag highlights the reaction under
+  the finger, with a selection haptic on each change, and picks it on release.
+  Dragging off the row picks nothing.
+- **Long-press overlay** (`showLoomMessageOverlay`) — *CI-verified* as a
+  component. Reactions above the message preview, the action list below, and
+  the palette scrim behind them. Choosing an action or reaction closes the
+  overlay and then calls back. Destructive actions use the critical color.
+- **Message info** (`showLoomMessageInfoSheet`) — *CI-verified* as a
+  component; *wired* into the message action list as "Message info". It shows
+  only real record fields: the creation time, and for the sender the stored
+  delivery state (queued, sending, sent, delivered, read, or not delivered).
+  No route hop is invented. `LoomRouteThread` is mounted here, so it now has a
+  caller. A message with no known steps shows the empty label instead.
+- **Latest-messages badge** (`LoomScrollToBottomBadge`) — *CI-verified* as a
+  component; *wired* to the existing jump-to-latest control. It keeps the
+  existing show threshold (scroll offset above 160) and the same scroll logic,
+  and adds a 48dp target and a count badge.
+- **Date chip** (`LoomStickyDateChip`) — *CI-verified* as a component. The
+  message list already shows day labels; the chip styling now comes from the
+  component.
+- **Unread divider** (`LoomUnreadDivider`) — *CI-verified* as a component;
+  *open* in the message list. It needs a list-index mapping for the reversed
+  list. The conversation's `unreadCount` exists, but a safe mapping has not
+  been wired.
+- **Connectivity row** (`LoomConnectivityRow`) — *CI-verified* as a component,
+  with a live region for screen readers. Its use in the chat list is *open*.
+- **Route thread** (`LoomRouteThread`) — *CI-verified*. 12dp nodes joined by a
+  2dp line that draws top to bottom over 340ms (instant under reduce-motion).
+  Failed hops use the critical color, a ring shape, and an optional retry
+  button with a 48dp target.
+- **Typing indicator**: the wave loop is `LoomMotion.typingLoop` (900ms),
   static under reduce-motion.
 
 ## Decisions
 
-1. **Threshold is on the displayed offset (56dp), not raw finger travel.**
-   The spec gives both the rubber-band formula and the 56dp threshold, which
-   together imply ~108dp of finger travel. I kept the displayed value so the
-   threshold reads in the same units as the affordance.
-2. **Double-tap still waits the platform double-tap window, on bubbles without
-   `onTap` only.** A `DoubleTapGestureRecognizer` makes single taps wait by the
-   framework's double-tap delay. Single taps on links, photos and selection are
-   not affected because those bubbles have their own handlers. Removing the wait
-   entirely would also remove double-tap, so I kept the existing scheme.
-3. **Horizontal-vs-vertical arbitration is delegated to Flutter's gesture arena**
-   (the horizontal recognizer loses to a vertical scroll when the vertical
-   movement dominates). The exact `dx > 2*dy` rule after 8dp slop is not
-   implemented as a custom rule.
-4. **`LoomMotion.emphasized` curve changed** from `Cubic(0.2, 0.8, 0.2, 1)` to
-   `Cubic(0.2, 0, 0, 1)` to match the spec. Every call site inherits it.
+1. **Swipe threshold on raw finger travel (64dp), displayed offset capped at
+   80.** This supersedes the earlier 72 / 56 model and the ~108dp travel note.
+   The brief specifies the formula `80·(1 − exp(−raw/80))` and the raw
+   threshold, so the threshold is defined on the finger, not on the displayed
+   offset.
+2. **Double tap does not delay the first tap.** The earlier platform
+   double-tap recognizer made every single tap wait the framework's double-tap
+   window. The raw `Listener` approach removes that delay. The cost is that
+   the first tap has already fired when a second tap arrives. A double tap
+   therefore suppresses the second action and adds only the reaction.
+3. **Horizontal-vs-vertical arbitration uses the explicit `dx > 2·dy` rule
+   after 8dp of slop**, in addition to Flutter's gesture arena.
+4. **`LoomMotion.emphasized` is `Cubic(0.2, 0, 0, 1)`.** Every call site
+   inherits it.
 5. **`LoomMotion.spring` is a `SpringDescription`**, driven through
    `AnimationController.animateWith(SpringSimulation(...))`.
-6. **Debug-only `kDebugMode` gate** for the Design Lab is in
-   `apps/loom/lib/app/dev_surface_policy.dart` (see redesign-decisions.md).
+6. **Design Lab is debug-only** (`kDebugMode`), gated in
+   `apps/loom/lib/app/dev_surface_policy.dart`.
+7. **Message info shows only stored fields.** The brief's route thread needs
+   real hop data. The record has a delivery state and a creation time, and no
+   per-hop history, so the sheet shows those and nothing else.
+8. **The existing jump-to-latest control is kept** and restyled with the new
+   badge component, instead of adding a second control.
 
-## Not implemented in this pass (open)
+## Not done (open)
 
-These parts of the chat-UX brief are not done. They need a runnable Flutter
-environment to build and verify, and were not started rather than stubbed:
+These items are in the brief but are not complete. Each is listed here
+because it is not verified by CI yet, or was not started.
 
-- Part 2 layout: inline floating meta, reaction pills overlapping the bubble
-  edge, grouping gaps, unread divider, sticky date chip.
-- Part 3 send/receive motion, scroll-to-bottom button, opening at first unread,
-  message highlight pulse.
-- Part 4 long-press lift and blur overlay, reaction bar with magnify, action
-  menu, selection mode, media hero, failed-message shake.
-- Part 5 header morph, pinned bar, composer attachment tray and mic/send morph,
-  voice recording chrome, empty-state art, skeleton loading, offline banner.
-- Part 7 chat-list row, and mounting the route thread in a message-info sheet.
-  `LoomRouteThread` exists and is tested, but no sheet calls it yet.
-- Part 8 desktop hover toolbar and keyboard navigation.
+- Unread divider mounted in the list (see above).
+- Long-press overlay mounted on bubbles (the component exists; the bubble
+  long-press still opens the existing action sheet).
+- Media Hero, selection-mode polish, and the failed-message shake on real
+  failed bubbles.
+- Header morph, pinned bar, composer attachment tray, voice recording chrome,
+  empty and loading states, offline banner, and chat-list connectivity row.
+- Desktop hover toolbar and keyboard navigation.
 - Chat Motion Lab in the debug Design Lab.
-- Goldens, screenshots, the profile-mode frame benchmark, and before/after
-  captures.
+- The 2,000-message frame benchmark on CI.
 
-## Performance notes
+## Tests
 
-- Bubbles already sit behind `RepaintBoundary`. The swipe offset uses
-  `Transform.translate` (no layout), and the affordance rebuilds only through
-  its own `AnimatedBuilder`.
-- The delivery indicator rebuilds alone on tick changes.
-- No profile-mode benchmark was run. The 2,000-message frame budget is
-  unmeasured.
+- `packages/loom_design/test/chat_motion_test.dart`: rubber-band math and
+  monotonicity, the 64dp raw threshold, reduce-motion collapse, token values,
+  route-thread known steps, retry, and empty and no-callback cases.
+- `packages/loom_design/test/chat_affordances_test.dart`: date chip, unread
+  divider, scroll badge (hidden and visible, with count), failed-message shake
+  (and reduce-motion skip), reaction picker (tap, drag, drag off the row),
+  overlay (action and reaction), message info (real steps only, and the empty
+  state), connectivity live region, and a 320dp, 200% text-scale overflow
+  check.
+- `packages/loom_design/test/message_gesture_test.dart`: LTR and RTL swipe
+  threshold at 64dp raw, with a short drag that does not reply.
+- `apps/loom/test/quick_reactions_test.dart`: double tap reports two and bursts
+  the heart; triple tap reports two then three immediately; a slow single tap
+  reports nothing; a selection tap takes precedence over quick reactions; and
+  long-press actions still work alongside quick taps.
+- `apps/loom/test/chat_layout_ux_test.dart`: a 160dp raw drag crosses the 64dp
+  threshold and replies once.
+- `apps/loom/test/recording_lifecycle_test.dart`: the hold-to-record threshold
+  is 200ms again. A LoomMotion migration had changed it to 220ms and broke this
+  test.
 
-## Tests added or updated
-
-- `packages/loom_design/test/chat_motion_test.dart` (new): rubber-band math and
-  monotonicity, the 108dp threshold point, reduce-motion collapse and cross-fade
-  cap, token values, swipe threshold (LTR and RTL loop in
-  `message_gesture_test.dart`), reduce-motion reply, route-thread known steps,
-  retry, and empty and no-callback cases.
-- `packages/loom_design/test/message_gesture_test.dart`: 60dp drag no longer
-  replies. The 150dp drag does. Transform check replaces the old
-  `AnimatedContainer` lookup.
-- `apps/loom/test/chat_layout_ux_test.dart`: drag increased 100dp → 160dp.
-
-None of these tests has been run.
+Goldens are generated on the CI Linux runner through the `update-goldens`
+mode of `design-check.yml`, and captures are committed by `commit-captures`.
+Their status is recorded in `docs/design/redesign-decisions.md`.
