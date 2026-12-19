@@ -1,4 +1,4 @@
-# captures report for a4913880df1cf40c63e04701434cadd9ef6bc0dd (job result: success)
+# captures report for 3131a71ffe8fa91b2546a10c3e869686b60fb64e (job result: success)
 --- tail ---
   platform 3.1.6 (3.2.0 available)
   posix 6.0.1 (6.5.4 available)
@@ -50,13 +50,13 @@ Try `flutter pub outdated` for more information.
 00:00 +0: English product capture mobile light
 00:01 +1: English product capture desktop light
 00:01 +2: English product capture mobile dark
-00:01 +3: English product capture desktop dark
+00:02 +3: English product capture desktop dark
 00:02 +4: English product capture mobile oled
 00:02 +5: English product capture desktop oled
-00:02 +6: English settings and onboarding capture light
+00:03 +6: English settings and onboarding capture light
 LiquidGlassLens: refraction unavailable (no Impeller and no ancestor LiquidGlassView). Falling back to a frosted (blur + tint) look. Refraction needs Impeller, or an ancestor LiquidGlassView with a backgroundWidget on Skia/Web.
-00:02 +7: English settings and onboarding capture dark
+00:03 +7: English settings and onboarding capture dark
 00:03 +8: English settings and onboarding capture oled
-00:03 +9: Desktop production music surface with mocked playback state (variant: TargetPlatform.windows)
-00:03 +10: (tearDownAll)
-00:03 +10: All tests passed!
+00:04 +9: Desktop production music surface with mocked playback state (variant: TargetPlatform.windows)
+00:04 +10: (tearDownAll)
+00:04 +10: All tests passed!
