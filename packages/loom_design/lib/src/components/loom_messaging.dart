@@ -340,6 +340,494 @@ class _DeliveryIconState extends State<_DeliveryIcon>
   }
 }
 
+enum LoomMessagePresentation {
+  sticker,
+  text,
+  voice,
+  photo,
+  video,
+  roundVideo,
+  location,
+  liveLocation,
+}
+
+class LoomMessageBubble extends StatelessWidget {
+  const LoomMessageBubble({
+    required this.text,
+    required this.time,
+    required this.mine,
+    this.delivery = LoomDeliveryState.none,
+    this.deliveryLabel = '',
+    this.transportLabel,
+    this.routeKind,
+    this.routeLabel,
+    this.onActions,
+    this.onReply,
+    this.onTap,
+    this.replyLabel = 'Reply',
+    this.quotedText,
+    this.quotedAuthor,
+    this.content,
+    this.presentation = LoomMessagePresentation.text,
+    this.onQuoteTap,
+    this.onLinkTap,
+    this.grouped = false,
+    this.highlighted = false,
+    this.banner,
+    this.footer,
+    this.editedLabel,
+    this.onQuickTaps,
+    this.quickReactionEmoji,
+    super.key,
+  });
+
+  final VoidCallback? onQuoteTap;
+  final ValueChanged<Uri>? onLinkTap;
+  final bool grouped, highlighted;
+  final String text;
+  final String time;
+  final bool mine;
+  final LoomDeliveryState delivery;
+  final String deliveryLabel;
+  final String? transportLabel;
+
+  /// Route the message traveled (Route Thread glyph in the meta row).
+  /// Null hides the glyph — never fabricate a route.
+  final LoomRouteKind? routeKind;
+
+  /// Screen-reader label for the route glyph (e.g. "via Home Node").
+  final String? routeLabel;
+  final VoidCallback? onActions;
+  final VoidCallback? onReply;
+  final VoidCallback? onTap;
+  final String replyLabel;
+  final String? quotedText;
+  final String? quotedAuthor;
+  final Widget? content;
+  final LoomMessagePresentation presentation;
+
+  /// Optional line rendered above the quote/text (e.g. a forwarded marker).
+  final Widget? banner;
+
+  /// Optional row rendered BELOW the bubble (e.g. reaction chips), aligned
+  /// with the bubble side.
+  final Widget? footer;
+
+  /// Fires with the tap count (2 = double tap, 3 = triple tap) for quick
+  /// reactions. Sits OUTSIDE the link/photo handlers, so taps that land on a
+  /// link or an openable attachment still go to the child.
+  final ValueChanged<int>? onQuickTaps;
+
+  /// Emoji to burst over the bubble when [onQuickTaps] fires, by tap count.
+  /// Return null to skip the burst for a count.
+  final String? Function(int tapCount)? quickReactionEmoji;
+
+  /// Localized "edited" marker shown next to the timestamp.
+  final String? editedLabel;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, bounds) {
+          final p = context.loom;
+          final compact =
+              LoomChatLayoutScope.of(context) == LoomChatDensity.compact;
+          final receipt = mine && delivery != LoomDeliveryState.none
+              ? _MessageDeliveryPresentation(
+                  time: time,
+                  state: delivery,
+                  semanticLabel: deliveryLabel,
+                )
+              : mine
+                  ? _deliveryPresentation(time)
+                  : null;
+          final sticker = presentation == LoomMessagePresentation.sticker;
+          final round = presentation == LoomMessagePresentation.roundVideo;
+          final framed = presentation == LoomMessagePresentation.photo ||
+              presentation == LoomMessagePresentation.video ||
+              presentation == LoomMessagePresentation.location;
+          final overlay =
+              (framed || round) && text.isEmpty && quotedText == null;
+          final foreground = sticker
+              ? p.textPrimary
+              : overlay || round
+                  ? Colors.white
+                  : mine
+                      ? p.onBubbleOutgoing
+                      : p.onBubbleIncoming;
+          final secondary = foreground.withValues(alpha: .78);
+          // 78% of the pane on mobile; 65% capped at 520dp on desktop.
+          final isDesktop = LoomBreakpoints.ofWidth(bounds.maxWidth).index >=
+              LoomWindowClass.expanded.index;
+          final maxWidth = (bounds.maxWidth * (isDesktop ? .65 : .78))
+              .clamp(
+                0.0,
+                isDesktop
+                    ? 520.0
+                    : presentation == LoomMessagePresentation.voice
+                        ? 300.0
+                        : LoomSizing.messageMax,
+              )
+              .toDouble();
+          // Sender side stays physical (outgoing on the right, incoming on the
+          // left in both reading directions, as before). The sender-side
+          // small corner is 6dp; grouped runs also get the small corner on
+          // the join side at the top. No speech-bubble tail anywhere.
+          final radius = BorderRadius.only(
+            topLeft: Radius.circular(
+              grouped && !mine ? LoomRadii.bubbleTail : LoomRadii.bubble,
+            ),
+            topRight: Radius.circular(
+              grouped && mine ? LoomRadii.bubbleTail : LoomRadii.bubble,
+            ),
+            bottomLeft: Radius.circular(
+              mine ? LoomRadii.bubble : LoomRadii.bubbleTail,
+            ),
+            bottomRight: Radius.circular(
+              mine ? LoomRadii.bubbleTail : LoomRadii.bubble,
+            ),
+          );
+          // Explicit palette fills: outgoing is the tonal green bubble,
+          // incoming is white (light) with a 1px border.
+          final bubbleFill = round || sticker
+              ? null
+              : mine
+                  ? p.bubbleOutgoing
+                  : p.bubbleIncoming;
+          final reduceMotion =
+              LoomAccessibility.fromContext(context).reduceMotion;
+          final metadata = Wrap(
+            alignment: WrapAlignment.end,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 4,
+            runSpacing: 2,
+            children: [
+              if (routeKind != null)
+                Tooltip(
+                  message: routeLabel ?? routeKind!.name,
+                  child: Semantics(
+                    label: routeLabel ?? routeKind!.name,
+                    child: ExcludeSemantics(
+                      child: Icon(
+                        loomRouteIcon(routeKind!),
+                        size: 12,
+                        color: secondary,
+                      ),
+                    ),
+                  ),
+                ),
+              if (transportLabel != null)
+                Tooltip(
+                  message: transportLabel!,
+                  child: Icon(
+                    LoomIcons.wifi_tethering_rounded,
+                    size: 12,
+                    color: secondary,
+                  ),
+                ),
+              if (editedLabel != null)
+                Text(
+                  editedLabel!,
+                  style: Theme.of(context)
+                      .textTheme
+                      .labelSmall
+                      ?.copyWith(color: secondary),
+                ),
+              Text(
+                receipt?.time ?? time,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: secondary,
+                  fontWeight: FontWeight.w500,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              if (receipt != null)
+                Tooltip(
+                  message: receipt.semanticLabel,
+                  child: Semantics(
+                    label: receipt.semanticLabel,
+                    child: ExcludeSemantics(
+                      child: _DeliveryIcon(
+                        state: receipt.state,
+                        neutral: secondary,
+                      ),
+                    ),
+                  ),
+                ),
+              if (receipt != null &&
+                  (receipt.state == LoomDeliveryState.queued ||
+                      receipt.state == LoomDeliveryState.failed))
+                Text(
+                  receipt.semanticLabel,
+                  style: Theme.of(context)
+                      .textTheme
+                      .labelSmall
+                      ?.copyWith(color: secondary),
+                ),
+            ],
+          );
+          final quote = quotedText == null
+              ? null
+              : InkWell(
+                  onTap: onQuoteTap,
+                  borderRadius: BorderRadius.circular(4),
+                  child: Container(
+                    width: content == null ? null : double.infinity,
+                    constraints: const BoxConstraints(minHeight: 38),
+                    margin: const EdgeInsets.only(bottom: 6),
+                    padding: const EdgeInsetsDirectional.only(
+                      start: 10,
+                      top: 3,
+                      bottom: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      // A slim reply marker keeps the quoted text readable
+                      // without rendering a second card inside the message.
+                      border: BorderDirectional(
+                        start: BorderSide(
+                          color: p.primary,
+                          width: 3,
+                        ),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (quotedAuthor != null)
+                          Text(
+                            quotedAuthor!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium
+                                ?.copyWith(
+                                  color: p.primaryStrong,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                        Text(
+                          quotedText!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(color: p.textSecondary),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+          final messageText = _LinkedMessageText(
+            text: text,
+            onLinkTap: onLinkTap,
+            linkColor: overlay || round ? Colors.white : p.primaryStrong,
+            selectable: onActions == null && onReply == null && onTap == null,
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  color: foreground,
+                  height: LoomChatTypography.messageLineHeight,
+                  letterSpacing: LoomChatTypography.messageLetterSpacing,
+                ),
+          );
+          Widget body;
+          if (content == null) {
+            body = Wrap(
+              alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.end,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                if (banner != null) banner!,
+                if (quote != null) quote,
+                if (text.isNotEmpty) messageText,
+                metadata,
+              ],
+            );
+          } else {
+            final contentWidth = maxWidth
+                .clamp(
+                  0.0,
+                  sticker
+                      ? 180.0
+                      : round
+                          ? 240.0
+                          : 340.0,
+                )
+                .toDouble();
+            body = SizedBox(
+              width: contentWidth,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (banner != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+                      child: DefaultTextStyle.merge(
+                        style: Theme.of(context).textTheme.labelSmall,
+                        child: banner!,
+                      ),
+                    ),
+                  if (quote != null)
+                    Padding(padding: const EdgeInsets.all(8), child: quote),
+                  if (overlay)
+                    Stack(
+                      children: [
+                        content!,
+                        Positioned(
+                          left: 8,
+                          right: 8,
+                          bottom: round ? 12 : 8,
+                          child: Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: .5),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: metadata,
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  else
+                    content!,
+                  if (text.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 7, 10, 0),
+                      child: messageText,
+                    ),
+                  if (!overlay)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 2, 10, 5),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: metadata,
+                      ),
+                    ),
+                ],
+              ),
+            );
+          }
+          return Align(
+            alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment:
+                  mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  customSemanticsActions: onReply == null
+                      ? null
+                      : {CustomSemanticsAction(label: replyLabel): onReply!},
+                  child: LoomSwipeToReply(
+                    onReply: onReply,
+                    child: _QuickTapHost(
+                      onTap: onTap,
+                      onQuickTaps: onQuickTaps,
+                      emojiOf: quickReactionEmoji,
+                      child: GestureDetector(
+                        onLongPress: onActions,
+                        onSecondaryTap: onActions,
+                        child: LoomPressable(
+                          emphasis: highlighted,
+                          child: AnimatedContainer(
+                            duration: reduceMotion
+                                ? Duration.zero
+                                : LoomMotion.component,
+                            curve: LoomMotion.standard,
+                            constraints: BoxConstraints(
+                              maxWidth: maxWidth,
+                              minHeight:
+                                  onActions != null || onReply != null ? 48 : 0,
+                            ),
+                            margin: EdgeInsets.only(
+                              top: grouped
+                                  ? 2
+                                  : compact
+                                      ? 2
+                                      : 8,
+                              bottom: 2,
+                            ),
+                            padding: content == null
+                                ? EdgeInsets.symmetric(
+                                    horizontal: compact ? 12 : 14,
+                                    vertical: compact ? 6 : 10,
+                                  )
+                                : presentation == LoomMessagePresentation.voice
+                                    ? const EdgeInsets.fromLTRB(10, 6, 6, 0)
+                                    : EdgeInsets.zero,
+                            decoration: BoxDecoration(
+                              color: round || sticker
+                                  ? Colors.transparent
+                                  : bubbleFill,
+                              borderRadius: radius,
+                              boxShadow: round || sticker
+                                  ? null
+                                  : [
+                                      BoxShadow(
+                                        color: p.shadow.withValues(alpha: .08),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
+                            ),
+                            foregroundDecoration: BoxDecoration(
+                              borderRadius: radius,
+                              border: highlighted
+                                  ? Border.all(color: p.primary, width: 2)
+                                  : round || sticker
+                                      ? null
+                                      : delivery == LoomDeliveryState.queued
+                                          ? Border.all(color: p.textMuted)
+                                          : mine
+                                              ? null
+                                              : Border.all(color: p.border),
+                            ),
+                            clipBehavior:
+                                round || sticker ? Clip.none : Clip.antiAlias,
+                            child: DefaultTextStyle.merge(
+                              style: TextStyle(color: foreground),
+                              child: IconTheme.merge(
+                                data: IconThemeData(color: foreground),
+                                child: body,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (footer != null) footer!,
+              ],
+            ),
+          );
+        },
+      );
+}
+
+final class _MessageDeliveryPresentation {
+  const _MessageDeliveryPresentation({
+    required this.time,
+    required this.state,
+    required this.semanticLabel,
+  });
+
+  final String time;
+  final LoomDeliveryState state;
+  final String semanticLabel;
+}
+
+/// Counts quick successive taps on a message bubble and reports the count
+/// (2 = double tap, 3 = triple tap). Uses a plain tap recognizer joined in
+/// the same gesture arena, so deeper handlers — links, photo viewers,
+/// selectable text — keep winning their taps.
 class _QuickTapHost extends StatefulWidget {
   const _QuickTapHost({
     required this.child,
@@ -499,8 +987,6 @@ _MessageDeliveryPresentation? _deliveryPresentation(String value) {
   return null;
 }
 
-/// Horizontal drag competes normally with the list's vertical recognizer;
-/// trigger once on release, mirror for RTL, and never remove the message.
 /// Swipe-to-reply displayed travel limit (dp). The bubble never moves further
 /// than this, however far the finger goes.
 const double kLoomSwipeLimit = 80;

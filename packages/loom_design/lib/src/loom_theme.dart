@@ -512,18 +512,6 @@ abstract final class LoomTheme {
           ),
         ),
       ),
-      filledTonalButtonTheme: FilledTonalButtonThemeData(
-        style: FilledTonalButton.styleFrom(
-          minimumSize: const Size(48, 52),
-          backgroundColor: p.primaryContainer,
-          foregroundColor: p.onPrimaryContainer,
-          disabledBackgroundColor: p.surfaceMuted,
-          disabledForegroundColor: p.textMuted,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(LoomRadii.control),
-          ),
-        ),
-      ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(48, 50),
@@ -615,7 +603,7 @@ abstract final class LoomTheme {
               ? p.primary
               : Colors.transparent,
         ),
-        checkColor: p.onPrimary,
+        checkColor: WidgetStatePropertyAll(p.onPrimary),
         side: BorderSide(color: p.borderStrong),
       ),
       radioTheme: RadioThemeData(
