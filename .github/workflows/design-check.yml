@@ -74,12 +74,16 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/test-logs"
+          # Run every project so one report shows all failures; fail at the end.
+          failed=0
           for project in packages/loom_models packages/loom_protocol packages/loom_federation packages/loom_storage packages/loom_transport packages/loom_dtn packages/loom_identity packages/loom_sessions packages/loom_messaging packages/loom_session_vodozemac_poc; do
-            (cd "$project"; dart pub get; dart analyze --fatal-infos; dart test --reporter expanded) 2>&1 | tee "$RUNNER_TEMP/test-logs/$(echo "$project" | tr / _).log"
+            (cd "$project"; dart pub get; dart analyze --fatal-infos; dart test --reporter expanded) 2>&1 | tee "$RUNNER_TEMP/test-logs/$(echo "$project" | tr / _).log" || failed=1
           done
           for project in packages/loom_crypto_bridge packages/loom_design packages/loom_calls apps/loom apps/loom_node_ui; do
-            (cd "$project"; flutter pub get; flutter analyze --fatal-infos; flutter test --reporter expanded) 2>&1 | tee "$RUNNER_TEMP/test-logs/$(echo "$project" | tr / _).log"
+            (cd "$project"; flutter pub get; flutter analyze --fatal-infos; flutter test --reporter expanded) 2>&1 | tee "$RUNNER_TEMP/test-logs/$(echo "$project" | tr / _).log" || failed=1
           done
+          echo "analyze-test projects failed=$failed"
+          exit "$failed"
       - name: Upload test logs and golden failures
         if: failure()
         uses: actions/upload-artifact@v4
@@ -170,6 +174,8 @@ jobs:
     if: github.event_name != 'workflow_dispatch' || inputs.mode == 'checks'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    permissions:
+      contents: write
     env:
       LOOM_ANDROID_ENGINEERING_UNSIGNED: 'true'
     steps:
@@ -236,7 +242,25 @@ jobs:
           mkdir -p "$HOME/.gradle/init.d"
           export LOOM_ANDROID_PROJECT_DIR="$PWD/android"
           cp ../../scripts/prepare-android-package-config.gradle "$HOME/.gradle/init.d/loom-package-config.gradle"
-          flutter build apk --release --split-per-abi --split-debug-info="$RUNNER_TEMP/loom-symbols/android"
+          mkdir -p "$RUNNER_TEMP/test-logs"
+          flutter build apk --release --split-per-abi --split-debug-info="$RUNNER_TEMP/loom-symbols/android" 2>&1 | tee "$RUNNER_TEMP/test-logs/android-apk-build.log"
+      - name: Write android build report to the branch
+        if: always() && github.event_name == 'push' && github.ref_name != 'main'
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LOOM_RUNNER_TEMP: ${{ runner.temp }}
+        run: |
+          set +e
+          mkdir -p ci-reports
+          {
+            echo "# android-apk report for $GITHUB_SHA (job result: ${{ job.status }})"
+            grep -n -E "error|Error|FAIL|failed|Exception|warning|e: |Gradle|rustc|cargo|BUILD" "$LOOM_RUNNER_TEMP/test-logs/android-apk-build.log" | head -150
+            echo "--- tail ---"
+            tail -120 "$LOOM_RUNNER_TEMP/test-logs/android-apk-build.log"
+          } > ci-reports/android-apk.txt
+          ./scripts/ci-report-push.sh ci-reports
       - name: Collect unsigned engineering APKs
         shell: bash
         run: |
