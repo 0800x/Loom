@@ -1,7 +1,7 @@
-# analyze-test report for cbb31f711c8645a2eccd04843e3afb60b95fde32 (job result: failure)
+# analyze-test report for 023adcf0e2d17e172b93c015ac9a982195e6430b (job result: success)
 
 ## apps_loom.log
-230:No issues found! (ran in 15.3s)
+230:No issues found! (ran in 16.8s)
 231-Resolving dependencies...
 232-Downloading packages...
 233-  archive 4.0.2 (4.7.1 available)
@@ -26,121 +26,70 @@
 252-  flutter_cache_manager 3.4.1 (3.6.0 available)
 253-  flutter_lints 4.0.0 (6.0.0 available)
 254-  flutter_map 8.3.2 (8.4.0 available)
---
-488:══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-489:The following TestFailure was thrown running a test:
-490:Expected: <true>
-491:  Actual: <false>
-492-
-493-When the exception was thrown, this was the stack:
-494-#4      main.<anonymous closure> (file:///home/runner/work/Loom/Loom/apps/loom/test/recording_lifecycle_test.dart:68:5)
-495-<asynchronous suspension>
-496-#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
-497-<asynchronous suspension>
-498-#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1953:5)
-499-<asynchronous suspension>
-500-<asynchronous suspension>
-501-(elided one frame from package:stack_trace)
-502-
-503-This was caught by the test expectation on the following line:
-504-  file:///home/runner/work/Loom/Loom/apps/loom/test/recording_lifecycle_test.dart line 68
-505-The test description was:
-506-  hold survives the transition from microphone to recording UI
-507-════════════════════════════════════════════════════════════════════════════════════════════════════
-508:00:26 +130 -1: /home/runner/work/Loom/Loom/apps/loom/test/recording_lifecycle_test.dart: hold survives the transition from microphone to recording UI [E]
-509-  Test failed. See exception logs above.
-510-  The test description was: hold survives the transition from microphone to recording UI
-511-  
-512-00:26 +130 -1: /home/runner/work/Loom/Loom/apps/loom/test/recording_lifecycle_test.dart: release before permission resolves never starts a late recording
-513-00:26 +131 -1: /home/runner/work/Loom/Loom/apps/loom/test/recording_lifecycle_test.dart: rapid resume taps enqueue only one native transition
-514-00:26 +132 -1: /home/runner/work/Loom/Loom/apps/loom/test/recording_lifecycle_test.dart: lock requested during camera initialization survives finger release
-515-00:27 +133 -1: /home/runner/work/Loom/Loom/apps/loom/test/chat_icon_catalog_test.dart: chat sources reference only the Loom icon catalog
-516-00:27 +134 -1: /home/runner/work/Loom/Loom/apps/loom/test/chat_icon_catalog_test.dart: every LoomIcons name used by chat exists in the catalog
-517-00:27 +135 -1: /home/runner/work/Loom/Loom/apps/loom/test/chat_icon_catalog_test.dart: the catalog itself is sourced only from Amicons glyphs
-518-00:27 +136 -1: /home/runner/work/Loom/Loom/apps/loom/test/chat_icon_catalog_test.dart: core chat icons render from the catalog
-519-00:27 +137 -1: /home/runner/work/Loom/Loom/apps/loom/test/chat_icon_catalog_test.dart: core chat icons render from the catalog
-520-00:27 +138 -1: /home/runner/work/Loom/Loom/apps/loom/test/chat_icon_catalog_test.dart: core chat icons render from the catalog
-521-00:28 +139 -1: /home/runner/work/Loom/Loom/apps/loom/test/setup_welcome_test.dart: welcome preference controls expose custom choices
-522-00:28 +140 -1: /home/runner/work/Loom/Loom/apps/loom/test/setup_welcome_test.dart: welcome preference controls expose custom choices
-523-00:28 +141 -1: /home/runner/work/Loom/Loom/apps/loom/test/setup_welcome_test.dart: welcome preference controls expose custom choices
-524-00:28 +142 -1: /home/runner/work/Loom/Loom/apps/loom/test/setup_welcome_test.dart: welcome preference controls expose custom choices
-525-00:28 +143 -1: /home/runner/work/Loom/Loom/apps/loom/test/setup_welcome_test.dart: welcome preference controls expose custom choices
-526-00:29 +144 -1: /home/runner/work/Loom/Loom/apps/loom/test/setup_welcome_test.dart: welcome remains usable on small screen with large text: en
-527-00:29 +145 -1: /home/runner/work/Loom/Loom/apps/loom/test/links_stickers_test.dart: detected message link invokes the external-open callback
-528-00:29 +146 -1: /home/runner/work/Loom/Loom/apps/loom/test/links_stickers_test.dart: detected message link invokes the external-open callback
-529-00:29 +147 -1: /home/runner/work/Loom/Loom/apps/loom/test/links_stickers_test.dart: detects Persian embedded URLs, www and domains, trims punctuation
-530-00:29 +148 -1: /home/runner/work/Loom/Loom/apps/loom/test/links_stickers_test.dart: activates chat addresses but not email or non-web schemes
-531-00:29 +149 -1: /home/runner/work/Loom/Loom/apps/loom/test/links_stickers_test.dart: keyboard transparent PNG remains transparent and survives message decoding
-532-00:30 +150 -1: /home/runner/work/Loom/Loom/apps/loom/test/desktop_shell_ux_test.dart: (setUpAll)
---
-1007:01:34 +565 ~24 -1: Some tests failed.
-1008-
-1009-Failing tests:
-1010-  /home/runner/work/Loom/Loom/apps/loom/test/recording_lifecycle_test.dart: hold survives the transition from microphone to recording UI
 --- tail ---
-01:31 +534 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
-01:31 +535 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
-01:31 +536 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
-01:31 +537 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
-01:31 +538 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
-01:31 +539 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
-01:31 +540 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
-01:31 +541 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
-01:31 +542 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
-01:31 +543 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
-01:31 +544 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
-01:31 +545 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
-01:31 +546 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
-01:31 +547 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
-01:31 +548 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
-01:31 +549 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
-01:32 +550 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
-01:32 +551 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
-01:32 +552 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:33 +532: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:33 +533: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:33 +534: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:33 +535: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:33 +536: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:33 +537: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:33 +538: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:33 +539: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:33 +540: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:33 +541: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:33 +542: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:33 +543: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:33 +544: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:33 +545: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:33 +546: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:33 +547: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:33 +548: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:33 +549: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:34 +550: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:34 +551: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:34 +552: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:34 +553: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
 LiquidGlassLens: refraction unavailable (no Impeller and no ancestor LiquidGlassView). Falling back to a frosted (blur + tint) look. Refraction needs Impeller, or an ancestor LiquidGlassView with a backgroundWidget on Skia/Web.
-01:32 +553 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
-01:32 +554 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
-01:32 +555 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.dark (variant: TargetPlatform.android)
-01:32 +556 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.oled (variant: TargetPlatform.android)
-01:33 +557 -1: /home/runner/work/Loom/Loom/apps/loom/test/active_call_ux_test.dart: Persian LoomCallKind.audio controls fit a narrow phone in light app theme
-01:33 +558 -1: /home/runner/work/Loom/Loom/apps/loom/test/active_call_ux_test.dart: Persian LoomCallKind.audio controls fit a narrow phone in light app theme
-01:33 +559 -1: /home/runner/work/Loom/Loom/apps/loom/test/active_call_ux_test.dart: Persian LoomCallKind.audio controls fit a narrow phone in light app theme
-01:33 +560 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text fa LoomThemeMode.oled (variant: TargetPlatform.android)
-01:33 +561 -1: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text fa LoomThemeMode.oled (variant: TargetPlatform.android)
-01:33 +562 -1: /home/runner/work/Loom/Loom/apps/loom/test/active_call_ux_test.dart: ending a video call always reveals Close after hiding controls
-01:34 +563 -1: /home/runner/work/Loom/Loom/apps/loom/test/amicons_only_test.dart: client iconography is Amicons-only through LoomIcons
-01:34 +564 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Node Selection light
-01:34 +564 ~1 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Chat List light
-01:34 +564 ~2 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Profile light
-01:34 +564 ~3 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Settings light
-01:34 +564 ~4 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Desktop Shell light
-01:34 +564 ~5 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Glass Components light
-01:34 +564 ~6 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Node Selection dark
-01:34 +564 ~7 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Chat List dark
-01:34 +564 ~8 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Profile dark
-01:34 +564 ~9 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Settings dark
-01:34 +564 ~10 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Desktop Shell dark
-01:34 +564 ~11 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Glass Components dark
-01:34 +564 ~12 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Node Selection oled
-01:34 +564 ~13 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Chat List oled
-01:34 +564 ~14 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Profile oled
-01:34 +564 ~15 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Settings oled
-01:34 +564 ~16 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Desktop Shell oled
-01:34 +564 ~17 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Glass Components oled
-01:34 +564 ~18 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Node Selection fa_rtl
-01:34 +564 ~19 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Chat List fa_rtl
-01:34 +564 ~20 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Profile fa_rtl
-01:34 +564 ~21 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Settings fa_rtl
-01:34 +564 ~22 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Desktop Shell fa_rtl
-01:34 +564 ~23 -1: /home/runner/work/Loom/Loom/apps/loom/test/goldens/phase1_golden_test.dart: Glass Components fa_rtl
-01:34 +564 ~24 -1: /home/runner/work/Loom/Loom/apps/loom/test/v2_destination_uplink_runtime_test.dart: gateway custody ACK does not wait for Destination Node uplink
-01:34 +565 ~24 -1: Some tests failed.
-
-Failing tests:
-  /home/runner/work/Loom/Loom/apps/loom/test/recording_lifecycle_test.dart: hold survives the transition from microphone to recording UI
+01:34 +554: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:34 +555: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.light (variant: TargetPlatform.android)
+01:34 +556: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.dark (variant: TargetPlatform.android)
+01:34 +557: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text en LoomThemeMode.oled (variant: TargetPlatform.android)
+01:35 +558: /home/runner/work/Loom/Loom/apps/loom/test/active_call_ux_test.dart: Persian LoomCallKind.audio controls fit a narrow phone in light app theme
+01:35 +559: /home/runner/work/Loom/Loom/apps/loom/test/active_call_ux_test.dart: Persian LoomCallKind.audio controls fit a narrow phone in light app theme
+01:35 +560: /home/runner/work/Loom/Loom/apps/loom/test/active_call_ux_test.dart: Persian LoomCallKind.audio controls fit a narrow phone in light app theme
+01:35 +561: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text fa LoomThemeMode.oled (variant: TargetPlatform.android)
+01:36 +562: /home/runner/work/Loom/Loom/apps/loom/test/release_media_layout_test.dart: attachment sheet above music with large text fa LoomThemeMode.oled (variant: TargetPlatform.android)
+01:36 +563: /home/runner/work/Loom/Loom/apps/loom/test/active_call_ux_test.dart: ending a video call always reveals Close after hiding controls
+01:36 +564: /home/runner/work/Loom/Loom/apps/loom/test/amicons_only_test.dart: client iconography is Amicons-only through LoomIcons
+01:36 +565: /home/runner/work/Loom/Loom/apps/loom/test/v2_destination_uplink_runtime_test.dart: gateway custody ACK does not wait for Destination Node uplink
+01:36 +565 ~1: /home/runner/work/Loom/Loom/apps/loom/test/v2_destination_uplink_runtime_test.dart: gateway custody ACK does not wait for Destination Node uplink
+01:36 +565 ~2: /home/runner/work/Loom/Loom/apps/loom/test/v2_destination_uplink_runtime_test.dart: gateway custody ACK does not wait for Destination Node uplink
+01:36 +565 ~3: /home/runner/work/Loom/Loom/apps/loom/test/v2_destination_uplink_runtime_test.dart: gateway custody ACK does not wait for Destination Node uplink
+01:36 +565 ~4: /home/runner/work/Loom/Loom/apps/loom/test/v2_destination_uplink_runtime_test.dart: gateway custody ACK does not wait for Destination Node uplink
+01:36 +565 ~5: /home/runner/work/Loom/Loom/apps/loom/test/v2_destination_uplink_runtime_test.dart: gateway custody ACK does not wait for Destination Node uplink
+01:36 +565 ~6: /home/runner/work/Loom/Loom/apps/loom/test/v2_destination_uplink_runtime_test.dart: gateway custody ACK does not wait for Destination Node uplink
+01:36 +565 ~7: /home/runner/work/Loom/Loom/apps/loom/test/v2_destination_uplink_runtime_test.dart: gateway custody ACK does not wait for Destination Node uplink
+01:36 +565 ~8: /home/runner/work/Loom/Loom/apps/loom/test/v2_destination_uplink_runtime_test.dart: gateway custody ACK does not wait for Destination Node uplink
+01:36 +565 ~9: /home/runner/work/Loom/Loom/apps/loom/test/v2_destination_uplink_runtime_test.dart: gateway custody ACK does not wait for Destination Node uplink
+01:36 +565 ~10: /home/runner/work/Loom/Loom/apps/loom/test/v2_destination_uplink_runtime_test.dart: gateway custody ACK does not wait for Destination Node uplink
+01:36 +565 ~11: /home/runner/work/Loom/Loom/apps/loom/test/v2_destination_uplink_runtime_test.dart: gateway custody ACK does not wait for Destination Node uplink
+01:36 +565 ~12: /home/runner/work/Loom/Loom/apps/loom/test/v2_destination_uplink_runtime_test.dart: gateway custody ACK does not wait for Destination Node uplink
+01:36 +565 ~13: /home/runner/work/Loom/Loom/apps/loom/test/v2_destination_uplink_runtime_test.dart: gateway custody ACK does not wait for Destination Node uplink
+01:36 +565 ~14: /home/runner/work/Loom/Loom/apps/loom/test/v2_destination_uplink_runtime_test.dart: gateway custody ACK does not wait for Destination Node uplink
+01:36 +565 ~15: /home/runner/work/Loom/Loom/apps/loom/test/v2_destination_uplink_runtime_test.dart: gateway custody ACK does not wait for Destination Node uplink
+01:36 +565 ~16: /home/runner/work/Loom/Loom/apps/loom/test/v2_destination_uplink_runtime_test.dart: gateway custody ACK does not wait for Destination Node uplink
+01:36 +565 ~17: /home/runner/work/Loom/Loom/apps/loom/test/v2_destination_uplink_runtime_test.dart: gateway custody ACK does not wait for Destination Node uplink
+01:36 +565 ~18: /home/runner/work/Loom/Loom/apps/loom/test/v2_destination_uplink_runtime_test.dart: gateway custody ACK does not wait for Destination Node uplink
+01:36 +565 ~19: /home/runner/work/Loom/Loom/apps/loom/test/v2_destination_uplink_runtime_test.dart: gateway custody ACK does not wait for Destination Node uplink
+01:36 +565 ~20: /home/runner/work/Loom/Loom/apps/loom/test/v2_destination_uplink_runtime_test.dart: gateway custody ACK does not wait for Destination Node uplink
+01:36 +565 ~21: /home/runner/work/Loom/Loom/apps/loom/test/v2_destination_uplink_runtime_test.dart: gateway custody ACK does not wait for Destination Node uplink
+01:36 +565 ~22: /home/runner/work/Loom/Loom/apps/loom/test/v2_destination_uplink_runtime_test.dart: gateway custody ACK does not wait for Destination Node uplink
+01:36 +565 ~23: /home/runner/work/Loom/Loom/apps/loom/test/v2_destination_uplink_runtime_test.dart: gateway custody ACK does not wait for Destination Node uplink
+01:36 +565 ~24: /home/runner/work/Loom/Loom/apps/loom/test/v2_destination_uplink_runtime_test.dart: gateway custody ACK does not wait for Destination Node uplink
+01:37 +566 ~24: All tests passed!
 
 ## apps_loom_node_ui.log
-26:No issues found! (ran in 3.5s)
+26:No issues found! (ran in 3.2s)
 27-Resolving dependencies...
 28-Downloading packages...
 29-  flutter_lints 4.0.0 (6.0.0 available)
@@ -183,7 +132,7 @@ Got dependencies!
 7 packages have newer versions incompatible with dependency constraints.
 Try `flutter pub outdated` for more information.
 Analyzing loom_node_ui...                                       
-No issues found! (ran in 3.5s)
+No issues found! (ran in 3.2s)
 Resolving dependencies...
 Downloading packages...
   flutter_lints 4.0.0 (6.0.0 available)
@@ -202,7 +151,7 @@ LiquidGlassLens: refraction unavailable (no Impeller and no ancestor LiquidGlass
 00:00 +1: All tests passed!
 
 ## packages_loom_calls.log
-68:No issues found! (ran in 4.1s)
+68:No issues found! (ran in 4.9s)
 69-00:00 +0: loading /home/runner/work/Loom/Loom/packages/loom_calls/test/call_snapshot_test.dart
 70-00:00 +0: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_snapshot_test.dart: outgoing ringing distinguishes calling from remote ringing
 71-00:00 +1: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_snapshot_test.dart: connected/reconnecting remain active and ended is not active
@@ -263,7 +212,7 @@ Changed 61 dependencies!
 6 packages have newer versions incompatible with dependency constraints.
 Try `flutter pub outdated` for more information.
 Analyzing loom_calls...                                         
-No issues found! (ran in 4.1s)
+No issues found! (ran in 4.9s)
 00:00 +0: loading /home/runner/work/Loom/Loom/packages/loom_calls/test/call_snapshot_test.dart
 00:00 +0: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_snapshot_test.dart: outgoing ringing distinguishes calling from remote ringing
 00:00 +1: /home/runner/work/Loom/Loom/packages/loom_calls/test/call_snapshot_test.dart: connected/reconnecting remain active and ended is not active
@@ -288,7 +237,7 @@ No issues found! (ran in 4.1s)
 00:01 +20: All tests passed!
 
 ## packages_loom_crypto_bridge.log
-100:No issues found! (ran in 6.2s)
+100:No issues found! (ran in 6.3s)
 101-00:00 +0: loading /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/relay_sealing_test.dart
 102-00:00 +0: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/recovery_file_codec_test.dart: encrypted recovery file round trips generated words
 103-00:00 +1: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/recovery_file_codec_test.dart: encrypted recovery file round trips generated words
@@ -340,7 +289,7 @@ Changed 93 dependencies!
 11 packages have newer versions incompatible with dependency constraints.
 Try `flutter pub outdated` for more information.
 Analyzing loom_crypto_bridge...                                 
-No issues found! (ran in 6.2s)
+No issues found! (ran in 6.3s)
 00:00 +0: loading /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/relay_sealing_test.dart
 00:00 +0: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/recovery_file_codec_test.dart: encrypted recovery file round trips generated words
 00:00 +1: /home/runner/work/Loom/Loom/packages/loom_crypto_bridge/test/recovery_file_codec_test.dart: encrypted recovery file round trips generated words
@@ -376,7 +325,7 @@ No issues found! (ran in 6.2s)
 00:03 +31: All tests passed!
 
 ## packages_loom_design.log
-35:No issues found! (ran in 5.3s)
+35:No issues found! (ran in 5.8s)
 36-00:00 +0: loading /home/runner/work/Loom/Loom/packages/loom_design/test/automatic_glass_test.dart
 37-00:00 +0: /home/runner/work/Loom/Loom/packages/loom_design/test/automatic_glass_test.dart: automatic glass degrades on sustained raster cost and recovers with hysteresis
 38-00:00 +1: /home/runner/work/Loom/Loom/packages/loom_design/test/automatic_glass_test.dart: automatic glass degrades on sustained raster cost and recovers with hysteresis
@@ -390,77 +339,77 @@ No issues found! (ran in 6.2s)
 46-00:01 +9: /home/runner/work/Loom/Loom/packages/loom_design/test/form_interaction_test.dart: selection has one keyboard action and reports checked state
 47-00:01 +10: /home/runner/work/Loom/Loom/packages/loom_design/test/loom_links_mention_test.dart: bubble tap on a mention reports the mention URI
 48-00:01 +11: /home/runner/work/Loom/Loom/packages/loom_design/test/form_interaction_test.dart: async form preserves the value on failure and cannot submit twice
-49-00:01 +12: /home/runner/work/Loom/Loom/packages/loom_design/test/form_interaction_test.dart: async form preserves the value on failure and cannot submit twice
-50-LiquidGlassLens: refraction unavailable (no Impeller and no ancestor LiquidGlassView). Drawing lite glass (frost + tint + rim) instead. Refraction needs Impeller, or an ancestor LiquidGlassView with a backgroundWidget on Skia/Web.
+49-LiquidGlassLens: refraction unavailable (no Impeller and no ancestor LiquidGlassView). Drawing lite glass (frost + tint + rim) instead. Refraction needs Impeller, or an ancestor LiquidGlassView with a backgroundWidget on Skia/Web.
+50-00:01 +12: /home/runner/work/Loom/Loom/packages/loom_design/test/form_interaction_test.dart: async form preserves the value on failure and cannot submit twice
 51-00:01 +13: /home/runner/work/Loom/Loom/packages/loom_design/test/form_interaction_test.dart: glass dialog content scrolls above a keyboard at large text size
 52-00:02 +14: /home/runner/work/Loom/Loom/packages/loom_design/test/interaction_accessibility_test.dart: iOS routes preserve the SDK native swipe-back gesture
 53-00:02 +15: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_avatar_origin_test.dart: chat transition uses the avatar bounds in TextDirection.rtl
 54-00:02 +16: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_avatar_origin_test.dart: chat transition uses the avatar bounds in TextDirection.rtl
 55-00:02 +17: /home/runner/work/Loom/Loom/packages/loom_design/test/interaction_accessibility_test.dart: modal actions retain reduced transparency and motion preferences
-56-00:02 +18: /home/runner/work/Loom/Loom/packages/loom_design/test/interaction_accessibility_test.dart: modal actions retain reduced transparency and motion preferences
-57-00:02 +19: /home/runner/work/Loom/Loom/packages/loom_design/test/interaction_accessibility_test.dart: navigation destinations expose a semantic tap action
-58-00:02 +20: /home/runner/work/Loom/Loom/packages/loom_design/test/interaction_accessibility_test.dart: reduced motion keeps the connection pulse still
+56-00:03 +18: /home/runner/work/Loom/Loom/packages/loom_design/test/interaction_accessibility_test.dart: modal actions retain reduced transparency and motion preferences
+57-00:03 +19: /home/runner/work/Loom/Loom/packages/loom_design/test/interaction_accessibility_test.dart: navigation destinations expose a semantic tap action
+58-00:03 +20: /home/runner/work/Loom/Loom/packages/loom_design/test/interaction_accessibility_test.dart: reduced motion keeps the connection pulse still
 59-00:03 +21: /home/runner/work/Loom/Loom/packages/loom_design/test/action_sheet_material_test.dart: action sheet ListTile has a visible Material ink surface
 --- tail ---
-00:03 +24: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_alignment_test.dart: composer input and send button align in TextDirection.rtl / dark
-00:03 +25: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_alignment_test.dart: composer input and send button align in TextDirection.ltr / dark
-00:03 +26: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_alignment_test.dart: composer input and send button align in TextDirection.rtl / oled
+00:04 +24: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_alignment_test.dart: composer input and send button align in TextDirection.rtl / dark
+00:04 +25: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_alignment_test.dart: composer input and send button align in TextDirection.ltr / dark
+00:04 +26: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_alignment_test.dart: composer input and send button align in TextDirection.rtl / oled
 00:04 +27: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_alignment_test.dart: composer input and send button align in TextDirection.ltr / oled
 00:04 +28: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_alignment_test.dart: route toolbar does not paint a separate rectangular surface
 00:04 +29: /home/runner/work/Loom/Loom/packages/loom_design/test/media_bubble_layout_test.dart: media stays inside 320.0 viewport in TextDirection.ltr
-00:04 +30: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_test.dart: composer gates blank text and sends with Ctrl Enter
-00:04 +31: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_test.dart: composer gates blank text and sends with Ctrl Enter
-00:04 +32: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_test.dart: composer gates blank text and sends with Ctrl Enter
-00:04 +33: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_test.dart: composer gates blank text and sends with Ctrl Enter
-00:04 +34: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_test.dart: composer gates blank text and sends with Ctrl Enter
+00:05 +30: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_test.dart: composer gates blank text and sends with Ctrl Enter
+00:05 +31: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_test.dart: composer gates blank text and sends with Ctrl Enter
+00:05 +32: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_test.dart: composer gates blank text and sends with Ctrl Enter
+00:05 +33: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_test.dart: composer gates blank text and sends with Ctrl Enter
+00:05 +34: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_test.dart: composer gates blank text and sends with Ctrl Enter
 00:05 +35: /home/runner/work/Loom/Loom/packages/loom_design/test/message_gesture_test.dart: TextDirection.rtl reply counts total displacement and fires once
-00:05 +36: /home/runner/work/Loom/Loom/packages/loom_design/test/message_gesture_test.dart: TextDirection.rtl small, reversed and vertical drags do not reply
-00:05 +37: /home/runner/work/Loom/Loom/packages/loom_design/test/message_gesture_test.dart: TextDirection.rtl inner audio seek wins the reply arena
-00:05 +38: /home/runner/work/Loom/Loom/packages/loom_design/test/message_gesture_test.dart: TextDirection.ltr reply counts total displacement and fires once
-00:05 +39: /home/runner/work/Loom/Loom/packages/loom_design/test/message_gesture_test.dart: TextDirection.ltr small, reversed and vertical drags do not reply
-00:05 +40: /home/runner/work/Loom/Loom/packages/loom_design/test/message_gesture_test.dart: TextDirection.ltr inner audio seek wins the reply arena
-00:05 +41: /home/runner/work/Loom/Loom/packages/loom_design/test/message_gesture_test.dart: chat bubbles use distinct lightweight fills and flat quotes
-00:05 +42: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.rtl light
-00:05 +43: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.rtl light
+00:06 +36: /home/runner/work/Loom/Loom/packages/loom_design/test/message_gesture_test.dart: TextDirection.rtl small, reversed and vertical drags do not reply
+00:06 +37: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.rtl light
+00:06 +38: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.rtl light
+00:06 +39: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.rtl light
+00:06 +40: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.rtl light
+00:06 +41: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.rtl light
+00:06 +42: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.rtl light
+00:06 +43: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.rtl light
 00:06 +44: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.rtl dark
 00:06 +45: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.rtl oled
-00:06 +46: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.rtl oled
-00:06 +47: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.rtl oled
-00:06 +48: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.rtl oled
-00:06 +49: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_motion_test.dart: motion tokens normal motion keeps the requested duration
-00:06 +50: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_motion_test.dart: motion tokens normal motion keeps the requested duration
+00:06 +46: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.ltr light
+00:06 +47: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.ltr dark
+00:06 +48: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.ltr dark
+00:06 +49: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.ltr dark
+00:06 +50: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.ltr dark
 00:06 +51: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_motion_test.dart: motion tokens normal motion keeps the requested duration
-00:06 +52: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.ltr oled
-00:06 +53: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.ltr oled
-00:06 +54: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.ltr oled
-00:06 +55: /home/runner/work/Loom/Loom/packages/loom_design/test/composer_overlay_test.dart: history continues under composer TextDirection.ltr oled
-00:06 +56: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_motion_test.dart: swipe to reply a drag past the threshold replies, a short one does not
-00:06 +57: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_motion_test.dart: swipe to reply reduce-motion still replies and settles without animation
-00:06 +58: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_motion_test.dart: route thread shows known hops and a retry on a failed hop
+00:07 +52: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_motion_test.dart: motion tokens normal motion keeps the requested duration
+00:07 +53: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_motion_test.dart: motion tokens reduce-motion collapses durations to zero
+00:07 +54: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_motion_test.dart: motion tokens reduce-motion cross-fade is capped at 100ms
+00:07 +55: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_motion_test.dart: motion tokens the token scale matches the chat motion spec
+00:07 +56: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_motion_test.dart: swipe to reply a drag past the threshold replies, a short one does not
+00:07 +57: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_motion_test.dart: swipe to reply reduce-motion still replies and settles without animation
+00:07 +58: /home/runner/work/Loom/Loom/packages/loom_design/test/chat_motion_test.dart: route thread shows known hops and a retry on a failed hop
 00:07 +59: /home/runner/work/Loom/Loom/packages/loom_design/test/stagger_reveal_test.dart: stagger reveal waits out its delay before rising
 00:07 +60: /home/runner/work/Loom/Loom/packages/loom_design/test/stagger_reveal_test.dart: stagger reveal waits out its delay before rising
 00:07 +61: /home/runner/work/Loom/Loom/packages/loom_design/test/stagger_reveal_test.dart: stagger reveal waits out its delay before rising
 00:07 +62: /home/runner/work/Loom/Loom/packages/loom_design/test/stagger_reveal_test.dart: reduced motion lands on the final frame immediately
-00:07 +63: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: responsive breakpoints are explicit and monotonic
-00:07 +64: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: pane ranges keep preferred widths inside bounds
-00:07 +65: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: pane controller clamps future resize values
-00:07 +66: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: theme accepts a locale-specific bundled font family
-00:07 +67: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: glass disabled mode renders without BackdropFilter
-00:07 +68: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: glass disabled mode renders without BackdropFilter
-00:07 +69: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: glass disabled mode renders without BackdropFilter
-00:07 +70: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: glass disabled mode renders without BackdropFilter
-00:07 +71: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: glass disabled mode renders without BackdropFilter
-00:07 +72: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: glass disabled mode renders without BackdropFilter
-00:07 +73: /home/runner/work/Loom/Loom/packages/loom_design/test/palette_contract_test.dart: forbidden legacy colors never ship in app, package, tool or service sources
-00:07 +74: /home/runner/work/Loom/Loom/packages/loom_design/test/palette_contract_test.dart: forbidden legacy colors never ship in app, package, tool or service sources
-00:07 +75: /home/runner/work/Loom/Loom/packages/loom_design/test/palette_contract_test.dart: forbidden legacy colors never ship in app, package, tool or service sources
-00:08 +76: /home/runner/work/Loom/Loom/packages/loom_design/test/loom_detail_surface_test.dart: detail row remains usable at 320px, large text, light, TextDirection.rtl
-00:08 +77: /home/runner/work/Loom/Loom/packages/loom_design/test/surface_viewport_test.dart: surface stays inside a Navigator shortened by a media bar
-00:08 +78: /home/runner/work/Loom/Loom/packages/loom_design/test/surface_viewport_test.dart: surface stays inside a Navigator shortened by a media bar
-00:08 +79: /home/runner/work/Loom/Loom/packages/loom_design/test/surface_viewport_test.dart: surface stays inside a Navigator shortened by a media bar
-00:08 +80: /home/runner/work/Loom/Loom/packages/loom_design/test/surface_viewport_test.dart: surface stays inside a Navigator shortened by a media bar
-00:08 +81: /home/runner/work/Loom/Loom/packages/loom_design/test/surface_viewport_test.dart: surface stays inside a Navigator shortened by a media bar
-00:08 +82: /home/runner/work/Loom/Loom/packages/loom_design/test/loom_detail_surface_test.dart: detail row remains usable at 320px, large text, oled, TextDirection.ltr
+00:08 +63: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: responsive breakpoints are explicit and monotonic
+00:08 +64: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: pane ranges keep preferred widths inside bounds
+00:08 +65: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: pane controller clamps future resize values
+00:08 +66: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: theme accepts a locale-specific bundled font family
+00:08 +67: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: glass disabled mode renders without BackdropFilter
+00:08 +68: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: glass disabled mode renders without BackdropFilter
+00:08 +69: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: glass disabled mode renders without BackdropFilter
+00:08 +70: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: glass disabled mode renders without BackdropFilter
+00:08 +71: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: glass disabled mode renders without BackdropFilter
+00:08 +72: /home/runner/work/Loom/Loom/packages/loom_design/test/design_foundation_test.dart: glass disabled mode renders without BackdropFilter
+00:08 +73: /home/runner/work/Loom/Loom/packages/loom_design/test/palette_contract_test.dart: forbidden legacy colors never ship in app, package, tool or service sources
+00:08 +74: /home/runner/work/Loom/Loom/packages/loom_design/test/palette_contract_test.dart: forbidden legacy colors never ship in app, package, tool or service sources
+00:08 +75: /home/runner/work/Loom/Loom/packages/loom_design/test/palette_contract_test.dart: forbidden legacy colors never ship in app, package, tool or service sources
+00:09 +76: /home/runner/work/Loom/Loom/packages/loom_design/test/loom_detail_surface_test.dart: detail row remains usable at 320px, large text, light, TextDirection.rtl
+00:09 +77: /home/runner/work/Loom/Loom/packages/loom_design/test/surface_viewport_test.dart: surface stays inside a Navigator shortened by a media bar
+00:09 +78: /home/runner/work/Loom/Loom/packages/loom_design/test/surface_viewport_test.dart: surface stays inside a Navigator shortened by a media bar
+00:09 +79: /home/runner/work/Loom/Loom/packages/loom_design/test/surface_viewport_test.dart: surface stays inside a Navigator shortened by a media bar
+00:09 +80: /home/runner/work/Loom/Loom/packages/loom_design/test/surface_viewport_test.dart: surface stays inside a Navigator shortened by a media bar
+00:09 +81: /home/runner/work/Loom/Loom/packages/loom_design/test/surface_viewport_test.dart: surface stays inside a Navigator shortened by a media bar
+00:09 +82: /home/runner/work/Loom/Loom/packages/loom_design/test/loom_detail_surface_test.dart: detail row remains usable at 320px, large text, oled, TextDirection.ltr
 00:09 +83: All tests passed!
 
 ## packages_loom_dtn.log
@@ -483,8 +432,8 @@ No issues found! (ran in 6.2s)
 75-00:00 +14: test/packet_route_store_test.dart: destination route survives restart beside durable packet custody
 76-00:00 +15: test/packet_route_store_test.dart: destination route survives restart beside durable packet custody
 77-00:00 +16: test/packet_route_store_test.dart: destination route survives restart beside durable packet custody
-78-00:00 +17: test/packet_store_test.dart: terminal PacketId tombstones survive expiry until retention elapses
-79-00:00 +18: test/packet_route_store_test.dart: destination route is immutable for one PacketId
+78-00:00 +17: test/packet_route_store_test.dart: destination route survives restart beside durable packet custody
+79-00:00 +18: test/packet_store_test.dart: local custody rejects forwarded bytes and mismatched PacketId
 80-00:00 +19: test/packet_route_store_test.dart: destination route is immutable for one PacketId
 81-00:00 +20: test/destination_node_router_test.dart: verified destination node outranks generic gateways and carriers
 82-00:00 +21: test/replica_intake_store_test.dart: accepts exact prepared peer transfer into durable carried custody
@@ -516,8 +465,8 @@ No issues found!
 00:00 +14: test/packet_route_store_test.dart: destination route survives restart beside durable packet custody
 00:00 +15: test/packet_route_store_test.dart: destination route survives restart beside durable packet custody
 00:00 +16: test/packet_route_store_test.dart: destination route survives restart beside durable packet custody
-00:00 +17: test/packet_store_test.dart: terminal PacketId tombstones survive expiry until retention elapses
-00:00 +18: test/packet_route_store_test.dart: destination route is immutable for one PacketId
+00:00 +17: test/packet_route_store_test.dart: destination route survives restart beside durable packet custody
+00:00 +18: test/packet_store_test.dart: local custody rejects forwarded bytes and mismatched PacketId
 00:00 +19: test/packet_route_store_test.dart: destination route is immutable for one PacketId
 00:00 +20: test/destination_node_router_test.dart: verified destination node outranks generic gateways and carriers
 00:00 +21: test/replica_intake_store_test.dart: accepts exact prepared peer transfer into durable carried custody
@@ -533,20 +482,20 @@ No issues found!
 00:00 +31: test/packet_store_randomized_idempotency_test.dart: randomized PacketStore retries preserve exact bytes and collisions fail
 00:00 +32: test/packet_store_randomized_idempotency_test.dart: randomized PacketStore retries preserve exact bytes and collisions fail
 00:00 +33: test/packet_store_randomized_idempotency_test.dart: randomized PacketStore retries preserve exact bytes and collisions fail
-00:00 +34: test/transfer_store_test.dart: accepted Spray-and-Wait split reduces only runtime local copies
-00:00 +35: test/transfer_store_test.dart: failed prepared transfer releases reservation without spending copies
+00:00 +34: test/packet_store_randomized_idempotency_test.dart: randomized PacketStore retries preserve exact bytes and collisions fail
+00:00 +35: test/packet_store_randomized_idempotency_test.dart: randomized PacketStore retries preserve exact bytes and collisions fail
 00:00 +36: test/transfer_store_test.dart: single-copy verified gateway handoff can be explicitly recovered
 00:00 +37: test/transfer_store_test.dart: relay acceptance prevents reclaiming a single-copy gateway handoff
 00:00 +38: test/transfer_store_test.dart: prepared transfer and exact bytes survive process restart
 00:00 +39: test/transfer_store_test.dart: direct recipient transfer ACK does not consume copy budget or mark delivered
-00:01 +40: test/transfer_executor_test.dart: store-carry transfer is prepared before IO and spends copies on ACK
+00:00 +40: test/transfer_executor_test.dart: store-carry transfer is prepared before IO and spends copies on ACK
 00:01 +41: test/destination_node_custody_test.dart: destination-node custody retains Nearby forwarding without claiming delivery
 00:01 +42: test/destination_node_custody_test.dart: destination-node custody retains Nearby forwarding without claiming delivery
 00:01 +43: test/destination_node_custody_test.dart: destination-node custody retains Nearby forwarding without claiming delivery
 00:01 +44: test/destination_node_custody_test.dart: destination-node custody retains Nearby forwarding without claiming delivery
-00:01 +45: test/destination_node_custody_test.dart: destination-node custody retains Nearby forwarding without claiming delivery
-00:01 +46: test/destination_node_custody_test.dart: destination-node custody retains Nearby forwarding without claiming delivery
-00:01 +47: test/destination_node_custody_test.dart: destination-node custody retains Nearby forwarding without claiming delivery
+00:01 +45: test/transfer_executor_test.dart: structured send failure releases prepared lock and reschedules packet
+00:01 +46: test/transfer_executor_test.dart: unexpected transport exception is sanitized to structured code
+00:01 +47: test/transfer_executor_test.dart: backwards local wall clock is clamped to durable preparation time
 00:01 +48: test/replica_forwarding_test.dart: durably carried replica can be planned and prepared for the next hop
 00:01 +49: test/replica_forwarding_test.dart: packet at hop limit may enter custody but router will not forward it
 00:01 +50: All tests passed!
@@ -698,7 +647,7 @@ No issues found!
 66-00:00 +0: test/v2_inbound_message_deduplicator_test.dart: first authenticated logical message displays, duplicate does not
 67-00:00 +1: test/v2_inbound_message_deduplicator_test.dart: first authenticated logical message displays, duplicate does not
 68-00:00 +2: test/v2_inbound_message_deduplicator_test.dart: first authenticated logical message displays, duplicate does not
-69-00:00 +3: test/v2_inbound_message_deduplicator_test.dart: first authenticated logical message displays, duplicate does not
+69-00:00 +3: test/v2_committed_packet_assembler_test.dart: packet assembly enforces seven-day lifetime and coarse expiry bucket
 70-00:00 +4: test/v2_inbound_message_deduplicator_test.dart: same MessageId from different PacketIds still displays once
 71-00:00 +5: test/v2_inbound_message_deduplicator_test.dart: inner sender not bound to authenticated session is rejected before seen state
 72-00:00 +6: test/v2_inbound_message_deduplicator_test.dart: inner envelope addressed to another local device is rejected
@@ -716,7 +665,7 @@ No issues found!
 84-00:00 +18: test/v2_delivery_receipt_processor_test.dart: staged receipt survives missing packet and recovery later confirms it
 85-00:00 +19: test/v2_delivery_receipt_processor_test.dart: staged receipt survives missing packet and recovery later confirms it
 86-00:00 +20: test/v2_outgoing_message_coordinator_test.dart: reusing operation id with different packet identity fails closed
-87-00:00 +21: test/v2_outgoing_message_coordinator_test.dart: reusing operation id with different packet identity fails closed
+87-00:00 +21: test/v2_delivery_receipt_processor_test.dart: late authenticated receipt after packet expiry is evidence but does not resurrect routing
 88-00:00 +22: test/v2_outgoing_message_coordinator_test.dart: provider result without exact outbox staging rolls back session state
 --- tail ---
 + pool 1.5.3
@@ -753,7 +702,7 @@ No issues found!
 00:00 +0: test/v2_inbound_message_deduplicator_test.dart: first authenticated logical message displays, duplicate does not
 00:00 +1: test/v2_inbound_message_deduplicator_test.dart: first authenticated logical message displays, duplicate does not
 00:00 +2: test/v2_inbound_message_deduplicator_test.dart: first authenticated logical message displays, duplicate does not
-00:00 +3: test/v2_inbound_message_deduplicator_test.dart: first authenticated logical message displays, duplicate does not
+00:00 +3: test/v2_committed_packet_assembler_test.dart: packet assembly enforces seven-day lifetime and coarse expiry bucket
 00:00 +4: test/v2_inbound_message_deduplicator_test.dart: same MessageId from different PacketIds still displays once
 00:00 +5: test/v2_inbound_message_deduplicator_test.dart: inner sender not bound to authenticated session is rejected before seen state
 00:00 +6: test/v2_inbound_message_deduplicator_test.dart: inner envelope addressed to another local device is rejected
@@ -771,7 +720,7 @@ No issues found!
 00:00 +18: test/v2_delivery_receipt_processor_test.dart: staged receipt survives missing packet and recovery later confirms it
 00:00 +19: test/v2_delivery_receipt_processor_test.dart: staged receipt survives missing packet and recovery later confirms it
 00:00 +20: test/v2_outgoing_message_coordinator_test.dart: reusing operation id with different packet identity fails closed
-00:00 +21: test/v2_outgoing_message_coordinator_test.dart: reusing operation id with different packet identity fails closed
+00:00 +21: test/v2_delivery_receipt_processor_test.dart: late authenticated receipt after packet expiry is evidence but does not resurrect routing
 00:00 +22: test/v2_outgoing_message_coordinator_test.dart: provider result without exact outbox staging rolls back session state
 00:00 +23: test/v2_inbound_replica_service_test.dart: returns hop ACK only after trusted peer packet is durably visible
 00:00 +24: test/v2_inbound_replica_service_test.dart: durable duplicate is ACKable but does not become delivery confirmation
@@ -889,7 +838,7 @@ No issues found!
 00:00 +20: test/node_identity_challenge_test.dart: pinned Node challenge proves possession of the discovery key
 00:00 +21: test/node_identity_challenge_test.dart: pinned Node challenge proves possession of the discovery key
 00:00 +22: test/node_identity_challenge_test.dart: pinned Node challenge rejects a response signed by another key
-00:00 +23: test/call_signaling_error_test.dart: WebSocket call.error preserves its call identity and rejects unscoped errors
+00:00 +23: test/node_identity_challenge_test.dart: pinned Node challenge refuses cleartext non-loopback endpoints
 00:00 +24: test/call_signaling_error_test.dart: WebSocket call.error preserves its call identity and rejects unscoped errors
 00:00 +25: test/messaging_client_transport_timeout_test.dart: messaging send times out after headers when body stalls
 00:00 +26: test/messaging_client_transport_timeout_test.dart: messaging send times out after headers when body stalls
@@ -898,7 +847,7 @@ No issues found!
 00:00 +29: test/messaging_client_transport_timeout_test.dart: Node discovery times out after headers when body stalls
 00:01 +30: test/messaging_client_transport_timeout_test.dart: Node discovery times out after headers when body stalls
 00:01 +31: test/messaging_client_transport_timeout_test.dart: Node discovery times out after headers when body stalls
-00:01 +32: test/dtn_peer_frame_v2_test.dart: packet-transfer frame round-trips exact OuterEnvelope bytes
+00:01 +32: test/messaging_client_transport_timeout_test.dart: Home-Node peer security lookup has the same bounded body deadline
 00:01 +33: test/messaging_client_transport_timeout_test.dart: Home-Node peer security lookup has the same bounded body deadline
 00:01 +34: test/messaging_client_transport_timeout_test.dart: Home-Node peer security lookup has the same bounded body deadline
 00:01 +35: test/messaging_client_transport_timeout_test.dart: Home-Node peer security lookup has the same bounded body deadline
@@ -916,14 +865,14 @@ No issues found!
 00:01 +47: test/envelope_v2_test.dart: delivery receipt is an end-to-end inner content model
 00:01 +48: test/envelope_v2_test.dart: self-referential reply metadata fails closed
 00:01 +49: test/envelope_v2_codec_test.dart: inner envelope protobuf round trip preserves protected metadata
-00:01 +50: test/registry_verifier_test.dart: accepts a correctly signed registry manifest
-00:01 +51: test/registry_verifier_test.dart: accepts a correctly signed registry manifest
-00:01 +52: test/registry_verifier_test.dart: accepts a correctly signed registry manifest
-00:01 +53: test/registry_verifier_test.dart: accepts a correctly signed registry manifest
-00:01 +54: test/registry_verifier_test.dart: accepts a correctly signed registry manifest
-00:01 +55: test/registry_verifier_test.dart: accepts a correctly signed registry manifest
-00:01 +56: test/registry_verifier_test.dart: accepts a correctly signed registry manifest
-00:01 +57: test/registry_verifier_test.dart: accepts a correctly signed registry manifest
+00:01 +50: test/envelope_v2_codec_test.dart: session ciphertext protobuf round trip preserves provider metadata
+00:01 +51: test/envelope_v2_codec_test.dart: outer envelope protobuf round trip preserves only routable metadata
+00:01 +52: test/envelope_v2_codec_test.dart: delivery receipt has a pinned protobuf golden vector
+00:01 +53: test/envelope_v2_codec_test.dart: delivery receipt protobuf round trip preserves optional timestamp
+00:01 +54: test/envelope_v2_codec_test.dart: unknown protobuf fields fail closed for Envelope v2
+00:01 +55: test/envelope_v2_codec_test.dart: duplicate singular protobuf fields fail closed
+00:01 +56: test/envelope_v2_codec_test.dart: truncated length-delimited protobuf field fails closed
+00:01 +57: test/envelope_v2_codec_test.dart: protobuf enum zero is never accepted as an application default
 00:01 +58: test/registry_verifier_test.dart: accepts a correctly signed registry manifest
 00:01 +59: test/registry_verifier_test.dart: accepts a correctly signed registry manifest
 00:01 +60: test/registry_verifier_test.dart: rejects a modified registry manifest
@@ -948,7 +897,7 @@ No issues found!
 71-00:00 +7: test/authorized_prekey_publication_test.dart: server payload carries device-authorized opaque prekey envelope
 72-00:00 +8: test/ffi_provider_integration_test.dart: Rust FFI engine reports the pinned engine and performs asynchronous round trip
 73-00:00 +9: test/handle_prekey_lifecycle_integration_test.dart: handle lifecycle retries the exact durable publication batch
-74-00:00 +10: test/handle_prekey_lifecycle_integration_test.dart: handle lifecycle retries the exact durable publication batch
+74-00:00 +10: test/ffi_provider_integration_test.dart: Loom provider composition crash rolls back consumed prekey/session and retry succeeds
 75-00:00 +11: test/ffi_provider_integration_test.dart: Loom provider composition reply completes ratchet and delayed messages decrypt out of order
 76-00:00 +12: test/ffi_provider_integration_test.dart: Loom provider composition revocation blocks new sends while delayed inbound traffic still opens
 77-00:00 +13: All tests passed!
@@ -1009,7 +958,7 @@ No issues found!
 00:00 +7: test/authorized_prekey_publication_test.dart: server payload carries device-authorized opaque prekey envelope
 00:00 +8: test/ffi_provider_integration_test.dart: Rust FFI engine reports the pinned engine and performs asynchronous round trip
 00:00 +9: test/handle_prekey_lifecycle_integration_test.dart: handle lifecycle retries the exact durable publication batch
-00:00 +10: test/handle_prekey_lifecycle_integration_test.dart: handle lifecycle retries the exact durable publication batch
+00:00 +10: test/ffi_provider_integration_test.dart: Loom provider composition crash rolls back consumed prekey/session and retry succeeds
 00:00 +11: test/ffi_provider_integration_test.dart: Loom provider composition reply completes ratchet and delayed messages decrypt out of order
 00:00 +12: test/ffi_provider_integration_test.dart: Loom provider composition revocation blocks new sends while delayed inbound traffic still opens
 00:00 +13: All tests passed!
@@ -1145,22 +1094,22 @@ No issues found!
 00:00 +21: test/local_deletion_test.dart: delete cancels queued sends and retry cannot re-enqueue a tombstoned client ID
 00:00 +22: test/relay_store_test.dart: relay store deduplicates and prunes expired bundles
 00:00 +23: test/messaging_store_test.dart: group preferences persist without storing MLS plaintext in legacy tables
-00:00 +24: test/messaging_store_test.dart: outbox failure rolls back the message and conversation ordering
+00:00 +24: test/security_store_test.dart: observing a changed fingerprint invalidates prior verification
 00:00 +25: test/security_store_test.dart: observing a changed fingerprint invalidates prior verification
 00:00 +26: test/security_store_test.dart: observing a changed fingerprint invalidates prior verification
 00:00 +27: test/security_store_test.dart: observing a changed fingerprint invalidates prior verification
 00:00 +28: test/security_store_test.dart: removed device remains revoked if an old signed bundle reappears
 00:00 +29: test/security_store_test.dart: security events are idempotent by event id
 00:00 +30: test/account_root_store_v2_test.dart: trusted root pin is idempotent and exact version resolves
-00:00 +31: test/account_root_store_v2_test.dart: same account root version cannot be rebound to different key
+00:00 +31: test/group_store_test.dart: state CAS commits with each queued message; a pending commit blocks new staging
 00:00 +32: test/group_store_test.dart: state CAS commits with each queued message; a pending commit blocks new staging
 00:00 +33: test/group_store_test.dart: acknowledgement records self echo and encrypted history in the same transaction
 00:00 +34: test/group_store_test.dart: an authoritative rejected commit restores checkpoint with a new database version
 00:00 +35: test/group_store_test.dart: a rejected old-epoch message retains advanced ratchet state and a retry draft
 00:00 +36: test/group_store_test.dart: a quarantined inbox event advances the cursor without touching state
 00:00 +37: test/prekey_trust_resolver_test.dart: returns signing key only after local verification
-00:00 +38: test/prekey_trust_resolver_test.dart: revocation is sticky and prevents prekey trust resolution
-00:00 +39: test/prekey_trust_resolver_test.dart: fails closed for unmapped account and unsupported key version
+00:00 +38: test/v2_message_state_store_test.dart: logical MessageId dedup is sender-bound and survives restart
+00:00 +39: test/v2_message_state_store_test.dart: logical MessageId dedup is sender-bound and survives restart
 00:00 +40: test/v2_message_state_store_test.dart: logical MessageId dedup is sender-bound and survives restart
 00:00 +41: test/v2_message_state_store_test.dart: same MessageId from a different authenticated sender fails closed
 00:00 +42: test/v2_message_state_store_test.dart: same logical MessageId may map independently to multiple recipient devices
@@ -1195,8 +1144,8 @@ No issues found!
 70-00:00 +3: test/nearby_internet_gateway_test.dart: offline phone hands routed packet to claimed nearby Internet gateway
 71-00:00 +4: test/nearby_internet_gateway_test.dart: offline phone hands routed packet to claimed nearby Internet gateway
 72-00:00 +5: test/nearby_internet_gateway_test.dart: claimed nearby Internet gateway never receives the final copy
-73-00:00 +6: test/connectivity_capabilities_test.dart: capability snapshot derives legacy display without collapsing router state
-74-00:00 +7: test/connectivity_capabilities_test.dart: background restriction disables active discovery without erasing paths
+73-00:00 +6: test/nearby_internet_gateway_test.dart: claimed nearby Internet gateway never receives the final copy
+74-00:00 +7: test/nearby_internet_gateway_test.dart: claimed nearby Internet gateway never receives the final copy
 75-00:00 +8: test/nearby_direct_delivery_test.dart: nearby direct delivery stores only opaque envelope and preserves reconciliation clientId
 76-00:00 +9: test/nearby_direct_delivery_test.dart: nearby direct delivery stores only opaque envelope and preserves reconciliation clientId
 77-00:00 +10: test/nearby_direct_delivery_test.dart: nearby direct delivery stores only opaque envelope and preserves reconciliation clientId
@@ -1210,7 +1159,7 @@ No issues found!
 85-00:00 +18: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 86-00:00 +19: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 87-00:00 +20: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
-88-00:01 +21: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
+88-00:00 +21: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 89-00:01 +22: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 --- tail ---
 00:00 +16: test/nearby_dtn_round_runner_test.dart: DTN round advertises only short-lived rendezvous metadata
@@ -1218,7 +1167,7 @@ No issues found!
 00:00 +18: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 00:00 +19: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 00:00 +20: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
-00:01 +21: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
+00:00 +21: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 00:01 +22: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 00:01 +23: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 00:01 +24: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
@@ -1269,7 +1218,7 @@ No issues found!
 00:03 +69: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 00:03 +70: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 00:03 +71: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
-00:04 +72: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
-00:04 +73: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
-00:04 +74: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
+00:03 +72: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
+00:03 +73: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
+00:03 +74: test/group_session_integration_test.dart: real native MLS + signed Node API: invitation, messaging, restart and removal
 00:04 +75: All tests passed!
