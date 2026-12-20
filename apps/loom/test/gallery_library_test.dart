@@ -79,6 +79,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Attach'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('More').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('attachment-tools')), findsOneWidget);
+    expect(find.text('Live location'), findsOneWidget);
+    await tester.tap(find.text('Photos').last);
+    await tester.pumpAndSettle();
     final pathCall = calls.firstWhere(
       (call) => call.method == 'getAssetPathList',
     );

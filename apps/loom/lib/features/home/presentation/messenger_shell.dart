@@ -2256,25 +2256,25 @@ class _SettingsShortcut extends StatelessWidget {
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) => Material(
-    color: context.loom.surface,
+    color: Colors.transparent,
     borderRadius: BorderRadius.circular(18),
     child: InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(18),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
         child: Column(
           children: [
             Container(
-              width: 44,
-              height: 44,
+              width: 36,
+              height: 36,
               decoration: BoxDecoration(
                 color: color.withValues(alpha: .12),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Icon(icon, color: color, size: 22),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 5),
             Text(
               label,
               textAlign: TextAlign.center,
@@ -2560,41 +2560,47 @@ class _SettingsPane extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 14),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: _SettingsShortcut(
-                      icon: LoomIcons.qr_code_rounded,
-                      color: palette.primary,
-                      label: tr(context, 'My QR', 'کد من'),
-                      onTap: receipt == null
-                          ? null
-                          : () => Navigator.pushNamed(context, '/profile-qr'),
+              const SizedBox(height: 8),
+              LoomGlassSurface(
+                radius: 24,
+                liveBackdrop: true,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: _SettingsShortcut(
+                        icon: LoomIcons.qr_code_rounded,
+                        color: palette.primary,
+                        label: tr(context, 'My QR', 'کد من'),
+                        onTap: receipt == null
+                            ? null
+                            : () => Navigator.pushNamed(context, '/profile-qr'),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _SettingsShortcut(
-                      icon: Icons.switch_account_outlined,
-                      color: palette.secondary,
-                      label: tr(context, 'Accounts', 'حساب‌ها'),
-                      onTap: () =>
-                          Navigator.pushNamed(context, '/settings/accounts'),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _SettingsShortcut(
+                        icon: Icons.switch_account_outlined,
+                        color: palette.secondary,
+                        label: tr(context, 'Accounts', 'حساب‌ها'),
+                        onTap: () =>
+                            Navigator.pushNamed(context, '/settings/accounts'),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _SettingsShortcut(
-                      icon: LoomIcons.palette_outlined,
-                      color: palette.info,
-                      label: tr(context, 'Appearance', 'ظاهر'),
-                      onTap: () =>
-                          Navigator.pushNamed(context, '/settings/appearance'),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _SettingsShortcut(
+                        icon: LoomIcons.palette_outlined,
+                        color: palette.info,
+                        label: tr(context, 'Appearance', 'ظاهر'),
+                        onTap: () => Navigator.pushNamed(
+                          context,
+                          '/settings/appearance',
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
 
               // ── Grouped sections ───────────────────────────────────────

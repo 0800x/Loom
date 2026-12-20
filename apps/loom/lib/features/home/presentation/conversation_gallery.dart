@@ -64,6 +64,7 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
   bool _loading = true, _pageLoading = false, _more = true;
   bool _previewing = false;
   bool _multiSelect = false;
+  bool _moreTools = false;
   _GalleryMediaFilter _mediaFilter = _GalleryMediaFilter.all;
   _GalleryItem? _previewItem;
   Future<File?>? _previewFile;
@@ -208,6 +209,7 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
 
   Future<void> _systemPicker() async {
     if (batch.sending) return;
+    setState(() => _moreTools = false);
     try {
       final List<XFile> files;
       if (_mobile) {
@@ -434,9 +436,11 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
     final selected = batch.pending.keys.toList();
     final previewItem = _previewItem;
     return PopScope(
-      canPop: !batch.sending && previewItem == null,
+      canPop: !batch.sending && previewItem == null && !_moreTools,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && mounted && _previewItem != null) _closePreview();
+        if (!didPop && mounted && _moreTools)
+          setState(() => _moreTools = false);
       },
       child: SizedBox.expand(
         child: SafeArea(
@@ -478,10 +482,33 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
                               ?.copyWith(color: context.loom.critical),
                         ),
                       ),
-                    if (MediaQuery.viewInsetsOf(context).bottom == 0) ...[
+                    if (!_moreTools &&
+                        MediaQuery.viewInsetsOf(context).bottom == 0)
                       _buildMediaFilters(),
-                    ],
-                    _buildGrid(selected),
+                    if (_moreTools && selected.isEmpty)
+                      Expanded(
+                        child: LoomReveal(
+                          offset: 8,
+                          child: GridView.extent(
+                            key: const ValueKey('attachment-tools'),
+                            padding: const EdgeInsets.fromLTRB(12, 10, 12, 16),
+                            maxCrossAxisExtent: 128,
+                            mainAxisExtent: 94,
+                            mainAxisSpacing: 8,
+                            crossAxisSpacing: 8,
+                            children: [
+                              for (final tile in _actionTiles().skip(3))
+                                LoomGlassSurface(
+                                  radius: 20,
+                                  blur: false,
+                                  child: tile,
+                                ),
+                            ],
+                          ),
+                        ),
+                      )
+                    else
+                      _buildGrid(selected),
                     if (selected.isEmpty &&
                         MediaQuery.viewInsetsOf(context).bottom == 0)
                       _buildActionRow(),
@@ -624,17 +651,22 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
           radius: 24,
           liveBackdrop: true,
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final tile in _actionTiles())
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 6),
-                    child: SizedBox(width: 76, height: 74, child: tile),
-                  ),
-              ],
-            ),
+          child: Row(
+            children: [
+              for (final tile in _actionTiles().take(3)) Expanded(child: tile),
+              Expanded(
+                child: _GalleryActionTile(
+                  icon: _moreTools
+                      ? Icons.grid_view_rounded
+                      : Icons.more_horiz_rounded,
+                  label: _moreTools
+                      ? tr(context, 'Photos', 'عکس‌ها')
+                      : tr(context, 'More', 'بیشتر'),
+                  enabled: !batch.sending,
+                  onTap: () => setState(() => _moreTools = !_moreTools),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -1754,9 +1786,9 @@ class _OutgoingMedia extends StatefulWidget {
 }
 
 class _OutgoingMediaState extends State<_OutgoingMedia> {
-  late final thumb = widget.item.asset?.thumbnailDataWithSize(
-    const ThumbnailSize(480, 480),
-  );
+  late final thumb = widget.item.file != null && widget.item.kind == 'image'
+      ? null
+      : widget.item.asset?.thumbnailDataWithSize(const ThumbnailSize(480, 480));
   @override
   Widget build(BuildContext context) {
     final item = widget.item;

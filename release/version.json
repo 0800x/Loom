@@ -2,7 +2,7 @@
   "name": "Loom",
   "version": "0.6.6",
   "channel": "alpha",
-  "upgradesFrom": "0.6.5+41",
+  "previousClient": "0.6.5+41",
   "releaseBranch": "main",
   "published": false,
   "components": {

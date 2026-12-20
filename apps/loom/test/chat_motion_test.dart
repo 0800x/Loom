@@ -64,13 +64,14 @@ class _Messaging extends LoomMessagingSessionController {
   @override
   Iterable<({String conversationId, File file, String kind, String caption})>
   transfersFor(String id) sync* {
-    if (uploading && id == 'saved')
+    if (uploading && id == 'saved') {
       yield (
         conversationId: id,
         file: File('local.txt'),
         kind: 'file',
         caption: 'Local draft',
       );
+    }
   }
 
   @override
