@@ -5,7 +5,7 @@
 
 **پیام‌رسان اندروید و دسکتاپ با امکان راه‌اندازی سرور شخصی**
 
-[![نسخه آلفا](https://img.shields.io/badge/alpha-0.6.7-087F74?style=flat-square)](release/history/0.6.7.md)
+[![نسخه آلفا](https://img.shields.io/badge/alpha-0.6.9-087F74?style=flat-square)](https://github.com/0800x/Loom/releases/tag/preview-0.6.9-2fff51066836)
 [![بررسی کد](https://img.shields.io/github/actions/workflow/status/0800x/Loom/checks.yml?branch=main&style=flat-square&label=checks)](https://github.com/0800x/Loom/actions/workflows/checks.yml)
 [![دانلود نسخه‌های عمومی](https://img.shields.io/github/downloads/0800x/Loom/total?style=flat-square&label=release%20downloads&color=087F74)](https://github.com/0800x/Loom/releases)
 [![ستاره‌ها](https://img.shields.io/github/stars/0800x/Loom?style=flat-square)](https://github.com/0800x/Loom/stargazers)
@@ -24,7 +24,7 @@
 
 ## آزمایش نسخهٔ ۰.۶.۹، ساخت ۴۶
 
-این نسخه هنوز منتشر نشده است. لینک‌های دانلود و تصاویر زیر مربوط به نسخهٔ ۰.۶.۷ هستند. [یادداشت نسخه](release/DRAFT.md) · [آزمون‌ها و محدودیت‌ها](release/0.6.9-progress.md)
+[دانلود آلفای ۰.۶.۹](https://github.com/0800x/Loom/releases/tag/preview-0.6.9-2fff51066836) · [یادداشت نسخه](release/DRAFT.md) · [آزمون‌ها و محدودیت‌ها](release/0.6.9-progress.md). تصاویر پایین مربوط به ۰.۶.۷ هستند.
 
 اگر با باز کردن گفتگو برنامه بسته شد، دوباره لوم را باز کنید و در «تنظیمات ← دربارهٔ لوم» گزارش تشخیصی را کپی کنید. فقط همین گزارش را بفرستید. داده‌های برنامه را پاک نکنید.
 
@@ -45,7 +45,7 @@
 
 ## نصب روی گوشی
 
-۱. برای بیشتر گوشی‌های جدید [Loom-0.6.7-arm64-v8a.apk](https://github.com/0800x/Loom/releases/download/preview-0.6.7-c2e92698ee4f/Loom-0.6.7-arm64-v8a.apk) را دانلود کنید. [نسخه‌های دیگر](https://github.com/0800x/Loom/releases/tag/preview-0.6.7-c2e92698ee4f) هم در دسترس‌اند. قبل از ارتقا به بیلد ۴۳ از اطلاعات بازیابی خود نسخهٔ پشتیبان بگیرید.
+۱. برای بیشتر گوشی‌های جدید [Loom-0.6.9-arm64-v8a.apk](https://github.com/0800x/Loom/releases/download/preview-0.6.9-2fff51066836/Loom-0.6.9-arm64-v8a.apk) را دانلود کنید. [نسخه‌های دیگر](https://github.com/0800x/Loom/releases/tag/preview-0.6.9-2fff51066836) هم در دسترس‌اند. قبل از ارتقا به بیلد ۴۳ از اطلاعات بازیابی خود نسخهٔ پشتیبان بگیرید.
 
 ۲. کد QR یک سرور مورداعتماد را اسکن کنید یا آدرس آن را وارد کنید. اگر اثرانگشت سرور تغییر کرد، آن را با مدیر سرور بررسی کنید.
 

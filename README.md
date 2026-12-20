@@ -5,7 +5,7 @@
 
 **A messenger for Android and desktop with a server you can run yourself.**
 
-[![Alpha 0.6.7](https://img.shields.io/badge/alpha-0.6.7-087F74?style=flat-square)](release/history/0.6.7.md)
+[![Alpha 0.6.9](https://img.shields.io/badge/alpha-0.6.9-087F74?style=flat-square)](https://github.com/0800x/Loom/releases/tag/preview-0.6.9-2fff51066836)
 [![Checks](https://img.shields.io/github/actions/workflow/status/0800x/Loom/checks.yml?branch=main&style=flat-square&label=checks)](https://github.com/0800x/Loom/actions/workflows/checks.yml)
 [![Android](https://img.shields.io/github/actions/workflow/status/0800x/Loom/android.yml?branch=main&style=flat-square&label=Android)](https://github.com/0800x/Loom/actions/workflows/android.yml)
 [![Release downloads](https://img.shields.io/github/downloads/0800x/Loom/total?style=flat-square&label=release%20downloads&color=087F74)](https://github.com/0800x/Loom/releases)
@@ -21,7 +21,7 @@ Loom keeps encrypted messages in a local outbox while you’re disconnected. Whe
 
 ## Testing 0.6.9+46
 
-This is an unreleased candidate. Downloads and screenshots below still refer to 0.6.7. [Candidate notes](release/DRAFT.md) · [Test evidence and limitations](release/0.6.9-progress.md)
+[Download 0.6.9 Alpha](https://github.com/0800x/Loom/releases/tag/preview-0.6.9-2fff51066836) · [Release notes](release/DRAFT.md) · [Test evidence and limitations](release/0.6.9-progress.md). Screenshots below show 0.6.7.
 
 If a chat closes, reopen Loom and use **Settings → About Loom → Copy diagnostic report**. Share only the sanitized report. Keep app data intact. Automatic GitHub checks require opt-in again after upgrading and reveal your IP to GitHub.
 
@@ -70,7 +70,7 @@ Flutter rendered these screens from production widgets with fictional accounts. 
 
 ## Get started
 
-1. Download [Loom-0.6.7-arm64-v8a.apk](https://github.com/0800x/Loom/releases/download/preview-0.6.7-c2e92698ee4f/Loom-0.6.7-arm64-v8a.apk) for most recent Android phones or select your architecture from [all downloads](https://github.com/0800x/Loom/releases/tag/preview-0.6.7-c2e92698ee4f). Back up your recovery kit before updating from build 42 to 43.
+1. Download [Loom-0.6.9-arm64-v8a.apk](https://github.com/0800x/Loom/releases/download/preview-0.6.9-2fff51066836/Loom-0.6.9-arm64-v8a.apk) for most recent Android phones or select your architecture from [all downloads](https://github.com/0800x/Loom/releases/tag/preview-0.6.9-2fff51066836). Back up your recovery kit before updating from build 42 to 43.
 2. Scan a trusted Home Node QR code or enter its address. Confirm the fingerprint with the operator if it changes.
 3. Create or restore an identity. Keep the recovery words offline. Add a contact by address and send a test message.
 

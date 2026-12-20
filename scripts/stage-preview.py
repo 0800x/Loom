@@ -85,6 +85,21 @@ def stage(config, dest):
                 item["name"] = name
             (dest / f"Loom-{slug}-build-manifest.json").write_text(json.dumps(build, indent=2) + "\n")
             builds.append(build)
+        if config.get("upgradeArchives"):
+            sums = Path(f"release/{version}-SHA256SUMS.txt")
+            expected = dict(line.split("  ", 1)[::-1] for line in sums.read_text().splitlines())
+            artifacts = api(f"actions/runs/{config['packages']}/artifacts")["artifacts"]
+            for name in config["upgradeArchives"]:
+                match = re.fullmatch(r"Loom-Node-[0-9.]+-Manager-[0-9.]+-linux-(amd64|arm64)\.zip", name)
+                require(match and name in expected, "Unexpected upgrade archive")
+                slug = prefix + "upgrade-linux-" + match.group(1)
+                item, = [a for a in artifacts if a["name"] == slug and not a["expired"]]
+                require(item["digest"] == "sha256:" + expected[name], "Unexpected upgrade build")
+                with (dest / name).open("xb") as archive:
+                    subprocess.run(["gh", "api", f"repos/{REPO}/actions/artifacts/{item['id']}/zip"],
+                                   stdout=archive, check=True)
+            for name, digest in expected.items():
+                require(Path(name).name == name and file_hash(dest / name) == digest, "Candidate digest mismatch")
         (dest / "BUILD-MANIFEST.json").write_text(json.dumps({**config, "androidHashes": hashes, "builds": builds}, indent=2) + "\n")
         release.checksums(dest)
 
