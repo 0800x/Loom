@@ -5,7 +5,7 @@
 
 A messenger for Android and desktop. Bring your own Home Node.
 
-[![0.6.10 Alpha](https://img.shields.io/badge/0.6.10-alpha-087F74?style=flat-square)](https://github.com/0800x/Loom/releases/tag/preview-0.6.10-cae539916a10)
+[![0.6.11 Alpha](https://img.shields.io/badge/0.6.11-alpha-087F74?style=flat-square)](https://github.com/0800x/Loom/releases/tag/preview-0.6.11-9c5b7e7956b0)
 [![Checks](https://img.shields.io/github/actions/workflow/status/0800x/Loom/checks.yml?branch=main&style=flat-square&label=checks)](https://github.com/0800x/Loom/actions/workflows/checks.yml)
 [![Android](https://img.shields.io/github/actions/workflow/status/0800x/Loom/android.yml?branch=main&style=flat-square&label=Android)](https://github.com/0800x/Loom/actions/workflows/android.yml)
 [![Release downloads](https://img.shields.io/github/downloads/0800x/Loom/total?style=flat-square&label=release%20downloads&color=087F74)](https://github.com/0800x/Loom/releases)
@@ -15,19 +15,19 @@ A messenger for Android and desktop. Bring your own Home Node.
 
 </div>
 
-## 0.6.10 Alpha · Build 47
+## 0.6.11 Alpha · Build 48
 
-[Android ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.10-cae539916a10/Loom-0.6.10-arm64-v8a.apk) · [Windows](https://github.com/0800x/Loom/releases/download/preview-0.6.10-cae539916a10/Loom-0.6.10-windows-x64-installer.exe) · [macOS Apple Silicon](https://github.com/0800x/Loom/releases/download/preview-0.6.10-cae539916a10/Loom-0.6.10-macos-arm64-adhoc.dmg) · [macOS Intel](https://github.com/0800x/Loom/releases/download/preview-0.6.10-cae539916a10/Loom-0.6.10-macos-x64-adhoc.dmg) · [Linux](https://github.com/0800x/Loom/releases/download/preview-0.6.10-cae539916a10/Loom-0.6.10-linux-x64.tar.gz) · [All packages](https://github.com/0800x/Loom/releases/tag/preview-0.6.10-cae539916a10)
+[Android ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.11-9c5b7e7956b0/Loom-0.6.11-arm64-v8a.apk) · [Windows](https://github.com/0800x/Loom/releases/download/preview-0.6.11-9c5b7e7956b0/Loom-0.6.11-windows-x64-installer.exe) · [macOS Apple Silicon](https://github.com/0800x/Loom/releases/download/preview-0.6.11-9c5b7e7956b0/Loom-0.6.11-macos-arm64-adhoc.dmg) · [macOS Intel](https://github.com/0800x/Loom/releases/download/preview-0.6.11-9c5b7e7956b0/Loom-0.6.11-macos-x64-adhoc.dmg) · [Linux](https://github.com/0800x/Loom/releases/download/preview-0.6.11-9c5b7e7956b0/Loom-0.6.11-linux-x64.tar.gz) · [All packages](https://github.com/0800x/Loom/releases/tag/preview-0.6.11-9c5b7e7956b0)
 
 If your connection drops, Loom keeps outgoing messages in a local queue. A Home Node can accept a message while the recipient is offline. On Android, compatible nearby devices can also carry encrypted packets. A clock means the message is waiting. A relay accepting a packet does not confirm delivery to the recipient.
 
 <p align="center">
-  <img src="docs/screenshots/0.6.10/mobile-light-chats-en.png" width="31%" alt="Conversation list in light mode" />
-  <img src="docs/screenshots/0.6.10/mobile-dark-conversation-en.png" width="31%" alt="Conversation with a patterned background in dark mode" />
-  <img src="docs/screenshots/0.6.10/mobile-oled-settings-en.png" width="31%" alt="Settings in OLED mode" />
+  <img src="docs/screenshots/0.6.11/mobile-light-chats-en.png" width="31%" alt="Conversation list in light mode" />
+  <img src="docs/screenshots/0.6.11/mobile-dark-conversation-en.png" width="31%" alt="Conversation with a patterned background in dark mode" />
+  <img src="docs/screenshots/0.6.11/mobile-gallery-en.png" width="31%" alt="Attachment gallery with floating toolbar" />
 </p>
 
-*Flutter previews from the 0.6.10 test suite. [Browse the gallery](docs/screenshots/0.6.10).*
+*Flutter previews from the 0.6.11 test suite. [Browse the gallery](docs/screenshots/0.6.11).*
 
 ## Your first conversation
 
@@ -39,11 +39,11 @@ If your connection drops, Loom keeps outgoing messages in a local queue. A Home 
 
 | In Loom | What to try |
 | --- | --- |
-| Video notes | Hold the video button and slide up. Lift your finger, stop and review the recording. |
-| GIFs | Open Attach → GIF to import a file or reuse a saved animation. Tap the bookmark on an incoming GIF to keep it. |
-| Music | Choose Top or Bottom in Settings → Appearance. Try locking Loom while a song is playing. |
-| Location | Tap anywhere on the preview to open the map. Stop a live share from its card. |
-| Folders | Create a folder, select matching chats and drag the folder to change its position. |
+| Messages | Tap the smile next to your draft, insert emoji and switch to saved GIFs. Return to the keyboard without losing your text. |
+| Calls | Tap the handset beside the menu. Search and video calls are in the conversation menu. |
+| Appearance | Preview the compact or full music bar, choose its position and change the accent. Compare the glass effects over a photo. |
+| Contacts | Filter by initial or start a call from the list on wider phones. |
+| Music | Play a tagged MP3 or FLAC with embedded artwork. Tap the bar to expand the player. |
 
 ## Before testing
 
@@ -53,7 +53,7 @@ If a chat crashes or a text stays queued, reopen Loom and copy the sanitized rep
 
 ## Host a Home Node
 
-Node 0.10.12 and Manager 0.8.9 are unchanged from 0.6.9. No server upgrade is required for the client changes.
+Node 0.10.12 remains compatible. Manager 0.8.10 adds a command-line updater. Existing Linux installations need a [one-time upgrade](release/node-upgrade.md) before using `loom update`. Preview tracking is opt-in.
 
 A Home Node handles account discovery, encrypted message queues and synchronization. One node can serve a group. Two operators can enable federation for direct messages by approving each other’s nodes.
 

@@ -5,7 +5,7 @@
 
 پیام‌رسان با سرور شخصی برای اندروید و دسکتاپ
 
-[![0.6.10 Alpha](https://img.shields.io/badge/0.6.10-alpha-087F74?style=flat-square)](https://github.com/0800x/Loom/releases/tag/preview-0.6.10-cae539916a10)
+[![0.6.11 Alpha](https://img.shields.io/badge/0.6.11-alpha-087F74?style=flat-square)](https://github.com/0800x/Loom/releases/tag/preview-0.6.11-9c5b7e7956b0)
 [![بررسی کد](https://img.shields.io/github/actions/workflow/status/0800x/Loom/checks.yml?branch=main&style=flat-square&label=checks)](https://github.com/0800x/Loom/actions/workflows/checks.yml)
 [![دانلود نسخه‌های عمومی](https://img.shields.io/github/downloads/0800x/Loom/total?style=flat-square&label=release%20downloads&color=087F74)](https://github.com/0800x/Loom/releases)
 
@@ -13,19 +13,19 @@
 
 </div>
 
-## آلفای ۰.۶.۱۰، ساخت ۴۷
+## آلفای ۰.۶.۱۱، ساخت ۴۸
 
-[اندروید ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.10-cae539916a10/Loom-0.6.10-arm64-v8a.apk) · [ویندوز](https://github.com/0800x/Loom/releases/download/preview-0.6.10-cae539916a10/Loom-0.6.10-windows-x64-installer.exe) · [مک Apple Silicon](https://github.com/0800x/Loom/releases/download/preview-0.6.10-cae539916a10/Loom-0.6.10-macos-arm64-adhoc.dmg) · [مک Intel](https://github.com/0800x/Loom/releases/download/preview-0.6.10-cae539916a10/Loom-0.6.10-macos-x64-adhoc.dmg) · [لینوکس](https://github.com/0800x/Loom/releases/download/preview-0.6.10-cae539916a10/Loom-0.6.10-linux-x64.tar.gz) · [همهٔ فایل‌ها](https://github.com/0800x/Loom/releases/tag/preview-0.6.10-cae539916a10)
+[اندروید ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.11-9c5b7e7956b0/Loom-0.6.11-arm64-v8a.apk) · [ویندوز](https://github.com/0800x/Loom/releases/download/preview-0.6.11-9c5b7e7956b0/Loom-0.6.11-windows-x64-installer.exe) · [مک Apple Silicon](https://github.com/0800x/Loom/releases/download/preview-0.6.11-9c5b7e7956b0/Loom-0.6.11-macos-arm64-adhoc.dmg) · [مک Intel](https://github.com/0800x/Loom/releases/download/preview-0.6.11-9c5b7e7956b0/Loom-0.6.11-macos-x64-adhoc.dmg) · [لینوکس](https://github.com/0800x/Loom/releases/download/preview-0.6.11-9c5b7e7956b0/Loom-0.6.11-linux-x64.tar.gz) · [همهٔ فایل‌ها](https://github.com/0800x/Loom/releases/tag/preview-0.6.11-9c5b7e7956b0)
 
 اگر ارتباط قطع شود، لوم پیام را در صف گوشی نگه می‌دارد. سرور می‌تواند پیام را تا زمان اتصال گیرنده نگه دارد. در اندروید، دستگاه‌های سازگار نزدیک شما هم می‌توانند بسته‌های رمزگذاری‌شده را منتقل کنند. علامت ساعت یعنی پیام هنوز منتظر ارسال است. پذیرش بسته توسط یک دستگاه واسط به معنی تحویل به مخاطب نیست.
 
 <p align="center">
-  <img src="docs/screenshots/0.6.10/mobile-light-chats-en.png" width="31%" alt="فهرست گفتگوها" />
-  <img src="docs/screenshots/0.6.10/mobile-dark-conversation-en.png" width="31%" alt="صفحهٔ گفتگو" />
-  <img src="docs/screenshots/0.6.10/mobile-oled-settings-en.png" width="31%" alt="تنظیمات در حالت OLED" />
+  <img src="docs/screenshots/0.6.11/mobile-light-chats-en.png" width="31%" alt="فهرست گفتگوها" />
+  <img src="docs/screenshots/0.6.11/mobile-dark-conversation-en.png" width="31%" alt="صفحهٔ گفتگو" />
+  <img src="docs/screenshots/0.6.11/mobile-gallery-en.png" width="31%" alt="گالری و نوار شناور پیوست" />
 </p>
 
-*پیش‌نمایش‌های تست فلاتر نسخهٔ ۰.۶.۱۰ · [گالری](docs/screenshots/0.6.10)*
+*پیش‌نمایش‌های تست فلاتر نسخهٔ ۰.۶.۱۱ · [گالری](docs/screenshots/0.6.11)*
 
 ## شروع گفتگو
 
@@ -37,11 +37,11 @@
 
 ## چه چیزهایی را امتحان کنیم؟
 
-- **پیام ویدیویی** — دکمه را نگه دارید، بالا بکشید و انگشتتان را بردارید. ضبط را متوقف و ویدیو را بازبینی کنید.
-- **گیف** — از بخش پیوست، GIF را باز کنید. نشان ذخیره روی گیف دریافتی آن را به مجموعهٔ شما اضافه می‌کند.
-- **موسیقی** — از تنظیمات ← ظاهر، جای پخش‌کننده را بالا یا پایین انتخاب کنید. قفل برنامه را هنگام پخش یک آهنگ امتحان کنید.
-- **نقشه** — روی پیش‌نمایش بزنید تا نقشه باز شود. توقف اشتراک زنده روی همان کارت در دسترس است.
-- **پوشه‌ها** — در تنظیمات پوشه بسازید و برای تغییر ترتیب، آن را بکشید.
+- کنار کادر پیام، روی شکلک بزنید و بین ایموجی و گیف‌های ذخیره‌شده جابه‌جا شوید. پیش‌نویس باید باقی بماند.
+- تماس صوتی کنار سه‌نقطه است. جستجو و تماس تصویری از منوی گفتگو در دسترس‌اند.
+- در تنظیمات ← ظاهر، رنگ، میزان محوشدگی و اندازه و جای پخش‌کننده را تغییر دهید. پیش‌نمایش با انتخاب شما تغییر می‌کند.
+- فهرست مخاطبین را با حرف اول نام فیلتر کنید. روی گوشی‌های عریض‌تر از همان ردیف تماس بگیرید.
+- آهنگی را که در فایلش تصویر جلد دارد پخش کنید. با لمس نوار، پخش‌کننده باز می‌شود.
 
 ## محدودیت‌ها و گزارش مشکل
 
@@ -53,6 +53,6 @@
 
 ## راه‌اندازی سرور
 
-این نسخه به تغییر سرور نیاز ندارد. نسخه‌های Node 0.10.12 و Manager 0.8.9 از انتشار قبلی تغییری نکرده‌اند.
+نسخهٔ Node همان 0.10.12 است. برای استفاده از دستور `loom update` ابتدا [راهنمای ارتقای دستی](release/node-upgrade.md) به Manager 0.8.10 را دنبال کنید. دریافت بسته‌های آزمایشی به انتخاب مدیر سرور فعال می‌شود.
 
 [نصب سرور، دامنه و به‌روزرسانی](docs/node-setup.fa.md) · [مستندات](docs/README.md) · [مجوز](LICENSE) · [حمایت از پروژه](https://nowpayments.io/donation/loom)

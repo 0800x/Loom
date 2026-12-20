@@ -1,21 +1,23 @@
-# Loom 0.6.10 Alpha · Build 47
+# Loom 0.6.11 Alpha · Build 48
 
-**Android** · Choose `Loom-0.6.10-arm64-v8a.apk` for most current phones. Install over the previous version and keep your app data. Back up recovery material first. Recovery words alone cannot restore conversations.
+**Android** · Install the signed ARM64 APK over the previous version on most phones. Keep the existing app and storage. Back up your data first. Recovery words alone cannot restore chat history.
 
-## Changes to test
+## Chats and playback
 
-- Hold the video-note button, slide up and lift your finger while the camera starts. Recording should stay locked until you stop or cancel.
-- Outgoing attachments animate into the chat, show a spinner while sending and keep their caption. Tap the map preview to open it. The location picker now has a glass send button.
-- Import or reuse an animation in Attach → GIF. Tap the bookmark on an incoming GIF to save it. Saved GIFs are account-specific and encrypted locally. The library keeps up to 24 GIFs, 8 MiB each and 64 MiB total.
-- Choose the compact music player's position under Settings → Appearance. Expand and collapse the player. A playing song can finish while Loom is locked. The lock hides its metadata and clears the rest of the queue.
-- Contacts and chat folders have updated layouts. Nearby backs off after repeated Wi-Fi Aware attach failures while keeping other available radios in rotation.
+- Tap the smile beside your draft to open emoji categories or saved GIFs. The keyboard button returns to typing. Tap the handset in the header to call, or open the menu for search and video calls.
+- Scroll photos behind the attachment toolbar. The map send action floats over the map. Full glass now uses backdrop blur on Android with a lower-cost mode if frames slow down. Reduced transparency and high contrast still take precedence.
+- Filter contacts by initial. Wider phones also show a call shortcut.
+- In Settings → Appearance, choose from 23 accent colors plus the default, preview the music bar, switch to compact mode or move it to the top.
+- The player recognizes more audio file types and can read embedded cover art through Android. Tracks without artwork use a placeholder. The player opens and closes with a slide and scale transition.
 
-## Compatibility
+## Existing databases
 
-No server upgrade is required for these client changes. Node 0.10.12 and Manager 0.8.9 remain the same component versions. Windows and Linux builds are unsigned. macOS builds use ad hoc signatures without notarization.
+Encrypted exports now preserve the schema version and check conversation, message and pending-operation counts. Loom can recognize an intact v7 database whose version was reset during export. This does not restore deleted files or missing keys. If your history is missing, keep the app installed, do not clear storage and share only the sanitized diagnostic report.
 
-## Testing on devices
+## Linux operators
 
-Please test recording, locked background music, nearby radios and actual message receipt on two phones. If a conversation closes or messages stay queued, share only the sanitized report from Settings → About Loom and the steps to reproduce. Use non-sensitive chats during the alpha.
+Node 0.10.12 remains compatible. Manager 0.8.10 adds `loom update --check` and `loom update`. Existing installations need the [one-time Linux upgrade](https://github.com/0800x/Loom/blob/main/release/node-upgrade.md). Preview tracking requires explicit opt-in and publisher policy. Back up first.
 
-**فارسی** · برای بیشتر گوشی‌ها نسخهٔ ARM64 مناسب است. موقع آپدیت داده‌های لوم را پاک نکنید. ضبط با کشیدن به بالا، گیف‌های ذخیره‌شده، باز شدن نقشه و پخش موسیقی هنگام قفل را امتحان کنید. جای پخش‌کننده از تنظیمات ← ظاهر تغییر می‌کند. این نسخه به آپدیت سرور نیاز ندارد.
+Windows and Linux clients are unsigned. macOS builds use ad hoc signatures without notarization. Device testing is still needed for upgrades from real SQLCipher databases, cover art and animation performance.
+
+**فارسی** · نسخهٔ ARM64 را روی نسخهٔ قبلی نصب کنید. اگر تاریخچه ناپدید شده، برنامه یا داده‌هایش را حذف نکنید. این نسخه مشکل شمارهٔ ساختار دیتابیس را در انتقال به SQLCipher اصلاح می‌کند. بازگرداندن داده‌های حذف‌شده تضمین نمی‌شود. برای فعال‌کردن آپدیت خط فرمان سرور، راهنمای ارتقای دستی را بخوانید.
