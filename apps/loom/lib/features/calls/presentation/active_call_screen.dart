@@ -64,7 +64,7 @@ class LoomActiveCallScreen extends StatefulWidget {
 }
 
 class _LoomActiveCallScreenState extends State<LoomActiveCallScreen> {
-  Timer? _clock;
+  Timer? _clock, _dismiss;
   bool _chromeVisible = true;
   Offset? _previewPosition;
   bool _draggingPreview = false;
@@ -78,6 +78,24 @@ class _LoomActiveCallScreenState extends State<LoomActiveCallScreen> {
   }
 
   void _syncClock() {
+    final snapshot = widget.engine.state;
+    if (snapshot.lifecycle == LoomCallLifecycle.ended ||
+        snapshot.lifecycle == LoomCallLifecycle.failed) {
+      _dismiss ??= Timer(const Duration(milliseconds: 1100), () {
+        if (!mounted || widget.engine.state.callId != snapshot.callId) return;
+        final route = ModalRoute.of(context);
+        if (route == null || route.isFirst || !route.isActive) return;
+        if (route.isCurrent) {
+          Navigator.of(context).maybePop();
+        } else {
+          Navigator.of(context).removeRoute(route);
+        }
+      });
+    } else {
+      _dismiss?.cancel();
+      _dismiss = null;
+    }
+
     final ticking =
         widget.engine.state.active && widget.engine.state.answeredAt != null;
     if (ticking) {
@@ -105,6 +123,7 @@ class _LoomActiveCallScreenState extends State<LoomActiveCallScreen> {
   @override
   void dispose() {
     widget.engine.removeListener(_syncClock);
+    _dismiss?.cancel();
     _clock?.cancel();
     super.dispose();
   }
@@ -358,9 +377,6 @@ class _LoomActiveCallScreenState extends State<LoomActiveCallScreen> {
                                           ? _EndedControls(
                                               key: const ValueKey('ended'),
                                               state: state,
-                                              onClose: () => Navigator.of(
-                                                context,
-                                              ).maybePop(),
                                             )
                                           : _LiveControls(
                                               key: const ValueKey('live'),
@@ -588,47 +604,51 @@ class _CallBackdrop extends StatelessWidget {
         ],
       );
     }
-    return Container(
+    return TextButton(
       key: const ValueKey<String>('encrypted-code'),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-      decoration: BoxDecoration(
-        color: Colors.white.withAlphaFraction(.08),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withAlphaFraction(.18)),
+      onPressed: () => showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: Colors.transparent,
+        useSafeArea: true,
+        builder: (ctx) => LoomGlassSurface(
+          radius: 28,
+          liveBackdrop: true,
+          padding: const EdgeInsets.all(22),
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    emoji.join(' '),
+                    textDirection: TextDirection.ltr,
+                    style: const TextStyle(fontSize: 30),
+                  ),
+                  SelectableText(
+                    digits,
+                    textDirection: TextDirection.ltr,
+                    style: const TextStyle(fontSize: 28, letterSpacing: 4),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    tr(
+                      ctx,
+                      'Compare the symbols and digits with the other caller. If they differ, end this call.',
+                      'نمادها و رقم‌ها را با طرف مقابل مقایسه کن. اگر یکسان نیستند، تماس را قطع کن.',
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
-      child: Wrap(
-        alignment: WrapAlignment.center,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 7,
-        children: [
-          const Icon(
-            LoomIcons.lock_outline_rounded,
-            size: 14,
-            color: Colors.white70,
-          ),
-          Text(
-            tr(
-              context,
-              'Encryption check — compare with your peer:',
-              'تأیید رمزنگاری — با طرف مقابلت مقایسه کن:',
-            ),
-            style: const TextStyle(color: Colors.white60, fontSize: 12),
-          ),
-          Text(
-            digits,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 3,
-              fontFeatures: [FontFeature.tabularFigures()],
-            ),
-          ),
-          Text(
-            emoji.join(' '),
-            style: const TextStyle(color: Colors.white, fontSize: 14),
-          ),
-        ],
+      child: Text(
+        '${emoji.join(" ")}   $digits',
+        textDirection: TextDirection.ltr,
+        style: const TextStyle(color: Colors.white, letterSpacing: 1.6),
       ),
     );
   }
@@ -766,31 +786,17 @@ class _LiveControls extends StatelessWidget {
 }
 
 class _EndedControls extends StatelessWidget {
-  const _EndedControls({required this.state, required this.onClose, super.key});
+  const _EndedControls({required this.state, super.key});
   final LoomCallSnapshot state;
-  final VoidCallback onClose;
-
   @override
-  Widget build(BuildContext context) => LoomGlassSurface(
-    strength: LoomGlassStrength.strong,
-    radius: LoomRadii.sheet,
-    padding: const EdgeInsets.all(14),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            _statusText(context, state),
-            style: const TextStyle(color: Colors.white),
-          ),
-        ),
-        const SizedBox(width: 12),
-        LoomPressable(
-          child: FilledButton(
-            onPressed: onClose,
-            child: Text(tr(context, 'Close', 'بستن')),
-          ),
-        ),
-      ],
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Center(
+      child: Text(
+        _statusText(context, state),
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: Colors.white),
+      ),
     ),
   );
 }

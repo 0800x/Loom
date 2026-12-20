@@ -1,21 +1,13 @@
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:image/image.dart' as img;
 import 'package:loom_design/loom_design.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../../app/loom_strings.dart';
 
-/// Opens Loom's local image editor and returns a new edited file on Save.
-/// The selected source is never overwritten.
-///
-/// The editor follows the flat Telegram photo-editor language: a black
-/// stage, circular tinted tool buttons on the bottom rail and one active
-/// tool at a time (crop, adjust, rotate/flip).
 Future<File?> showLoomImageEditor(
   BuildContext context, {
   required File source,
@@ -28,775 +20,684 @@ Future<File?> showLoomImageEditor(
   );
 }
 
-enum _EditorTool { crop, adjust, transform }
+typedef _Edit = ({
+  Rect crop,
+  Rect view,
+  double? ratio,
+  int turns,
+  bool mirror,
+  double angle,
+  double light,
+  double contrast,
+  double saturation,
+});
+const _unit = Rect.fromLTWH(0, 0, 1, 1);
+const _Edit _original = (
+  crop: _unit,
+  view: _unit,
+  ratio: null,
+  turns: 0,
+  mirror: false,
+  angle: 0.0,
+  light: 0.0,
+  contrast: 0.0,
+  saturation: 0.0,
+);
+
+/// Rectangle in oriented image coordinates. Screen units never enter export.
+Rect loomCropRect(Rect view, Rect crop) => Rect.fromLTWH(
+  view.left + crop.left * view.width,
+  view.top + crop.top * view.height,
+  crop.width * view.width,
+  crop.height * view.height,
+);
 
 class _LoomImageEditor extends StatefulWidget {
   const _LoomImageEditor({required this.source});
-
   final File source;
-
   @override
   State<_LoomImageEditor> createState() => _LoomImageEditorState();
 }
 
 class _LoomImageEditorState extends State<_LoomImageEditor> {
-  img.Image? _image;
-  bool _loading = true;
-  bool _saving = false;
-  String? _error;
-  _EditorTool _tool = _EditorTool.transform;
+  ui.Image? image;
+  bool saving = false, failed = false;
+  int tool = 0;
+  _Edit state = _original;
+  final undo = <_Edit>[], redo = <_Edit>[];
+  _Edit? start;
+  Offset origin = Offset.zero;
+  int x = 0, y = 0;
+  double get aspect {
+    final a = image!.width / image!.height;
+    return state.turns.isOdd ? 1 / a : a;
+  }
 
-  // Crop state: rect in fitted-image display coordinates.
-  Rect _crop = const Rect.fromLTWH(0, 0, 1, 1);
-  double? _cropAspect;
+  void update({
+    Rect? crop,
+    Rect? view,
+    double? ratio,
+    bool clearRatio = false,
+    int? turns,
+    bool? mirror,
+    double? angle,
+    double? light,
+    double? contrast,
+    double? saturation,
+  }) {
+    setState(
+      () => state = (
+        crop: crop ?? state.crop,
+        view: view ?? state.view,
+        ratio: clearRatio ? null : ratio ?? state.ratio,
+        turns: turns ?? state.turns,
+        mirror: mirror ?? state.mirror,
+        angle: angle ?? state.angle,
+        light: light ?? state.light,
+        contrast: contrast ?? state.contrast,
+        saturation: saturation ?? state.saturation,
+      ),
+    );
+  }
 
-  // Adjust state (applied live through a color matrix, baked at save).
-  double _brightness = 0; // -1..1
-  double _contrast = 0; // -1..1
-  double _saturation = 0; // -1..1
+  void remember() {
+    if (undo.isEmpty || undo.last != state) undo.add(state);
+    if (undo.length > 64) undo.removeAt(0);
+    redo.clear();
+  }
 
-  // Transform state baked into the decode preview via rotated/flipped copy.
-  int _rotations = 0;
-  bool _flip = false;
-  bool _dirtyTransform = false;
-
+  void restore(List<_Edit> from, List<_Edit> to) => setState(() {
+    to.add(state);
+    state = from.removeLast();
+  });
   @override
   void initState() {
     super.initState();
-    _load();
+    load();
   }
 
-  Future<void> _load() async {
+  @override
+  void dispose() {
+    image?.dispose();
+    super.dispose();
+  }
+
+  Future<ui.Image> decode(bool preview) async {
+    if (await widget.source.length() > 64 * 1024 * 1024) {
+      throw const FormatException();
+    }
+    final buffer = await ui.ImmutableBuffer.fromFilePath(widget.source.path);
     try {
-      final length = await widget.source.length();
-      if (length <= 0 || length > 64 * 1024 * 1024) {
-        throw const FormatException('Image size is not supported.');
-      }
-      final bytes = await widget.source.readAsBytes();
-      final decoded = img.decodeImage(bytes);
-      if (decoded == null) {
-        throw const FormatException('This image could not be decoded.');
-      }
-      final oriented = img.bakeOrientation(decoded);
-      if (!mounted) return;
-      setState(() {
-        _image = oriented;
-        _loading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _error = tr(
-          context,
-          'Could not open this image.',
-          'باز کردن این عکس ممکن نشد.',
+      final info = await ui.ImageDescriptor.encoded(buffer);
+      try {
+        if (info.width * info.height > 24000000) throw const FormatException();
+        final scale = preview
+            ? math.min(1.0, 1440 / math.max(info.width, info.height))
+            : 1.0;
+        final codec = await info.instantiateCodec(
+          targetWidth: math.max(1, (info.width * scale).round()),
+          targetHeight: math.max(1, (info.height * scale).round()),
         );
-        _loading = false;
-      });
+        try {
+          if (codec.frameCount != 1) throw const FormatException();
+          return (await codec.getNextFrame()).image;
+        } finally {
+          codec.dispose();
+        }
+      } finally {
+        info.dispose();
+      }
+    } finally {
+      buffer.dispose();
     }
   }
 
-  img.Image get _display {
-    final base = _image!;
-    if (!_dirtyTransform) return base;
-    var current = base;
-    if (_flip) current = img.flipHorizontal(current);
-    for (var i = 0; i < _rotations % 4; i++) {
-      current = img.copyRotate(current, angle: 90);
-    }
-    return current;
-  }
-
-  void _rotate() {
-    if (_saving) return;
-    setState(() {
-      _rotations = (_rotations + 1) % 4;
-      _dirtyTransform = true;
-      _resetCrop();
-    });
-  }
-
-  void _flipImage() {
-    if (_saving) return;
-    setState(() {
-      _flip = !_flip;
-      _dirtyTransform = true;
-      _resetCrop();
-    });
-  }
-
-  void _resetCrop() {
-    _crop = const Rect.fromLTWH(0, 0, 1, 1);
-    _cropAspect = null;
-  }
-
-  /// 4x5 color matrix combining brightness/contrast/saturation for the live
-  /// preview; identical factors are baked into the exported file.
-  ui.ColorFilter get _adjustFilter {
-    final b = _brightness * 60;
-    final c = 1 + _contrast;
-    final s = 1 + _saturation;
-    const lr = 0.2126, lg = 0.7152, lb = 0.0722;
-    return ui.ColorFilter.matrix(<double>[
-      c * (lr + (1 - lr) * s), c * (lg - lg * s), c * (lb - lb * s), 0, b, //
-      c * (lr - lr * s), c * (lg + (1 - lg) * s), c * (lb - lb * s), 0, b, //
-      c * (lr - lr * s), c * (lg - lg * s), c * (lb + (1 - lb) * s), 0, b, //
-      0, 0, 0, 1, 0,
-    ]);
-  }
-
-  bool get _adjustNeutral =>
-      _brightness == 0 && _contrast == 0 && _saturation == 0;
-
-  Future<void> _save() async {
-    final base = _image;
-    if (base == null || _saving) return;
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
+  Future<void> load() async {
     try {
-      var current = _display;
-      // Crop: display rect (0..1 of the transformed image) → pixels.
-      if (_crop.left > 0 ||
-          _crop.top > 0 ||
-          _crop.right < 1 ||
-          _crop.bottom < 1) {
-        final x = (_crop.left * current.width).floor().clamp(
-          0,
-          current.width - 1,
-        );
-        final y = (_crop.top * current.height).floor().clamp(
-          0,
-          current.height - 1,
-        );
-        final w = (_crop.width * current.width).ceil().clamp(
-          1,
-          current.width - x,
-        );
-        final h = (_crop.height * current.height).ceil().clamp(
-          1,
-          current.height - y,
-        );
-        current = img.copyCrop(current, x: x, y: y, width: w, height: h);
+      final decoded = await decode(true);
+      if (!mounted) {
+        decoded.dispose();
+        return;
       }
-      if (!_adjustNeutral) {
-        current = img.adjustColor(
-          current,
-          brightness: _brightness.clamp(-1, 1),
-          contrast: _contrast.clamp(-1, 1),
-          saturation: _saturation.clamp(-1, 1),
-        );
-      }
-      final bytes = img.encodePng(current);
-      final temporary = await getTemporaryDirectory();
-      final output = File(
-        '${temporary.path}/loom-edited-${DateTime.now().microsecondsSinceEpoch}.png',
-      );
-      await output.writeAsBytes(bytes, flush: true);
-      if (!mounted) return;
-      Navigator.of(context).pop(output);
+      setState(() => image = decoded);
     } catch (_) {
+      if (mounted) setState(() => failed = true);
+    }
+  }
+
+  Future<void> save() async {
+    if (image == null || saving) return;
+    final edit = state;
+    setState(() => saving = true);
+    ui.Image? source, output;
+    ui.Picture? picture;
+    File? file;
+    try {
+      source = await decode(false);
       if (!mounted) return;
-      setState(() {
-        _saving = false;
-        _error = tr(
-          context,
-          'Could not save the edited image.',
-          'ذخیرهٔ عکس ویرایش‌شده ممکن نشد.',
-        );
-      });
-    }
-  }
-
-  void _setCrop(Rect rect, {double? aspect}) {
-    final bounds = _cropBounds;
-    var next = rect;
-    if (aspect != null) {
-      // Fit the requested aspect inside the bounds, centred on the gesture
-      // centre when possible.
-      final maxW = bounds.width, maxH = bounds.height;
-      var w = maxW, h = w / aspect;
-      if (h > maxH) {
-        h = maxH;
-        w = h * aspect;
+      final size = edit.turns.isOdd
+          ? Size(source.height.toDouble(), source.width.toDouble())
+          : Size(source.width.toDouble(), source.height.toDouble());
+      final rect = loomCropRect(edit.view, edit.crop);
+      final width = math.max(1, (size.width * rect.width).round());
+      final height = math.max(1, (size.height * rect.height).round());
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      canvas.translate(
+        -edit.crop.left * size.width * edit.view.width,
+        -edit.crop.top * size.height * edit.view.height,
+      );
+      _ImagePainter(source, edit).paint(
+        canvas,
+        Size(size.width * edit.view.width, size.height * edit.view.height),
+      );
+      picture = recorder.endRecording();
+      output = await picture.toImage(width, height);
+      final data = await output.toByteData(format: ui.ImageByteFormat.png);
+      if (data == null) throw const FormatException();
+      final root = await getTemporaryDirectory();
+      file = File(
+        '${root.path}/loom-edited-${DateTime.now().microsecondsSinceEpoch}.png',
+      );
+      await file.writeAsBytes(
+        data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+        flush: true,
+      );
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) {
+        await file.delete();
+        return;
       }
-      final centre = next.center;
-      var left = centre.dx - w / 2, top = centre.dy - h / 2;
-      left = left.clamp(bounds.left, bounds.right - w);
-      top = top.clamp(bounds.top, bounds.bottom - h);
-      next = Rect.fromLTWH(left, top, w, h);
-    } else {
-      next = Rect.fromLTWH(
-        next.left.clamp(bounds.left, bounds.right - 48),
-        next.top.clamp(bounds.top, bounds.bottom - 48),
-        math.max(48, math.min(next.width, bounds.width)),
-        math.max(48, math.min(next.height, bounds.height)),
-      );
-      next = next.translate(
-        (bounds.left - next.left).clamp(0, double.infinity) +
-            (bounds.right - next.right).clamp(double.negativeInfinity, 0),
-        (bounds.top - next.top).clamp(0, double.infinity) +
-            (bounds.bottom - next.bottom).clamp(double.negativeInfinity, 0),
-      );
+      Navigator.pop(context, file);
+    } catch (_) {
+      try {
+        await file?.delete();
+      } catch (_) {}
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              tr(context, 'Could not save this image', 'ذخیرهٔ عکس ممکن نشد'),
+            ),
+          ),
+        );
+      }
+    } finally {
+      source?.dispose();
+      output?.dispose();
+      picture?.dispose();
+      if (mounted) setState(() => saving = false);
     }
-    _crop = next;
   }
 
-  Rect get _cropBounds {
-    final tool = _tool;
-    if (tool != _EditorTool.crop) return Rect.zero;
-    return Rect.fromLTWH(0, 0, _cropAreaWidth, _cropAreaHeight);
+  void begin(ScaleStartDetails d, Size size) {
+    start = state;
+    origin = d.localFocalPoint;
+    remember();
+    final c = state.crop;
+    int edge(double v, double a, double b) {
+      if ((v - a).abs() < 24 && (v - a).abs() <= (v - b).abs()) {
+        return -1;
+      }
+      if ((v - b).abs() < 24) return 1;
+      return 0;
+    }
+
+    x = edge(origin.dx, c.left * size.width, c.right * size.width);
+    y = edge(origin.dy, c.top * size.height, c.bottom * size.height);
   }
 
-  double get _cropAreaWidth => _displayKey.currentState?.displaySize.width ?? 1;
-  double get _cropAreaHeight =>
-      _displayKey.currentState?.displaySize.height ?? 1;
+  void change(ScaleUpdateDetails d, Size size) {
+    final base = start;
+    if (base == null || size.isEmpty) return;
+    final delta = d.localFocalPoint - origin;
+    final dx = delta.dx / size.width, dy = delta.dy / size.height;
+    final r = base.crop;
+    if (d.pointerCount > 1 || (x == 0 && y == 0 && base.view.width < 1)) {
+      final v = base.view;
+      final z = (v.width / math.max(.001, d.scale)).clamp(.05, 1.0);
+      final left = v.left + (v.width - z) * origin.dx / size.width - dx * z;
+      final top = v.top + (v.width - z) * origin.dy / size.height - dy * z;
+      update(
+        view: Rect.fromLTWH(left.clamp(0, 1 - z), top.clamp(0, 1 - z), z, z),
+      );
+      return;
+    }
+    if (x == 0 && y == 0) {
+      update(
+        crop: Rect.fromLTWH(
+          (r.left + dx).clamp(0, 1 - r.width),
+          (r.top + dy).clamp(0, 1 - r.height),
+          r.width,
+          r.height,
+        ),
+      );
+      return;
+    }
+    final mx = math.min(r.width, 36 / size.width),
+        my = math.min(r.height, 36 / size.height);
+    final raw = Rect.fromLTRB(
+      x < 0 ? (r.left + dx).clamp(0, r.right - mx) : r.left,
+      y < 0 ? (r.top + dy).clamp(0, r.bottom - my) : r.top,
+      x > 0 ? (r.right + dx).clamp(math.min(1.0, r.left + mx), 1) : r.right,
+      y > 0 ? (r.bottom + dy).clamp(math.min(1.0, r.top + my), 1) : r.bottom,
+    );
+    if (state.ratio == null) {
+      update(crop: raw);
+      return;
+    }
+    final k = state.ratio! / aspect;
+    final maxW = x < 0
+        ? r.right
+        : x > 0
+        ? 1 - r.left
+        : 2 * math.min(r.center.dx, 1 - r.center.dx);
+    final maxH = y < 0
+        ? r.bottom
+        : y > 0
+        ? 1 - r.top
+        : 2 * math.min(r.center.dy, 1 - r.center.dy);
+    final w = math.min(
+      math.min(maxW, maxH * k),
+      x == 0 || (y != 0 && dy.abs() > dx.abs()) ? raw.height * k : raw.width,
+    );
+    final h = w / k;
+    update(
+      crop: Rect.fromLTWH(
+        x < 0
+            ? r.right - w
+            : x > 0
+            ? r.left
+            : r.center.dx - w / 2,
+        y < 0
+            ? r.bottom - h
+            : y > 0
+            ? r.top
+            : r.center.dy - h / 2,
+        w,
+        h,
+      ),
+    );
+  }
 
-  final _displayKey = GlobalKey<_EditorImageState>();
-
+  Widget stage() => LayoutBuilder(
+    builder: (context, b) {
+      final w = math.min(b.maxWidth, b.maxHeight * aspect);
+      final size = Size(w, w / aspect);
+      final c = state.crop;
+      return Center(
+        child: SizedBox.fromSize(
+          size: size,
+          child: GestureDetector(
+            onScaleStart: (d) => begin(d, size),
+            onScaleUpdate: (d) => change(d, size),
+            onDoubleTap: () {
+              remember();
+              update(view: _unit, crop: _unit, clearRatio: true);
+            },
+            child: CustomPaint(
+              painter: _ImagePainter(image!, state),
+              foregroundPainter: _CropMaskPainter(
+                rect: Rect.fromLTWH(
+                  c.left * w,
+                  c.top * size.height,
+                  c.width * w,
+                  c.height * size.height,
+                ),
+                color: Colors.black54,
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
   @override
   Widget build(BuildContext context) {
     final p = context.loom;
-    final image = _image;
+    Widget slider(String label, double value, ValueChanged<double> on) => Row(
+      children: [
+        SizedBox(
+          width: 96,
+          child: Text(
+            label,
+            maxLines: 2,
+            style: const TextStyle(fontSize: 12, color: Colors.white),
+          ),
+        ),
+        Expanded(
+          child: Slider(
+            value: value,
+            min: -1,
+            max: 1,
+            onChangeStart: (_) => remember(),
+            onChanged: on,
+          ),
+        ),
+      ],
+    );
+    Widget choice(String label, bool active, VoidCallback on) => TextButton(
+      onPressed: on,
+      style: TextButton.styleFrom(
+        foregroundColor: active ? p.primary : Colors.white,
+      ),
+      child: Text(label),
+    );
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
-        elevation: 0,
-        title: Text(switch (_tool) {
-          _EditorTool.crop => tr(context, 'Crop', 'برش'),
-          _EditorTool.adjust => tr(context, 'Adjust', 'تنظیمات'),
-          _EditorTool.transform => tr(context, 'Edit image', 'ویرایش عکس'),
-        }, style: const TextStyle(color: Colors.white, fontSize: 16)),
         leading: IconButton(
           tooltip: tr(context, 'Cancel', 'انصراف'),
-          onPressed: _saving ? null : () => Navigator.maybePop(context),
+          onPressed: saving ? null : () => Navigator.maybePop(context),
           icon: const Icon(LoomIcons.close),
         ),
         actions: [
-          if (_tool == _EditorTool.adjust && !_adjustNeutral)
-            TextButton(
-              onPressed: _saving
-                  ? null
-                  : () => setState(() {
-                      _brightness = 0;
-                      _contrast = 0;
-                      _saturation = 0;
-                    }),
-              child: Text(
-                tr(context, 'Reset', 'بازنشانی'),
-                style: const TextStyle(color: Colors.white70),
-              ),
+          IconButton(
+            tooltip: tr(context, 'Undo', 'واگرد'),
+            onPressed: saving || undo.isEmpty
+                ? null
+                : () => restore(undo, redo),
+            icon: const Icon(LoomIcons.undo_rounded),
+          ),
+          IconButton(
+            tooltip: tr(context, 'Redo', 'ازنو'),
+            onPressed: saving || redo.isEmpty
+                ? null
+                : () => restore(redo, undo),
+            icon: Transform.flip(
+              flipX: true,
+              child: const Icon(LoomIcons.undo_rounded),
             ),
+          ),
+          IconButton(
+            tooltip: tr(context, 'Reset', 'بازنشانی'),
+            onPressed: saving || state == _original
+                ? null
+                : () {
+                    remember();
+                    setState(() => state = _original);
+                  },
+            icon: const Icon(LoomIcons.refresh),
+          ),
           IconButton(
             tooltip: tr(context, 'Save', 'ذخیره'),
-            onPressed: image == null || _saving ? null : _save,
-            icon: _saving
+            onPressed: saving || image == null ? null : save,
+            icon: saving
                 ? const SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    dimension: 20,
+                    child: CircularProgressIndicator(),
                   )
                 : const Icon(LoomIcons.check_rounded),
           ),
         ],
       ),
       body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: Center(
-                child: _loading
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : image == null
-                    ? Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(
-                          _error ??
-                              tr(
-                                context,
-                                'Image unavailable',
-                                'عکس موجود نیست',
-                              ),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(color: Colors.white70),
-                        ),
-                      )
-                    : _EditorImage(
-                        key: _displayKey,
-                        image: _display,
-                        tool: _tool,
-                        crop: _crop,
-                        aspect: _cropAspect,
-                        filter: _tool == _EditorTool.adjust && !_adjustNeutral
-                            ? _adjustFilter
-                            : null,
-                        onCropChanged: (rect) => setState(() => _setCrop(rect)),
-                      ),
-              ),
-            ),
-            if (_error != null && image != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text(
-                  _error!,
-                  style: TextStyle(color: context.loom.critical),
-                ),
-              ),
-            _buildToolRail(p),
-            _buildToolPanel(p),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildToolRail(LoomPalette p) {
-    Widget railButton(
-      IconData icon,
-      String label,
-      bool active,
-      VoidCallback tap,
-    ) {
-      return InkWell(
-        onTap: _saving ? null : tap,
-        borderRadius: BorderRadius.circular(14),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 22, color: active ? p.primary : Colors.white),
-              const SizedBox(height: 3),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: active ? p.primary : Colors.white70,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          railButton(
-            LoomIcons.crop_rounded,
-            tr(context, 'Crop', 'برش'),
-            _tool == _EditorTool.crop,
-            () => setState(() {
-              _tool = _EditorTool.crop;
-              if (_cropAspect != null) _setCrop(_crop, aspect: _cropAspect);
-            }),
-          ),
-          railButton(
-            LoomIcons.tune_rounded,
-            tr(context, 'Adjust', 'تنظیمات'),
-            _tool == _EditorTool.adjust,
-            () => setState(() => _tool = _EditorTool.adjust),
-          ),
-          railButton(
-            LoomIcons.rotate_right_rounded,
-            tr(context, 'Rotate', 'چرخش'),
-            false,
-            _rotate,
-          ),
-          railButton(
-            LoomIcons.flip_rounded,
-            tr(context, 'Flip', 'آینه'),
-            false,
-            _flipImage,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildToolPanel(LoomPalette p) {
-    if (_tool == _EditorTool.crop) {
-      const presets = <(String?, double?)>[
-        (null, null), // free
-        ('1:1', 1),
-        ('4:3', 4 / 3),
-        ('3:4', 3 / 4),
-        ('16:9', 16 / 9),
-      ];
-      return SizedBox(
-        height: 64,
-        child: Center(
-          child: ListView.separated(
-            shrinkWrap: true,
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            itemCount: presets.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 8),
-            itemBuilder: (context, index) {
-              final (label, aspect) = presets[index];
-              final active = _cropAspect == aspect;
-              return Material(
-                color: active ? p.primary : Colors.white.withValues(alpha: .12),
-                borderRadius: BorderRadius.circular(20),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(20),
-                  onTap: () => setState(() {
-                    _cropAspect = aspect;
-                    if (aspect != null) _setCrop(_crop, aspect: aspect);
-                  }),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                    child: Center(
-                      child: Text(
-                        label ?? tr(context, 'Free', 'آزاد'),
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: active ? Colors.white : Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: image == null
+              ? Center(
+                  child: failed
+                      ? Text(
+                          tr(
+                            context,
+                            'Use a still photo up to 24 MP',
+                            'عکس ثابت تا ۲۴ مگاپیکسل انتخاب کن',
+                          ),
+                          style: const TextStyle(color: Colors.white),
+                        )
+                      : const CircularProgressIndicator(),
+                )
+              : IgnorePointer(
+                  ignoring: saving,
+                  child: Column(
+                    children: [
+                      Expanded(child: stage()),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight: MediaQuery.sizeOf(context).height * .29,
+                        ),
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (tool == 0)
+                                SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: Row(
+                                    children: [
+                                      for (final ratio in <String, double?>{
+                                        tr(context, 'Free', 'آزاد'): null,
+                                        '1:1': 1,
+                                        '3:4': .75,
+                                        '4:3': 4 / 3,
+                                        '16:9': 16 / 9,
+                                      }.entries)
+                                        choice(
+                                          ratio.key,
+                                          state.ratio == ratio.value,
+                                          () {
+                                            remember();
+                                            final a = ratio.value;
+                                            if (a == null) {
+                                              update(clearRatio: true);
+                                              return;
+                                            }
+                                            final k = a / aspect;
+                                            update(
+                                              ratio: a,
+                                              crop: Rect.fromCenter(
+                                                center: const Offset(.5, .5),
+                                                width: math.min(1, k),
+                                                height: math.min(1, 1 / k),
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              if (tool == 1) ...[
+                                slider(
+                                  tr(context, 'Brightness', 'روشنایی'),
+                                  state.light,
+                                  (v) => update(light: v),
+                                ),
+                                slider(
+                                  tr(context, 'Contrast', 'کنتراست'),
+                                  state.contrast,
+                                  (v) => update(contrast: v),
+                                ),
+                                slider(
+                                  tr(context, 'Saturation', 'اشباع'),
+                                  state.saturation,
+                                  (v) => update(saturation: v),
+                                ),
+                              ],
+                              if (tool == 2)
+                                SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: Row(
+                                    children: [
+                                      for (final preset in [
+                                        (
+                                          tr(context, 'Natural', 'طبیعی'),
+                                          0.0,
+                                          0.0,
+                                          0.0,
+                                        ),
+                                        (
+                                          tr(context, 'Mono', 'سیاه و سفید'),
+                                          0.0,
+                                          .12,
+                                          -1.0,
+                                        ),
+                                        (
+                                          tr(context, 'Vivid', 'زنده'),
+                                          .03,
+                                          .12,
+                                          .38,
+                                        ),
+                                        (
+                                          tr(context, 'Soft', 'ملایم'),
+                                          .13,
+                                          -.14,
+                                          -.12,
+                                        ),
+                                      ])
+                                        choice(
+                                          preset.$1,
+                                          (
+                                                state.light,
+                                                state.contrast,
+                                                state.saturation,
+                                              ) ==
+                                              (preset.$2, preset.$3, preset.$4),
+                                          () {
+                                            remember();
+                                            update(
+                                              light: preset.$2,
+                                              contrast: preset.$3,
+                                              saturation: preset.$4,
+                                            );
+                                          },
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              if (tool == 3) ...[
+                                slider(
+                                  tr(context, 'Straighten', 'صاف کردن'),
+                                  state.angle,
+                                  (v) => update(angle: v),
+                                ),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceEvenly,
+                                  children: [
+                                    IconButton(
+                                      tooltip: tr(context, 'Rotate', 'چرخش'),
+                                      icon: const Icon(
+                                        LoomIcons.rotate_right_rounded,
+                                        color: Colors.white,
+                                      ),
+                                      onPressed: () {
+                                        remember();
+                                        update(
+                                          turns: (state.turns + 1) % 4,
+                                          view: _unit,
+                                          crop: _unit,
+                                          clearRatio: true,
+                                        );
+                                      },
+                                    ),
+                                    IconButton(
+                                      tooltip: tr(context, 'Flip', 'آینه'),
+                                      icon: const Icon(
+                                        LoomIcons.flip_rounded,
+                                        color: Colors.white,
+                                      ),
+                                      onPressed: () {
+                                        remember();
+                                        update(mirror: !state.mirror);
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (final entry in [
+                              tr(context, 'Crop', 'برش'),
+                              tr(context, 'Adjust', 'تنظیم'),
+                              tr(context, 'Filters', 'فیلتر'),
+                              tr(context, 'Rotate', 'چرخش'),
+                            ].indexed)
+                              choice(
+                                entry.$2,
+                                entry.$1 == tool,
+                                () => setState(() => tool = entry.$1),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              );
-            },
-          ),
-        ),
-      );
-    }
-    if (_tool == _EditorTool.adjust) {
-      Widget slider(String label, double value, ValueChanged<double> on) {
-        return Row(
-          children: [
-            SizedBox(
-              width: 86,
-              child: Text(
-                label,
-                style: const TextStyle(color: Colors.white70, fontSize: 12),
-              ),
-            ),
-            Expanded(
-              child: SliderTheme(
-                data: SliderTheme.of(context).copyWith(
-                  trackHeight: 2,
-                  thumbShape: const RoundSliderThumbShape(
-                    enabledThumbRadius: 7,
-                  ),
-                ),
-                child: Slider(
-                  value: value,
-                  min: -1,
-                  max: 1,
-                  onChanged: _saving ? null : on,
-                ),
-              ),
-            ),
-          ],
-        );
-      }
-
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        child: Column(
-          children: [
-            slider(
-              tr(context, 'Brightness', 'روشنایی'),
-              _brightness,
-              (v) => setState(() => _brightness = v),
-            ),
-            slider(
-              tr(context, 'Contrast', 'کنتراست'),
-              _contrast,
-              (v) => setState(() => _contrast = v),
-            ),
-            slider(
-              tr(context, 'Saturation', 'اشباع رنگ'),
-              _saturation,
-              (v) => setState(() => _saturation = v),
-            ),
-          ],
-        ),
-      );
-    }
-    return const SizedBox(height: 24);
-  }
-}
-
-/// The fitted image plus the crop overlay gesture layer.
-class _EditorImage extends StatefulWidget {
-  const _EditorImage({
-    required this.image,
-    required this.tool,
-    required this.crop,
-    required this.aspect,
-    required this.filter,
-    required this.onCropChanged,
-    super.key,
-  });
-
-  final img.Image image;
-  final _EditorTool tool;
-  final Rect crop;
-  final double? aspect;
-  final ui.ColorFilter? filter;
-  final ValueChanged<Rect> onCropChanged;
-
-  @override
-  State<_EditorImage> createState() => _EditorImageState();
-}
-
-class _EditorImageState extends State<_EditorImage> {
-  Size get displaySize => _fitted ?? Size.zero;
-  Size? _fitted;
-  Uint8List? _bytes;
-
-  @override
-  void didUpdateWidget(covariant _EditorImage old) {
-    super.didUpdateWidget(old);
-    if (!identical(old.image, widget.image)) {
-      _bytes = null;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final bytes = _bytes ??= img.encodePng(widget.image);
-    return LayoutBuilder(
-      builder: (context, bounds) {
-        final fitted = fitWithin(
-          Size(widget.image.width.toDouble(), widget.image.height.toDouble()),
-          bounds.maxWidth,
-          bounds.maxHeight,
-        );
-        _fitted = fitted;
-        Widget image = Image.memory(
-          bytes,
-          width: fitted.width,
-          height: fitted.height,
-          fit: BoxFit.fill,
-          gaplessPlayback: true,
-        );
-        if (widget.filter != null) {
-          image = ColorFiltered(colorFilter: widget.filter!, child: image);
-        }
-        final stack = Stack(
-          alignment: Alignment.center,
-          children: [
-            image,
-            if (widget.tool == _EditorTool.crop)
-              Positioned.fill(
-                child: _CropLayer(
-                  areaSize: fitted,
-                  crop: widget.crop,
-                  aspect: widget.aspect,
-                  onChanged: widget.onCropChanged,
-                ),
-              ),
-          ],
-        );
-        return SizedBox(
-          width: fitted.width,
-          height: fitted.height,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(
-              widget.tool == _EditorTool.crop ? 0 : 8,
-            ),
-            child: stack,
-          ),
-        );
-      },
-    );
-  }
-
-  Size fitWithin(Size source, double maxW, double maxH) {
-    final scale = math.min(maxW / source.width, maxH / source.height);
-    return Size(source.width * scale, source.height * scale);
-  }
-}
-
-/// Draggable crop rectangle with corner handles and dimmed outside area.
-class _CropLayer extends StatelessWidget {
-  const _CropLayer({
-    required this.areaSize,
-    required this.crop,
-    required this.aspect,
-    required this.onChanged,
-  });
-
-  final Size areaSize;
-  final Rect crop;
-  final double? aspect;
-  final ValueChanged<Rect> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final bounds = Rect.fromLTWH(0, 0, areaSize.width, areaSize.height);
-    Widget layer = LayoutBuilder(
-      builder: (context, _) => CustomPaint(
-        painter: _CropMaskPainter(rect: crop, color: Colors.black54),
-        child: GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          onPanUpdate: (details) {
-            var next = crop.shift(details.delta);
-            final left = next.left.clamp(
-              bounds.left,
-              bounds.right - next.width,
-            );
-            final top = next.top.clamp(bounds.top, bounds.bottom - next.height);
-            next = Rect.fromLTWH(left, top, next.width, next.height);
-            onChanged(next);
-          },
-          onDoubleTap: () => onChanged(bounds),
-          child: Container(color: Colors.transparent),
         ),
       ),
     );
-    // Corner + edge handles drag with aspect awareness handled by the state.
-    for (final handle in _CropHandlePosition.values) {
-      layer = Stack(
-        fit: StackFit.expand,
-        children: [
-          layer,
-          Align(
-            alignment: switch (handle) {
-              _CropHandlePosition.topLeft => Alignment.topLeft,
-              _CropHandlePosition.topRight => Alignment.topRight,
-              _CropHandlePosition.bottomLeft => Alignment.bottomLeft,
-              _CropHandlePosition.bottomRight => Alignment.bottomRight,
-            },
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onPanUpdate: (details) => _drag(handle, details.delta, bounds),
-              child: Container(
-                width: 56,
-                height: 56,
-                margin: const EdgeInsets.all(4),
-                decoration: const BoxDecoration(color: Colors.transparent),
-                alignment: switch (handle) {
-                  _CropHandlePosition.topLeft => Alignment.topLeft,
-                  _CropHandlePosition.topRight => Alignment.topRight,
-                  _CropHandlePosition.bottomLeft => Alignment.bottomLeft,
-                  _CropHandlePosition.bottomRight => Alignment.bottomRight,
-                },
-                // Corner bracket drawn as a box outline; the app's icon
-                // contract is Amicons-only through LoomIcons.
-                child: Container(
-                  width: 14,
-                  height: 14,
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Colors.white, width: 2),
-                    borderRadius: BorderRadius.circular(3),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-    return layer;
-  }
-
-  void _drag(_CropHandlePosition handle, Offset delta, Rect bounds) {
-    Rect next = switch (handle) {
-      _CropHandlePosition.topLeft => Rect.fromLTRB(
-        crop.left + delta.dx,
-        crop.top + delta.dy,
-        crop.right,
-        crop.bottom,
-      ),
-      _CropHandlePosition.topRight => Rect.fromLTRB(
-        crop.left,
-        crop.top + delta.dy,
-        crop.right + delta.dx,
-        crop.bottom,
-      ),
-      _CropHandlePosition.bottomLeft => Rect.fromLTRB(
-        crop.left + delta.dx,
-        crop.top,
-        crop.right,
-        crop.bottom + delta.dy,
-      ),
-      _CropHandlePosition.bottomRight => Rect.fromLTRB(
-        crop.left,
-        crop.top,
-        crop.right + delta.dx,
-        crop.bottom + delta.dy,
-      ),
-    };
-    // Enforce a minimum size and containment before handing over.
-    if (next.width < 48) {
-      next = next.width <= 0
-          ? Rect.fromCenter(center: next.center, width: 48, height: next.height)
-          : Rect.fromLTRB(next.left, next.top, next.left + 48, next.bottom);
-    }
-    if (next.height < 48) {
-      next = Rect.fromLTRB(next.left, next.top, next.right, next.top + 48);
-    }
-    if (next.width > bounds.width) {
-      next = Rect.fromLTRB(next.left, next.top, bounds.right, next.bottom);
-    }
-    if (next.height > bounds.height) {
-      next = Rect.fromLTRB(next.left, next.top, next.right, bounds.bottom);
-    }
-    if (aspect != null) {
-      // Keep the requested aspect by adjusting height around the anchor edge.
-      final anchored = next.height / next.width;
-      if ((anchored - aspect!).abs() > 0.001) {
-        final targetHeight = next.width * aspect!;
-        if (targetHeight <= bounds.height) {
-          next = switch (handle) {
-            _CropHandlePosition.topLeft ||
-            _CropHandlePosition.topRight => Rect.fromLTRB(
-              next.left,
-              next.bottom - targetHeight,
-              next.right,
-              next.bottom,
-            ),
-            _ => Rect.fromLTRB(
-              next.left,
-              next.top,
-              next.right,
-              next.top + targetHeight,
-            ),
-          };
-        } else {
-          final targetWidth = next.height / aspect!;
-          next = switch (handle) {
-            _CropHandlePosition.topLeft ||
-            _CropHandlePosition.bottomLeft => Rect.fromLTRB(
-              next.right - targetWidth,
-              next.top,
-              next.right,
-              next.bottom,
-            ),
-            _ => Rect.fromLTRB(
-              next.left,
-              next.top,
-              next.left + targetWidth,
-              next.bottom,
-            ),
-          };
-        }
-      }
-    }
-    // Keep inside bounds.
-    final left = next.left.clamp(bounds.left, bounds.right - next.width);
-    final top = next.top.clamp(bounds.top, bounds.bottom - next.height);
-    next = Rect.fromLTWH(left, top, next.width, next.height);
-    onChanged(next);
   }
 }
 
-enum _CropHandlePosition { topLeft, topRight, bottomLeft, bottomRight }
+class _ImagePainter extends CustomPainter {
+  const _ImagePainter(this.image, this.edit);
+  final ui.Image image;
+  final _Edit edit;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final v = edit.view;
+    final w = size.width / v.width, h = size.height / v.height;
+    final a = edit.angle * math.pi / 4;
+    final scale = math.cos(a) + math.sin(a).abs() * math.max(w / h, h / w);
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    canvas.translate((.5 - v.left) * w, (.5 - v.top) * h);
+    canvas.rotate(a);
+    canvas.scale(edit.mirror ? -scale : scale, scale);
+    canvas.rotate(edit.turns * math.pi / 2);
+    final dst = Rect.fromCenter(
+      center: Offset.zero,
+      width: edit.turns.isOdd ? h : w,
+      height: edit.turns.isOdd ? w : h,
+    );
+    final c = 1 + edit.contrast,
+        s = 1 + edit.saturation,
+        b = edit.light * 96 + 128 * (1 - c);
+    final r = .2126 * (1 - s), g = .7152 * (1 - s), blue = .0722 * (1 - s);
+    final paint = Paint()
+      ..filterQuality = FilterQuality.medium
+      ..colorFilter = ColorFilter.matrix([
+        c * (r + s),
+        c * g,
+        c * blue,
+        0,
+        b,
+        c * r,
+        c * (g + s),
+        c * blue,
+        0,
+        b,
+        c * r,
+        c * g,
+        c * (blue + s),
+        0,
+        b,
+        0,
+        0,
+        0,
+        1,
+        0,
+      ]);
+    canvas.drawImageRect(
+      image,
+      Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+      dst,
+      paint,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_ImagePainter old) =>
+      old.image != image || old.edit != edit;
+}
 
 class _CropMaskPainter extends CustomPainter {
   _CropMaskPainter({required this.rect, required this.color});
@@ -821,6 +722,35 @@ class _CropMaskPainter extends CustomPainter {
       RRect.fromRectAndRadius(rect, const Radius.circular(4)),
       stroke,
     );
+    final handles = Paint()
+      ..color = Colors.white
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round;
+    for (final point in [
+      rect.topLeft,
+      rect.topRight,
+      rect.bottomLeft,
+      rect.bottomRight,
+    ]) {
+      canvas.drawLine(
+        point,
+        point + Offset(point.dx == rect.left ? 12 : -12, 0),
+        handles,
+      );
+      canvas.drawLine(
+        point,
+        point + Offset(0, point.dy == rect.top ? 12 : -12),
+        handles,
+      );
+    }
+    for (final point in [
+      rect.topCenter,
+      rect.bottomCenter,
+      rect.centerLeft,
+      rect.centerRight,
+    ]) {
+      canvas.drawCircle(point, 3, handles);
+    }
     // Rule-of-thirds grid inside the crop rect.
     final grid = Paint()
       ..color = Colors.white.withValues(alpha: .28)

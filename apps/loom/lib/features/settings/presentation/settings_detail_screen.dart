@@ -142,30 +142,28 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return LoomSettingsPage(
       appBar: LoomSettingsAppBar(title: Text(_title(context))),
-      body: LoomSettingsBackdrop(
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: ListView(
-              key: PageStorageKey('settings-${section.name}'),
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.fromLTRB(
-                LoomSpacing.md,
-                LoomSpacing.sm,
-                LoomSpacing.md,
-                LoomSpacing.xl,
-              ),
-              children: [
-                ..._groupedContent(context),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(6, 16, 6, 4),
-                  child: _Notice(_summary(context)),
-                ),
-              ],
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: ListView(
+            key: PageStorageKey('settings-${section.name}'),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.fromLTRB(
+              LoomSpacing.md,
+              LoomSpacing.sm,
+              LoomSpacing.md,
+              LoomSpacing.xl,
             ),
+            children: [
+              ..._groupedContent(context),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(6, 16, 6, 4),
+                child: _Notice(_summary(context)),
+              ),
+            ],
           ),
         ),
       ),
@@ -1721,13 +1719,13 @@ class _ReleaseControlsState extends State<_ReleaseControls> {
           Platform.isAndroid
               ? tr(
                   context,
-                  'Check public GitHub releases twice a day, including alphas. Requires notification access.',
-                  'بررسی نسخه‌های عمومی گیت‌هاب از جمله آلفا، روزی دو بار. اعلان‌ها باید فعال باشند.',
+                  'Check GitHub twice daily, including alphas. GitHub sees your IP. Allow notifications for alerts.',
+                  'روزی دو بار، شامل آلفا. گیت‌هاب IP شما را می‌بیند. برای دریافت اعلان، دسترسی لازم است.',
                 )
               : tr(
                   context,
-                  'Check public GitHub releases while Loom is running, including alphas.',
-                  'در زمان اجرای لوم، نسخه‌های عمومی گیت‌هاب از جمله آلفا بررسی می‌شوند.',
+                  'Check GitHub while Loom runs, including alphas. GitHub sees your IP.',
+                  'هنگام اجرای لوم، شامل آلفا. گیت‌هاب IP شما را می‌بیند.',
                 ),
         ),
       ),

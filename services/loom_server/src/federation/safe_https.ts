@@ -33,7 +33,15 @@ export function unbracketHostname(value: string): string {
 }
 
 function normalizedIp(value: string | undefined): string {
-  return unbracketHostname((value ?? '').replace(/^::ffff:/, '')).toLowerCase();
+  const address = unbracketHostname(value ?? '').toLowerCase();
+  if (isIP(address) !== 6) return address;
+  // Normalize both expanded and compressed literals before applying the
+  // same IPv4 routing policy to mapped addresses.
+  const canonical = unbracketHostname(new URL('https://[' + address.split('%')[0] + ']/').hostname);
+  const mapped = /^::ffff:([a-f0-9]{1,4}):([a-f0-9]{1,4})$/.exec(canonical);
+  if (!mapped) return canonical;
+  const hi = parseInt(mapped[1], 16), lo = parseInt(mapped[2], 16);
+  return [hi >>> 8, hi & 255, lo >>> 8, lo & 255].join('.');
 }
 
 function safeCallerHeaders(input: Record<string, string> | undefined): Record<string, string> {

@@ -23,6 +23,7 @@ class _GalleryDraft {
     if (LoomAppLock.instance.locked) batch.stop();
   }
 
+  final documents = <String>{};
   final batch = MediaBatchController<_GalleryItem>();
   final TextEditingController caption;
   LoomVisibleMessage? reply;
@@ -268,6 +269,7 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
               draft.batch.pending.isEmpty &&
               draft.batch.error == null) {
             draft.caption.clear();
+            draft.documents.clear();
             draft.reply = null;
             draft.replyCaptured = false;
           }
@@ -1059,6 +1061,28 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
                         ),
                       ),
                     ),
+                    if (!isVideo)
+                      IconButton(
+                        tooltip: widget.draft.documents.contains(item.id)
+                            ? tr(context, 'Send as photo', 'ارسال به‌صورت عکس')
+                            : tr(
+                                context,
+                                'Send as original file',
+                                'ارسال فایل با کیفیت اصلی',
+                              ),
+                        onPressed: batch.sending
+                            ? null
+                            : () => setState(() {
+                                final docs = widget.draft.documents;
+                                if (!docs.remove(item.id)) docs.add(item.id);
+                              }),
+                        icon: Icon(
+                          LoomIcons.insert_drive_file_outlined,
+                          color: widget.draft.documents.contains(item.id)
+                              ? context.loom.primary
+                              : Colors.white,
+                        ),
+                      ),
                     if (!isVideo)
                       IconButton(
                         tooltip: tr(context, 'Edit', 'ویرایش'),

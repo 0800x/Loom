@@ -84,7 +84,7 @@ void main() {
   }
 
   testWidgets(
-    'ending a video call always reveals Close after hiding controls',
+    'ending a video call after hiding controls requires no close action',
     (tester) async {
       final engine = PreviewCallEngine(
         const LoomCallSnapshot(
@@ -95,18 +95,39 @@ void main() {
       addTearDown(engine.dispose);
       await tester.pumpWidget(
         host(
-          LoomGlassScope(
-            quality: LoomGlassQuality.disabled,
-            child: LoomActiveCallScreen(engine: engine, peerLabel: 'Alice'),
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => LoomGlassScope(
+                      quality: LoomGlassQuality.disabled,
+                      child: LoomActiveCallScreen(
+                        engine: engine,
+                        peerLabel: 'Alice',
+                      ),
+                    ),
+                  ),
+                );
+              },
+              child: const Text('Start'),
+            ),
           ),
         ),
       );
+      await tester.tap(find.text('Start'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
       await tester.tapAt(const Offset(400, 350));
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.byTooltip('End call').hitTestable(), findsNothing);
       engine.finish();
       await tester.pumpAndSettle();
-      expect(find.text('Close').hitTestable(), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 1200));
+      await tester.pumpAndSettle();
+      expect(find.byType(LoomActiveCallScreen), findsNothing);
+      expect(find.text('Start'), findsOneWidget);
+      expect(find.text('Close'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     },

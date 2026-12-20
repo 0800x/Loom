@@ -10,7 +10,7 @@ import 'package:sqlite3/sqlite3.dart';
 class LoomSqliteFederationReplayStore implements LoomFederationReplayStore {
   LoomSqliteFederationReplayStore._(this._db) {
     _db.execute('PRAGMA journal_mode = WAL');
-    _db.execute('PRAGMA synchronous = NORMAL');
+    _db.execute('PRAGMA synchronous = FULL');
     _db.execute('PRAGMA busy_timeout = 5000');
     _db.execute('''
       CREATE TABLE IF NOT EXISTS federation_seen_events (

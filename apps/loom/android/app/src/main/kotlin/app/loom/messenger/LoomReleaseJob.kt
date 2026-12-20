@@ -15,6 +15,7 @@ class LoomReleaseJob : JobService() {
     private var running: JobParameters? = null
 
     override fun onStartJob(params: JobParameters): Boolean {
+        if (!enabled(this)) return false
         running = params
         thread(name = "Loom release check") {
             val result = runCatching { latest(this) }
@@ -63,11 +64,11 @@ class LoomReleaseJob : JobService() {
     companion object {
         private const val ID = 670731
         private const val PREFS = "loom_release_checks"
-        fun enabled(context: Context) = context.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean("enabled", true)
+        fun enabled(context: Context) = context.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean("githubOptIn", false)
 
         fun schedule(context: Context, enable: Boolean = enabled(context)) {
             val scheduler = context.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler
-            context.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean("enabled", enable).apply()
+            context.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean("githubOptIn", enable).apply()
             if (!enable) {
                 scheduler.cancel(ID)
                 (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(ID)

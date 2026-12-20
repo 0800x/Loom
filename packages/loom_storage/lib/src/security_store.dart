@@ -12,7 +12,7 @@ class LoomSecurityStore {
   LoomSecurityStore._(this._db) {
     _db.execute('PRAGMA foreign_keys = ON');
     _db.execute('PRAGMA journal_mode = WAL');
-    _db.execute('PRAGMA synchronous = NORMAL');
+    _db.execute('PRAGMA synchronous = FULL');
     _migrate();
   }
 

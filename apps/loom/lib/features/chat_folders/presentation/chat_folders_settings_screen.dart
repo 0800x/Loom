@@ -39,199 +39,194 @@ class _LoomChatFoldersSettingsScreenState
         final activeFolders = folders.folders
             .where((folder) => !folder.locked)
             .toList(growable: false);
-        return Scaffold(
+        return LoomSettingsPage(
           appBar: LoomSettingsAppBar(
             title: Text(tr(context, 'Chat Folders', 'پوشه‌های گفتگو')),
           ),
-          body: LoomSettingsBackdrop(
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(
-                    LoomSpacing.md,
-                    LoomSpacing.sm,
-                    LoomSpacing.md,
-                    LoomSpacing.xl,
-                  ),
-                  children: [
-                    _IntroCard(),
-                    if (folders.errorMessage != null) ...[
-                      const SizedBox(height: LoomSpacing.sm),
-                      _ErrorNotice(message: folders.errorMessage!),
-                    ],
-                    if (folders.recommendations.isNotEmpty) ...[
-                      const SizedBox(height: LoomSpacing.lg),
-                      _SectionTitle(
-                        tr(context, 'Recommended Folders', 'پوشه‌های پیشنهادی'),
-                      ),
-                      const SizedBox(height: LoomSpacing.xs),
-                      LoomSettingsCard(
-                        padding: EdgeInsets.zero,
-                        child: Column(
-                          children: [
-                            for (
-                              var index = 0;
-                              index < folders.recommendations.length;
-                              index++
-                            )
-                              _RecommendationRow(
-                                folder: folders.recommendations[index],
-                                showDivider:
-                                    index != folders.recommendations.length - 1,
-                                onAdd: folders.folders.length >= 10
-                                    ? null
-                                    : () => unawaited(
-                                        folders.addPreset(
-                                          folders.recommendations[index].id,
-                                        ),
-                                      ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: LoomSpacing.lg),
-                    _SectionTitle(tr(context, 'Your Folders', 'پوشه‌های شما')),
-                    const SizedBox(height: LoomSpacing.xs),
-                    if (activeFolders.isEmpty)
-                      LoomSettingsCard(
-                        padding: const EdgeInsets.all(LoomSpacing.md),
-                        child: Text(
-                          tr(
-                            context,
-                            'No folders added yet.',
-                            'هنوز پوشه‌ای اضافه نشده است. تا وقتی پوشه‌ای نسازید، گفتگوها در یک فهرست ساده می‌مانند.',
-                          ),
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(color: context.loom.textSecondary),
-                        ),
-                      )
-                    else
-                      LoomSettingsCard(
-                        padding: EdgeInsets.zero,
-                        child: ReorderableListView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          buildDefaultDragHandles: false,
-                          itemCount: activeFolders.length,
-                          // Flutter supplies the destination after removal;
-                          // the controller retains its insertion-slot contract.
-                          onReorderItem: (oldIndex, newIndex) => unawaited(
-                            folders.reorder(
-                              oldIndex + 1,
-                              newIndex + 1 + (newIndex > oldIndex ? 1 : 0),
-                            ),
-                          ),
-                          itemBuilder: (context, index) {
-                            final folder = activeFolders[index];
-                            return _ActiveFolderRow(
-                              key: ValueKey(folder.id),
-                              index: index,
-                              folder: folder,
-                              showDivider: index != activeFolders.length - 1,
-                              onEdit: folder.preset
-                                  ? null
-                                  : () => _editFolder(context, folders, folder),
-                              // Removal is instant in the controller; guard it
-                              // with a confirm so a stray swipe can't delete a
-                              // curated folder.
-                              onRemove: () async {
-                                final confirmed = await showDialog<bool>(
-                                  context: context,
-                                  builder: (dialogContext) => AlertDialog(
-                                    title: Text(
-                                      tr(
-                                        dialogContext,
-                                        'Remove folder?',
-                                        'پوشه حذف شود؟',
-                                      ),
-                                    ),
-                                    content: Text(
-                                      tr(
-                                        dialogContext,
-                                        'Chats stay in All Chats — only the folder is removed.',
-                                        'گفتگوها در «همه گفتگوها» می‌مانند — فقط پوشه حذف می‌شود.',
-                                      ),
-                                    ),
-                                    actions: [
-                                      TextButton(
-                                        onPressed: () =>
-                                            Navigator.pop(dialogContext, false),
-                                        child: Text(
-                                          tr(dialogContext, 'Cancel', 'لغو'),
-                                        ),
-                                      ),
-                                      FilledButton(
-                                        onPressed: () =>
-                                            Navigator.pop(dialogContext, true),
-                                        child: Text(
-                                          tr(dialogContext, 'Remove', 'حذف'),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                                if (confirmed == true) {
-                                  unawaited(folders.remove(folder.id));
-                                }
-                              },
-                            );
-                          },
-                        ),
-                      ),
+          body: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  LoomSpacing.md,
+                  LoomSpacing.sm,
+                  LoomSpacing.md,
+                  LoomSpacing.xl,
+                ),
+                children: [
+                  _IntroCard(),
+                  if (folders.errorMessage != null) ...[
                     const SizedBox(height: LoomSpacing.sm),
-                    FilledButton.icon(
-                      onPressed: folders.folders.length >= 10
-                          ? null
-                          : () => _editFolder(context, folders, null),
-                      icon: const Icon(LoomIcons.add_rounded),
-                      label: Text(
-                        tr(context, 'Create New Folder', 'ساخت پوشه جدید'),
-                      ),
-                    ),
+                    _ErrorNotice(message: folders.errorMessage!),
+                  ],
+                  if (folders.recommendations.isNotEmpty) ...[
                     const SizedBox(height: LoomSpacing.lg),
+                    _SectionTitle(
+                      tr(context, 'Recommended Folders', 'پوشه‌های پیشنهادی'),
+                    ),
+                    const SizedBox(height: LoomSpacing.xs),
                     LoomSettingsCard(
-                      padding: const EdgeInsets.all(LoomSpacing.md),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      padding: EdgeInsets.zero,
+                      child: Column(
                         children: [
-                          Icon(
-                            LoomIcons.compare_arrows_rounded,
-                            color: context.loom.primary,
-                          ),
-                          const SizedBox(width: LoomSpacing.sm),
-                          Expanded(
-                            child: Text(
-                              tr(
-                                context,
-                                'When you add folders, tap a folder name or swipe left and right across the conversation list to switch between them.',
-                                'وقتی پوشه اضافه کنید، روی نام پوشه بزنید یا روی فهرست گفتگوها به چپ و راست بکشید تا بین آن‌ها جابه‌جا شوید.',
-                              ),
+                          for (
+                            var index = 0;
+                            index < folders.recommendations.length;
+                            index++
+                          )
+                            _RecommendationRow(
+                              folder: folders.recommendations[index],
+                              showDivider:
+                                  index != folders.recommendations.length - 1,
+                              onAdd: folders.folders.length >= 10
+                                  ? null
+                                  : () => unawaited(
+                                      folders.addPreset(
+                                        folders.recommendations[index].id,
+                                      ),
+                                    ),
                             ),
-                          ),
                         ],
                       ),
                     ),
-                    if (activeFolders.isNotEmpty) ...[
-                      const SizedBox(height: LoomSpacing.md),
-                      Center(
-                        child: TextButton(
-                          onPressed: () => _confirmRestore(context, folders),
+                  ],
+                  const SizedBox(height: LoomSpacing.lg),
+                  _SectionTitle(tr(context, 'Your Folders', 'پوشه‌های شما')),
+                  const SizedBox(height: LoomSpacing.xs),
+                  if (activeFolders.isEmpty)
+                    LoomSettingsCard(
+                      padding: const EdgeInsets.all(LoomSpacing.md),
+                      child: Text(
+                        tr(
+                          context,
+                          'No folders added yet.',
+                          'هنوز پوشه‌ای اضافه نشده است. تا وقتی پوشه‌ای نسازید، گفتگوها در یک فهرست ساده می‌مانند.',
+                        ),
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: context.loom.textSecondary,
+                        ),
+                      ),
+                    )
+                  else
+                    LoomSettingsCard(
+                      padding: EdgeInsets.zero,
+                      child: ReorderableListView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        buildDefaultDragHandles: false,
+                        itemCount: activeFolders.length,
+                        // Flutter supplies the destination after removal;
+                        // the controller retains its insertion-slot contract.
+                        onReorderItem: (oldIndex, newIndex) => unawaited(
+                          folders.reorder(
+                            oldIndex + 1,
+                            newIndex + 1 + (newIndex > oldIndex ? 1 : 0),
+                          ),
+                        ),
+                        itemBuilder: (context, index) {
+                          final folder = activeFolders[index];
+                          return _ActiveFolderRow(
+                            key: ValueKey(folder.id),
+                            index: index,
+                            folder: folder,
+                            showDivider: index != activeFolders.length - 1,
+                            onEdit: folder.preset
+                                ? null
+                                : () => _editFolder(context, folders, folder),
+                            // Removal is instant in the controller; guard it
+                            // with a confirm so a stray swipe can't delete a
+                            // curated folder.
+                            onRemove: () async {
+                              final confirmed = await showDialog<bool>(
+                                context: context,
+                                builder: (dialogContext) => AlertDialog(
+                                  title: Text(
+                                    tr(
+                                      dialogContext,
+                                      'Remove folder?',
+                                      'پوشه حذف شود؟',
+                                    ),
+                                  ),
+                                  content: Text(
+                                    tr(
+                                      dialogContext,
+                                      'Chats stay in All Chats — only the folder is removed.',
+                                      'گفتگوها در «همه گفتگوها» می‌مانند — فقط پوشه حذف می‌شود.',
+                                    ),
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () =>
+                                          Navigator.pop(dialogContext, false),
+                                      child: Text(
+                                        tr(dialogContext, 'Cancel', 'لغو'),
+                                      ),
+                                    ),
+                                    FilledButton(
+                                      onPressed: () =>
+                                          Navigator.pop(dialogContext, true),
+                                      child: Text(
+                                        tr(dialogContext, 'Remove', 'حذف'),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (confirmed == true) {
+                                unawaited(folders.remove(folder.id));
+                              }
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                  const SizedBox(height: LoomSpacing.sm),
+                  FilledButton.icon(
+                    onPressed: folders.folders.length >= 10
+                        ? null
+                        : () => _editFolder(context, folders, null),
+                    icon: const Icon(LoomIcons.add_rounded),
+                    label: Text(
+                      tr(context, 'Create New Folder', 'ساخت پوشه جدید'),
+                    ),
+                  ),
+                  const SizedBox(height: LoomSpacing.lg),
+                  LoomSettingsCard(
+                    padding: const EdgeInsets.all(LoomSpacing.md),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          LoomIcons.compare_arrows_rounded,
+                          color: context.loom.primary,
+                        ),
+                        const SizedBox(width: LoomSpacing.sm),
+                        Expanded(
                           child: Text(
                             tr(
                               context,
-                              'Remove all folders',
-                              'حذف همه پوشه‌ها',
+                              'When you add folders, tap a folder name or swipe left and right across the conversation list to switch between them.',
+                              'وقتی پوشه اضافه کنید، روی نام پوشه بزنید یا روی فهرست گفتگوها به چپ و راست بکشید تا بین آن‌ها جابه‌جا شوید.',
                             ),
                           ),
                         ),
+                      ],
+                    ),
+                  ),
+                  if (activeFolders.isNotEmpty) ...[
+                    const SizedBox(height: LoomSpacing.md),
+                    Center(
+                      child: TextButton(
+                        onPressed: () => _confirmRestore(context, folders),
+                        child: Text(
+                          tr(context, 'Remove all folders', 'حذف همه پوشه‌ها'),
+                        ),
                       ),
-                    ],
+                    ),
                   ],
-                ),
+                ],
               ),
             ),
           ),

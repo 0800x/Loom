@@ -168,7 +168,7 @@ class _WallpaperEditorState extends State<LoomWallpaperEditor> {
   @override
   Widget build(BuildContext context) {
     final draft = _draft;
-    return Scaffold(
+    return LoomSettingsPage(
       appBar: LoomSettingsAppBar(
         title: Text(
           tr(
@@ -204,124 +204,117 @@ class _WallpaperEditorState extends State<LoomWallpaperEditor> {
           ),
         ),
       ),
-      body: LoomSettingsBackdrop(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            child: draft == null
-                ? const Center(child: CircularProgressIndicator())
-                : ListView(
-                    padding: const EdgeInsets.all(20),
-                    children: [
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 230),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(22),
-                          child: LoomWallpaperBackdrop(
-                            selection: draft,
-                            child: const LoomAppearancePreviewMessages(),
-                          ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: draft == null
+              ? const Center(child: CircularProgressIndicator())
+              : ListView(
+                  padding: const EdgeInsets.all(20),
+                  children: [
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 230),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(22),
+                        child: LoomWallpaperBackdrop(
+                          selection: draft,
+                          child: const LoomAppearancePreviewMessages(),
                         ),
                       ),
-                      const SizedBox(height: 24),
-                      Text(
-                        tr(context, 'Choose a background', 'انتخاب پس‌زمینه'),
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 12),
-                      GridView.count(
-                        crossAxisCount: 3,
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        crossAxisSpacing: 10,
-                        mainAxisSpacing: 10,
-                        childAspectRatio: 1.25,
-                        children: [
-                          for (final style in LoomWallpaper.styles.where(
-                            (s) => s != 'photo',
-                          ))
-                            _preset(context, draft, style),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      OutlinedButton.icon(
-                        onPressed: _busy ? null : _photo,
-                        icon: _busy
-                            ? const SizedBox.square(
-                                dimension: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(
-                                LoomIcons.add_photo_alternate_outlined,
+                    ),
+                    const SizedBox(height: 24),
+                    Text(
+                      tr(context, 'Choose a background', 'انتخاب پس‌زمینه'),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 12),
+                    GridView.count(
+                      crossAxisCount: 3,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      crossAxisSpacing: 10,
+                      mainAxisSpacing: 10,
+                      childAspectRatio: 1.25,
+                      children: [
+                        for (final style in LoomWallpaper.styles.where(
+                          (s) => s != 'photo',
+                        ))
+                          _preset(context, draft, style),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : _photo,
+                      icon: _busy
+                          ? const SizedBox.square(
+                              dimension: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(LoomIcons.add_photo_alternate_outlined),
+                      label: Text(tr(context, 'Your photo', 'عکس شما')),
+                    ),
+                    if (draft.style == 'photo') ...[
+                      const SizedBox(height: 20),
+                      Text(tr(context, 'Dim background', 'تیرگی پس‌زمینه')),
+                      Slider(
+                        value: draft.dim,
+                        max: .8,
+                        onChanged: _busy
+                            ? null
+                            : (v) => setState(
+                                () => _draft = draft.copyWith(dim: v),
                               ),
-                        label: Text(tr(context, 'Your photo', 'عکس شما')),
-                      ),
-                      if (draft.style == 'photo') ...[
-                        const SizedBox(height: 20),
-                        Text(tr(context, 'Dim background', 'تیرگی پس‌زمینه')),
-                        Slider(
-                          value: draft.dim,
-                          max: .8,
-                          onChanged: _busy
-                              ? null
-                              : (v) => setState(
-                                  () => _draft = draft.copyWith(dim: v),
-                                ),
-                        ),
-                      ],
-                      if (draft.style == 'photo') ...[
-                        Text(tr(context, 'Photo blur', 'تاری عکس')),
-                        Slider(
-                          value: draft.blur ? draft.blurAmount : 0,
-                          max: 24,
-                          divisions: 24,
-                          label:
-                              '${(draft.blur ? draft.blurAmount : 0).round()}',
-                          onChanged: _busy
-                              ? null
-                              : (v) => setState(
-                                  () => _draft = draft.copyWith(blurAmount: v),
-                                ),
-                        ),
-                      ],
-                      if (Platform.isAndroid)
-                        SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            tr(context, 'Wallpaper depth', 'عمق پس‌زمینه'),
-                          ),
-                          subtitle: Text(
-                            tr(
-                              context,
-                              'Gently follows your phone tilt. Requires a motion sensor; respects Reduce motion.',
-                              'با کج شدن گوشی آرام حرکت می‌کند؛ نیازمند سنسور حرکت است و با کاهش حرکت خاموش می‌شود.',
-                            ),
-                          ),
-                          value: draft.parallax,
-                          onChanged: _busy
-                              ? null
-                              : (v) => setState(
-                                  () => _draft = draft.copyWith(parallax: v),
-                                ),
-                        ),
-                      const SizedBox(height: 12),
-                      Text(
-                        tr(
-                          context,
-                          widget.chatId == null
-                              ? 'Used in chats without a custom wallpaper. Photos stay on this device.'
-                              : 'Only this chat changes. Photos stay on this device.',
-                          widget.chatId == null
-                              ? 'برای گفتگوهای بدون پس‌زمینهٔ اختصاصی اعمال می‌شود. عکس روی همین دستگاه می‌ماند.'
-                              : 'فقط همین گفتگو تغییر می‌کند. عکس روی همین دستگاه می‌ماند.',
-                        ),
-                        style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
-                  ),
-          ),
+                    if (draft.style == 'photo') ...[
+                      Text(tr(context, 'Photo blur', 'تاری عکس')),
+                      Slider(
+                        value: draft.blur ? draft.blurAmount : 0,
+                        max: 24,
+                        divisions: 24,
+                        label: '${(draft.blur ? draft.blurAmount : 0).round()}',
+                        onChanged: _busy
+                            ? null
+                            : (v) => setState(
+                                () => _draft = draft.copyWith(blurAmount: v),
+                              ),
+                      ),
+                    ],
+                    if (Platform.isAndroid)
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          tr(context, 'Wallpaper depth', 'عمق پس‌زمینه'),
+                        ),
+                        subtitle: Text(
+                          tr(
+                            context,
+                            'Gently follows your phone tilt. Requires a motion sensor; respects Reduce motion.',
+                            'با کج شدن گوشی آرام حرکت می‌کند؛ نیازمند سنسور حرکت است و با کاهش حرکت خاموش می‌شود.',
+                          ),
+                        ),
+                        value: draft.parallax,
+                        onChanged: _busy
+                            ? null
+                            : (v) => setState(
+                                () => _draft = draft.copyWith(parallax: v),
+                              ),
+                      ),
+                    const SizedBox(height: 12),
+                    Text(
+                      tr(
+                        context,
+                        widget.chatId == null
+                            ? 'Used in chats without a custom wallpaper. Photos stay on this device.'
+                            : 'Only this chat changes. Photos stay on this device.',
+                        widget.chatId == null
+                            ? 'برای گفتگوهای بدون پس‌زمینهٔ اختصاصی اعمال می‌شود. عکس روی همین دستگاه می‌ماند.'
+                            : 'فقط همین گفتگو تغییر می‌کند. عکس روی همین دستگاه می‌ماند.',
+                      ),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
         ),
       ),
     );

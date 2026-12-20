@@ -36,13 +36,13 @@ abstract final class LoomDesktopUpdates {
   }
 
   static Future<bool> enabled() async =>
-      !(await (await _file('disabled')).exists());
+      (await _file('github-opt-in')).exists();
   static Future<void> setEnabled(bool value) async {
-    final file = await _file('disabled');
+    final file = await _file('github-opt-in');
     if (value) {
-      if (await file.exists()) await file.delete();
-    } else {
-      await file.writeAsString('disabled');
+      await file.writeAsString('enabled', flush: true);
+    } else if (await file.exists()) {
+      await file.delete();
     }
   }
 

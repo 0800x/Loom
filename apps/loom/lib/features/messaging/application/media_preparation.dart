@@ -139,6 +139,14 @@ class LoomMediaPreparation {
         'height': descriptor.height,
         if (_isGif(bytes)) 'animated': true,
         if (_isGif(bytes)) 'mime': 'image/gif',
+        if (bytes.length >= 2 && bytes[0] == 255 && bytes[1] == 216)
+          'mime': 'image/jpeg',
+        if (bytes.length >= 4 &&
+            bytes[0] == 137 &&
+            bytes[1] == 80 &&
+            bytes[2] == 78 &&
+            bytes[3] == 71)
+          'mime': 'image/png',
         if (_isWebP(bytes)) 'mime': 'image/webp',
       };
     } finally {
@@ -164,7 +172,7 @@ class LoomMediaPreparation {
     if (length <= 0 || length > 256 * 1024 * 1024) {
       throw const FormatException('Media source exceeds processing limit');
     }
-    if (kind == 'audio') {
+    if (kind == 'audio' || kind == 'file') {
       return LoomPreparedMedia(source);
     }
     if (kind == 'video' || kind == 'video_note') {

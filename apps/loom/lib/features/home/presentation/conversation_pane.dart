@@ -470,8 +470,9 @@ class _ConversationPaneState extends State<_ConversationPane>
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted ||
             generation != _scrollEpoch ||
-            messageScroll.positions.length != 1)
+            messageScroll.positions.length != 1) {
           return;
+        }
         final position = messageScroll.position;
         if (!position.hasContentDimensions) return;
         final saved = widget.drafts.scrollOffsets[_draftId] ?? 0;
@@ -1328,7 +1329,10 @@ class _ConversationPaneState extends State<_ConversationPane>
           if (source == null || !authorized()) return false;
           LoomPreparedMedia? prepared;
           try {
-            prepared = await LoomMediaPreparation.prepare(source, item.kind);
+            final kind = gallery.documents.contains(item.id)
+                ? 'file'
+                : item.kind;
+            prepared = await LoomMediaPreparation.prepare(source, kind);
             if (!authorized() ||
                 await prepared.file.length() > session.mediaUploadLimit) {
               return false;
@@ -1336,7 +1340,7 @@ class _ConversationPaneState extends State<_ConversationPane>
             final ok = await session.sendMedia(
               target.id,
               prepared.file,
-              item.kind,
+              kind,
               caption: caption,
               previewInChat: false,
               reply: gallery.reply,

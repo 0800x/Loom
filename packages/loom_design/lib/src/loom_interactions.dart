@@ -398,17 +398,22 @@ class LoomPageTransitionsBuilder extends PageTransitionsBuilder {
         child,
       );
     }
+    final direction =
+        Directionality.of(context) == TextDirection.rtl ? -1.0 : 1.0;
     final curve = animation.drive(CurveTween(curve: LoomMotion.emphasized));
-    final direction = Directionality.of(context) == TextDirection.rtl ? -1 : 1;
-    return FadeTransition(
-      opacity: curve,
-      child: SlideTransition(
-        position: Tween<Offset>(
-          begin: Offset(.035 * direction, .015),
-          end: Offset.zero,
-        ).animate(curve),
-        child: child,
-      ),
+    final leaving =
+        secondaryAnimation.drive(CurveTween(curve: LoomMotion.emphasized));
+    return SlideTransition(
+      position:
+          Tween<Offset>(begin: Offset.zero, end: Offset(-.075 * direction, 0))
+              .animate(leaving),
+      child: FadeTransition(
+          opacity: curve,
+          child: SlideTransition(
+              position: Tween<Offset>(
+                      begin: Offset(.14 * direction, 0), end: Offset.zero)
+                  .animate(curve),
+              child: child)),
     );
   }
 }

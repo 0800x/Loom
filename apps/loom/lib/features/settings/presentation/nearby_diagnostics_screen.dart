@@ -466,162 +466,160 @@ class _LoomNearbyDiagnosticsScreenState
       LoomNearbyBearer.wifiDirect,
       LoomNearbyBearer.wifiAware,
     ];
-    return Scaffold(
+    return LoomSettingsPage(
       appBar: LoomSettingsAppBar(
         title: Text(tr(context, 'Nearby diagnostics', 'عیب‌یابی Nearby')),
       ),
-      body: LoomSettingsBackdrop(
-        child: ListView(
-          padding: const EdgeInsets.all(LoomSpacing.md),
-          children: [
-            LoomSettingsCard(
-              padding: const EdgeInsets.all(LoomSpacing.md),
-              child: Text(
-                tr(
-                  context,
-                  'Radio diagnostics plus the Internet-to-Nearby last-mile test. Offline Recipient creates a recipient-signed short lease; Gateway Deliver uses the Internet to fetch only that recipient’s encrypted pending traffic and forwards it over the selected nearby bearer.',
-                  'عیب‌یابی رادیو و تست آخرین‌مایل اینترنت به Nearby. حالت گیرنده آفلاین یک مجوز کوتاه‌عمر امضاشده توسط خود دستگاه می‌سازد؛ Gateway Deliver فقط پیام‌های رمز‌شده همان گیرنده را از اینترنت می‌گیرد و با bearer انتخابی تحویل می‌دهد.',
-                ),
+      body: ListView(
+        padding: const EdgeInsets.all(LoomSpacing.md),
+        children: [
+          LoomSettingsCard(
+            padding: const EdgeInsets.all(LoomSpacing.md),
+            child: Text(
+              tr(
+                context,
+                'Radio diagnostics plus the Internet-to-Nearby last-mile test. Offline Recipient creates a recipient-signed short lease; Gateway Deliver uses the Internet to fetch only that recipient’s encrypted pending traffic and forwards it over the selected nearby bearer.',
+                'عیب‌یابی رادیو و تست آخرین‌مایل اینترنت به Nearby. حالت گیرنده آفلاین یک مجوز کوتاه‌عمر امضاشده توسط خود دستگاه می‌سازد؛ Gateway Deliver فقط پیام‌های رمز‌شده همان گیرنده را از اینترنت می‌گیرد و با bearer انتخابی تحویل می‌دهد.',
               ),
             ),
-            const SizedBox(height: LoomSpacing.md),
-            for (final bearer in nativeBearers)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(LoomSpacing.sm),
-                  child: Column(
-                    children: [
-                      ListTile(
-                        leading: Icon(
-                          _supported.contains(bearer)
-                              ? LoomIcons.check_circle_rounded
-                              : LoomIcons.error_outline_rounded,
-                        ),
-                        title: Text(_label(bearer)),
-                        subtitle: Text(
-                          _supported.contains(bearer)
-                              ? 'Supported by this device'
-                              : 'Not reported as supported',
-                        ),
+          ),
+          const SizedBox(height: LoomSpacing.md),
+          for (final bearer in nativeBearers)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(LoomSpacing.sm),
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: Icon(
+                        _supported.contains(bearer)
+                            ? LoomIcons.check_circle_rounded
+                            : LoomIcons.error_outline_rounded,
                       ),
-                      if (_supported.contains(bearer)) ...[
-                        Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButton(
-                                onPressed: _busy
-                                    ? null
-                                    : _advertisingSessions.containsKey(bearer)
-                                    ? () => _stopAdvertising(bearer)
-                                    : () => _startAdvertising(bearer),
-                                child: Text(
-                                  _advertisingSessions.containsKey(bearer)
-                                      ? 'Stop advertise'
-                                      : 'Diagnostic advertise',
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: LoomSpacing.sm),
-                            Expanded(
-                              child: OutlinedButton(
-                                onPressed: _busy ? null : () => _scan(bearer),
-                                child: const Text('Diagnostic scan'),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: LoomSpacing.sm),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: FilledButton(
-                                onPressed: _busy
-                                    ? null
-                                    : _lastMileRecipientBearer == bearer
-                                    ? _stopLastMileRecipient
-                                    : _lastMileRecipientBearer == null
-                                    ? () => _startLastMileRecipient(bearer)
-                                    : null,
-                                child: Text(
-                                  _lastMileRecipientBearer == bearer
-                                      ? 'Stop Offline Recipient'
-                                      : 'Start Offline Recipient',
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: LoomSpacing.sm),
-                            Expanded(
-                              child: FilledButton(
-                                onPressed:
-                                    _busy || _lastMileRecipientBearer != null
-                                    ? null
-                                    : () => _deliverAsGateway(bearer),
-                                child: const Text('Gateway Deliver'),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            FilledButton.icon(
-              onPressed: _busy ? null : _requestPermissions,
-              icon: const Icon(LoomIcons.admin_panel_settings_outlined),
-              label: Text(
-                tr(
-                  context,
-                  'Request Nearby permissions',
-                  'درخواست مجوزهای Nearby',
-                ),
-              ),
-            ),
-            const SizedBox(height: LoomSpacing.sm),
-            OutlinedButton.icon(
-              onPressed: _busy ? null : _refresh,
-              icon: const Icon(LoomIcons.refresh_rounded),
-              label: Text(
-                tr(context, 'Refresh capabilities', 'بررسی دوباره قابلیت‌ها'),
-              ),
-            ),
-            const SizedBox(height: LoomSpacing.sm),
-            if (_foregroundBearer == null && _supported.isNotEmpty)
-              OutlinedButton.icon(
-                onPressed: _busy
-                    ? null
-                    : () => _startForeground(_supported.first),
-                icon: const Icon(LoomIcons.near_me_outlined),
-                label: const Text('Start Nearby foreground service'),
-              )
-            else if (_foregroundBearer != null &&
-                _lastMileRecipientBearer == null)
-              OutlinedButton.icon(
-                onPressed: _busy ? null : _stopForeground,
-                icon: const Icon(LoomIcons.call_end_rounded),
-                label: const Text('Stop Nearby foreground service'),
-              ),
-            const SizedBox(height: LoomSpacing.md),
-            LoomSettingsCard(
-              padding: const EdgeInsets.all(LoomSpacing.md),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (_busy)
-                    const Padding(
-                      padding: EdgeInsets.only(right: LoomSpacing.sm),
-                      child: SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                      title: Text(_label(bearer)),
+                      subtitle: Text(
+                        _supported.contains(bearer)
+                            ? 'Supported by this device'
+                            : 'Not reported as supported',
                       ),
                     ),
-                  Expanded(child: Text(_status)),
-                ],
+                    if (_supported.contains(bearer)) ...[
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: _busy
+                                  ? null
+                                  : _advertisingSessions.containsKey(bearer)
+                                  ? () => _stopAdvertising(bearer)
+                                  : () => _startAdvertising(bearer),
+                              child: Text(
+                                _advertisingSessions.containsKey(bearer)
+                                    ? 'Stop advertise'
+                                    : 'Diagnostic advertise',
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: LoomSpacing.sm),
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: _busy ? null : () => _scan(bearer),
+                              child: const Text('Diagnostic scan'),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: LoomSpacing.sm),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: FilledButton(
+                              onPressed: _busy
+                                  ? null
+                                  : _lastMileRecipientBearer == bearer
+                                  ? _stopLastMileRecipient
+                                  : _lastMileRecipientBearer == null
+                                  ? () => _startLastMileRecipient(bearer)
+                                  : null,
+                              child: Text(
+                                _lastMileRecipientBearer == bearer
+                                    ? 'Stop Offline Recipient'
+                                    : 'Start Offline Recipient',
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: LoomSpacing.sm),
+                          Expanded(
+                            child: FilledButton(
+                              onPressed:
+                                  _busy || _lastMileRecipientBearer != null
+                                  ? null
+                                  : () => _deliverAsGateway(bearer),
+                              child: const Text('Gateway Deliver'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ),
-          ],
-        ),
+          FilledButton.icon(
+            onPressed: _busy ? null : _requestPermissions,
+            icon: const Icon(LoomIcons.admin_panel_settings_outlined),
+            label: Text(
+              tr(
+                context,
+                'Request Nearby permissions',
+                'درخواست مجوزهای Nearby',
+              ),
+            ),
+          ),
+          const SizedBox(height: LoomSpacing.sm),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _refresh,
+            icon: const Icon(LoomIcons.refresh_rounded),
+            label: Text(
+              tr(context, 'Refresh capabilities', 'بررسی دوباره قابلیت‌ها'),
+            ),
+          ),
+          const SizedBox(height: LoomSpacing.sm),
+          if (_foregroundBearer == null && _supported.isNotEmpty)
+            OutlinedButton.icon(
+              onPressed: _busy
+                  ? null
+                  : () => _startForeground(_supported.first),
+              icon: const Icon(LoomIcons.near_me_outlined),
+              label: const Text('Start Nearby foreground service'),
+            )
+          else if (_foregroundBearer != null &&
+              _lastMileRecipientBearer == null)
+            OutlinedButton.icon(
+              onPressed: _busy ? null : _stopForeground,
+              icon: const Icon(LoomIcons.call_end_rounded),
+              label: const Text('Stop Nearby foreground service'),
+            ),
+          const SizedBox(height: LoomSpacing.md),
+          LoomSettingsCard(
+            padding: const EdgeInsets.all(LoomSpacing.md),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (_busy)
+                  const Padding(
+                    padding: EdgeInsets.only(right: LoomSpacing.sm),
+                    child: SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+                Expanded(child: Text(_status)),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
