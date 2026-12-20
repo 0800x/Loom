@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:io';
+import 'package:path_provider/path_provider.dart';
 
 import 'package:flutter/material.dart';
 
@@ -8,29 +10,60 @@ import '../../../app/loom_strings.dart';
 import '../application/playback_controller.dart';
 import 'playback_host.dart' show showLoomPlaybackDetails;
 
-/// A slim, Telegram-style docked bar for the music player.
-///
-/// Deliberately flat: a solid elevated surface with a hairline border, one
-/// line of track metadata, 38px transport buttons and a 2px progress hairline
-/// along the bottom edge. It mounts inside the messenger shell (above the
-/// bottom navigation and above the composer) instead of pushing the whole app
-/// down from the top of the screen.
+final loomMusicAtTop = _DockPosition();
+
+class _DockPosition extends ValueNotifier<bool> {
+  _DockPosition() : super(false) {
+    unawaited(_read());
+  }
+  bool _edited = false;
+  Future<void> _pending = Future.value();
+  Future<File> _file() async =>
+      File('${(await getApplicationSupportDirectory()).path}/music-dock');
+  Future<void> _read() async {
+    try {
+      final top = await (await _file()).readAsString();
+      if (!_edited) value = top == 'top';
+    } catch (_) {}
+  }
+
+  void select(bool top) {
+    _edited = true;
+    value = top;
+    _pending = _pending.then((_) async {
+      try {
+        final file = await _file();
+        await file.parent.create(recursive: true);
+        await file.writeAsString(top ? 'top' : 'bottom', flush: true);
+      } catch (_) {}
+    });
+  }
+}
+
 class LoomCompactPlaybackBar extends StatelessWidget {
-  const LoomCompactPlaybackBar({super.key, this.margin = EdgeInsets.zero});
+  const LoomCompactPlaybackBar({
+    super.key,
+    this.margin = EdgeInsets.zero,
+    this.top = false,
+  });
 
   /// Outer spacing applied only while the bar is visible, so the collapsed
   /// state occupies zero layout space.
   final EdgeInsetsGeometry margin;
+  final bool top;
 
   @override
   Widget build(BuildContext context) {
     final playback = LoomPlaybackController.instance;
     final reduceMotion = LoomAccessibility.fromContext(context).reduceMotion;
     return AnimatedBuilder(
-      animation: playback,
+      animation: Listenable.merge([playback, loomMusicAtTop]),
       builder: (context, _) {
         final visible =
-            playback.visible && playback.music && !playback.expanded;
+            top == loomMusicAtTop.value &&
+            playback.visible &&
+            playback.music &&
+            !playback.expanded;
         return AnimatedSwitcher(
           duration: reduceMotion ? Duration.zero : LoomMotion.base,
           switchInCurve: LoomMotion.standard,
@@ -44,7 +77,11 @@ class LoomCompactPlaybackBar extends StatelessWidget {
               ? const SizedBox.shrink(key: ValueKey('compact-player-hidden'))
               : Padding(
                   key: const ValueKey('compact-player-bar'),
-                  padding: margin,
+                  padding: margin.add(
+                    EdgeInsets.only(
+                      top: top ? MediaQuery.paddingOf(context).top : 0,
+                    ),
+                  ),
                   child: _CompactPlaybackBarBody(playback: playback),
                 ),
         );

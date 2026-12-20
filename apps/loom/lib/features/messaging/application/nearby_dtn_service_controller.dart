@@ -565,6 +565,28 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
     int lifecycleGeneration,
   ) async {
     final ordered = _orderedBearers(supportedBearers);
+    DateTime? awareRetry;
+    int failedAttaches = 0;
+    bool cooling(LoomNearbyBearer bearer) =>
+        bearer == LoomNearbyBearer.wifiAware &&
+        (awareRetry?.isAfter(DateTime.now()) ?? false);
+    void failed(LoomNearbyBearer bearer, Object error) {
+      errorMessage = _safeError(error);
+      if (bearer == LoomNearbyBearer.wifiAware &&
+          errorMessage == 'aware_attach_failed') {
+        awareRetry = DateTime.now().add(
+          Duration(
+            seconds: failedAttaches == 0
+                ? 10
+                : failedAttaches == 1
+                ? 30
+                : 60,
+          ),
+        );
+        failedAttaches++;
+      }
+    }
+
     var bearerIndex = 0;
     var gatewayTurn = true;
     _yieldMaintenance = false;
@@ -572,6 +594,7 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
       _priorityRoundRequested = false;
       var transferred = false;
       for (final bearer in ordered) {
+        if (cooling(bearer)) continue;
         if (!_enabled || !_isCurrentLifecycle(lifecycleGeneration)) return;
         try {
           final round = await _withRadio(
@@ -587,6 +610,10 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
               transferred ||
               round.inboundPacketsAccepted > 0 ||
               round.outboundPacketsAccepted > 0;
+          if (bearer == LoomNearbyBearer.wifiAware) {
+            failedAttaches = 0;
+            awareRetry = null;
+          }
           lastRound = round;
           status = LoomNearbyDtnServiceStatus.active;
           errorMessage = null;
@@ -594,7 +621,7 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
         } catch (error) {
           if (!_isCurrentLifecycle(lifecycleGeneration)) return;
           status = LoomNearbyDtnServiceStatus.active;
-          errorMessage = _safeError(error);
+          failed(bearer, error);
           notifyListeners();
         } finally {
           if (_enabled && _isCurrentLifecycle(lifecycleGeneration)) {
@@ -632,6 +659,7 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
         if (!runMessageGateway) bearerIndex++;
         gatewayTurn = !runMessageGateway;
         for (final bearer in maintenance) {
+          if (cooling(bearer)) continue;
           if (!_enabled ||
               !_isCurrentLifecycle(lifecycleGeneration) ||
               _priorityRoundRequested) {
@@ -668,7 +696,7 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
           } catch (error) {
             if (!_isCurrentLifecycle(lifecycleGeneration)) return;
             status = LoomNearbyDtnServiceStatus.active;
-            errorMessage = _safeError(error);
+            failed(bearer, error);
             notifyListeners();
           } finally {
             if (_enabled && _isCurrentLifecycle(lifecycleGeneration)) {
@@ -931,6 +959,9 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
       ].where(values.contains).toList(growable: false);
 
   static String _safeError(Object error) {
+    if (error.toString().contains('aware_attach_failed') ||
+        error.toString().contains('Wi-Fi Aware attach failed'))
+      return 'aware_attach_failed';
     final text = error.toString().replaceAll(RegExp(r'[\r\n]+'), ' ');
     return text.length <= 240 ? text : text.substring(0, 240);
   }

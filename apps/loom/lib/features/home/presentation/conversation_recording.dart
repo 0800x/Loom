@@ -356,6 +356,7 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
         );
       }
     }
+    _recordPointer = null;
     _held = false;
     _gestureEpoch++;
     unawaited(_closePreview());
@@ -462,24 +463,33 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
     }
   }
 
-  double _swipe = 0;
-  void _quickLock(DragUpdateDetails details) {
-    _swipe -= details.delta.dy;
-    if (_swipe < 48 ||
-        !_video ||
-        _voice.active ||
-        _retaking ||
-        widget.controller.text.trim().isNotEmpty ||
+  // Measure from pointer-down, including the distance before gesture slop.
+  // Keep the lock latch independent of the recognizer that wins the arena.
+  int? _recordPointer;
+  Offset _down = Offset.zero;
+  void _trackSlide(Offset position) {
+    final delta = position - _down;
+    if (!_video ||
+        delta.dy > -46 ||
+        -delta.dy < delta.dx.abs() ||
         !_canRetake(_gestureEpoch)) {
       return;
     }
-    _swipe = 0;
-    _gestureEpoch++;
-    _held = false;
-    _previewAllowed = true;
-    widget.focusNode.unfocus();
+    if (_held) {
+      _held = false;
+      _voice.lock();
+    } else if (!_voice.active &&
+        !_retaking &&
+        widget.controller.text.trim().isEmpty) {
+      _gestureEpoch++;
+      _previewAllowed = true;
+      widget.focusNode.unfocus();
+      unawaited(_voice.start(locked: true));
+    } else {
+      return;
+    }
+    _recordPointer = null;
     unawaited(HapticFeedback.selectionClick());
-    unawaited(_voice.start(locked: true));
   }
 
   Future<void> _sendVoice() async {
@@ -1065,17 +1075,36 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
                         unawaited(_voice.start(locked: true));
                       }
                     : null,
-                child: GestureDetector(
-                  onVerticalDragStart: _video && !active && !hasText
-                      ? (_) => _swipe = 0
-                      : null,
-                  onVerticalDragUpdate: _video && !active && !hasText
-                      ? _quickLock
-                      : null,
+                child: Listener(
+                  behavior: HitTestBehavior.opaque,
+                  onPointerDown: (e) {
+                    if (_recordPointer == null &&
+                        _video &&
+                        !active &&
+                        !hasText &&
+                        widget.enabled &&
+                        !widget.sending) {
+                      _recordPointer = e.pointer;
+                      _down = e.position;
+                    }
+                  },
+                  onPointerMove: (e) {
+                    if (_recordPointer == e.pointer) _trackSlide(e.position);
+                  },
+                  onPointerUp: (e) {
+                    if (_recordPointer == e.pointer) {
+                      _trackSlide(e.position);
+                      _recordPointer = null;
+                    }
+                  },
+                  onPointerCancel: (e) {
+                    if (_recordPointer == e.pointer) _recordPointer = null;
+                  },
                   child: LoomHoldRecordAction(
                     onStart: _begin,
                     onMove: _move,
-                    onEnd: (_) async {
+                    onEnd: (details) async {
+                      if (_held && _video) _trackSlide(details.globalPosition);
                       final epoch = _gestureEpoch;
                       final held = _held;
                       _held = false;

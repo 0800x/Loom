@@ -618,7 +618,20 @@ class _LoomNearbyDiagnosticsScreenState
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
                   ),
-                Expanded(child: Text(_status)),
+                Expanded(
+                  child: Text(
+                    _status.contains('aware_attach_failed') ||
+                            _status.contains('Wi-Fi Aware attach failed')
+                        ? tr(
+                            context,
+                            'Android could not start Wi-Fi Aware. Check Nearby permissions, turn off hotspot and try again.',
+                            'اندروید نتوانست Wi-Fi Aware را فعال کند. مجوز دستگاه‌های اطراف را بررسی کن، هات‌اسپات را ببند و دوباره تلاش کن.',
+                          )
+                        : _status,
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ],
             ),
           ),

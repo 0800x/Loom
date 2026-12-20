@@ -841,26 +841,23 @@ class _ConversationPaneState extends State<_ConversationPane>
         return;
       }
       if (choice == 'gif') {
-        final selected = await openFile(
-          acceptedTypeGroups: const [
-            XTypeGroup(
-              label: 'GIF',
-              extensions: ['gif'],
-              mimeTypes: ['image/gif'],
-            ),
-          ],
-        );
-        if (selected == null ||
-            !mounted ||
+        final identity = messaging.onboarding.committedIdentity?.identityId;
+        if (identity == null) return;
+        final file = await _chooseGif(context, _SavedGifs(identity));
+        if (file == null) return;
+        if (!mounted ||
             LoomAppLock.instance.locked ||
-            widget.conversation?.id != conversation.id) {
+            widget.conversation?.id != conversation.id ||
+            identity != messaging.onboarding.committedIdentity?.identityId) {
+          await file.delete();
           return;
         }
         messaging.stagePickedMedia(
           conversation.id,
-          File(selected.path),
+          file,
           false,
           kind: 'image',
+          owned: true,
         );
         await _previewPendingMedia();
         return;
@@ -1243,6 +1240,20 @@ class _ConversationPaneState extends State<_ConversationPane>
           waveform: pending.waveform,
           reply: reply,
         );
+        if (ok &&
+            pending.kind == 'image' &&
+            pending.file.path.toLowerCase().endsWith('.gif')) {
+          final identity = messaging.onboarding.committedIdentity?.identityId;
+          if (identity != null && !LoomAppLock.instance.locked) {
+            try {
+              if (await pending.file.length() <= _SavedGifs.limit) {
+                await _SavedGifs(
+                  identity,
+                ).save(await pending.file.readAsBytes());
+              }
+            } catch (_) {}
+          }
+        }
         if (ok && messaging.pendingMedia == pending) {
           messaging.discardPendingMedia();
         }

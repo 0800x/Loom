@@ -5,6 +5,7 @@ import '../../../app/appearance_preferences.dart';
 import '../../../app/chat_wallpaper.dart';
 import '../../../app/loom_strings.dart';
 import 'chat_wallpaper_editor.dart';
+import '../../media/presentation/compact_playback_bar.dart';
 
 class LoomAppearancePanel extends StatefulWidget {
   const LoomAppearancePanel({
@@ -123,6 +124,30 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel> {
     final appearance = LoomAppearanceScope.maybeOf(context);
     final sections = <Widget>[
       _previewColumn(context),
+      _section(
+        context,
+        tr(context, 'Music player', 'پخش‌کنندهٔ موسیقی'),
+        ValueListenableBuilder<bool>(
+          valueListenable: loomMusicAtTop,
+          builder: (context, top, _) => SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<bool>(
+              segments: [
+                ButtonSegment(
+                  value: true,
+                  label: Text(tr(context, 'Top', 'بالا')),
+                ),
+                ButtonSegment(
+                  value: false,
+                  label: Text(tr(context, 'Bottom', 'پایین')),
+                ),
+              ],
+              selected: {top},
+              onSelectionChanged: (v) => loomMusicAtTop.select(v.single),
+            ),
+          ),
+        ),
+      ),
       _section(context, tr(context, 'Theme', 'تم'), _themeCards(context)),
       _section(
         context,

@@ -234,43 +234,49 @@ class _LocationShareSheetState extends State<_LocationShareSheet> {
                                   setState(() => minutes = v.single),
                             ),
                           const SizedBox(height: 6),
-                          FilledButton.icon(
-                            style: FilledButton.styleFrom(
-                              minimumSize: const Size(0, 48),
+                          LoomGlassSurface(
+                            radius: 27,
+                            liveBackdrop: true,
+                            tint: context.loom.primary.withValues(alpha: .21),
+                            child: TextButton.icon(
+                              style: TextButton.styleFrom(
+                                foregroundColor: context.loom.primaryStrong,
+                                minimumSize: const Size(0, 48),
+                              ),
+                              icon: Icon(
+                                live
+                                    ? LoomIcons.share_location_outlined
+                                    : LoomIcons.send_rounded,
+                              ),
+                              label: Text(
+                                live
+                                    ? tr(
+                                        context,
+                                        'Share for $minutes min',
+                                        'اشتراک برای $minutes دقیقه',
+                                      )
+                                    : touched
+                                    ? tr(
+                                        context,
+                                        'Send selected pin',
+                                        'ارسال نقطه انتخابی',
+                                      )
+                                    : tr(
+                                        context,
+                                        'Send current location',
+                                        'ارسال موقعیت فعلی',
+                                      ),
+                              ),
+                              onPressed: !ready || (busy && !touched)
+                                  ? null
+                                  : () => Navigator.pop(context, (
+                                      duration: Duration(
+                                        minutes: live ? minutes : 0,
+                                      ),
+                                      point: pin,
+                                      position: position,
+                                    )),
                             ),
-                            icon: Icon(
-                              live
-                                  ? LoomIcons.share_location_outlined
-                                  : LoomIcons.send_rounded,
-                            ),
-                            label: Text(
-                              live
-                                  ? tr(
-                                      context,
-                                      'Share for $minutes min',
-                                      'اشتراک برای $minutes دقیقه',
-                                    )
-                                  : touched
-                                  ? tr(
-                                      context,
-                                      'Send selected pin',
-                                      'ارسال نقطه انتخابی',
-                                    )
-                                  : tr(
-                                      context,
-                                      'Send current location',
-                                      'ارسال موقعیت فعلی',
-                                    ),
-                            ),
-                            onPressed: !ready || (busy && !touched)
-                                ? null
-                                : () => Navigator.pop(context, (
-                                    duration: Duration(
-                                      minutes: live ? minutes : 0,
-                                    ),
-                                    point: pin,
-                                    position: position,
-                                  )),
                           ),
                         ],
                       ),
@@ -831,6 +837,49 @@ class _RichMessageContentState extends State<_RichMessageContent> {
                           ),
                         ),
                       ),
+                      if (media['animated'] == true &&
+                          widget.messaging?.onboarding.committedIdentity !=
+                              null)
+                        PositionedDirectional(
+                          end: 4,
+                          top: 4,
+                          child: IconButton.filledTonal(
+                            tooltip: tr(context, 'Save GIF', 'ذخیرهٔ گیف'),
+                            icon: const Icon(LoomIcons.bookmark_border_rounded),
+                            onPressed: () async {
+                              final id = widget
+                                  .messaging
+                                  ?.onboarding
+                                  .committedIdentity
+                                  ?.identityId;
+                              final bytes = _bytes;
+                              if (id == null ||
+                                  bytes == null ||
+                                  LoomAppLock.instance.locked)
+                                return;
+                              try {
+                                await _SavedGifs(id).save(bytes);
+                                if (context.mounted) {
+                                  _showComingSoon(
+                                    context,
+                                    tr(context, 'GIF saved', 'گیف ذخیره شد'),
+                                  );
+                                }
+                              } catch (_) {
+                                if (context.mounted) {
+                                  _showComingSoon(
+                                    context,
+                                    tr(
+                                      context,
+                                      'Cannot save GIF. Limit 8 MiB.',
+                                      'ذخیره ممکن نشد. سقف حجم ۸ مگابایت است.',
+                                    ),
+                                  );
+                                }
+                              }
+                            },
+                          ),
+                        ),
                       if (media['animated'] == true)
                         PositionedDirectional(
                           top: 8,
@@ -1055,6 +1104,10 @@ class _RichMessageContentState extends State<_RichMessageContent> {
         widget.message.record.senderAddress.toLowerCase() ==
         widget.messaging?.onboarding.receipt?.address.toLowerCase();
     return GestureDetector(
+      key: ValueKey(
+        'map-${widget.message.record.conversationId}-${point.latitude}-${point.longitude}',
+      ),
+      behavior: HitTestBehavior.opaque,
       onTap: () => _openLocation(point),
       child: SizedBox(
         height: 148,

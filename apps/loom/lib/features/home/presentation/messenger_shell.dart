@@ -2,6 +2,9 @@ import '../../messaging/presentation/location_status.dart';
 import '../../messaging/presentation/map_launcher.dart';
 
 import 'dart:async';
+import 'dart:convert';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:cryptography/cryptography.dart' show Sha256;
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -75,6 +78,7 @@ import '../../groups/presentation/group_attachment.dart';
 import '../../groups/presentation/group_join_screen.dart';
 
 part 'conversation_pane.dart';
+part 'saved_gifs.dart';
 part 'conversation_chrome.dart';
 part 'settings_search.dart';
 part 'conversation_actions.dart';
@@ -436,155 +440,195 @@ class _CompactLayoutState extends State<_CompactLayout>
         body: SafeArea(
           top: false,
           bottom: false,
-          child: Stack(
-            key: _conversationStackKey,
-            children: [
-              Positioned.fill(
-                child: Offstage(
-                  offstage: showConversation,
-                  child: SafeArea(
-                    top: widget.selected != 3,
-                    child: TickerMode(
-                      enabled: !showConversation,
-                      child: SlideTransition(
-                        position: _destinationAnimation.drive(
-                          Tween<Offset>(
-                            begin: Offset(
-                              Directionality.of(context) == TextDirection.rtl
-                                  ? -.18 * _tabDirection
-                                  : .18 * _tabDirection,
-                              0,
+          child: _PlayerDockLayout(
+            child: Stack(
+              key: _conversationStackKey,
+              children: [
+                Positioned.fill(
+                  child: Offstage(
+                    offstage: showConversation,
+                    child: SafeArea(
+                      top: widget.selected != 3 && widget.selected != 1,
+                      child: TickerMode(
+                        enabled: !showConversation,
+                        child: SlideTransition(
+                          position: _destinationAnimation.drive(
+                            Tween<Offset>(
+                              begin: Offset(
+                                Directionality.of(context) == TextDirection.rtl
+                                    ? -.18 * _tabDirection
+                                    : .18 * _tabDirection,
+                                0,
+                              ),
+                              end: Offset.zero,
+                            ).chain(CurveTween(curve: LoomMotion.standard)),
+                          ),
+                          child: LoomSectionSwipe(
+                            enabled: !showConversation,
+                            onPrevious: widget.selected > 0
+                                ? () => widget.onSelected(widget.selected - 1)
+                                : null,
+                            onNext: widget.selected < 3
+                                ? () => widget.onSelected(widget.selected + 1)
+                                : null,
+                            child: IndexedStack(
+                              index: widget.selected,
+                              children: [
+                                for (var i = 0; i < pages.length; i++)
+                                  _visited.contains(i)
+                                      ? ExcludeFocus(
+                                          excluding:
+                                              showConversation ||
+                                              i != widget.selected,
+                                          child: TickerMode(
+                                            enabled:
+                                                !showConversation &&
+                                                i == widget.selected,
+                                            child: pages[i],
+                                          ),
+                                        )
+                                      : const SizedBox.shrink(),
+                              ],
                             ),
-                            end: Offset.zero,
-                          ).chain(CurveTween(curve: LoomMotion.standard)),
-                        ),
-                        child: LoomSectionSwipe(
-                          enabled: !showConversation,
-                          onPrevious: widget.selected > 0
-                              ? () => widget.onSelected(widget.selected - 1)
-                              : null,
-                          onNext: widget.selected < 3
-                              ? () => widget.onSelected(widget.selected + 1)
-                              : null,
-                          child: IndexedStack(
-                            index: widget.selected,
-                            children: [
-                              for (var i = 0; i < pages.length; i++)
-                                _visited.contains(i)
-                                    ? ExcludeFocus(
-                                        excluding:
-                                            showConversation ||
-                                            i != widget.selected,
-                                        child: TickerMode(
-                                          enabled:
-                                              !showConversation &&
-                                              i == widget.selected,
-                                          child: pages[i],
-                                        ),
-                                      )
-                                    : const SizedBox.shrink(),
-                            ],
                           ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              Positioned.fill(
-                // Outgoing chat chrome remains painted during the fade. It
-                // must stop intercepting taps and focus as soon as Back wins.
-                child: IgnorePointer(
-                  ignoring: !showConversation,
-                  child: ExcludeFocus(
-                    excluding: !showConversation,
-                    child: ExcludeSemantics(
+                Positioned.fill(
+                  // Outgoing chat chrome remains painted during the fade. It
+                  // must stop intercepting taps and focus as soon as Back wins.
+                  child: IgnorePointer(
+                    ignoring: !showConversation,
+                    child: ExcludeFocus(
                       excluding: !showConversation,
-                      child: AnimatedSwitcher(
-                        duration: reduceMotion
-                            ? Duration.zero
-                            : LoomMotion.route,
-                        switchInCurve: LoomMotion.linear,
-                        switchOutCurve: LoomMotion.linear,
-                        transitionBuilder: (child, animation) {
-                          if (child is SizedBox) return child;
-                          return LayoutBuilder(
-                            builder: (context, constraints) {
-                              final destination =
-                                  Offset.zero & constraints.biggest;
-                              final key = child.key;
-                              final global = key is ValueKey<String?>
-                                  ? _conversationOrigins[key.value ?? 'preview']
-                                  : null;
-                              final stack = _conversationStackKey.currentContext
-                                  ?.findRenderObject();
-                              final source =
-                                  global != null && stack is RenderBox
-                                  ? stack.globalToLocal(global.topLeft) &
-                                        global.size
-                                  : destination;
-                              return Stack(
-                                fit: StackFit.expand,
-                                children: [
-                                  LoomContainerTransform(
-                                    animation: animation,
-                                    origin: source,
-                                    destination: destination,
-                                    radius: 0,
-                                    child: TickerMode(
-                                      enabled:
-                                          showConversation &&
-                                          child.key ==
-                                              ValueKey(
-                                                widget.selectedConversationId,
-                                              ),
-                                      child: child,
+                      child: ExcludeSemantics(
+                        excluding: !showConversation,
+                        child: AnimatedSwitcher(
+                          duration: reduceMotion
+                              ? Duration.zero
+                              : LoomMotion.route,
+                          switchInCurve: LoomMotion.linear,
+                          switchOutCurve: LoomMotion.linear,
+                          transitionBuilder: (child, animation) {
+                            if (child is SizedBox) return child;
+                            return LayoutBuilder(
+                              builder: (context, constraints) {
+                                final destination =
+                                    Offset.zero & constraints.biggest;
+                                final key = child.key;
+                                final global = key is ValueKey<String?>
+                                    ? _conversationOrigins[key.value ??
+                                          'preview']
+                                    : null;
+                                final stack = _conversationStackKey
+                                    .currentContext
+                                    ?.findRenderObject();
+                                final source =
+                                    global != null && stack is RenderBox
+                                    ? stack.globalToLocal(global.topLeft) &
+                                          global.size
+                                    : destination;
+                                return Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    LoomContainerTransform(
+                                      animation: animation,
+                                      origin: source,
+                                      destination: destination,
+                                      radius: 0,
+                                      child: TickerMode(
+                                        enabled:
+                                            showConversation &&
+                                            child.key ==
+                                                ValueKey(
+                                                  widget.selectedConversationId,
+                                                ),
+                                        child: child,
+                                      ),
                                     ),
-                                  ),
-                                ],
-                              );
-                            },
-                          );
-                        },
-                        child: showConversation
-                            ? _ConversationPane(
-                                key: ValueKey(widget.selectedConversationId),
-                                preview: widget.preview,
-                                drafts: widget.drafts,
-                                messaging: widget.messaging,
-                                conversation: widget.selectedConversation,
-                                onBack: widget.onCloseConversation,
-                              )
-                            : const SizedBox.shrink(),
+                                  ],
+                                );
+                              },
+                            );
+                          },
+                          child: showConversation
+                              ? _ConversationPane(
+                                  key: ValueKey(widget.selectedConversationId),
+                                  preview: widget.preview,
+                                  drafts: widget.drafts,
+                                  messaging: widget.messaging,
+                                  conversation: widget.selectedConversation,
+                                  onBack: widget.onCloseConversation,
+                                )
+                              : const SizedBox.shrink(),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              if (!showConversation)
-                PositionedDirectional(
-                  start: LoomSpacing.sm,
-                  end: LoomSpacing.sm,
-                  bottom: LoomSpacing.xs + MediaQuery.paddingOf(context).bottom,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Telegram-style docked mini player: slim bar right
-                      // above the navigation, zero footprint while hidden.
-                      const LoomCompactPlaybackBar(
-                        margin: EdgeInsets.only(bottom: 6),
-                      ),
-                      _BottomNavigation(
-                        selected: widget.selected,
-                        onSelected: widget.onSelected,
-                      ),
-                    ],
+                if (!showConversation)
+                  PositionedDirectional(
+                    start: LoomSpacing.sm,
+                    end: LoomSpacing.sm,
+                    bottom:
+                        LoomSpacing.xs + MediaQuery.paddingOf(context).bottom,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Telegram-style docked mini player: slim bar right
+                        // above the navigation, zero footprint while hidden.
+                        const LoomCompactPlaybackBar(
+                          margin: EdgeInsets.only(bottom: 6),
+                        ),
+                        _BottomNavigation(
+                          selected: widget.selected,
+                          onSelected: widget.onSelected,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _PlayerDockLayout extends StatelessWidget {
+  const _PlayerDockLayout({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final playback = LoomPlaybackController.instance;
+    return ListenableBuilder(
+      listenable: Listenable.merge([playback, loomMusicAtTop]),
+      child: child,
+      builder: (context, body) {
+        final docked =
+            loomMusicAtTop.value &&
+            playback.visible &&
+            playback.music &&
+            !playback.expanded;
+        return Column(
+          children: [
+            const LoomCompactPlaybackBar(
+              top: true,
+              margin: EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+            ),
+            Expanded(
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: docked,
+                child: body!,
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -628,100 +672,102 @@ class _WideLayout extends StatelessWidget {
     final playerDocked =
         selected == 0 && selectedConversation != null && !preview;
     return Scaffold(
-      body: Stack(
-        children: [
-          SafeArea(
-            child: Row(
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: AlignmentDirectional.topStart,
-                      end: AlignmentDirectional.bottomEnd,
-                      colors: [palette.surface, palette.surfaceElevated],
-                    ),
-                  ),
-                  child: Container(
-                    width: LoomSizing.navRail,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: LoomSpacing.xs,
-                      vertical: LoomSpacing.md,
-                    ),
-                    child: _DesktopNavigation(
-                      selected: selected,
-                      onSelected: onSelected,
-                    ),
-                  ),
-                ),
-                VerticalDivider(width: 1, color: palette.border),
-                if (selected == 0) ...[
-                  SizedBox(
-                    width: listWidth.clamp(
-                      260,
-                      MediaQuery.sizeOf(context).width * .36,
-                    ),
-                    child: _ChatList(
-                      preview: preview,
-                      messaging: messaging,
-                      selectedConversationId: selectedConversationId,
-                      onConversationSelected: onOpenConversation,
-                      onNewChat: onNewChat,
-                    ),
-                  ),
-                  MouseRegion(
-                    cursor: SystemMouseCursors.resizeColumn,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onHorizontalDragUpdate: (event) => onResizeList?.call(
-                        event.delta.dx *
-                            (Directionality.of(context) == TextDirection.rtl
-                                ? -1
-                                : 1),
+      body: _PlayerDockLayout(
+        child: Stack(
+          children: [
+            SafeArea(
+              child: Row(
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: AlignmentDirectional.topStart,
+                        end: AlignmentDirectional.bottomEnd,
+                        colors: [palette.surface, palette.surfaceElevated],
                       ),
-                      child: _ListResizeHandle(color: palette.border),
+                    ),
+                    child: Container(
+                      width: LoomSizing.navRail,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: LoomSpacing.xs,
+                        vertical: LoomSpacing.md,
+                      ),
+                      child: _DesktopNavigation(
+                        selected: selected,
+                        onSelected: onSelected,
+                      ),
                     ),
                   ),
-                  Expanded(
-                    child: _ConversationPane(
-                      preview: preview,
-                      drafts: drafts,
-                      messaging: messaging,
-                      conversation: selectedConversation,
-                      onToggleDetails: onToggleDetails,
-                    ),
-                  ),
-                  if (showDetails &&
-                      MediaQuery.sizeOf(context).width >= 1320) ...[
-                    VerticalDivider(width: 1, color: palette.border),
+                  VerticalDivider(width: 1, color: palette.border),
+                  if (selected == 0) ...[
                     SizedBox(
-                      width: 320,
-                      child: _DetailsPane(
+                      width: listWidth.clamp(
+                        260,
+                        MediaQuery.sizeOf(context).width * .36,
+                      ),
+                      child: _ChatList(
                         preview: preview,
                         messaging: messaging,
-                        conversation: selectedConversation,
+                        selectedConversationId: selectedConversationId,
+                        onConversationSelected: onOpenConversation,
+                        onNewChat: onNewChat,
                       ),
                     ),
-                  ],
-                ] else
-                  Expanded(child: _destination(selected, preview, messaging)),
-              ],
+                    MouseRegion(
+                      cursor: SystemMouseCursors.resizeColumn,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onHorizontalDragUpdate: (event) => onResizeList?.call(
+                          event.delta.dx *
+                              (Directionality.of(context) == TextDirection.rtl
+                                  ? -1
+                                  : 1),
+                        ),
+                        child: _ListResizeHandle(color: palette.border),
+                      ),
+                    ),
+                    Expanded(
+                      child: _ConversationPane(
+                        preview: preview,
+                        drafts: drafts,
+                        messaging: messaging,
+                        conversation: selectedConversation,
+                        onToggleDetails: onToggleDetails,
+                      ),
+                    ),
+                    if (showDetails &&
+                        MediaQuery.sizeOf(context).width >= 1320) ...[
+                      VerticalDivider(width: 1, color: palette.border),
+                      SizedBox(
+                        width: 320,
+                        child: _DetailsPane(
+                          preview: preview,
+                          messaging: messaging,
+                          conversation: selectedConversation,
+                        ),
+                      ),
+                    ],
+                  ] else
+                    Expanded(child: _destination(selected, preview, messaging)),
+                ],
+              ),
             ),
-          ),
-          if (!playerDocked)
-            PositionedDirectional(
-              bottom: 14,
-              start: 0,
-              end: 0,
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 520),
-                  child: const LoomCompactPlaybackBar(
-                    margin: EdgeInsets.symmetric(horizontal: 24),
+            if (!playerDocked)
+              PositionedDirectional(
+                bottom: 14,
+                start: 0,
+                end: 0,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    child: const LoomCompactPlaybackBar(
+                      margin: EdgeInsets.symmetric(horizontal: 24),
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

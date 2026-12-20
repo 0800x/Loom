@@ -82,22 +82,11 @@ class _LoomNearbyModeScreenState extends State<LoomNearbyModeScreen> {
                           'مسیرهای پشتیبانی‌شده',
                         ),
                         showDivider: false,
-                        trailing: Flexible(
-                          child: Text(
-                            controller.supportedBearers.isEmpty
-                                ? tr(
-                                    context,
-                                    'Not probed yet',
-                                    'هنوز بررسی نشده',
-                                  )
-                                : controller.supportedBearers
-                                      .map(_bearerLabel)
-                                      .join(' • '),
-                            textAlign: TextAlign.end,
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: context.loom.textSecondary),
-                          ),
-                        ),
+                        subtitle: controller.supportedBearers.isEmpty
+                            ? tr(context, 'Not probed yet', 'هنوز بررسی نشده')
+                            : controller.supportedBearers
+                                  .map(_bearerLabel)
+                                  .join(' · '),
                       ),
                     ],
                   ),
@@ -189,8 +178,10 @@ class _LoomNearbyModeScreenState extends State<LoomNearbyModeScreen> {
 
   Widget _statusHero(BuildContext context, bool active, String status) {
     final reduceMotion = LoomAccessibility.fromContext(context).reduceMotion;
-    return LoomSettingsCard(
-      padding: const EdgeInsets.all(LoomSpacing.lg),
+    return LoomGlassSurface(
+      radius: 24,
+      liveBackdrop: true,
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -263,8 +254,8 @@ class _LoomNearbyModeScreenState extends State<LoomNearbyModeScreen> {
           Text(
             tr(
               context,
-              'When enabled, Loom keeps a user-visible Nearby foreground lifetime and exchanges opaque DTN packets over supported Bluetooth LE, Wi-Fi Direct and Wi-Fi Aware links. Relay peers never receive message plaintext or account identifiers from discovery beacons.',
-              'وقتی فعال باشد، لوم یک سرویس قابل‌مشاهده Nearby نگه می‌دارد و بسته‌های رمز‌شده DTN را از مسیرهای پشتیبانی‌شده Bluetooth LE، Wi-Fi Direct و Wi-Fi Aware جابه‌جا می‌کند. همتاهای رله متن پیام یا شناسه حساب را از اعلان‌های کشف دریافت نمی‌کنند.',
+              'Exchange encrypted messages nearby. Android shows a notification while active.',
+              'پیام‌های رمزگذاری‌شده را با دستگاه‌های اطراف ردوبدل کن. اندروید هنگام فعالیت اعلان نشان می‌دهد.',
             ),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: context.loom.textSecondary,
@@ -275,7 +266,14 @@ class _LoomNearbyModeScreenState extends State<LoomNearbyModeScreen> {
               widget.controller.errorMessage!.isNotEmpty) ...[
             const SizedBox(height: LoomSpacing.sm),
             Text(
-              widget.controller.status == LoomNearbyDtnServiceStatus.active
+              widget.controller.errorMessage == 'aware_attach_failed'
+                  ? tr(
+                      context,
+                      'Wi-Fi Aware is busy. Retrying shortly. Other available links stay active.',
+                      'اتصال Wi-Fi Aware فعلاً ممکن نیست. دوباره تلاش می‌کنیم. مسیرهای دیگر فعال می‌مانند.',
+                    )
+                  : widget.controller.status ==
+                        LoomNearbyDtnServiceStatus.active
                   ? tr(
                       context,
                       'Optional bearer error: ${widget.controller.errorMessage}',

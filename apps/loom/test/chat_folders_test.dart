@@ -154,20 +154,16 @@ void main() {
       await tester.pump();
 
       expect(find.text('Chat Folders'), findsWidgets);
-      expect(find.text('Recommended Folders'), findsOneWidget);
-      expect(find.text('Muted'), findsOneWidget);
-      expect(find.text('All Chats'), findsNothing);
-      // The settings page is a lazy ListView: bring the section into the tree first.
+      expect(find.text('All Chats'), findsOneWidget);
+      expect(find.textContaining('No folders added'), findsOneWidget);
+      expect(find.text('Create New Folder'), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.textContaining('No folders added'),
-        200,
+        find.text('Muted'),
+        180,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.textContaining('No folders added'), findsOneWidget);
-
-      await tester.drag(find.byType(ListView).first, const Offset(0, -420));
-      await tester.pumpAndSettle();
-      expect(find.text('Create New Folder'), findsOneWidget);
+      expect(find.text('Recommended Folders'), findsOneWidget);
+      expect(find.text('Muted'), findsOneWidget);
     },
   );
 

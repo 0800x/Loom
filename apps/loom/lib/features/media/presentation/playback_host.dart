@@ -273,12 +273,48 @@ Future<void> showLoomPlaybackDetails(
   if (playback.expanded) return;
   playback.setExpanded(true);
   try {
-    await showLoomSurface<void>(
-      context: context,
-      origin: origin,
-      identity: 'music-player',
-      fullscreen: true,
-      builder: (_) => const _PlaybackDetails(),
+    final size = MediaQuery.sizeOf(context);
+    final start =
+        origin ?? Rect.fromLTWH(12, size.height - 92, size.width - 24, 60);
+    final duration = _motionDuration(context, 340);
+    await Navigator.of(context, rootNavigator: true).push<void>(
+      PageRouteBuilder<void>(
+        transitionDuration: duration,
+        reverseTransitionDuration: _motionDuration(context, 270),
+        pageBuilder: (_, _, _) => const _PlaybackDetails(),
+        transitionsBuilder: (_, animation, _, child) {
+          final progress = animation.drive(
+            CurveTween(curve: Curves.easeOutCubic),
+          );
+          return AnimatedBuilder(
+            animation: progress,
+            child: RepaintBoundary(child: child),
+            builder: (context, body) {
+              final t = progress.value;
+              if (t == 1) return body!;
+              final rect = Rect.lerp(start, Offset.zero & size, t)!;
+              return Stack(
+                children: [
+                  Positioned.fromRect(
+                    rect: rect,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(26 * (1 - t)),
+                      child: OverflowBox(
+                        alignment: Alignment.topCenter,
+                        minWidth: size.width,
+                        maxWidth: size.width,
+                        minHeight: size.height,
+                        maxHeight: size.height,
+                        child: body,
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      ),
     );
   } finally {
     playback.setExpanded(false);

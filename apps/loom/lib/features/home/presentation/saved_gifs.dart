@@ -1,0 +1,275 @@
+part of 'messenger_shell.dart';
+
+// Files outlive the HTTP cache. The key index is separate for each account.
+class _SavedGifs {
+  const _SavedGifs(this.identity);
+  final String identity;
+  static const _vault = FlutterSecureStorage();
+  static Future<void> _tail = Future.value();
+  static const limit = 8 * 1024 * 1024;
+  String get _index => 'loom.gifs.v1.$identity';
+  Future<Map<String, dynamic>> entries() async {
+    if (LoomAppLock.instance.locked) return {};
+    final raw = await _vault.read(key: _index);
+    return raw == null || LoomAppLock.instance.locked
+        ? {}
+        : jsonDecode(raw) as Map<String, dynamic>;
+  }
+
+  Future<File> _file(String id) async {
+    if (!RegExp(r'^[a-f0-9]{64}$').hasMatch(id)) throw const FormatException();
+    final root = await getApplicationSupportDirectory();
+    return File('${root.path}/saved-gifs/$id.bin');
+  }
+
+  Future<Uint8List?> load(String id) async {
+    final entry = (await entries())[id];
+    if (entry == null) return null;
+    final file = await _file(id);
+    if (await file.length() > limit + 1024) return null;
+    final clear = await LoomEncryptedMedia.decrypt(
+      await file.readAsBytes(),
+      entry['key'] as String,
+      entry['size'] as int,
+    );
+    if (LoomAppLock.instance.locked) {
+      clear.fillRange(0, clear.length, 0);
+      return null;
+    }
+    return clear;
+  }
+
+  Future<void> remove(String id) =>
+      _tail = _tail.catchError((Object _) {}).then((_) async {
+        final index = await entries();
+        if (index.remove(id) == null) return;
+        await _vault.write(key: _index, value: jsonEncode(index));
+        await _delete(id);
+      });
+  Future<void> _delete(String id) async {
+    try {
+      await (await _file(id)).delete();
+    } on FileSystemException {
+      return;
+    }
+  }
+
+  Future<void> save(Uint8List bytes) async {
+    if (bytes.length > limit ||
+        bytes.length < 10 ||
+        !['GIF87a', 'GIF89a'].contains(String.fromCharCodes(bytes.take(6)))) {
+      throw const FormatException();
+    }
+    final copy = Uint8List.fromList(bytes);
+    try {
+      await (_tail = _tail.catchError((Object _) {}).then((_) async {
+        if (LoomAppLock.instance.locked) return;
+        final hash = await Sha256().hash(<int>[
+          ...utf8.encode(identity),
+          ...copy,
+        ]);
+        final id = hash.bytes
+            .map((b) => b.toRadixString(16).padLeft(2, '0'))
+            .join();
+        final index = await entries();
+        if (LoomAppLock.instance.locked) return;
+        final entry = index.remove(id);
+        if (entry != null && await (await _file(id)).exists()) {
+          index[id] = entry;
+        } else {
+          final encrypted = await LoomEncryptedMedia.encrypt(copy);
+          if (LoomAppLock.instance.locked) return;
+          final file = await _file(id);
+          await file.parent.create(recursive: true);
+          await file.writeAsBytes(encrypted.bytes, flush: true);
+          index[id] = {'key': encrypted.key, 'size': copy.length};
+        }
+        final expired = <String>[];
+        while (index.length > 24 ||
+            index.values.fold<int>(
+                  0,
+                  (sum, item) => sum + (item['size'] as int),
+                ) >
+                64 * 1024 * 1024) {
+          expired.add(index.keys.first);
+          index.remove(expired.last);
+        }
+        await _vault.write(key: _index, value: jsonEncode(index));
+        for (final old in expired) {
+          await _delete(old);
+        }
+      }));
+    } finally {
+      copy.fillRange(0, copy.length, 0);
+    }
+  }
+}
+
+Future<File?> _chooseGif(BuildContext context, _SavedGifs store) async {
+  var ids = <String>[];
+  try {
+    ids = (await store.entries()).keys.toList().reversed.toList();
+  } catch (_) {}
+  if (!context.mounted || LoomAppLock.instance.locked) return null;
+  final pick = await showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    useSafeArea: true,
+    builder: (sheet) => StatefulBuilder(
+      builder: (context, refresh) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: LoomGlassSurface(
+            radius: 30,
+            liveBackdrop: true,
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        tr(context, 'Saved GIFs', 'گیف‌های ذخیره‌شده'),
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: () => Navigator.pop(sheet, 'import'),
+                      icon: const Icon(LoomIcons.add_rounded),
+                      label: Text(tr(context, 'Import', 'افزودن')),
+                    ),
+                  ],
+                ),
+                if (ids.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(
+                      tr(
+                        context,
+                        'Send a GIF or tap its bookmark to keep it here.',
+                        'گیف بفرست یا نشان ذخیره روی گیف رو بزن تا اینجا بمونه.',
+                      ),
+                    ),
+                  )
+                else
+                  Flexible(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: MediaQuery.sizeOf(context).height * .52,
+                      ),
+                      child: GridView.builder(
+                        shrinkWrap: true,
+                        itemCount: ids.length,
+                        gridDelegate:
+                            const SliverGridDelegateWithMaxCrossAxisExtent(
+                              maxCrossAxisExtent: 160,
+                              crossAxisSpacing: 5,
+                              mainAxisSpacing: 5,
+                            ),
+                        itemBuilder: (_, i) {
+                          final id = ids[i];
+                          return ClipRRect(
+                            key: ValueKey(id),
+                            borderRadius: BorderRadius.circular(14),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () => Navigator.pop(sheet, id),
+                                  child: FutureBuilder<Uint8List?>(
+                                    future: store.load(id),
+                                    builder: (_, snapshot) => snapshot.hasData
+                                        ? TickerMode(
+                                            enabled:
+                                                !LoomAccessibility.fromContext(
+                                                  context,
+                                                ).reduceMotion,
+                                            child: Image.memory(
+                                              snapshot.data!,
+                                              fit: BoxFit.cover,
+                                              cacheWidth: 220,
+                                              errorBuilder: (_, _, _) =>
+                                                  const Icon(
+                                                    LoomIcons
+                                                        .broken_image_outlined,
+                                                  ),
+                                            ),
+                                          )
+                                        : const Icon(LoomIcons.movie_outlined),
+                                  ),
+                                ),
+                                PositionedDirectional(
+                                  top: 0,
+                                  end: 0,
+                                  child: IconButton.filledTonal(
+                                    tooltip: tr(
+                                      context,
+                                      'Remove GIF',
+                                      'حذف گیف',
+                                    ),
+                                    icon: const Icon(
+                                      LoomIcons.delete_outline,
+                                      size: 18,
+                                    ),
+                                    onPressed: () async {
+                                      try {
+                                        await store.remove(id);
+                                        if (context.mounted) {
+                                          refresh(() => ids.remove(id));
+                                        }
+                                      } catch (_) {
+                                        if (context.mounted) {
+                                          _showComingSoon(
+                                            context,
+                                            tr(
+                                              context,
+                                              'Could not remove GIF',
+                                              'حذف گیف ممکن نشد',
+                                            ),
+                                          );
+                                        }
+                                      }
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  if (pick == null || LoomAppLock.instance.locked) return null;
+  if (pick == 'import') {
+    final x = await openFile(
+      acceptedTypeGroups: const [
+        XTypeGroup(label: 'GIF', extensions: ['gif'], mimeTypes: ['image/gif']),
+      ],
+    );
+    if (x == null || LoomAppLock.instance.locked) return null;
+    final temp = await getTemporaryDirectory();
+    return File(
+      x.path,
+    ).copy('${temp.path}/loom-${DateTime.now().microsecondsSinceEpoch}.gif');
+  }
+  final bytes = await store.load(pick);
+  if (bytes == null) return null;
+  try {
+    final temp = await getTemporaryDirectory();
+    return await File(
+      '${temp.path}/loom-${DateTime.now().microsecondsSinceEpoch}.gif',
+    ).writeAsBytes(bytes);
+  } finally {
+    bytes.fillRange(0, bytes.length, 0);
+  }
+}

@@ -1787,109 +1787,163 @@ class _OutgoingMediaState extends State<_OutgoingMedia> {
     final label = retry == null
         ? tr(context, 'Sending…', 'در حال ارسال…')
         : tr(context, 'Tap to retry', 'برای تلاش دوباره بزنید');
-    return Align(
-      alignment: AlignmentDirectional.centerEnd,
-      child: Container(
-        margin: const EdgeInsets.only(top: 6),
-        width: 218,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: context.loom.surfaceElevated,
-          borderRadius: const BorderRadiusDirectional.only(
-            topStart: Radius.circular(20),
-            topEnd: Radius.circular(20),
-            bottomStart: Radius.circular(20),
-            bottomEnd: Radius.circular(6),
+    final reduce = LoomAccessibility.fromContext(context).reduceMotion;
+    return TweenAnimationBuilder<double>(
+      duration: reduce ? Duration.zero : LoomMotion.base,
+      curve: LoomMotion.standard,
+      tween: Tween(begin: 0.0, end: 1.0),
+      builder: (context, t, child) => ClipRect(
+        child: Align(
+          heightFactor: t,
+          alignment: AlignmentDirectional.bottomEnd,
+          child: Transform.translate(
+            offset: Offset(0, 14 * (1 - t)),
+            child: Transform.scale(
+              scale: .92 + .08 * t,
+              alignment: AlignmentDirectional.bottomEnd.resolve(
+                Directionality.of(context),
+              ),
+              child: child,
+            ),
           ),
         ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: retry,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  height: visual ? 164 : 64,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      if (thumb != null)
-                        FutureBuilder<Uint8List?>(
-                          future: thumb,
-                          builder: (_, snapshot) => snapshot.data == null
-                              ? const SizedBox.shrink()
-                              : Image.memory(snapshot.data!, fit: BoxFit.cover),
-                        )
-                      else if (item.kind == 'image' && item.file != null)
-                        Image.file(
-                          item.file!,
-                          fit: BoxFit.cover,
-                          cacheWidth: 480,
-                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                        )
-                      else
+      ),
+      child: Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: AnimatedContainer(
+          duration: reduce ? Duration.zero : LoomMotion.component,
+          margin: const EdgeInsets.only(top: 6),
+          width: visual ? 310 : 270,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: context.loom.surfaceElevated,
+            borderRadius: const BorderRadiusDirectional.only(
+              topStart: Radius.circular(20),
+              topEnd: Radius.circular(20),
+              bottomStart: Radius.circular(20),
+              bottomEnd: Radius.circular(6),
+            ),
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: retry,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    height: visual ? 174 : 58,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if (thumb != null)
+                          FutureBuilder<Uint8List?>(
+                            future: thumb,
+                            builder: (_, snapshot) => snapshot.data == null
+                                ? const SizedBox.shrink()
+                                : Image.memory(
+                                    snapshot.data!,
+                                    fit: BoxFit.cover,
+                                  ),
+                          )
+                        else if (item.kind == 'image' && item.file != null)
+                          Image.file(
+                            item.file!,
+                            fit: BoxFit.cover,
+                            cacheWidth: 480,
+                            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                          )
+                        else
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: Icon(
+                                visual
+                                    ? LoomIcons.videocam_outlined
+                                    : LoomIcons.attachment,
+                              ),
+                            ),
+                          ),
+                        if (!visual)
+                          Padding(
+                            padding: const EdgeInsetsDirectional.fromSTEB(
+                              50,
+                              0,
+                              64,
+                              0,
+                            ),
+                            child: Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Text(
+                                item.file?.uri.pathSegments.last ?? item.kind,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
                         Align(
-                          alignment: AlignmentDirectional.centerStart,
+                          alignment: visual
+                              ? Alignment.center
+                              : AlignmentDirectional.centerEnd,
                           child: Padding(
-                            padding: const EdgeInsets.all(14),
-                            child: Icon(
-                              visual
-                                  ? LoomIcons.videocam_outlined
-                                  : LoomIcons.attachment,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            child: AnimatedSwitcher(
+                              duration: reduce
+                                  ? Duration.zero
+                                  : LoomMotion.component,
+                              child: Container(
+                                key: ValueKey(retry == null),
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: visual
+                                      ? Colors.black54
+                                      : context.loom.primary,
+                                ),
+                                child: SizedBox.square(
+                                  dimension: 22,
+                                  child: retry == null
+                                      ? const CircularProgressIndicator(
+                                          strokeWidth: 2.4,
+                                          color: Colors.white,
+                                        )
+                                      : const Icon(
+                                          LoomIcons.refresh_rounded,
+                                          color: Colors.white,
+                                        ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                      Center(
-                        child: DecoratedBox(
-                          decoration: const BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.black54,
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(11),
-                            child: SizedBox.square(
-                              dimension: 24,
-                              child: retry == null
-                                  ? const CircularProgressIndicator(
-                                      strokeWidth: 2.4,
-                                      color: Colors.white,
-                                    )
-                                  : const Icon(
-                                      LoomIcons.refresh_rounded,
-                                      color: Colors.white,
-                                    ),
-                            ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 7,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            widget.caption,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 7,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          widget.caption,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
+                        Text(
+                          label,
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(color: context.loom.primary),
                         ),
-                      ),
-                      Text(
-                        label,
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: context.loom.primary,
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

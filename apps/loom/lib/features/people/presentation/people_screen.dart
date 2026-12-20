@@ -460,17 +460,18 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
           child: Scaffold(
             backgroundColor: Colors.transparent,
             body: SafeArea(
-              top: !widget.embedded,
+              top: true,
               bottom: false,
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 680),
+                  constraints: const BoxConstraints(maxWidth: 620),
                   child: Column(
                     children: [
                       Padding(
                         padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
                         child: Row(
                           children: [
+                            if (widget.embedded) const SizedBox(width: 48),
                             if (!widget.embedded) ...[
                               const LoomGlassSurface(
                                 radius: 26,
@@ -480,12 +481,24 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
                               const SizedBox(width: 12),
                             ],
                             Expanded(
-                              child: Text(
-                                title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.headlineSmall
-                                    ?.copyWith(fontWeight: FontWeight.w700),
+                              child: Center(
+                                child: LoomGlassSurface(
+                                  radius: 26,
+                                  liveBackdrop: true,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 20,
+                                    vertical: 11,
+                                  ),
+                                  child: Text(
+                                    title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(fontWeight: FontWeight.w700),
+                                  ),
+                                ),
                               ),
                             ),
                             if (LoomMediaCapabilities.cameraCapture)
@@ -684,19 +697,22 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
                                 ),
                             ],
                             if (query.isEmpty)
-                              LoomDetailTile(
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(24),
+                              LoomGlassSurface(
+                                radius: 26,
+                                liveBackdrop: true,
+                                tint: p.primary.withValues(alpha: .12),
+                                child: TextButton.icon(
+                                  style: TextButton.styleFrom(
+                                    minimumSize: const Size(0, 52),
+                                  ),
+                                  icon: const Icon(
+                                    LoomIcons.person_add_alt_rounded,
+                                  ),
+                                  label: Text(
+                                    tr(context, 'Add contact', 'افزودن مخاطب'),
+                                  ),
+                                  onPressed: searchFocus.requestFocus,
                                 ),
-                                tileColor: p.primary.withValues(alpha: .08),
-                                leading: Icon(
-                                  LoomIcons.person_add_alt_rounded,
-                                  color: p.primary,
-                                ),
-                                title: Text(
-                                  tr(context, 'Add contact', 'افزودن مخاطب'),
-                                ),
-                                onTap: searchFocus.requestFocus,
                               ),
                             Padding(
                               padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
@@ -859,42 +875,49 @@ class _PersonRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
-      child: LoomDetailTile(
-        tileColor: context.loom.surfaceElevated.withValues(alpha: .68),
-        contentPadding: const EdgeInsetsDirectional.fromSTEB(12, 6, 0, 6),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        onTap: busy ? null : onTap,
-        leading: LoomOwnAvatar(name: name, identityId: identityId),
-        title: Text(
-          name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
-        subtitle: Text(
-          changed
-              ? tr(
-                  context,
-                  'Identity changed · verify profile',
-                  'هویت تغییر کرده · پروفایل را بررسی کنید',
-                )
-              : address,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textDirection: changed ? null : TextDirection.ltr,
-          style: TextStyle(
-            color: changed ? context.loom.critical : context.loom.textMuted,
+      child: LoomGlassSurface(
+        radius: 25,
+        blur: false,
+        tint: context.loom.surfaceElevated.withValues(alpha: .43),
+        child: LoomDetailTile(
+          tileColor: Colors.transparent,
+          contentPadding: const EdgeInsetsDirectional.fromSTEB(12, 6, 0, 6),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
           ),
+          onTap: busy ? null : onTap,
+          leading: LoomOwnAvatar(name: name, identityId: identityId),
+          title: Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          subtitle: Text(
+            changed
+                ? tr(
+                    context,
+                    'Identity changed · verify profile',
+                    'هویت تغییر کرده · پروفایل را بررسی کنید',
+                  )
+                : address,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textDirection: changed ? null : TextDirection.ltr,
+            style: TextStyle(
+              color: changed ? context.loom.critical : context.loom.textMuted,
+            ),
+          ),
+          trailing: busy
+              ? const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                )
+              : trailing,
         ),
-        trailing: busy
-            ? const Padding(
-                padding: EdgeInsets.all(16),
-                child: SizedBox.square(
-                  dimension: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              )
-            : trailing,
       ),
     );
   }

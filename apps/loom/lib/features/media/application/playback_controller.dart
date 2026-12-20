@@ -429,6 +429,7 @@ class LoomPlaybackController extends ChangeNotifier
   }
 
   Future<void> next({bool completed = false}) async {
+    if (_blocked) return;
     if (!music) return;
     final nextId = _queue.next(completed: completed);
     if (nextId == sourceId && completed) {
@@ -440,6 +441,7 @@ class LoomPlaybackController extends ChangeNotifier
   }
 
   Future<void> previous() async {
+    if (_blocked) return;
     if (position > const Duration(seconds: 3)) {
       await seek(Duration.zero);
       return;
@@ -454,7 +456,8 @@ class LoomPlaybackController extends ChangeNotifier
     if (id != null) await playTrack(id);
   }
 
-  Future<void> clearLibrary() async {
+  Future<void> clearLibrary() => _clearLibrary(keepPlaying: false);
+  Future<void> _clearLibrary({required bool keepPlaying}) async {
     ++_libraryEpoch;
     final items = List.of(_library);
     _library.clear();
@@ -462,7 +465,7 @@ class LoomPlaybackController extends ChangeNotifier
     playlists = {};
     _playlistKey = null;
     _playlistLoad = null;
-    await closeAll();
+    if (!keepPlaying) await closeAll();
     for (final item in items) {
       try {
         await item.file.parent.delete(recursive: true);
@@ -527,19 +530,27 @@ class LoomPlaybackController extends ChangeNotifier
   void _syncSystem() {
     final publisher = _systemPublisher;
     if (publisher == null) return;
+    final hidden = LoomAppLock.instance.locked;
     final item = music && visible
-        ? MediaItem(
-            id: sourceId ?? sourcePath!,
-            title: title,
-            artist: subtitle,
-            duration: duration,
-            album: 'Loom',
-            artUri: artwork?.uri,
-            playable: true,
-            extras: const {'mediaType': 'music'},
-          )
+        ? hidden
+              ? MediaItem(
+                  id: 'loom-playback',
+                  title: 'Loom',
+                  duration: duration,
+                  extras: const {'mediaType': 'music'},
+                )
+              : MediaItem(
+                  id: sourceId ?? sourcePath!,
+                  title: title,
+                  artist: subtitle,
+                  duration: duration,
+                  album: 'Loom',
+                  artUri: artwork?.uri,
+                  playable: true,
+                  extras: const {'mediaType': 'music'},
+                )
         : null;
-    final systemQueue = music && visible
+    final systemQueue = music && visible && !hidden
         ? queue
               .map(
                 (track) => MediaItem(
@@ -564,13 +575,15 @@ class LoomPlaybackController extends ChangeNotifier
       state: PlaybackState(
         controls: music && visible
             ? [
-                MediaControl.skipToPrevious,
+                if (!hidden) MediaControl.skipToPrevious,
                 playing ? MediaControl.pause : MediaControl.play,
-                MediaControl.skipToNext,
+                if (!hidden) MediaControl.skipToNext,
                 MediaControl.stop,
               ]
             : [],
-        systemActions: music && visible ? const {MediaAction.seek} : const {},
+        systemActions: music && visible && !hidden
+            ? const {MediaAction.seek}
+            : const {},
         queueIndex: queueIndex < 0 ? null : queueIndex,
         repeatMode: repeat == 2
             ? AudioServiceRepeatMode.one
@@ -581,7 +594,9 @@ class LoomPlaybackController extends ChangeNotifier
             ? AudioServiceShuffleMode.all
             : AudioServiceShuffleMode.none,
         androidCompactActionIndices: music && visible
-            ? const [0, 1, 2]
+            ? hidden
+                  ? const [0, 1]
+                  : const [0, 1, 2]
             : const [],
         processingState: !music || !visible
             ? AudioProcessingState.idle
@@ -617,8 +632,15 @@ class LoomPlaybackController extends ChangeNotifier
       id == null ? sourcePath == file.path : sourceId == id;
   void _lockChanged() {
     if (LoomAppLock.instance.locked) {
-      unawaited(_voiceSession ? close() : clearLibrary());
+      if (_voiceSession) {
+        unawaited(close());
+        return;
+      }
+      // The decoder owns its own temporary copy. Drop all other account media.
+      final keepPlaying = music && playing && !loading && _player != null;
+      unawaited(_clearLibrary(keepPlaying: keepPlaying));
     }
+    if (!_voiceSession) _syncSystem();
   }
 
   @override
@@ -732,7 +754,13 @@ class LoomPlaybackController extends ChangeNotifier
             position = duration;
             playing = false;
             notifyListeners();
-            if (this.music) unawaited(next(completed: true));
+            if (this.music) {
+              if (LoomAppLock.instance.locked) {
+                unawaited(close());
+              } else {
+                unawaited(next(completed: true));
+              }
+            }
           }),
           player.stream.error.listen((_) {
             error = 'unsupported_media';
