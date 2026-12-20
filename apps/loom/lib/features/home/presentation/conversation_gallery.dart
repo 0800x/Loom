@@ -1773,9 +1773,12 @@ class _OutgoingMediaState extends State<_OutgoingMedia> {
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: context.loom.surfaceElevated,
-          borderRadius: BorderRadiusDirectional.circular(
-            20,
-          ).copyWith(bottomEnd: const Radius.circular(6)),
+          borderRadius: const BorderRadiusDirectional.only(
+            topStart: Radius.circular(20),
+            topEnd: Radius.circular(20),
+            bottomStart: Radius.circular(20),
+            bottomEnd: Radius.circular(6),
+          ),
         ),
         child: Material(
           color: Colors.transparent,

@@ -49,18 +49,20 @@ class _ConversationHeader extends StatelessWidget {
         : const Duration(milliseconds: 280),
     curve: Curves.easeInOutCubic,
     builder: (context, t, _) {
-      Widget edge(Widget child) => ClipRect(
-        child: Align(
-          widthFactor: 1 - t,
-          child: IgnorePointer(
-            ignoring: searching,
-            child: Opacity(opacity: 1 - t, child: child),
-          ),
-        ),
-      );
+      Widget edge(Widget child) => t == 1
+          ? const SizedBox.shrink()
+          : ClipRect(
+              child: Align(
+                widthFactor: 1 - t,
+                child: IgnorePointer(
+                  ignoring: searching,
+                  child: Opacity(opacity: 1 - t, child: child),
+                ),
+              ),
+            );
       return Row(
         children: [
-          if (onBack != null && t < 1)
+          if (onBack != null)
             edge(
               Row(
                 mainAxisSize: MainAxisSize.min,
@@ -207,90 +209,89 @@ class _ConversationHeader extends StatelessWidget {
               live: true,
             ),
           ),
-          if (t < 1)
-            edge(
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const SizedBox(width: 6),
-                  _glass(
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          onPressed: onSearch,
-                          tooltip: tr(
-                            context,
-                            'Search messages',
-                            'جستجوی پیام‌ها',
-                          ),
-                          icon: const Icon(LoomIcons.search_rounded),
-                          constraints: const BoxConstraints(
-                            minWidth: 44,
-                            minHeight: 52,
-                          ),
+          edge(
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(width: 6),
+                _glass(
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        onPressed: onSearch,
+                        tooltip: tr(
+                          context,
+                          'Search messages',
+                          'جستجوی پیام‌ها',
                         ),
-                        _LoomMenuButton(
-                          label: tr(context, 'Conversation menu', 'منوی گفتگو'),
-                          anchorKey: menuOriginKey,
-                          heading: name,
-                          onSelected: onMenu,
-                          // Intentionally slim: everything else lives in the chat
-                          // settings screen so the menu stays glanceable.
-                          items: [
-                            if (canCall &&
-                                conversation?.kind ==
-                                    models.LoomConversationKind.group)
-                              (
-                                'call',
-                                LoomIcons.call_outlined,
-                                tr(context, 'Group call', 'تماس گروهی'),
-                              )
-                            else if (canCall) ...[
-                              (
-                                'call',
-                                LoomIcons.call_outlined,
-                                tr(context, 'Audio call', 'تماس صوتی'),
-                              ),
-                              (
-                                'video-call',
-                                LoomIcons.videocam_outlined,
-                                tr(context, 'Video call', 'تماس تصویری'),
-                              ),
-                            ],
+                        icon: const Icon(LoomIcons.search_rounded),
+                        constraints: const BoxConstraints(
+                          minWidth: 44,
+                          minHeight: 52,
+                        ),
+                      ),
+                      _LoomMenuButton(
+                        label: tr(context, 'Conversation menu', 'منوی گفتگو'),
+                        anchorKey: menuOriginKey,
+                        heading: name,
+                        onSelected: onMenu,
+                        // Intentionally slim: everything else lives in the chat
+                        // settings screen so the menu stays glanceable.
+                        items: [
+                          if (canCall &&
+                              conversation?.kind ==
+                                  models.LoomConversationKind.group)
                             (
-                              'search',
-                              LoomIcons.search_rounded,
-                              tr(context, 'Search messages', 'جستجوی پیام‌ها'),
+                              'call',
+                              LoomIcons.call_outlined,
+                              tr(context, 'Group call', 'تماس گروهی'),
+                            )
+                          else if (canCall) ...[
+                            (
+                              'call',
+                              LoomIcons.call_outlined,
+                              tr(context, 'Audio call', 'تماس صوتی'),
                             ),
                             (
-                              'settings',
-                              LoomIcons.settings_outlined,
-                              tr(context, 'Chat settings', 'تنظیمات گفتگو'),
-                            ),
-                            (
-                              'details',
-                              conversation?.kind ==
-                                      models.LoomConversationKind.group
-                                  ? LoomIcons.groups_outlined
-                                  : LoomIcons.info_outline_rounded,
-                              conversation?.kind ==
-                                      models.LoomConversationKind.group
-                                  ? tr(context, 'Group info', 'اطلاعات گروه')
-                                  : tr(
-                                      context,
-                                      'Conversation details',
-                                      'جزئیات گفتگو',
-                                    ),
+                              'video-call',
+                              LoomIcons.videocam_outlined,
+                              tr(context, 'Video call', 'تماس تصویری'),
                             ),
                           ],
-                        ),
-                      ],
-                    ),
+                          (
+                            'search',
+                            LoomIcons.search_rounded,
+                            tr(context, 'Search messages', 'جستجوی پیام‌ها'),
+                          ),
+                          (
+                            'settings',
+                            LoomIcons.settings_outlined,
+                            tr(context, 'Chat settings', 'تنظیمات گفتگو'),
+                          ),
+                          (
+                            'details',
+                            conversation?.kind ==
+                                    models.LoomConversationKind.group
+                                ? LoomIcons.groups_outlined
+                                : LoomIcons.info_outline_rounded,
+                            conversation?.kind ==
+                                    models.LoomConversationKind.group
+                                ? tr(context, 'Group info', 'اطلاعات گروه')
+                                : tr(
+                                    context,
+                                    'Conversation details',
+                                    'جزئیات گفتگو',
+                                  ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
+          ),
         ],
       );
     },

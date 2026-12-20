@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loom_design/loom_design.dart';
@@ -54,12 +55,77 @@ class _Messaging extends LoomMessagingSessionController {
       ],
     };
   }
+  bool uploading = false;
+  void setUploading(bool value) {
+    uploading = value;
+    notifyListeners();
+  }
+
+  @override
+  Iterable<({String conversationId, File file, String kind, String caption})>
+  transfersFor(String id) sync* {
+    if (uploading && id == 'saved')
+      yield (
+        conversationId: id,
+        file: File('local.txt'),
+        kind: 'file',
+        caption: 'Local draft',
+      );
+  }
+
   @override
   Future<void> open() async {}
 }
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets(
+    'upload indicator lives beside existing history and disappears on completion',
+    (tester) async {
+      usePhoneViewport(tester);
+      final nodes = LoomNodeDirectoryController();
+      final onboarding = LoomOnboardingController(nodes: nodes)
+        ..receipt = const models.LoomRegistrationReceipt(
+          accountId: 'test',
+          deviceId: 'test',
+          address: '@test:home.example',
+          homeNode: 'home.example',
+        );
+      final messaging = _Messaging(onboarding: onboarding);
+      addTearDown(nodes.dispose);
+      addTearDown(onboarding.dispose);
+      addTearDown(messaging.dispose);
+      await tester.pumpWidget(
+        LoomMessagingSessionScope(
+          controller: messaging,
+          child: host(
+            const MessengerShell(),
+            locale: const Locale('en'),
+            theme: LoomTheme.light(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Saved Messages').first);
+      await tester.pumpAndSettle();
+      messaging.setUploading(true);
+      await tester.pump();
+      expect(find.text('Local draft'), findsOneWidget);
+      expect(find.text('hello there', findRichText: true), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('pending-uploads')),
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+      messaging.setUploading(false);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('pending-uploads')), findsNothing);
+      expect(find.text('hello there', findRichText: true), findsOneWidget);
+    },
+  );
 
   testWidgets('opening a conversation staggers the first messages', (
     tester,
