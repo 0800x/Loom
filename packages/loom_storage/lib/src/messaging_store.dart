@@ -37,6 +37,13 @@ class LoomMessagingStore {
     store._configure();
     LoomSqliteEncryption.verify(db);
     store._migrate();
+    // Normalize deadlines written by older clients without changing their
+    // instant. Preserve the existing due index and pending operation IDs.
+    db.execute('''
+      UPDATE pending_operations
+      SET next_attempt_at = substr(next_attempt_at, 1, 23) || '000Z'
+      WHERE length(next_attempt_at) = 24 AND substr(next_attempt_at, 24) = 'Z'
+    ''');
     return store;
   }
 
@@ -1031,6 +1038,14 @@ class LoomMessagingStore {
     ]).isNotEmpty;
   }
 
+  // ISO UTC strings are compared as SQLite TEXT. Dart omits the last
+  // three digits at millisecond boundaries, so .123Z sorts after .123001Z.
+  static String _deadline(DateTime value) {
+    final utc = value.toUtc();
+    final iso = utc.toIso8601String();
+    return utc.microsecond == 0 ? iso.replaceFirst('Z', '000Z') : iso;
+  }
+
   void enqueue(LoomPendingOperation operation) {
     _requireOpen();
     if (_locallyDeleted(operation.clientId)) return;
@@ -1049,8 +1064,8 @@ class LoomMessagingStore {
         operation.kind.name,
         jsonEncode(operation.payload),
         operation.attemptCount,
-        operation.nextAttemptAt.toUtc().toIso8601String(),
-        operation.createdAt.toUtc().toIso8601String(),
+        _deadline(operation.nextAttemptAt),
+        _deadline(operation.createdAt),
         operation.lastError,
       ],
     );
@@ -1080,7 +1095,7 @@ class LoomMessagingStore {
                next_attempt_at ASC, created_at ASC
       LIMIT ?
       ''',
-      [now.toUtc().toIso8601String(), limit],
+      [_deadline(now), limit],
     );
     return rows.map(_pendingFromRow).toList(growable: false);
   }
@@ -1096,12 +1111,7 @@ class LoomMessagingStore {
       '''UPDATE pending_operations
          SET attempt_count = ?, next_attempt_at = ?, last_error = ?
          WHERE operation_id = ?''',
-      [
-        attemptCount,
-        nextAttemptAt.toUtc().toIso8601String(),
-        lastError,
-        operationId,
-      ],
+      [attemptCount, _deadline(nextAttemptAt), lastError, operationId],
     );
   }
 
@@ -1130,10 +1140,7 @@ class LoomMessagingStore {
       'UPDATE pending_operations SET next_attempt_at = ?, last_error = NULL '
       'WHERE kind = ? '
       '${includeRejected ? '' : "AND client_id NOT IN (SELECT client_id FROM messages WHERE delivery_state = 'failed')"}',
-      [
-        DateTime.now().toUtc().toIso8601String(),
-        LoomPendingOperationKind.sendMessage.name,
-      ],
+      [_deadline(DateTime.now()), LoomPendingOperationKind.sendMessage.name],
     );
   }
 

@@ -350,6 +350,31 @@ void main() {
     },
   );
 
+  test('outbox deadlines stay ordered across a millisecond boundary', () async {
+    final store = LoomMessagingStore.openInMemory();
+    addTearDown(store.close);
+    final engine = _engine(store, _ControlledApi());
+    addTearDown(engine.dispose);
+    await engine.queueText(conversationId: 'conv-1', plaintext: 'offline');
+    final op = store.dueOperations(DateTime.utc(9999)).single;
+    final time = DateTime.utc(2026, 12, 20, 2, 0, 0, 123);
+    const step = Duration(microseconds: 1);
+    void schedule(DateTime at) => store.rescheduleOperation(
+          op.operationId,
+          attemptCount: 1,
+          nextAttemptAt: at,
+          lastError: 'offline',
+        );
+    schedule(time);
+    expect(store.dueOperations(time.subtract(step)), isEmpty);
+    expect(store.dueOperations(time.add(step)).single.clientId, op.clientId);
+    schedule(time.add(step));
+    expect(store.dueOperations(time), isEmpty);
+    expect(store.dueOperations(time.add(step)), hasLength(1));
+    schedule(DateTime.utc(9999));
+    expect(store.nextSendDeadline(), isNull);
+  });
+
   test('late HTTP acknowledgement cannot downgrade a read receipt', () async {
     final store = LoomMessagingStore.openInMemory();
     addTearDown(store.close);
