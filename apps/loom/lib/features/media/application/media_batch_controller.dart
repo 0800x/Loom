@@ -22,6 +22,7 @@ class MediaBatchController<T> extends MediaDraftNotifier {
       _pending.remove(id);
     } else {
       if (_pending.length >= limit) return false;
+      if (_pending.isEmpty) captionSent = false;
       _pending[id] = item;
     }
     error = null;

@@ -248,31 +248,10 @@ class _GallerySelectionPreviewState extends State<_GallerySelectionPreview> {
                           controller: widget.caption,
                           enabled: widget.authorized(),
                           onSend: () => Navigator.pop(context, true),
-                          child: TextField(
+                          child: _CaptionComposer(
                             controller: widget.caption,
-                            minLines: 1,
-                            maxLines: 3,
-                            maxLength: 2000,
-                            style: const TextStyle(color: Colors.white),
-                            cursorColor: Colors.white,
-                            decoration: InputDecoration(
-                              counterText: '',
-                              hintText: tr(
-                                context,
-                                'Caption for this selection',
-                                'توضیح برای این انتخاب‌ها',
-                              ),
-                              hintStyle: const TextStyle(color: Colors.white54),
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 14,
-                              ),
-                              filled: true,
-                              fillColor: Colors.white.withValues(alpha: .08),
-                              border: _previewPillBorder(Colors.white24),
-                              enabledBorder: _previewPillBorder(Colors.white24),
-                              focusedBorder: _previewPillBorder(Colors.white54),
-                            ),
+                            dark: true,
+                            enabled: !_editing,
                           ),
                         ),
                       ),
@@ -293,11 +272,6 @@ class _GallerySelectionPreviewState extends State<_GallerySelectionPreview> {
       ),
     );
   }
-
-  OutlineInputBorder _previewPillBorder(Color color) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(26),
-    borderSide: BorderSide(color: color),
-  );
 }
 
 /// 46px rounded thumb in the selection strip.

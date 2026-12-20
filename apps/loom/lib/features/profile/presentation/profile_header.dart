@@ -21,6 +21,7 @@ class _LoomProfileHeaderState extends State<LoomProfileHeader> {
   LoomLocalAvatarStore? _store;
   bool _viewing = false;
   bool _expanded = false;
+  bool _waiting = false;
   final _avatarOriginKey = GlobalKey();
   @override
   void initState() {
@@ -101,8 +102,18 @@ class _LoomProfileHeaderState extends State<LoomProfileHeader> {
   Future<void> _expand() async {
     // Sliver stretch callbacks run during layout. Wait for that frame to finish
     // before changing the header extent; taps also use this safe path.
-    await WidgetsBinding.instance.endOfFrame;
-    if (mounted && !_expanded) {
+    if (_expanded || _waiting) return;
+    _waiting = true;
+    final id = widget.identityId;
+    final position = Scrollable.maybeOf(context)?.position;
+    do {
+      await WidgetsBinding.instance.endOfFrame;
+    } while (mounted &&
+        position != null &&
+        position.outOfRange &&
+        position.isScrollingNotifier.value);
+    _waiting = false;
+    if (mounted && !_expanded && id == widget.identityId) {
       setState(() => _expanded = true);
     }
   }
@@ -120,9 +131,9 @@ class _LoomProfileHeaderState extends State<LoomProfileHeader> {
       duration: LoomAccessibility.fromContext(context).reduceMotion
           ? Duration.zero
           : LoomMotion.base,
-      curve: Curves.easeOutCubic,
+      curve: Curves.easeInOutCubic,
       builder: (context, t, _) {
-        final cover = photo != null && t > 0;
+        final cover = photo != null;
         return SliverAppBar(
           pinned: true,
           stretch: true,
@@ -169,20 +180,44 @@ class _LoomProfileHeaderState extends State<LoomProfileHeader> {
               ),
           ],
           flexibleSpace: FlexibleSpaceBar(
-            stretchModes: const [StretchMode.zoomBackground],
+            stretchModes: const [],
             background: Material(
               color: context.loom.surface,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
                   if (cover) ...[
-                    Opacity(
-                      opacity: t,
-                      child: Image.memory(
-                        photo,
-                        fit: BoxFit.cover,
-                        gaplessPlayback: true,
-                      ),
+                    LayoutBuilder(
+                      builder: (context, bounds) {
+                        final start = Rect.fromLTWH(
+                          (bounds.maxWidth - 132) / 2,
+                          bounds.maxHeight - 240,
+                          132,
+                          132,
+                        );
+                        final rect = Rect.lerp(
+                          start,
+                          Offset.zero & bounds.biggest,
+                          t,
+                        )!;
+                        return Stack(
+                          children: [
+                            Positioned.fromRect(
+                              rect: rect,
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(
+                                  66 * (1 - t),
+                                ),
+                                child: Image.memory(
+                                  photo,
+                                  fit: BoxFit.cover,
+                                  gaplessPlayback: true,
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
                     ),
                     DecoratedBox(
                       decoration: BoxDecoration(
@@ -230,14 +265,6 @@ class _LoomProfileHeaderState extends State<LoomProfileHeader> {
                                       child: Stack(
                                         alignment: Alignment.center,
                                         children: [
-                                          Opacity(
-                                            opacity: 1 - t,
-                                            child: LoomOwnAvatar(
-                                              name: widget.name,
-                                              identityId: widget.identityId,
-                                              size: 132 - 80 * t,
-                                            ),
-                                          ),
                                           Opacity(
                                             opacity: t,
                                             child: const CircleAvatar(

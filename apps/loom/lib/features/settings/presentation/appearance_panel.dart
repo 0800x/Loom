@@ -26,7 +26,7 @@ class LoomAppearancePanel extends StatefulWidget {
 class _LoomAppearancePanelState extends State<LoomAppearancePanel>
     with SingleTickerProviderStateMixin {
   static const int _sectionCount = 7;
-  static const int _staggerMs = 24;
+  static const int _staggerMs = 12;
   static const int _fadeMs = 180;
   static const int _entranceMs = _staggerMs * (_sectionCount - 1) + _fadeMs;
 
@@ -276,7 +276,7 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel>
             segments: [
               (
                 LoomGlassQuality.high,
-                LoomIcons.auto_awesome_rounded,
+                Icons.chat_bubble_outline_rounded,
                 tr(context, 'Full', 'کامل'),
               ),
               (
@@ -341,23 +341,9 @@ class _PreviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.loom;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: p.border),
-        boxShadow: [
-          BoxShadow(
-            color: p.shadow.withAlphaFraction(
-              Theme.of(context).brightness == Brightness.dark
-                  ? LoomOpacity.chromeShadowDark
-                  : LoomOpacity.chromeShadowLight,
-            ),
-            blurRadius: LoomElevation.chromeBlur,
-            offset: const Offset(0, LoomElevation.chromeOffset),
-          ),
-        ],
-      ),
+    return LoomGlassSurface(
+      radius: 24,
+      liveBackdrop: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -387,10 +373,48 @@ class _PreviewCard extends StatelessWidget {
             ),
           ),
           Container(height: 1, color: p.border),
-          const ClipRRect(
-            borderRadius: BorderRadius.vertical(bottom: Radius.circular(19)),
+          ClipRRect(
+            borderRadius: const BorderRadius.vertical(
+              bottom: Radius.circular(24),
+            ),
             child: LoomWallpaperBackdrop(
-              child: LoomAppearancePreviewMessages(),
+              child: Column(
+                children: [
+                  const LoomAppearancePreviewMessages(),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                    child: LoomGlassSurface(
+                      radius: 26,
+                      liveBackdrop: true,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.attach_file_rounded,
+                            color: p.textSecondary,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              tr(context, 'Message', 'پیام'),
+                              style: TextStyle(color: p.textSecondary),
+                            ),
+                          ),
+                          Icon(
+                            Icons.mic_none_rounded,
+                            color: p.primary,
+                            size: 22,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],

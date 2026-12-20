@@ -40,186 +40,192 @@ class _LoomMapsSettingsScreenState extends State<LoomMapsSettingsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: LoomGlassAppBar(title: Text(tr(context, 'Maps', 'نقشه‌ها'))),
-    body: Align(
-      alignment: Alignment.topCenter,
-      child: ListenableBuilder(
-        listenable: LoomMapTilePreferences.instance,
-        builder: (context, _) {
-          final preferences = LoomMapTilePreferences.instance;
-          final recommend =
-              Localizations.localeOf(context).languageCode == 'fa' ||
-              WidgetsBinding.instance.platformDispatcher.locale.countryCode ==
-                  'IR';
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-            children: [
-              _section(
-                context,
-                title: tr(context, 'Basemap source', 'منبع نقشه'),
-                detail: tr(
-                  context,
-                  'Choose where map tiles are loaded from. Location previews and the map viewer follow this setting immediately.',
-                  'انتخاب کنید تایل‌های نقشه از کجا بارگیری شوند. پیش‌نمایش موقعیت و نمایشگر نقشه بلافاصله از این تنظیم پیروی می‌کنند.',
-                ),
-                child: LoomSettingsGroup(
-                  children: [
-                    for (final provider in [
-                      if (recommend) LoomMapTileProvider.snappmaps,
-                      ...LoomMapTileProvider.values.where(
-                        (item) =>
-                            !recommend || item != LoomMapTileProvider.snappmaps,
-                      ),
-                    ])
-                      _providerRow(context, preferences, provider),
-                  ],
-                ),
-              ),
-              if (preferences.provider == LoomMapTileProvider.custom) ...[
-                const SizedBox(height: LoomSpacing.lg),
+    body: LoomSettingsBackdrop(
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ListenableBuilder(
+          listenable: LoomMapTilePreferences.instance,
+          builder: (context, _) {
+            final preferences = LoomMapTilePreferences.instance;
+            final recommend =
+                Localizations.localeOf(context).languageCode == 'fa' ||
+                WidgetsBinding.instance.platformDispatcher.locale.countryCode ==
+                    'IR';
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+              children: [
                 _section(
                   context,
-                  title: tr(context, 'Custom template', 'قالب سفارشی'),
+                  title: tr(context, 'Basemap source', 'منبع نقشه'),
                   detail: tr(
                     context,
-                    'Any XYZ raster tile URL with {z} {x} {y} placeholders, e.g. https://tiles.example.org/{z}/{x}/{y}.png',
-                    'هر آدرس تایل XYZ با جای‌نگذار‌های {z} {x} {y}، مثلاً https://tiles.example.org/{z}/{x}/{y}.png',
+                    'Choose where map tiles are loaded from. Location previews and the map viewer follow this setting immediately.',
+                    'انتخاب کنید تایل‌های نقشه از کجا بارگیری شوند. پیش‌نمایش موقعیت و نمایشگر نقشه بلافاصله از این تنظیم پیروی می‌کنند.',
                   ),
                   child: LoomSettingsGroup(
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          LoomSpacing.md,
-                          LoomSpacing.sm,
-                          LoomSpacing.md,
-                          LoomSpacing.sm,
+                      for (final provider in [
+                        if (recommend) LoomMapTileProvider.snappmaps,
+                        ...LoomMapTileProvider.values.where(
+                          (item) =>
+                              !recommend ||
+                              item != LoomMapTileProvider.snappmaps,
                         ),
-                        child: TextField(
-                          controller: _custom,
-                          keyboardType: TextInputType.url,
-                          autocorrect: false,
-                          onChanged: preferences.updateCustomTemplate,
-                          decoration: const InputDecoration(
-                            isDense: true,
-                            hintText: 'https://…/{z}/{x}/{y}.png',
-                            border: InputBorder.none,
-                          ),
-                        ),
-                      ),
+                      ])
+                        _providerRow(context, preferences, provider),
                     ],
                   ),
                 ),
-              ],
-              if (preferences.provider == LoomMapTileProvider.server) ...[
-                const SizedBox(height: LoomSpacing.lg),
-                _section(
-                  context,
-                  title: tr(context, 'Home Node tiles', 'تایل‌های سرور من'),
-                  detail: tr(
+                if (preferences.provider == LoomMapTileProvider.custom) ...[
+                  const SizedBox(height: LoomSpacing.lg),
+                  _section(
                     context,
-                    'Serve tiles from your own node’s cache (set it up in the node’s admin panel).',
-                    'تایل‌ها از کش سرور خودت سرو می‌شوند (راه‌اندازی در پنل مدیریت سرور).',
-                  ),
-                  child: LoomSettingsGroup(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          LoomSpacing.md,
-                          LoomSpacing.sm,
-                          LoomSpacing.md,
-                          LoomSpacing.sm,
+                    title: tr(context, 'Custom template', 'قالب سفارشی'),
+                    detail: tr(
+                      context,
+                      'Any XYZ raster tile URL with {z} {x} {y} placeholders, e.g. https://tiles.example.org/{z}/{x}/{y}.png',
+                      'هر آدرس تایل XYZ با جای‌نگذار‌های {z} {x} {y}، مثلاً https://tiles.example.org/{z}/{x}/{y}.png',
+                    ),
+                    child: LoomSettingsGroup(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            LoomSpacing.md,
+                            LoomSpacing.sm,
+                            LoomSpacing.md,
+                            LoomSpacing.sm,
+                          ),
+                          child: TextField(
+                            controller: _custom,
+                            keyboardType: TextInputType.url,
+                            autocorrect: false,
+                            onChanged: preferences.updateCustomTemplate,
+                            decoration: const InputDecoration(
+                              isDense: true,
+                              hintText: 'https://…/{z}/{x}/{y}.png',
+                              border: InputBorder.none,
+                            ),
+                          ),
                         ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                controller: _server,
-                                keyboardType: TextInputType.url,
-                                autocorrect: false,
-                                onChanged: preferences.updateServerTemplate,
-                                decoration: const InputDecoration(
-                                  isDense: true,
-                                  hintText:
-                                      'https://node.example.org/tiles/{z}/{x}/{y}.png',
-                                  border: InputBorder.none,
+                      ],
+                    ),
+                  ),
+                ],
+                if (preferences.provider == LoomMapTileProvider.server) ...[
+                  const SizedBox(height: LoomSpacing.lg),
+                  _section(
+                    context,
+                    title: tr(context, 'Home Node tiles', 'تایل‌های سرور من'),
+                    detail: tr(
+                      context,
+                      'Serve tiles from your own node’s cache (set it up in the node’s admin panel).',
+                      'تایل‌ها از کش سرور خودت سرو می‌شوند (راه‌اندازی در پنل مدیریت سرور).',
+                    ),
+                    child: LoomSettingsGroup(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            LoomSpacing.md,
+                            LoomSpacing.sm,
+                            LoomSpacing.md,
+                            LoomSpacing.sm,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  controller: _server,
+                                  keyboardType: TextInputType.url,
+                                  autocorrect: false,
+                                  onChanged: preferences.updateServerTemplate,
+                                  decoration: const InputDecoration(
+                                    isDense: true,
+                                    hintText:
+                                        'https://node.example.org/tiles/{z}/{x}/{y}.png',
+                                    border: InputBorder.none,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: LoomSpacing.sm),
-                            IconButton(
-                              tooltip: tr(
-                                context,
-                                'Fill from current node',
-                                'پر کردن از سرور فعلی',
+                              const SizedBox(width: LoomSpacing.sm),
+                              IconButton(
+                                tooltip: tr(
+                                  context,
+                                  'Fill from current node',
+                                  'پر کردن از سرور فعلی',
+                                ),
+                                onPressed: () => _fillFromNode(context),
+                                icon: const Icon(LoomIcons.sync_rounded),
                               ),
-                              onPressed: () => _fillFromNode(context),
-                              icon: const Icon(LoomIcons.sync_rounded),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
-              if (preferences.provider == LoomMapTileProvider.carto) ...[
+                ],
+                if (preferences.provider == LoomMapTileProvider.carto) ...[
+                  const SizedBox(height: LoomSpacing.lg),
+                  _section(
+                    context,
+                    title: tr(context, 'CARTO basemap key', 'کلید CARTO'),
+                    detail: tr(
+                      context,
+                      'Optional. CARTO basemaps (with a true dark variant) require an operator key.',
+                      'اختیاری. نقشه‌های CARTO (با تم تاریک واقعی) به کلید نیاز دارند.',
+                    ),
+                    child: LoomSettingsGroup(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            LoomSpacing.md,
+                            LoomSpacing.sm,
+                            LoomSpacing.md,
+                            LoomSpacing.sm,
+                          ),
+                          child: TextField(
+                            controller: _cartoKey,
+                            autocorrect: false,
+                            onChanged: preferences.updateCartoApiKey,
+                            decoration: const InputDecoration(
+                              isDense: true,
+                              hintText: 'public basemap key',
+                              border: InputBorder.none,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: LoomSpacing.lg),
                 _section(
                   context,
-                  title: tr(context, 'CARTO basemap key', 'کلید CARTO'),
-                  detail: tr(
+                  title: tr(
                     context,
-                    'Optional. CARTO basemaps (with a true dark variant) require an operator key.',
-                    'اختیاری. نقشه‌های CARTO (با تم تاریک واقعی) به کلید نیاز دارند.',
+                    'About providers',
+                    'دربارهٔ ارائه‌دهنده‌ها',
                   ),
                   child: LoomSettingsGroup(
                     children: [
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          LoomSpacing.md,
-                          LoomSpacing.sm,
-                          LoomSpacing.md,
-                          LoomSpacing.sm,
-                        ),
-                        child: TextField(
-                          controller: _cartoKey,
-                          autocorrect: false,
-                          onChanged: preferences.updateCartoApiKey,
-                          decoration: const InputDecoration(
-                            isDense: true,
-                            hintText: 'public basemap key',
-                            border: InputBorder.none,
+                        padding: const EdgeInsets.all(LoomSpacing.md),
+                        child: Text(
+                          tr(
+                            context,
+                            'OpenStreetMap and Snapp Maps need no key. Your Home Node can cache tiles for your country in advance — see the node admin panel. Google’s terms do not allow caching or redistributing their tiles, so Google is not offered as a direct source.',
+                            'OpenStreetMap و اسنپ‌مپ کلید نمی‌خواهند. سرور شما می‌تواند تایل‌های کشورتان را از قبل کش کند — پنل مدیریت سرور را ببینید. شرایط استفادهٔ گوگل کش یا بازنشر تایل‌هایش را اجازه نمی‌دهد، بنابراین گوگل به‌عنوان منبع مستقیم ارائه نمی‌شود.',
                           ),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: context.loom.textSecondary),
                         ),
                       ),
                     ],
                   ),
                 ),
               ],
-              const SizedBox(height: LoomSpacing.lg),
-              _section(
-                context,
-                title: tr(context, 'About providers', 'دربارهٔ ارائه‌دهنده‌ها'),
-                child: LoomSettingsGroup(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.all(LoomSpacing.md),
-                      child: Text(
-                        tr(
-                          context,
-                          'OpenStreetMap and Snapp Maps need no key. Your Home Node can cache tiles for your country in advance — see the node admin panel. Google’s terms do not allow caching or redistributing their tiles, so Google is not offered as a direct source.',
-                          'OpenStreetMap و اسنپ‌مپ کلید نمی‌خواهند. سرور شما می‌تواند تایل‌های کشورتان را از قبل کش کند — پنل مدیریت سرور را ببینید. شرایط استفادهٔ گوگل کش یا بازنشر تایل‌هایش را اجازه نمی‌دهد، بنابراین گوگل به‌عنوان منبع مستقیم ارائه نمی‌شود.',
-                        ),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: context.loom.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          );
-        },
+            );
+          },
+        ),
       ),
     ),
   );

@@ -365,6 +365,7 @@ class _LoomAppState extends State<LoomApp> with SingleTickerProviderStateMixin {
     final matches = state.accounts.where((entry) => entry.id == slotId);
     if (matches.isEmpty || state.activeId == slotId) return;
     await LoomAccountRegistry.setActive(slotId);
+    _returnAccountId = null;
     LoomAccountScope.current = matches.first.scope;
     try {
       // Migrate the newly active workspace before any store opens it.
@@ -388,6 +389,7 @@ class _LoomAppState extends State<LoomApp> with SingleTickerProviderStateMixin {
   /// Registers the running account (so the user can always come back to it),
   /// creates a fresh slot and hands control to the StartupGate, which offers
   /// identity creation for the new account.
+  String? _returnAccountId;
   Future<void> startAddAccount() async {
     final identity = onboarding.committedIdentity;
     if (identity != null) {
@@ -400,7 +402,9 @@ class _LoomAppState extends State<LoomApp> with SingleTickerProviderStateMixin {
         address: onboarding.receipt?.address,
       );
     }
+    final previous = (await LoomAccountRegistry.load()).activeId;
     final entry = await LoomAccountRegistry.addAccount();
+    _returnAccountId = previous;
     LoomAccountScope.current = entry.scope;
     try {
       await LoomDbEncryption.prepareAtStartup();
@@ -929,6 +933,8 @@ class _LoomAppState extends State<LoomApp> with SingleTickerProviderStateMixin {
                             onThemeChanged: _setTheme,
                             onLocaleChanged: _setLocale,
                             onUseAnotherAccount: startAddAccount,
+                            onReturnToAccount: switchAccount,
+                            returnAccountId: _returnAccountId,
                           ),
                           '/nodes': (_) =>
                               const LoomOnboardingNodeSelectionScreen(),

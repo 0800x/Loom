@@ -4,6 +4,9 @@ part of 'messenger_shell.dart';
 class _ConversationHeader extends StatelessWidget {
   const _ConversationHeader({
     required this.name,
+    required this.searching,
+    required this.onCloseSearch,
+    required this.onQuery,
     required this.saved,
     required this.avatar,
     required this.onProfile,
@@ -19,6 +22,9 @@ class _ConversationHeader extends StatelessWidget {
     this.archived = false,
   });
   final String name;
+  final bool searching;
+  final VoidCallback onCloseSearch;
+  final ValueChanged<String> onQuery;
   final bool saved, online, canCall;
   final String? status;
   final Widget avatar;
@@ -36,152 +42,258 @@ class _ConversationHeader extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      if (onBack != null) ...[
-        _glass(
-          SizedBox.square(
-            dimension: 52,
-            child: LoomPressable(
-              child: IconButton(
-                onPressed: onBack,
-                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                icon: const LoomDirectionalIcon(LoomIcons.arrow_back_rounded),
-                constraints: const BoxConstraints.tightFor(
-                  width: 52,
-                  height: 52,
-                ),
-                padding: EdgeInsets.zero,
-              ),
-            ),
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: searching ? 1 : 0),
+    duration: LoomAccessibility.fromContext(context).reduceMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 280),
+    curve: Curves.easeInOutCubic,
+    builder: (context, t, _) {
+      Widget edge(Widget child) => ClipRect(
+        child: Align(
+          widthFactor: 1 - t,
+          child: IgnorePointer(
+            ignoring: searching,
+            child: Opacity(opacity: 1 - t, child: child),
           ),
         ),
-        const SizedBox(width: 6),
-      ],
-      Expanded(
-        child: _glass(
-          InkWell(
-            key: profileOriginKey,
-            onTap: onProfile,
-            borderRadius: BorderRadius.circular(32),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-              child: Row(
+      );
+      return Row(
+        children: [
+          if (onBack != null && t < 1)
+            edge(
+              Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (saved)
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: context.loom.primary,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        LoomIcons.bookmark_border_rounded,
-                        color: context.loom.onPrimary,
-                        size: 24,
-                      ),
-                    )
-                  else
-                    avatar,
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleSmall
-                              ?.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                        if (!saved && status != null)
-                          Text(
-                            status!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.labelSmall
-                                ?.copyWith(
-                                  color: online
-                                      ? context.loom.primary
-                                      : context.loom.textSecondary,
-                                ),
+                  _glass(
+                    SizedBox.square(
+                      dimension: 52,
+                      child: LoomPressable(
+                        child: IconButton(
+                          onPressed: onBack,
+                          tooltip: MaterialLocalizations.of(
+                            context,
+                          ).backButtonTooltip,
+                          icon: const LoomDirectionalIcon(
+                            LoomIcons.arrow_back_rounded,
                           ),
+                          constraints: const BoxConstraints.tightFor(
+                            width: 52,
+                            height: 52,
+                          ),
+                          padding: EdgeInsets.zero,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                ],
+              ),
+            ),
+          Expanded(
+            child: _glass(
+              InkWell(
+                key: profileOriginKey,
+                onTap: searching ? null : onProfile,
+                borderRadius: BorderRadius.circular(32),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 7,
+                  ),
+                  child: Row(
+                    children: [
+                      if (saved)
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: context.loom.primary,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            LoomIcons.bookmark_border_rounded,
+                            color: context.loom.onPrimary,
+                            size: 24,
+                          ),
+                        )
+                      else
+                        avatar,
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: searching && t >= .36
+                            ? Opacity(
+                                opacity: ((t - .36) / .64)
+                                    .clamp(0, 1)
+                                    .toDouble(),
+                                child: TextField(
+                                  key: ValueKey(
+                                    'message-search-${conversation?.id ?? "preview"}',
+                                  ),
+                                  autofocus: true,
+                                  textInputAction: TextInputAction.search,
+                                  onChanged: onQuery,
+                                  decoration: InputDecoration(
+                                    isCollapsed: true,
+                                    filled: false,
+                                    border: InputBorder.none,
+                                    enabledBorder: InputBorder.none,
+                                    focusedBorder: InputBorder.none,
+                                    hintText: tr(
+                                      context,
+                                      'Search loaded messages',
+                                      'جستجو در پیام‌ها',
+                                    ),
+                                  ),
+                                ),
+                              )
+                            : Opacity(
+                                opacity: (1 - t / .36).clamp(0, 1).toDouble(),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleSmall
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                    if (!saved && status != null)
+                                      Text(
+                                        status!,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelSmall
+                                            ?.copyWith(
+                                              color: online
+                                                  ? context.loom.primary
+                                                  : context.loom.textSecondary,
+                                            ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                      ),
+                      if (t > .36)
+                        ClipRect(
+                          child: Align(
+                            widthFactor: (t - .36) / .64,
+                            child: IconButton(
+                              tooltip: MaterialLocalizations.of(
+                                context,
+                              ).closeButtonLabel,
+                              onPressed: onCloseSearch,
+                              constraints: const BoxConstraints.tightFor(
+                                width: 42,
+                                height: 36,
+                              ),
+                              padding: EdgeInsets.zero,
+                              icon: const Icon(LoomIcons.close_rounded),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              live: true,
+            ),
+          ),
+          if (t < 1)
+            edge(
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(width: 6),
+                  _glass(
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          onPressed: onSearch,
+                          tooltip: tr(
+                            context,
+                            'Search messages',
+                            'جستجوی پیام‌ها',
+                          ),
+                          icon: const Icon(LoomIcons.search_rounded),
+                          constraints: const BoxConstraints(
+                            minWidth: 44,
+                            minHeight: 52,
+                          ),
+                        ),
+                        _LoomMenuButton(
+                          label: tr(context, 'Conversation menu', 'منوی گفتگو'),
+                          anchorKey: menuOriginKey,
+                          heading: name,
+                          onSelected: onMenu,
+                          // Intentionally slim: everything else lives in the chat
+                          // settings screen so the menu stays glanceable.
+                          items: [
+                            if (canCall &&
+                                conversation?.kind ==
+                                    models.LoomConversationKind.group)
+                              (
+                                'call',
+                                LoomIcons.call_outlined,
+                                tr(context, 'Group call', 'تماس گروهی'),
+                              )
+                            else if (canCall) ...[
+                              (
+                                'call',
+                                LoomIcons.call_outlined,
+                                tr(context, 'Audio call', 'تماس صوتی'),
+                              ),
+                              (
+                                'video-call',
+                                LoomIcons.videocam_outlined,
+                                tr(context, 'Video call', 'تماس تصویری'),
+                              ),
+                            ],
+                            (
+                              'search',
+                              LoomIcons.search_rounded,
+                              tr(context, 'Search messages', 'جستجوی پیام‌ها'),
+                            ),
+                            (
+                              'settings',
+                              LoomIcons.settings_outlined,
+                              tr(context, 'Chat settings', 'تنظیمات گفتگو'),
+                            ),
+                            (
+                              'details',
+                              conversation?.kind ==
+                                      models.LoomConversationKind.group
+                                  ? LoomIcons.groups_outlined
+                                  : LoomIcons.info_outline_rounded,
+                              conversation?.kind ==
+                                      models.LoomConversationKind.group
+                                  ? tr(context, 'Group info', 'اطلاعات گروه')
+                                  : tr(
+                                      context,
+                                      'Conversation details',
+                                      'جزئیات گفتگو',
+                                    ),
+                            ),
+                          ],
+                        ),
                       ],
                     ),
                   ),
                 ],
               ),
             ),
-          ),
-          live: true,
-        ),
-      ),
-      const SizedBox(width: 6),
-      _glass(
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              onPressed: onSearch,
-              tooltip: tr(context, 'Search messages', 'جستجوی پیام‌ها'),
-              icon: const Icon(LoomIcons.search_rounded),
-              constraints: const BoxConstraints(minWidth: 44, minHeight: 52),
-            ),
-            _LoomMenuButton(
-              label: tr(context, 'Conversation menu', 'منوی گفتگو'),
-              anchorKey: menuOriginKey,
-              heading: name,
-              onSelected: onMenu,
-              // Intentionally slim: everything else lives in the chat
-              // settings screen so the menu stays glanceable.
-              items: [
-                if (canCall &&
-                    conversation?.kind == models.LoomConversationKind.group)
-                  (
-                    'call',
-                    LoomIcons.call_outlined,
-                    tr(context, 'Group call', 'تماس گروهی'),
-                  )
-                else if (canCall) ...[
-                  (
-                    'call',
-                    LoomIcons.call_outlined,
-                    tr(context, 'Audio call', 'تماس صوتی'),
-                  ),
-                  (
-                    'video-call',
-                    LoomIcons.videocam_outlined,
-                    tr(context, 'Video call', 'تماس تصویری'),
-                  ),
-                ],
-                (
-                  'search',
-                  LoomIcons.search_rounded,
-                  tr(context, 'Search messages', 'جستجوی پیام‌ها'),
-                ),
-                (
-                  'settings',
-                  LoomIcons.settings_outlined,
-                  tr(context, 'Chat settings', 'تنظیمات گفتگو'),
-                ),
-                (
-                  'details',
-                  conversation?.kind == models.LoomConversationKind.group
-                      ? LoomIcons.groups_outlined
-                      : LoomIcons.info_outline_rounded,
-                  conversation?.kind == models.LoomConversationKind.group
-                      ? tr(context, 'Group info', 'اطلاعات گروه')
-                      : tr(context, 'Conversation details', 'جزئیات گفتگو'),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    ],
+        ],
+      );
+    },
   );
 }
 

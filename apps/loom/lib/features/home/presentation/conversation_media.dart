@@ -6,17 +6,23 @@ Future<_LocationChoice?> _chooseLocation(
   BuildContext context,
   LatLng point, {
   required bool live,
+  required bool manual,
 }) => Navigator.push<_LocationChoice>(
   context,
   MaterialPageRoute(
-    builder: (_) => _LocationShareSheet(point: point, live: live),
+    builder: (_) =>
+        _LocationShareSheet(point: point, live: live, manual: manual),
   ),
 );
 
 class _LocationShareSheet extends StatefulWidget {
-  const _LocationShareSheet({required this.point, required this.live});
+  const _LocationShareSheet({
+    required this.point,
+    required this.live,
+    required this.manual,
+  });
   final LatLng point;
-  final bool live;
+  final bool live, manual;
   @override
   State<_LocationShareSheet> createState() => _LocationShareSheetState();
 }
@@ -24,12 +30,14 @@ class _LocationShareSheet extends StatefulWidget {
 class _LocationShareSheetState extends State<_LocationShareSheet> {
   late LatLng pin = widget.point;
   int minutes = 15;
+  bool touched = false;
 
   @override
   Widget build(BuildContext context) {
     final p = context.loom;
     final live = widget.live;
-    final chosen = pin != widget.point;
+    final chosen = widget.manual ? touched : pin != widget.point;
+    final ready = !widget.manual || touched;
     return Scaffold(
       appBar: LoomGlassAppBar(
         title: Text(
@@ -37,115 +45,219 @@ class _LocationShareSheetState extends State<_LocationShareSheet> {
               ? tr(context, 'Live location', 'موقعیت زنده')
               : tr(context, 'Share location', 'ارسال موقعیت'),
         ),
+        actions: [
+          IconButton(
+            tooltip: tr(context, 'Maps', 'نقشه‌ها'),
+            icon: const Icon(Icons.layers_outlined),
+            onPressed: () => Navigator.pushNamed(context, '/settings/maps'),
+          ),
+        ],
       ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: _LocationMap(
-                  point: pin,
-                  onPick: live ? null : (value) => setState(() => pin = value),
+      body: LoomSettingsBackdrop(
+        child: SafeArea(
+          top: false,
+          child: Column(
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+                  child: _LocationMap(
+                    point: pin,
+                    showMarker: ready,
+                    onPick: live
+                        ? null
+                        : (value) {
+                            HapticFeedback.selectionClick();
+                            setState(() {
+                              pin = value;
+                              touched = true;
+                            });
+                          },
+                  ),
                 ),
               ),
-            ),
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(context).height * .43,
-              ),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          live
-                              ? LoomIcons.share_location_outlined
-                              : LoomIcons.location_on_outlined,
-                          color: p.primary,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            '${pin.latitude.toStringAsFixed(5)}, ${pin.longitude.toStringAsFixed(5)}',
-                            textDirection: TextDirection.ltr,
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                        ),
-                        if (chosen)
-                          IconButton(
-                            tooltip: tr(context, 'My location', 'موقعیت من'),
-                            onPressed: () => setState(() => pin = widget.point),
-                            icon: const Icon(LoomIcons.my_location_rounded),
-                          ),
-                      ],
+              Padding(
+                padding: const EdgeInsets.all(10),
+                child: LoomGlassSurface(
+                  radius: 26,
+                  liveBackdrop: true,
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: MediaQuery.sizeOf(context).height * .43,
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      live
-                          ? tr(
-                              context,
-                              'Updates every 30 seconds. Sharing stops when Loom locks or goes into the background.',
-                              'هر ۳۰ ثانیه به‌روز می‌شه. با قفل شدن لوم یا رفتن به پس‌زمینه، اشتراک متوقف می‌شه.',
-                            )
-                          : tr(
-                              context,
-                              'Tap the map to move the pin. Only this point will be shared.',
-                              'برای جابه‌جایی نشانگر روی نقشه بزن. فقط همین نقطه فرستاده می‌شه.',
-                            ),
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodySmall?.copyWith(color: p.textSecondary),
-                    ),
-                    if (live)
-                      Wrap(
-                        spacing: 8,
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          for (final n in [15, 30, 60])
-                            ChoiceChip(
-                              label: Text(tr(context, '$n min', '$n دقیقه')),
-                              selected: minutes == n,
-                              onSelected: (_) => setState(() => minutes = n),
+                          if (ready)
+                            _PointSummary(
+                              point: pin,
+                              title: live
+                                  ? tr(context, 'Live location', 'موقعیت زنده')
+                                  : chosen
+                                  ? tr(context, 'Selected pin', 'نقطهٔ انتخابی')
+                                  : tr(
+                                      context,
+                                      'Current location',
+                                      'موقعیت فعلی',
+                                    ),
+                              reset: chosen && !widget.manual
+                                  ? () => setState(() => pin = widget.point)
+                                  : null,
+                            )
+                          else
+                            Text(
+                              tr(
+                                context,
+                                'Location unavailable. Tap a point on the map.',
+                                'موقعیت در دسترس نیست. روی نقشه یک نقطه انتخاب کن.',
+                              ),
+                              style: Theme.of(context).textTheme.titleSmall,
                             ),
+                          const SizedBox(height: 6),
+                          Text(
+                            live
+                                ? tr(
+                                    context,
+                                    'Updates every 30 seconds. Sharing stops when Loom locks or goes into the background.',
+                                    'هر ۳۰ ثانیه به‌روز می‌شه. با قفل شدن لوم یا رفتن به پس‌زمینه، اشتراک متوقف می‌شه.',
+                                  )
+                                : tr(
+                                    context,
+                                    'Tap the map to move the pin. Only this point will be shared.',
+                                    'برای جابه‌جایی نشانگر روی نقشه بزن. فقط همین نقطه فرستاده می‌شه.',
+                                  ),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: p.textSecondary),
+                          ),
+                          if (live)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 10),
+                              child: SegmentedButton<int>(
+                                showSelectedIcon: false,
+                                segments: [
+                                  for (final n in [15, 30, 60])
+                                    ButtonSegment(
+                                      value: n,
+                                      label: Text(
+                                        tr(context, '$n min', '$n دقیقه'),
+                                      ),
+                                    ),
+                                ],
+                                selected: {minutes},
+                                onSelectionChanged: (v) =>
+                                    setState(() => minutes = v.single),
+                              ),
+                            ),
+                          const SizedBox(height: 12),
+                          FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(0, 48),
+                            ),
+                            icon: Icon(
+                              live
+                                  ? LoomIcons.share_location_outlined
+                                  : LoomIcons.send_rounded,
+                            ),
+                            label: Text(
+                              live
+                                  ? tr(
+                                      context,
+                                      'Share for $minutes min',
+                                      'اشتراک برای $minutes دقیقه',
+                                    )
+                                  : chosen || widget.manual
+                                  ? tr(
+                                      context,
+                                      'Send selected pin',
+                                      'ارسال نقطه انتخابی',
+                                    )
+                                  : tr(
+                                      context,
+                                      'Send current location',
+                                      'ارسال موقعیت فعلی',
+                                    ),
+                            ),
+                            onPressed: !ready
+                                ? null
+                                : () => Navigator.pop(context, (
+                                    duration: Duration(
+                                      minutes: live ? minutes : 0,
+                                    ),
+                                    point: pin,
+                                  )),
+                          ),
                         ],
                       ),
-                    const SizedBox(height: 12),
-                    FilledButton.icon(
-                      icon: const Icon(LoomIcons.send_rounded),
-                      label: Text(
-                        live
-                            ? tr(
-                                context,
-                                'Share for $minutes min',
-                                'اشتراک برای $minutes دقیقه',
-                              )
-                            : chosen
-                            ? tr(
-                                context,
-                                'Send selected pin',
-                                'ارسال نقطه انتخابی',
-                              )
-                            : tr(
-                                context,
-                                'Send current location',
-                                'ارسال موقعیت فعلی',
-                              ),
-                      ),
-                      onPressed: () => Navigator.pop(context, (
-                        duration: Duration(minutes: live ? minutes : 0),
-                        point: pin,
-                      )),
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+class _PointSummary extends StatelessWidget {
+  const _PointSummary({required this.point, required this.title, this.reset});
+  final LatLng point;
+  final String title;
+  final VoidCallback? reset;
+  @override
+  Widget build(BuildContext context) {
+    final coords =
+        '${point.latitude.toStringAsFixed(5)}, ${point.longitude.toStringAsFixed(5)}';
+    return Row(
+      children: [
+        CircleAvatar(
+          radius: 20,
+          backgroundColor: context.loom.primaryContainer,
+          child: Icon(
+            LoomIcons.location_on_outlined,
+            color: context.loom.primary,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: Theme.of(context).textTheme.titleSmall),
+              Text(
+                coords,
+                textDirection: TextDirection.ltr,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+        if (reset != null)
+          IconButton(
+            icon: const Icon(LoomIcons.my_location_rounded),
+            tooltip: tr(context, 'My location', 'موقعیت من'),
+            onPressed: reset,
+          )
+        else
+          IconButton(
+            icon: const Icon(Icons.copy_rounded),
+            tooltip: tr(context, 'Copy coordinates', 'کپی مختصات'),
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: coords));
+              if (!context.mounted) return;
+              ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                SnackBar(
+                  content: Text(
+                    tr(context, 'Coordinates copied', 'مختصات کپی شد'),
+                  ),
+                ),
+              );
+            },
+          ),
+      ],
     );
   }
 }
@@ -154,10 +266,11 @@ class _LocationMap extends StatefulWidget {
   const _LocationMap({
     required this.point,
     this.interactive = true,
+    this.showMarker = true,
     this.onPick,
   });
   final ValueChanged<LatLng>? onPick;
-  final bool interactive;
+  final bool interactive, showMarker;
   final LatLng point;
   @override
   State<_LocationMap> createState() => _LocationMapState();
@@ -318,34 +431,35 @@ class _LocationMapState extends State<_LocationMap> {
                   );
                 },
               ),
-              MarkerLayer(
-                markers: [
-                  Marker(
-                    point: widget.point,
-                    width: 56,
-                    height: 56,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: context.loom.primary.withValues(alpha: .2),
-                        shape: BoxShape.circle,
-                      ),
-                      padding: const EdgeInsets.all(9),
+              if (widget.showMarker)
+                MarkerLayer(
+                  markers: [
+                    Marker(
+                      point: widget.point,
+                      width: 56,
+                      height: 56,
                       child: Container(
                         decoration: BoxDecoration(
-                          color: context.loom.primary,
+                          color: context.loom.primary.withValues(alpha: .2),
                           shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 3),
                         ),
-                        child: const Icon(
-                          LoomIcons.location_on_outlined,
-                          size: 22,
-                          color: Colors.white,
+                        padding: const EdgeInsets.all(9),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: context.loom.primary,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 3),
+                          ),
+                          child: const Icon(
+                            LoomIcons.location_on_outlined,
+                            size: 22,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
               RichAttributionWidget(
                 attributions: [
                   TextSourceAttribution(
@@ -361,7 +475,7 @@ class _LocationMapState extends State<_LocationMap> {
             ],
           ),
         ),
-        if (_snapp && widget.interactive)
+        if (_snapp && widget.interactive && widget.showMarker)
           PositionedDirectional(
             start: 8,
             bottom: 10,
@@ -425,35 +539,38 @@ class _LocationMapState extends State<_LocationMap> {
           PositionedDirectional(
             top: 14,
             end: 14,
-            child: Column(
-              children: [
-                _mapButton(
-                  LoomIcons.add,
-                  tr(context, 'Zoom in', 'بزرگ‌نمایی'),
-                  () => _controller.move(
-                    _controller.camera.center,
-                    (_controller.camera.zoom + 1).clamp(3.0, 19.0),
+            bottom: 8,
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  _mapButton(
+                    LoomIcons.add,
+                    tr(context, 'Zoom in', 'بزرگ‌نمایی'),
+                    () => _controller.move(
+                      _controller.camera.center,
+                      (_controller.camera.zoom + 1).clamp(3.0, 19.0),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                _mapButton(
-                  LoomIcons.remove,
-                  tr(context, 'Zoom out', 'کوچک‌نمایی'),
-                  () => _controller.move(
-                    _controller.camera.center,
-                    (_controller.camera.zoom - 1).clamp(3.0, 19.0),
+                  const SizedBox(height: 8),
+                  _mapButton(
+                    LoomIcons.remove,
+                    tr(context, 'Zoom out', 'کوچک‌نمایی'),
+                    () => _controller.move(
+                      _controller.camera.center,
+                      (_controller.camera.zoom - 1).clamp(3.0, 19.0),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                _mapButton(
-                  LoomIcons.my_location_rounded,
-                  tr(context, 'Recenter', 'بازگشت به موقعیت'),
-                  () {
-                    _follow = true;
-                    _controller.move(widget.point, 15);
-                  },
-                ),
-              ],
+                  const SizedBox(height: 8),
+                  _mapButton(
+                    LoomIcons.my_location_rounded,
+                    tr(context, 'Recenter', 'بازگشت به موقعیت'),
+                    () {
+                      _follow = true;
+                      _controller.move(widget.point, 15);
+                    },
+                  ),
+                ],
+              ),
             ),
           ),
       ],
@@ -1007,7 +1124,7 @@ class _RichMessageContentState extends State<_RichMessageContent> {
         InkWell(
           onTap: () => _openLocation(point),
           child: SizedBox(
-            height: 162,
+            height: 186,
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -1176,39 +1293,73 @@ class _LocationViewerState extends State<_LocationViewer> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: LoomGlassAppBar(title: Text(tr(context, 'Location', 'موقعیت'))),
+    appBar: LoomGlassAppBar(
+      title: Text(tr(context, 'Location', 'موقعیت')),
+      actions: [
+        IconButton(
+          tooltip: tr(context, 'Maps', 'نقشه‌ها'),
+          icon: const Icon(Icons.layers_outlined),
+          onPressed: () => Navigator.pushNamed(context, '/settings/maps'),
+        ),
+      ],
+    ),
     body: LoomAppLock.instance.locked
         ? const SizedBox.shrink()
-        : _LocationMap(point: _point),
+        : Padding(
+            padding: const EdgeInsets.all(8),
+            child: _LocationMap(point: _point),
+          ),
     bottomNavigationBar: LoomAppLock.instance.locked
         ? null
         : SafeArea(
             child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: FilledButton.icon(
-                icon: const Icon(LoomIcons.map_outlined),
-                label: Text(tr(context, 'Open in maps', 'باز کردن در نقشه‌ها')),
-                onPressed: () async {
-                  try {
-                    final point = _point;
-                    await openLoomMaps(
-                      context,
-                      point.latitude,
-                      point.longitude,
-                    );
-                  } catch (_) {
-                    if (context.mounted) {
-                      _showComingSoon(
+              padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+              child: LoomGlassSurface(
+                radius: 26,
+                liveBackdrop: true,
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _PointSummary(
+                      point: _point,
+                      title: tr(
                         context,
-                        tr(
-                          context,
-                          'Could not open Maps.',
-                          'باز کردن نقشه ممکن نشد.',
-                        ),
-                      );
-                    }
-                  }
-                },
+                        'Shared location',
+                        'موقعیت اشتراک‌گذاری‌شده',
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    FilledButton.icon(
+                      icon: const Icon(LoomIcons.map_outlined),
+                      label: Text(
+                        tr(context, 'Open in maps', 'باز کردن در نقشه‌ها'),
+                      ),
+                      onPressed: () async {
+                        try {
+                          final point = _point;
+                          await openLoomMaps(
+                            context,
+                            point.latitude,
+                            point.longitude,
+                          );
+                        } catch (_) {
+                          if (context.mounted) {
+                            _showComingSoon(
+                              context,
+                              tr(
+                                context,
+                                'Could not open Maps.',
+                                'باز کردن نقشه ممکن نشد.',
+                              ),
+                            );
+                          }
+                        }
+                      },
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

@@ -81,132 +81,136 @@ class _LoomAccountsScreenState extends State<LoomAccountsScreen> {
     return Scaffold(
       backgroundColor: p.background,
       appBar: LoomGlassAppBar(title: Text(tr(context, 'Accounts', 'حساب‌ها'))),
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: LoomSizing.detailsMax),
-          child: _error != null
-              ? Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text(
-                    tr(
-                      context,
-                      'Could not load the accounts on this device.',
-                      'بارگذاری حساب‌های این دستگاه ممکن نشد.',
+      body: LoomSettingsBackdrop(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: LoomSizing.detailsMax),
+            child: _error != null
+                ? Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      tr(
+                        context,
+                        'Could not load the accounts on this device.',
+                        'بارگذاری حساب‌های این دستگاه ممکن نشد.',
+                      ),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: p.critical),
                     ),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: p.critical),
-                  ),
-                )
-              : state == null
-              ? const Center(child: CircularProgressIndicator())
-              : state.accounts.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(32),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          tr(
-                            context,
-                            'Keep more than one Loom account on this device. Each account gets separate chats and keys.',
-                            'چند حساب لوم را روی این دستگاه نگه دارید. گفتگوها و کلیدهای هر حساب جدا هستند.',
-                          ),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: p.textSecondary),
-                        ),
-                        const SizedBox(height: 16),
-                        OutlinedButton.icon(
-                          onPressed: _adding ? null : _add,
-                          icon: _adding
-                              ? const SizedBox.square(
-                                  dimension: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Icon(LoomIcons.add_rounded),
-                          label: Text(
+                  )
+                : state == null
+                ? const Center(child: CircularProgressIndicator())
+                : state.accounts.isEmpty
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(32),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
                             tr(
                               context,
-                              'Add another account',
-                              'افزودن حساب دیگر',
+                              'Keep more than one Loom account on this device. Each account gets separate chats and keys.',
+                              'چند حساب لوم را روی این دستگاه نگه دارید. گفتگوها و کلیدهای هر حساب جدا هستند.',
+                            ),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: p.textSecondary),
+                          ),
+                          const SizedBox(height: 16),
+                          OutlinedButton.icon(
+                            onPressed: _adding ? null : _add,
+                            icon: _adding
+                                ? const SizedBox.square(
+                                    dimension: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(LoomIcons.add_rounded),
+                            label: Text(
+                              tr(
+                                context,
+                                'Add another account',
+                                'افزودن حساب دیگر',
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                    children: [
+                      _Section(
+                        title: tr(context, 'On this device', 'روی این دستگاه'),
+                        children: [
+                          for (var i = 0; i < state.accounts.length; i++)
+                            _AccountTile(
+                              key: ValueKey('account-${state.accounts[i].id}'),
+                              entry: state.accounts[i],
+                              active: state.accounts[i].id == state.activeId,
+                              working: _workingId == state.accounts[i].id,
+                              enabled:
+                                  _workingId == null &&
+                                  !_adding &&
+                                  state.accounts[i].id != state.activeId,
+                              showDivider: i < state.accounts.length - 1,
+                              onTap: () => _switch(state.accounts[i].id),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Material(
+                        color: p.surface,
+                        borderRadius: BorderRadius.circular(LoomRadii.surface),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(
+                            LoomRadii.surface,
+                          ),
+                          onTap: _workingId != null || _adding ? null : _add,
+                          child: Container(
+                            constraints: const BoxConstraints(minHeight: 60),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ),
+                            child: Row(
+                              children: [
+                                if (_adding)
+                                  const SizedBox.square(
+                                    dimension: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                else
+                                  SizedBox.square(
+                                    dimension: 34,
+                                    child: Icon(
+                                      LoomIcons.add_rounded,
+                                      size: 20,
+                                      color: p.primary,
+                                    ),
+                                  ),
+                                const SizedBox(width: 12),
+                                Text(
+                                  tr(context, 'Add account', 'افزودن حساب'),
+                                  style: Theme.of(context).textTheme.bodyMedium
+                                      ?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                        color: p.primary,
+                                      ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                )
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-                  children: [
-                    _Section(
-                      title: tr(context, 'On this device', 'روی این دستگاه'),
-                      children: [
-                        for (var i = 0; i < state.accounts.length; i++)
-                          _AccountTile(
-                            key: ValueKey('account-${state.accounts[i].id}'),
-                            entry: state.accounts[i],
-                            active: state.accounts[i].id == state.activeId,
-                            working: _workingId == state.accounts[i].id,
-                            enabled:
-                                _workingId == null &&
-                                !_adding &&
-                                state.accounts[i].id != state.activeId,
-                            showDivider: i < state.accounts.length - 1,
-                            onTap: () => _switch(state.accounts[i].id),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Material(
-                      color: p.surface,
-                      borderRadius: BorderRadius.circular(LoomRadii.surface),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(LoomRadii.surface),
-                        onTap: _workingId != null || _adding ? null : _add,
-                        child: Container(
-                          constraints: const BoxConstraints(minHeight: 60),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                          child: Row(
-                            children: [
-                              if (_adding)
-                                const SizedBox.square(
-                                  dimension: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              else
-                                SizedBox.square(
-                                  dimension: 34,
-                                  child: Icon(
-                                    LoomIcons.add_rounded,
-                                    size: 20,
-                                    color: p.primary,
-                                  ),
-                                ),
-                              const SizedBox(width: 12),
-                              Text(
-                                tr(context, 'Add account', 'افزودن حساب'),
-                                style: Theme.of(context).textTheme.bodyMedium
-                                    ?.copyWith(
-                                      fontWeight: FontWeight.w600,
-                                      color: p.primary,
-                                    ),
-                              ),
-                            ],
-                          ),
-                        ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+          ),
         ),
       ),
     );
@@ -232,12 +236,7 @@ class _Section extends StatelessWidget {
           ).textTheme.labelLarge?.copyWith(color: context.loom.textSecondary),
         ),
       ),
-      Material(
-        color: context.loom.surface,
-        clipBehavior: Clip.antiAlias,
-        borderRadius: BorderRadius.circular(LoomRadii.surface),
-        child: Column(mainAxisSize: MainAxisSize.min, children: children),
-      ),
+      LoomSettingsGroup(children: children),
     ],
   );
 }
@@ -269,7 +268,25 @@ class _AccountTile extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             child: Row(
               children: [
-                LoomAvatar(label: entry.label, size: 42),
+                Stack(
+                  children: [
+                    LoomAvatar(label: entry.label, size: 48),
+                    if (active)
+                      PositionedDirectional(
+                        bottom: 0,
+                        end: 0,
+                        child: CircleAvatar(
+                          radius: 10,
+                          backgroundColor: p.primary,
+                          child: Icon(
+                            Icons.check_rounded,
+                            color: p.onPrimary,
+                            size: 15,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(

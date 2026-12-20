@@ -84,6 +84,15 @@ class _GlassScopeState extends State<LoomGlassScope>
   }
 
   @override
+  void didUpdateWidget(covariant LoomGlassScope oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.quality != oldWidget.quality) {
+      _quality = widget.quality;
+      _frames = _slow = _healthyWindows = 0;
+    }
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final hz = View.of(context).display.refreshRate;
@@ -238,7 +247,10 @@ class LoomGlassSurface extends StatelessWidget {
     }
 
     if (liveBackdrop) {
-      final sigma = quality == LoomGlassQuality.reduced ? 7.0 : 16.0;
+      final sigma =
+          (effectiveBlur * (quality == LoomGlassQuality.reduced ? .55 : .62))
+              .clamp(3.0, 18.0)
+              .toDouble();
       final tint = accessibility.highContrast
           ? LoomOpacity.highContrastSurface
           : (effectiveAlpha * .72).clamp(LoomGlassRecipes.liveTintFloor, 1.0);

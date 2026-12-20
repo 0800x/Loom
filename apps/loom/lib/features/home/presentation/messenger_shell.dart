@@ -33,6 +33,7 @@ import '../../media/presentation/image_editor.dart';
 
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:geolocator/geolocator.dart' as geo show Position;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../messaging/application/encrypted_media.dart';
@@ -461,7 +462,7 @@ class _CompactLayoutState extends State<_CompactLayout>
                             ).chain(CurveTween(curve: LoomMotion.standard)),
                           ),
                           child: LoomSectionSwipe(
-                            enabled: widget.selected != 0,
+                            enabled: !showConversation,
                             onPrevious: widget.selected > 0
                                 ? () => widget.onSelected(widget.selected - 1)
                                 : null,
@@ -1419,7 +1420,9 @@ class _ChatListState extends State<_ChatList> {
                 child: LoomFolderSwipeBoundary(
                   onNext: widget.onNextSection,
                   child: PageView.builder(
-                    physics: const ClampingScrollPhysics(),
+                    physics: folders.length == 1
+                        ? const NeverScrollableScrollPhysics()
+                        : const ClampingScrollPhysics(),
                     controller: _folderPageController,
                     itemCount: folders.length,
                     onPageChanged: (index) {
@@ -2309,6 +2312,11 @@ class _SettingsPane extends StatelessWidget {
           tr(context, 'My Profile', 'پروفایل من'),
           '/profile',
         ),
+        (
+          Icons.switch_account_outlined,
+          tr(context, 'Accounts', 'حساب‌ها'),
+          '/settings/accounts',
+        ),
       ],
       [
         (
@@ -2382,6 +2390,11 @@ class _SettingsPane extends StatelessWidget {
     final username = onboarding?.username.trim();
     final ownId = onboarding?.committedIdentity?.identityId;
     final subtitles = <String, String>{
+      '/settings/accounts': tr(
+        context,
+        'Switch or add an account',
+        'تعویض یا افزودن حساب',
+      ),
       '/settings/notifications': tr(
         context,
         'Sounds and incoming calls',
@@ -2434,8 +2447,7 @@ class _SettingsPane extends StatelessWidget {
         'بررسی یا ورود نشانی Node',
       ),
     };
-    return ColoredBox(
-      color: palette.background,
+    return LoomSettingsBackdrop(
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -2473,10 +2485,12 @@ class _SettingsPane extends StatelessWidget {
               LoomGlassSurface(
                 strength: LoomGlassStrength.strong,
                 radius: LoomRadii.surface,
-                tint: palette.primaryContainer,
-                blur: false,
+                tint: palette.surfaceElevated,
+                liveBackdrop: true,
                 child: InkWell(
                   key: const ValueKey('settings-profile-card'),
+                  onLongPress: () =>
+                      Navigator.pushNamed(context, '/settings/accounts'),
                   borderRadius: BorderRadius.circular(LoomRadii.surface),
                   onTap: () => Navigator.pushNamed(context, '/profile'),
                   child: Padding(
@@ -2563,10 +2577,11 @@ class _SettingsPane extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: _SettingsShortcut(
-                      icon: LoomIcons.edit_rounded,
+                      icon: Icons.switch_account_outlined,
                       color: palette.secondary,
-                      label: tr(context, 'Edit profile', 'ویرایش پروفایل'),
-                      onTap: () => Navigator.pushNamed(context, '/profile'),
+                      label: tr(context, 'Accounts', 'حساب‌ها'),
+                      onTap: () =>
+                          Navigator.pushNamed(context, '/settings/accounts'),
                     ),
                   ),
                   const SizedBox(width: 10),

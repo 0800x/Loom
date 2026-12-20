@@ -142,26 +142,28 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: LoomGlassAppBar(title: Text(_title(context))),
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: ListView(
-            key: PageStorageKey('settings-${section.name}'),
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.fromLTRB(
-              LoomSpacing.md,
-              LoomSpacing.sm,
-              LoomSpacing.md,
-              LoomSpacing.xl,
-            ),
-            children: [
-              ..._groupedContent(context),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(6, 16, 6, 4),
-                child: _Notice(_summary(context)),
+      body: LoomSettingsBackdrop(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: ListView(
+              key: PageStorageKey('settings-${section.name}'),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.fromLTRB(
+                LoomSpacing.md,
+                LoomSpacing.sm,
+                LoomSpacing.md,
+                LoomSpacing.xl,
               ),
-            ],
+              children: [
+                ..._groupedContent(context),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 16, 6, 4),
+                  child: _Notice(_summary(context)),
+                ),
+              ],
+            ),
           ),
         ),
       ),

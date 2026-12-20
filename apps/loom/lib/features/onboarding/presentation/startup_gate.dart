@@ -9,6 +9,7 @@ import '../../home/presentation/messenger_shell.dart';
 import '../../../app/loom_strings.dart';
 import '../application/onboarding_controller.dart';
 import 'welcome_screen.dart';
+import '../../accounts/application/account_registry.dart';
 import 'onboarding_chrome.dart';
 import 'setup_scaffold.dart';
 import 'sign_in_screen.dart';
@@ -19,9 +20,13 @@ class LoomStartupGate extends StatefulWidget {
     required this.onThemeChanged,
     required this.onLocaleChanged,
     this.onUseAnotherAccount,
+    this.onReturnToAccount,
+    this.returnAccountId,
     super.key,
   });
 
+  final Future<void> Function(String)? onReturnToAccount;
+  final String? returnAccountId;
   final LoomOnboardingController controller;
   final ValueChanged<LoomThemeMode> onThemeChanged;
   final ValueChanged<Locale> onLocaleChanged;
@@ -32,6 +37,27 @@ class LoomStartupGate extends StatefulWidget {
 }
 
 class _LoomStartupGateState extends State<LoomStartupGate> {
+  late final _accounts = LoomAccountRegistry.load();
+  bool _returning = false;
+  Future<void> _returnTo(String id) async {
+    if (_returning) return;
+    setState(() => _returning = true);
+    try {
+      await widget.onReturnToAccount!(id);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          content: Text(
+            tr(context, 'Could not switch accounts', 'تغییر حساب انجام نشد'),
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _returning = false);
+    }
+  }
+
   final LoomAppLock _lock = LoomAppLock.instance;
   bool loading = true;
   bool restored = false;
@@ -243,9 +269,78 @@ class _LoomStartupGateState extends State<LoomStartupGate> {
       // explicit sign-out. Never steer it into creating a replacement identity.
       return LoomSignInScreen(onUseAnotherAccount: widget.onUseAnotherAccount);
     }
-    return WelcomeScreen(
+    final welcome = WelcomeScreen(
       onThemeChanged: widget.onThemeChanged,
       onLocaleChanged: widget.onLocaleChanged,
+    );
+    if (widget.onReturnToAccount == null) return welcome;
+    return FutureBuilder<LoomAccountRegistryState>(
+      future: _accounts,
+      builder: (context, snapshot) {
+        final state = snapshot.data;
+        if (state == null) return welcome;
+        final others = state.accounts.where((e) => e.id != state.activeId);
+        final previous =
+            others.where((e) => e.id == widget.returnAccountId).firstOrNull ??
+            others.where((e) => e.address != null).lastOrNull ??
+            others.lastOrNull;
+        if (previous == null) return welcome;
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) unawaited(_returnTo(previous.id));
+          },
+          child: Material(
+            color: context.loom.background,
+            child: Column(
+              children: [
+                SafeArea(
+                  bottom: false,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextButton.icon(
+                          key: const ValueKey('return-to-account'),
+                          onPressed: _returning
+                              ? null
+                              : () => _returnTo(previous.id),
+                          icon: const BackButtonIcon(),
+                          label: Text(
+                            tr(
+                              context,
+                              'Back to ${previous.label}',
+                              'بازگشت به ${previous.label}',
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: _returning
+                            ? null
+                            : () => Navigator.pushNamed(
+                                context,
+                                '/settings/accounts',
+                              ),
+                        tooltip: tr(context, 'Accounts', 'حساب‌ها'),
+                        icon: const Icon(Icons.switch_account_outlined),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: MediaQuery.removePadding(
+                    context: context,
+                    removeTop: true,
+                    child: welcome,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

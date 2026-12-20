@@ -235,7 +235,9 @@ class _SharedConversationMediaState extends State<_SharedConversationMedia> {
                     borderRadius: BorderRadius.circular(18),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(18),
-                      onTap: () => setState(() => _tab = i),
+                      onTap: () {
+                        if (_tab != i) setState(() => _tab = i);
+                      },
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                         child: Center(
@@ -260,73 +262,88 @@ class _SharedConversationMediaState extends State<_SharedConversationMedia> {
             ),
           ),
           const SizedBox(height: 12),
-          if (messages.isEmpty)
-            Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(
-                tr(
-                  context,
-                  'No shared items in loaded history',
-                  'موردی در تاریخچهٔ بارگذاری‌شده وجود ندارد',
-                ),
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: context.loom.textSecondary,
-                ),
-              ),
-            )
-          else
-            SizedBox(
-              height: 420,
-              child: _tab == 0
-                  ? GridView.builder(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 3,
-                            crossAxisSpacing: 2,
-                            mainAxisSpacing: 2,
-                          ),
-                      itemCount: messages.length,
-                      itemBuilder: (_, i) => ClipRRect(
-                        borderRadius: BorderRadius.circular(6),
-                        child: widget.mediaBuilder(messages[i]),
+          AnimatedSize(
+            alignment: Alignment.topCenter,
+            duration: LoomAccessibility.fromContext(context).reduceMotion
+                ? Duration.zero
+                : LoomMotion.base,
+            curve: Curves.easeOutCubic,
+            child: KeyedSubtree(
+              key: ValueKey(_tab),
+              child: messages.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        tr(
+                          context,
+                          'No shared items in loaded history',
+                          'موردی در تاریخچهٔ بارگذاری‌شده وجود ندارد',
+                        ),
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: context.loom.textSecondary,
+                        ),
                       ),
                     )
-                  : ListView.separated(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      itemCount: messages.length,
-                      separatorBuilder: (_, _) => const Divider(height: 16),
-                      itemBuilder: (_, i) => _tab == 3
-                          ? Column(
-                              children: _links
-                                  .allMatches(messages[i].content.text)
-                                  .map((match) {
-                                    final link = match.group(0)!;
-                                    return ListTile(
-                                      leading: const Icon(LoomIcons.link),
-                                      title: Text(
-                                        link,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        textDirection: TextDirection.ltr,
-                                      ),
-                                      onTap: () async {
-                                        try {
-                                          await launchUrl(
-                                            Uri.parse(link),
-                                            mode:
-                                                LaunchMode.externalApplication,
-                                          );
-                                        } catch (_) {}
-                                      },
-                                    );
-                                  })
-                                  .toList(),
+                  : SizedBox(
+                      height: 420,
+                      child: _tab == 0
+                          ? GridView.builder(
+                              primary: false,
+                              padding: const EdgeInsets.only(bottom: 12),
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 3,
+                                    crossAxisSpacing: 2,
+                                    mainAxisSpacing: 2,
+                                  ),
+                              itemCount: messages.length,
+                              itemBuilder: (_, i) => ClipRRect(
+                                borderRadius: BorderRadius.circular(6),
+                                child: widget.mediaBuilder(messages[i]),
+                              ),
                             )
-                          : widget.mediaBuilder(messages[i]),
+                          : ListView.separated(
+                              primary: false,
+                              padding: const EdgeInsets.only(bottom: 12),
+                              itemCount: messages.length,
+                              separatorBuilder: (_, _) =>
+                                  const Divider(height: 16),
+                              itemBuilder: (_, i) => _tab == 3
+                                  ? Column(
+                                      children: _links
+                                          .allMatches(messages[i].content.text)
+                                          .map((match) {
+                                            final link = match.group(0)!;
+                                            return ListTile(
+                                              leading: const Icon(
+                                                LoomIcons.link,
+                                              ),
+                                              title: Text(
+                                                link,
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                                textDirection:
+                                                    TextDirection.ltr,
+                                              ),
+                                              onTap: () async {
+                                                try {
+                                                  await launchUrl(
+                                                    Uri.parse(link),
+                                                    mode: LaunchMode
+                                                        .externalApplication,
+                                                  );
+                                                } catch (_) {}
+                                              },
+                                            );
+                                          })
+                                          .toList(),
+                                    )
+                                  : widget.mediaBuilder(messages[i]),
+                            ),
                     ),
             ),
+          ),
         ],
       );
     },

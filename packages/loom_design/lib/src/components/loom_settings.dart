@@ -13,8 +13,8 @@ class LoomSettingsGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LoomGlassSurface(
-        strength: LoomGlassStrength.strong,
-        blur: false,
+        strength: LoomGlassStrength.standard,
+        liveBackdrop: true,
         tint: context.loom.surface,
         radius: LoomRadii.surface,
         child: Material(
@@ -79,7 +79,15 @@ class LoomSettingsRow extends StatelessWidget {
                   width: LoomSizing.settingsIconSlot,
                   height: LoomSizing.settingsIconSlot,
                   decoration: BoxDecoration(
-                    color: tileColor,
+                    gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          tileColor,
+                          glyphColor.withAlphaFraction(.045)
+                        ]),
+                    border:
+                        Border.all(color: glyphColor.withAlphaFraction(.12)),
                     borderRadius: BorderRadius.circular(LoomRadii.compact),
                   ),
                   child: Icon(
@@ -168,4 +176,39 @@ class LoomSettingsCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: Padding(padding: padding, child: child),
       );
+}
+
+/// A shared, accent-aware background. No additional image decoding on scroll.
+class LoomSettingsBackdrop extends StatelessWidget {
+  const LoomSettingsBackdrop({required this.child, super.key});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final p = context.loom;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final enabled =
+        LoomGlassScope.qualityOf(context) != LoomGlassQuality.disabled &&
+            !MediaQuery.highContrastOf(context);
+    return DecoratedBox(
+        decoration: BoxDecoration(
+            color: p.background,
+            gradient: enabled
+                ? RadialGradient(
+                    center: Alignment(rtl ? -.72 : .72, -.93),
+                    radius: 1.55,
+                    colors: [
+                        Color.alphaBlend(
+                            p.primary.withAlphaFraction(.24), p.background),
+                        Color.alphaBlend(
+                            p.secondary.withAlphaFraction(.09), p.background),
+                        p.background
+                      ],
+                    stops: const [
+                        0,
+                        .48,
+                        1
+                      ])
+                : null),
+        child: child);
+  }
 }

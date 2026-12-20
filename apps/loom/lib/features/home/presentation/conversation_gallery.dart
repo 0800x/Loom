@@ -65,7 +65,6 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
   bool _previewing = false;
   bool _multiSelect = false;
   _GalleryMediaFilter _mediaFilter = _GalleryMediaFilter.all;
-  bool _singleSending = false;
   _GalleryItem? _previewItem;
   Future<File?>? _previewFile;
   final _edited = <String, File>{};
@@ -299,7 +298,7 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
   }
 
   void _openPreview(_GalleryItem item) {
-    if (batch.sending || _singleSending) return;
+    if (batch.sending) return;
     setState(() {
       _previewItem = item;
       _previewFile = item.resolve();
@@ -316,7 +315,7 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
 
   /// Swaps an edited file into the batch; returns the replacement item.
   Future<_GalleryItem?> _replaceItemWithEdit(_GalleryItem item) async {
-    if (batch.sending || _singleSending) return null;
+    if (batch.sending) return null;
     final source = await item.resolve();
     if (!mounted || source == null) return null;
     final edited = await showLoomImageEditor(context, source: source);
@@ -336,7 +335,7 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
   /// Swaps the previewed item's backing file with the editor output. Pending
   /// batch payloads are replaced in place so the selection order is kept.
   Future<void> _editPreview(_GalleryItem item) async {
-    if (batch.sending || _singleSending) return;
+    if (batch.sending) return;
     final replacement = await _replaceItemWithEdit(item);
     if (!mounted || replacement == null) return;
     setState(() {
@@ -348,7 +347,7 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
   /// Confirm-send from the single preview: an isolated item is sent directly
   /// (pops 'sent'); anything batch-related keeps the handed-off upload flow.
   Future<void> _sendFromPreview(_GalleryItem item) async {
-    if (batch.sending || _singleSending || !widget.authorized()) return;
+    if (batch.sending || !widget.authorized()) return;
     if (batch.pending.isNotEmpty) {
       if (!batch.pending.containsKey(item.id) && !batch.toggle(item.id, item)) {
         _showLimitSnack();
@@ -357,33 +356,7 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
       await _send();
       return;
     }
-    final caption = widget.draft.caption.text;
-    final send = widget.send;
-    setState(() => _singleSending = true);
-    var ok = false;
-    try {
-      ok = await send(item, caption);
-    } catch (_) {
-      ok = false;
-    }
-    if (!mounted) return;
-    if (ok) {
-      _handedOff = true;
-      Navigator.pop(context, 'sent');
-      return;
-    }
-    setState(() => _singleSending = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          tr(
-            context,
-            'Could not send. Try again.',
-            'ارسال نشد؛ دوباره تلاش کنید.',
-          ),
-        ),
-      ),
-    );
+    if (batch.toggle(item.id, item)) await _send();
   }
 
   void _switchAlbum(AssetPathEntity album) {
@@ -542,7 +515,8 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
       child: LoomGlassSurface(
-        radius: 18,
+        radius: 28,
+        liveBackdrop: true,
         padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
         child: Row(
           children: [
@@ -642,7 +616,7 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
   /// Compact attachment shortcuts preserve space for the media itself.
   Widget _buildActionRow() {
     return SizedBox(
-      height: 84,
+      height: 92,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         child: LoomGlassSurface(
@@ -657,7 +631,7 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
                 for (final tile in _actionTiles())
                   Padding(
                     padding: const EdgeInsetsDirectional.only(end: 6),
-                    child: SizedBox(width: 72, height: 66, child: tile),
+                    child: SizedBox(width: 76, height: 74, child: tile),
                   ),
               ],
             ),
@@ -883,8 +857,8 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
                   }, childCount: visibleAssets.length),
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: columns,
-                    crossAxisSpacing: 2,
-                    mainAxisSpacing: 2,
+                    crossAxisSpacing: 4,
+                    mainAxisSpacing: 4,
                   ),
                 ),
                 if (_more && !_pageLoading && _assets.isNotEmpty)
@@ -984,7 +958,7 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
                     count: selected.length,
                     busy: batch.sending,
                     enabled: !batch.sending && selected.isNotEmpty,
-                    onTap: selected.length > 1 ? _previewSelection : _send,
+                    onTap: _send,
                   ),
                 ],
               ),
@@ -995,39 +969,10 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
     );
   }
 
-  Widget _buildCaptionField({bool dark = false}) {
-    final p = context.loom;
-    return TextField(
-      controller: widget.draft.caption,
-      enabled: !batch.sending && !_singleSending,
-      minLines: 1,
-      maxLines: 5,
-      maxLength: 2000,
-      style: dark ? const TextStyle(color: Colors.white) : null,
-      cursorColor: dark ? Colors.white : null,
-      decoration: InputDecoration(
-        hintText: tr(context, 'Caption', 'برچسب'),
-        hintStyle: dark ? const TextStyle(color: Colors.white54) : null,
-        counterText: '',
-        isDense: true,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 14,
-        ),
-        filled: true,
-        fillColor: dark
-            ? Colors.white.withValues(alpha: .08)
-            : p.surfaceMuted.withValues(alpha: .6),
-        border: _pillBorder(dark ? Colors.white24 : Colors.transparent),
-        enabledBorder: _pillBorder(dark ? Colors.white24 : Colors.transparent),
-        focusedBorder: _pillBorder(dark ? Colors.white54 : p.primary),
-      ),
-    );
-  }
-
-  OutlineInputBorder _pillBorder(Color color) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(26),
-    borderSide: BorderSide(color: color),
+  Widget _buildCaptionField({bool dark = false}) => _CaptionComposer(
+    controller: widget.draft.caption,
+    dark: dark,
+    enabled: !batch.sending,
   );
 
   /// Full-bleed single-asset stage shown in place of the grid. The pop
@@ -1073,7 +1018,7 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
                     if (!isVideo)
                       IconButton(
                         tooltip: tr(context, 'Edit', 'ویرایش'),
-                        onPressed: _singleSending || batch.sending
+                        onPressed: batch.sending
                             ? null
                             : () => unawaited(_editPreview(item)),
                         icon: const Icon(
@@ -1179,9 +1124,11 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
                     Expanded(child: _buildCaptionField(dark: true)),
                     const SizedBox(width: 8),
                     _GallerySendFab(
-                      count: batch.pending.length,
-                      busy: _singleSending || batch.sending,
-                      enabled: !_singleSending && !batch.sending,
+                      count:
+                          batch.pending.length +
+                          (batch.pending.containsKey(item.id) ? 0 : 1),
+                      busy: batch.sending,
+                      enabled: !batch.sending,
                       onTap: () => unawaited(_sendFromPreview(item)),
                     ),
                   ],
@@ -1231,17 +1178,18 @@ class _GalleryActionTile extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 40,
-              height: 40,
+              width: 46,
+              height: 46,
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color.lerp(tint, Colors.white, .24)!, tint],
-                ),
+                borderRadius: BorderRadius.circular(17),
+                color: tint.withValues(alpha: .14),
+                border: Border.all(color: tint.withValues(alpha: .22)),
               ),
-              child: Icon(icon, size: 22, color: Colors.white),
+              child: Icon(
+                icon,
+                size: 24,
+                color: Color.lerp(tint, p.textPrimary, .22),
+              ),
             ),
             const SizedBox(height: 4),
             Flexible(
@@ -1315,7 +1263,7 @@ class _GalleryThumbState extends State<_GalleryThumb> {
           child: Transform.scale(scale: .97 + .03 * t, child: child),
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(5),
+          borderRadius: BorderRadius.circular(11),
           child: InkWell(
             onTap: widget.enabled
                 ? (widget.multiSelect ? widget.onTap : widget.onLongPress)
@@ -1329,7 +1277,7 @@ class _GalleryThumbState extends State<_GalleryThumb> {
                 ColoredBox(
                   color: p.primary.withValues(alpha: .2),
                   child: AnimatedScale(
-                    scale: selected ? .9 : 1,
+                    scale: selected ? .92 : 1,
                     duration: reduceMotion ? Duration.zero : LoomMotion.fast,
                     child: _buildMedia(p),
                   ),
@@ -1449,8 +1397,8 @@ class _GallerySendFab extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.loom;
     return SizedBox(
-      width: 56,
-      height: 56,
+      width: 50,
+      height: 50,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -1474,7 +1422,7 @@ class _GallerySendFab extends StatelessWidget {
                           ),
                         )
                       : Icon(
-                          LoomIcons.arrow_upward,
+                          LoomIcons.send_rounded,
                           size: 26,
                           color: p.onPrimary,
                         ),
@@ -1788,4 +1736,229 @@ class _MediaBatchProgressState extends State<_MediaBatchProgress> {
 
   @override
   Widget build(BuildContext context) => widget.builder(context);
+}
+
+/// A local thumbnail lives in the reversed timeline until publish completes.
+class _OutgoingMedia extends StatefulWidget {
+  const _OutgoingMedia({
+    required this.item,
+    required this.caption,
+    this.retry,
+    super.key,
+  });
+  final _GalleryItem item;
+  final String caption;
+  final VoidCallback? retry;
+  @override
+  State<_OutgoingMedia> createState() => _OutgoingMediaState();
+}
+
+class _OutgoingMediaState extends State<_OutgoingMedia> {
+  late final thumb = widget.item.asset?.thumbnailDataWithSize(
+    const ThumbnailSize(480, 480),
+  );
+  @override
+  Widget build(BuildContext context) {
+    final item = widget.item;
+    final visual = ['image', 'video', 'video_note'].contains(item.kind);
+    final retry = widget.retry;
+    final label = retry == null
+        ? tr(context, 'Sending…', 'در حال ارسال…')
+        : tr(context, 'Tap to retry', 'برای تلاش دوباره بزنید');
+    return Align(
+      alignment: AlignmentDirectional.centerEnd,
+      child: Container(
+        margin: const EdgeInsets.only(top: 6),
+        width: 218,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: context.loom.surfaceElevated,
+          borderRadius: BorderRadiusDirectional.circular(
+            20,
+          ).copyWith(bottomEnd: const Radius.circular(6)),
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: retry,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  height: visual ? 164 : 64,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (thumb != null)
+                        FutureBuilder<Uint8List?>(
+                          future: thumb,
+                          builder: (_, snapshot) => snapshot.data == null
+                              ? const SizedBox.shrink()
+                              : Image.memory(snapshot.data!, fit: BoxFit.cover),
+                        )
+                      else if (item.kind == 'image' && item.file != null)
+                        Image.file(
+                          item.file!,
+                          fit: BoxFit.cover,
+                          cacheWidth: 480,
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                        )
+                      else
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Icon(
+                              visual
+                                  ? LoomIcons.videocam_outlined
+                                  : LoomIcons.attachment,
+                            ),
+                          ),
+                        ),
+                      Center(
+                        child: DecoratedBox(
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.black54,
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(11),
+                            child: SizedBox.square(
+                              dimension: 24,
+                              child: retry == null
+                                  ? const CircularProgressIndicator(
+                                      strokeWidth: 2.4,
+                                      color: Colors.white,
+                                    )
+                                  : const Icon(
+                                      Icons.refresh_rounded,
+                                      color: Colors.white,
+                                    ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 7,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          widget.caption,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Text(
+                        label,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: context.loom.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shared by the gallery, camera, editor, selection preview and audio picker.
+class _CaptionComposer extends StatelessWidget {
+  const _CaptionComposer({
+    required this.controller,
+    this.dark = false,
+    this.enabled = true,
+  });
+  final TextEditingController controller;
+  final bool dark, enabled;
+  @override
+  Widget build(BuildContext context) {
+    final accent = dark ? Colors.white : context.loom.primary;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: dark ? Colors.white24 : context.loom.border),
+        color: dark
+            ? const Color(0xff22252b)
+            : context.loom.surfaceMuted.withValues(alpha: .76),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          PopupMenuButton<String>(
+            enabled: enabled,
+            tooltip: tr(context, 'Add emoji', 'افزودن ایموجی'),
+            icon: Icon(
+              Icons.sentiment_satisfied_alt_rounded,
+              color: accent,
+              size: 22,
+            ),
+            onSelected: (emoji) {
+              final text = controller.text;
+              final range = controller.selection;
+              final start = range.isValid ? range.start : text.length;
+              final end = range.isValid ? range.end : text.length;
+              final next = text.replaceRange(start, end, emoji);
+              if (next.characters.length > 2000) return;
+              controller.value = TextEditingValue(
+                text: next,
+                selection: TextSelection.collapsed(
+                  offset: start + emoji.length,
+                ),
+              );
+            },
+            itemBuilder: (_) => [
+              for (final emoji in ['❤️', '😂', '🔥', '👏', '🥹', '😍'])
+                PopupMenuItem(
+                  value: emoji,
+                  child: Center(
+                    child: Text(emoji, style: const TextStyle(fontSize: 24)),
+                  ),
+                ),
+            ],
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(end: 14),
+              child: TextField(
+                controller: controller,
+                enabled: enabled,
+                minLines: 1,
+                maxLines: MediaQuery.sizeOf(context).height < 550 ? 2 : 4,
+                maxLength: 2000,
+                style: TextStyle(
+                  color: dark ? Colors.white : context.loom.textPrimary,
+                ),
+                cursorColor: accent,
+                decoration: InputDecoration(
+                  counterText: '',
+                  hintText: tr(context, 'Add a caption', 'توضیح بنویسید…'),
+                  hintStyle: TextStyle(
+                    color: dark ? Colors.white60 : context.loom.textSecondary,
+                  ),
+                  isDense: true,
+                  filled: false,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

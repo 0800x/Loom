@@ -2117,6 +2117,15 @@ class LoomMessagingSessionController extends ChangeNotifier
       (onboarding.nodes.selectedLiveInfo?.maxMediaBytes ?? 32 * 1024 * 1024)
           .clamp(1, LoomEncryptedMedia.maxBytes);
 
+  final _transfers =
+      <
+        Object,
+        ({String conversationId, File file, String kind, String caption})
+      >{};
+  Iterable<({String conversationId, File file, String kind, String caption})>
+  transfersFor(String id) =>
+      _transfers.values.where((item) => item.conversationId == id);
+
   Future<bool> sendMedia(
     String conversationId,
     File source,
@@ -2124,6 +2133,7 @@ class LoomMessagingSessionController extends ChangeNotifier
     String caption = '',
     bool music = false,
     bool sticker = false,
+    bool previewInChat = true,
     List<double> waveform = const [],
     Duration? duration,
     LoomVisibleMessage? reply,
@@ -2133,6 +2143,16 @@ class LoomMessagingSessionController extends ChangeNotifier
         _groups?.groups.any((g) => g.id == conversationId) == true) {
       publishContent = (content) =>
           _groups!.sendContent(conversationId, content);
+    }
+    final transfer = Object();
+    if (previewInChat && !_disposed && !LoomAppLock.instance.locked) {
+      _transfers[transfer] = (
+        conversationId: conversationId,
+        file: source,
+        kind: kind,
+        caption: caption,
+      );
+      notifyListeners();
     }
     File? encryptedFile;
     Uint8List? clear;
@@ -2268,6 +2288,7 @@ class LoomMessagingSessionController extends ChangeNotifier
       }
       return false;
     } finally {
+      if (_transfers.remove(transfer) != null && !_disposed) notifyListeners();
       final remaining = clear;
       if (remaining != null) {
         remaining.fillRange(0, remaining.length, 0);

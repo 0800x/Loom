@@ -38,6 +38,11 @@ class _ConversationPaneState extends State<_ConversationPane>
   late final ScrollController messageScroll;
   bool sending = false;
   bool _uploading = false;
+  String _uploadCaption = '';
+  void _revealOutgoing() {
+    if (messageScroll.hasClients) messageScroll.jumpTo(0);
+  }
+
   bool _mediaPreviewOpen = false;
   bool searching = false;
   String query = '';
@@ -736,7 +741,14 @@ class _ConversationPaneState extends State<_ConversationPane>
     }
     try {
       if (choice == 'location' || choice == 'live') {
-        final position = await messaging.currentPosition();
+        geo.Position? position;
+        try {
+          position = await messaging.currentPosition().timeout(
+            const Duration(seconds: 9),
+          );
+        } catch (_) {
+          if (choice == 'live') rethrow;
+        }
         if (!mounted ||
             widget.conversation?.id != conversation.id ||
             LoomAppLock.instance.locked) {
@@ -744,7 +756,10 @@ class _ConversationPaneState extends State<_ConversationPane>
         }
         final selection = await _chooseLocation(
           context,
-          LatLng(position.latitude, position.longitude),
+          position == null
+              ? const LatLng(35.65326, 51.35471)
+              : LatLng(position.latitude, position.longitude),
+          manual: position == null,
           live: choice == 'live',
         );
         if (!mounted ||
@@ -1048,25 +1063,15 @@ class _ConversationPaneState extends State<_ConversationPane>
                       Row(
                         children: [
                           Expanded(
-                            child: TextField(
+                            child: _CaptionComposer(
                               controller: caption,
-                              minLines: 1,
-                              maxLines: 3,
-                              maxLength: 2000,
-                              decoration: InputDecoration(
-                                counterText: '',
-                                hintText: tr(
-                                  context,
-                                  'Add a caption',
-                                  'افزودن توضیح',
-                                ),
-                              ),
+                              dark: false,
                             ),
                           ),
                           const SizedBox(width: 12),
                           IconButton.filled(
                             tooltip: tr(context, 'Send', 'ارسال'),
-                            icon: const Icon(LoomIcons.arrow_upward),
+                            icon: const Icon(LoomIcons.send_rounded),
                             onPressed: () => Navigator.pop(context, 'send'),
                           ),
                         ],
@@ -1083,7 +1088,10 @@ class _ConversationPaneState extends State<_ConversationPane>
             MaterialPageRoute(
               builder: (context) => _MediaPreviewGuard(
                 child: Scaffold(
+                  backgroundColor: const Color(0xff0e1014),
                   appBar: LoomGlassAppBar(
+                    backgroundColor: const Color(0xff0e1014),
+                    foregroundColor: Colors.white,
                     actions: [
                       if (pending.owned &&
                           !voice &&
@@ -1141,26 +1149,16 @@ class _ConversationPaneState extends State<_ConversationPane>
                                 child: LoomComposerKeyboard(
                                   controller: caption,
                                   onSend: () => Navigator.pop(context, 'send'),
-                                  child: TextField(
+                                  child: _CaptionComposer(
                                     controller: caption,
-                                    minLines: 1,
-                                    maxLines: 3,
-                                    maxLength: 2000,
-                                    decoration: InputDecoration(
-                                      hintText: tr(
-                                        context,
-                                        'Add a caption',
-                                        'افزودن توضیح',
-                                      ),
-                                      counterText: '',
-                                    ),
+                                    dark: true,
                                   ),
                                 ),
                               ),
                               const SizedBox(width: 12),
                               IconButton.filled(
                                 tooltip: tr(context, 'Send', 'ارسال'),
-                                icon: const Icon(LoomIcons.arrow_upward),
+                                icon: const Icon(LoomIcons.send_rounded),
                                 onPressed: () => Navigator.pop(context, 'send'),
                               ),
                             ],
@@ -1199,7 +1197,11 @@ class _ConversationPaneState extends State<_ConversationPane>
           return;
         }
         final submitted = composer.value;
-        setState(() => _uploading = true);
+        setState(() {
+          _uploading = true;
+          _uploadCaption = caption.text;
+        });
+        _revealOutgoing();
         // Give the progress surface a frame before preparation/encryption.
         await WidgetsBinding.instance.endOfFrame;
         prepared = await LoomMediaPreparation.prepare(
@@ -1232,6 +1234,7 @@ class _ConversationPaneState extends State<_ConversationPane>
           file,
           pending.kind,
           caption: caption.text,
+          previewInChat: false,
           music: pending.music,
           sticker: pending.sticker,
           waveform: pending.waveform,
@@ -1333,6 +1336,7 @@ class _ConversationPaneState extends State<_ConversationPane>
               prepared.file,
               item.kind,
               caption: caption,
+              previewInChat: false,
               reply: gallery.reply,
             );
             if (ok && widget.drafts.replies[target.id] == gallery.reply) {
@@ -1346,6 +1350,12 @@ class _ConversationPaneState extends State<_ConversationPane>
       ),
     );
     if (choice == 'queued') {
+      if (mounted && draftId == _draftId) _revealOutgoing();
+      unawaited(
+        gallery.upload?.whenComplete(() {
+          if (mounted && draftId == _draftId) setState(() {});
+        }),
+      );
       if (mounted && draftId == _draftId) {
         if (composer.text == submitted.text) composer.clear();
         setState(() {});
@@ -2014,9 +2024,26 @@ class _ConversationPaneState extends State<_ConversationPane>
                     (m.readable && m.text.toLowerCase().contains(needle)),
               )
               .toList(growable: false);
+    final gallery = widget.drafts.galleries[conversation?.id];
+    final pending = messaging?.pendingMedia;
+    final showDraft =
+        _uploading &&
+        pending != null &&
+        pending.conversationId == conversation?.id;
+    final transfers =
+        messaging?.transfersFor(conversation?.id ?? '').toList() ?? const [];
+    final showGallery =
+        gallery != null &&
+        (gallery.batch.sending || gallery.batch.error != null);
+    final showPending =
+        !preview &&
+        !searching &&
+        !LoomAppLock.instance.locked &&
+        (showGallery || showDraft || transfers.isNotEmpty);
+    final offset = showPending ? 1 : 0;
     _messageIndexes.clear();
     for (var index = 0; index < messages.length; index++) {
-      _messageIndexes[messages[index].record.clientId] = index;
+      _messageIndexes[messages[index].record.clientId] = index + offset;
     }
     final previewMessages = LoomPreviewData.messages
         .where((m) => needle.isEmpty || m.text.toLowerCase().contains(needle))
@@ -2026,6 +2053,9 @@ class _ConversationPaneState extends State<_ConversationPane>
     final headerInset =
         topInset + 24.0 + MediaQuery.textScalerOf(context).scale(40);
     final header = _ConversationHeader(
+      searching: searching,
+      onCloseSearch: _closeSearch,
+      onQuery: (value) => setState(() => query = value),
       conversation: conversation,
       archived: conversation == null
           ? false
@@ -2111,7 +2141,7 @@ class _ConversationPaneState extends State<_ConversationPane>
                               )
                             : (preview
                                   ? previewMessages.isEmpty
-                                  : messages.isEmpty)
+                                  : messages.isEmpty && !showPending)
                             ? Center(
                                 child: Padding(
                                   padding: const EdgeInsets.all(24),
@@ -2148,6 +2178,7 @@ class _ConversationPaneState extends State<_ConversationPane>
                                 itemCount: preview
                                     ? previewMessages.length
                                     : messages.length +
+                                          offset +
                                           (needle.isEmpty &&
                                                   conversation != null &&
                                                   (messaging?.hasOlderMessages(
@@ -2165,6 +2196,66 @@ class _ConversationPaneState extends State<_ConversationPane>
                                         return _messageIndexes[key.value];
                                       },
                                 itemBuilder: (context, index) {
+                                  if (showPending && index == 0) {
+                                    return Column(
+                                      key: const ValueKey('pending-uploads'),
+                                      children: [
+                                        for (final transfer in transfers)
+                                          _OutgoingMedia(
+                                            key: ObjectKey(transfer),
+                                            item: _GalleryItem(
+                                              id: transfer.file.path,
+                                              kind: transfer.kind,
+                                              file: transfer.file,
+                                            ),
+                                            caption: transfer.caption,
+                                          ),
+                                        if (showDraft)
+                                          _OutgoingMedia(
+                                            key: ObjectKey(pending.file),
+                                            item: _GalleryItem(
+                                              id: pending.file.path,
+                                              file: pending.file,
+                                              kind: pending.kind,
+                                            ),
+                                            caption: _uploadCaption,
+                                          ),
+                                        if (showGallery)
+                                          _MediaBatchProgress(
+                                            batch: gallery.batch,
+                                            builder: (context) {
+                                              final batch = gallery.batch;
+                                              final items = batch.pending.values
+                                                  .toList();
+                                              return Column(
+                                                children: [
+                                                  for (
+                                                    var i = 0;
+                                                    i < items.length;
+                                                    i++
+                                                  )
+                                                    _OutgoingMedia(
+                                                      key: ValueKey(
+                                                        items[i].id,
+                                                      ),
+                                                      item: items[i],
+                                                      caption:
+                                                          i == 0 &&
+                                                              !batch.captionSent
+                                                          ? gallery.caption.text
+                                                          : '',
+                                                      retry: batch.sending
+                                                          ? null
+                                                          : _attach,
+                                                    ),
+                                                ],
+                                              );
+                                            },
+                                          ),
+                                      ],
+                                    );
+                                  }
+                                  index -= offset;
                                   if (!preview && index == messages.length) {
                                     return Center(
                                       child: TextButton.icon(
@@ -2500,7 +2591,8 @@ class _ConversationPaneState extends State<_ConversationPane>
                         padding: EdgeInsets.fromLTRB(10, 4, 10, 4),
                         child: LoomCompactPlaybackBar(),
                       ),
-                      if (messaging?.pendingMedia != null &&
+                      if (!_uploading &&
+                          messaging?.pendingMedia != null &&
                           messaging!.pendingMedia!.conversationId ==
                               conversation?.id)
                         Padding(
@@ -2766,90 +2858,6 @@ class _ConversationPaneState extends State<_ConversationPane>
                                 conversationId: conversation.id,
                               ),
                       ),
-                      if (_uploading)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(48, 8, 12, 4),
-                          child: ListTile(
-                            leading: const SizedBox.square(
-                              dimension: 24,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                            title: Text(
-                              tr(
-                                context,
-                                'Sending media…',
-                                'در حال ارسال مدیا…',
-                              ),
-                            ),
-                            subtitle: Text(
-                              tr(
-                                context,
-                                'You can keep typing',
-                                'می‌توانید به نوشتن ادامه دهید',
-                              ),
-                            ),
-                          ),
-                        ),
-                      if (widget.drafts.galleries[conversation?.id]
-                          case final gallery?)
-                        _MediaBatchProgress(
-                          batch: gallery.batch,
-                          builder: (context) {
-                            final batch = gallery.batch;
-                            if (batch.pending.isEmpty && !batch.sending) {
-                              return const SizedBox.shrink();
-                            }
-                            return Align(
-                              alignment: AlignmentDirectional.centerEnd,
-                              child: Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  48,
-                                  8,
-                                  12,
-                                  4,
-                                ),
-                                child: Material(
-                                  color: context.loom.surfaceElevated,
-                                  borderRadius: BorderRadius.circular(20),
-                                  child: ListTile(
-                                    dense: true,
-                                    leading: batch.sending
-                                        ? const SizedBox.square(
-                                            dimension: 24,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                            ),
-                                          )
-                                        : const Icon(LoomIcons.refresh_rounded),
-                                    title: Text(
-                                      batch.sending
-                                          ? tr(
-                                              context,
-                                              'Sending media…',
-                                              'در حال ارسال مدیا…',
-                                            )
-                                          : tr(
-                                              context,
-                                              'Media kept for retry',
-                                              'مدیا برای تلاش دوباره حفظ شد',
-                                            ),
-                                    ),
-                                    subtitle: Text(
-                                      batch.sending
-                                          ? '${batch.completed} / ${batch.total}'
-                                          : tr(
-                                              context,
-                                              'Tap to review and retry',
-                                              'برای بررسی و تلاش دوباره بزنید',
-                                            ),
-                                    ),
-                                    onTap: batch.sending ? null : _attach,
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
                       if (!preview &&
                           !searching &&
                           _mentionSuggestions(context).isNotEmpty)
@@ -2997,71 +3005,7 @@ class _ConversationPaneState extends State<_ConversationPane>
                     onPopInvokedWithResult: (didPop, _) {
                       if (!didPop && searching) _closeSearch();
                     },
-                    child: AnimatedSwitcher(
-                      duration:
-                          LoomAccessibility.fromContext(context).reduceMotion
-                          ? Duration.zero
-                          : LoomMotion.fast,
-                      transitionBuilder: (child, animation) => FadeTransition(
-                        opacity: animation,
-                        child: SlideTransition(
-                          position: Tween<Offset>(
-                            begin: Offset(
-                              Directionality.of(context) == TextDirection.rtl
-                                  ? -.07
-                                  : .07,
-                              0,
-                            ),
-                            end: Offset.zero,
-                          ).animate(animation),
-                          child: child,
-                        ),
-                      ),
-                      child: !searching
-                          ? header
-                          : LoomGlassSurface(
-                              radius: 32,
-                              liveBackdrop: true,
-                              padding: const EdgeInsetsDirectional.only(
-                                start: 7,
-                                end: 3,
-                              ),
-                              child: Row(
-                                children: [
-                                  ExcludeSemantics(child: header.avatar),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: TextField(
-                                      key: ValueKey(
-                                        'message-search-${conversation?.id ?? "preview"}',
-                                      ),
-                                      autofocus: true,
-                                      textInputAction: TextInputAction.search,
-                                      onChanged: (value) =>
-                                          setState(() => query = value),
-                                      decoration: InputDecoration(
-                                        isCollapsed: true,
-                                        filled: false,
-                                        border: InputBorder.none,
-                                        hintText: tr(
-                                          context,
-                                          'Search loaded messages',
-                                          'جستجو در پیام‌ها',
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  IconButton(
-                                    tooltip: MaterialLocalizations.of(
-                                      context,
-                                    ).closeButtonLabel,
-                                    onPressed: _closeSearch,
-                                    icon: const Icon(LoomIcons.close_rounded),
-                                  ),
-                                ],
-                              ),
-                            ),
-                    ),
+                    child: header,
                   )
                 : _MessageSelectionHeader(
                     count: _selectedMessageIds.length,
