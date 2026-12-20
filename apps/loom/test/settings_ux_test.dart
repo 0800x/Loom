@@ -83,6 +83,38 @@ void main() {
     }
   }
 
+  testWidgets(
+    'about shows the installed package and scrolls under stable glass',
+    (tester) async {
+      const locale = Locale('en');
+      await tester.pumpWidget(
+        host(
+          page(LoomSettingsSection.about, locale),
+          LoomThemeMode.dark,
+          locale,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final list = find.byType(ListView).first;
+      final header = find.byType(LoomSettingsAppBar);
+      final top = tester.getTopLeft(header);
+      expect(
+        tester.getTopLeft(list).dy,
+        lessThan(tester.getBottomLeft(header).dy),
+      );
+      await tester.drag(list, const Offset(0, -1800));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(header), top);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is SelectableText && w.data == '0.0.9+15',
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('calls settings distinguish server-gated group calls', (
     tester,
   ) async {

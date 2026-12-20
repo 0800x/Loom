@@ -20,6 +20,7 @@ var buildRepository string
 
 func main() {
 	home := flag.String("home", defaultHome(), "Loom Node installation directory")
+	checkPublisher := flag.Bool("check-channel", false, "Read the public Node publisher channel and exit without accessing the installed Node")
 	showVersion := flag.Bool("version", false, "Print Manager build identity and exit")
 	fixture := flag.Bool("capture-fixture", false, "Read-only fictional dashboard; no network, services or installation access")
 	configureCalls := flag.Bool("configure-calls", false, "Configure TURN and enable voice/video calling")
@@ -31,6 +32,19 @@ func main() {
 	if *setupGroups != "" && (*setupGroups != "on" && *setupGroups != "off" || *groupVideo != "yes" && *groupVideo != "no") {
 		fmt.Fprintln(os.Stderr, "Invalid group media options")
 		os.Exit(2)
+	}
+	if *checkPublisher {
+		if *configureCalls || *setupGroups != "" || *installedSequence != 0 || *fixture || *showVersion {
+			fmt.Fprintln(os.Stderr, "Use --check-channel alone")
+			os.Exit(2)
+		}
+		release, err := fetchPublisherRelease()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		fmt.Printf("Published Node %.12s (sequence %d)\n", release.Revision, release.Sequence)
+		return
 	}
 	if *fixture {
 		if *configureCalls || *setupGroups != "" || *installedSequence != 0 {
