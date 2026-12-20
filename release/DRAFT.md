@@ -11,3 +11,5 @@
 Back up your recovery kit before updating. This public alpha has not received an independent security audit. Android APKs use the existing signing identity. Windows, Linux and Node packages are unsigned. macOS packages use ad hoc signatures without notarization. Verify downloads against SHA256SUMS.
 
 The Node bundles and manager binaries are provided for testing. The server installer channel and container images are unchanged.
+
+Built from [c2e92698ee4f](https://github.com/0800x/Loom/commit/c2e92698ee4fde807143478318e835a951ebdfad). The preview tag also includes the bilingual guides, updated screenshots and publication manifest.
