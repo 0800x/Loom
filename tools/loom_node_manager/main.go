@@ -10,7 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-const version = "0.8.9"
+const version = "0.8.10"
 
 // Set by the production installer. A checkout's HEAD is not proof that the
 // running binary or container was built from that revision.
@@ -28,7 +28,12 @@ func main() {
 	groupIP := flag.String("group-public-ip", "", "Public server IPv4 for group media")
 	groupVideo := flag.String("group-video", "yes", "Allow video in group media: yes or no")
 	installedSequence := flag.Uint64("record-installed-source-sequence", 0, "Record verified installation sequence (installer only)")
+	nodeUpdate := flag.String("node-update", "", "Check or install a verified Node update: check or install")
 	flag.Parse()
+	if *nodeUpdate != "" && ((*nodeUpdate != "check" && *nodeUpdate != "install") || *checkPublisher || *showVersion || *fixture || *configureCalls || *setupGroups != "" || *installedSequence != 0 || flag.NArg() != 0) {
+		fmt.Fprintln(os.Stderr, "Use --node-update check or --node-update install alone")
+		os.Exit(2)
+	}
 	if *setupGroups != "" && (*setupGroups != "on" && *setupGroups != "off" || *groupVideo != "yes" && *groupVideo != "no") {
 		fmt.Fprintln(os.Stderr, "Invalid group media options")
 		os.Exit(2)
@@ -98,6 +103,32 @@ func main() {
 	}
 	if err := configureGitHubUpdateAuth(mgr); err != nil {
 		fmt.Fprintln(os.Stderr, "loom-node-manager update auth:", err)
+	}
+	if *nodeUpdate != "" {
+		if os.Geteuid() != 0 {
+			fmt.Fprintln(os.Stderr, "Use loom update as root")
+			os.Exit(1)
+		}
+		status := checkNodeUpdate(mgr)
+		fmt.Printf("%s %s %s\n", status.State, shortCommit(status.AvailableCommit), status.Detail)
+		if status.State == "up_to_date" {
+			return
+		}
+		if status.State != "update_available" {
+			os.Exit(1)
+		}
+		if *nodeUpdate == "check" {
+			return
+		}
+		_, _, err := applySelectedNodeUpdate(mgr, status, func(p updateProgress) {
+			fmt.Printf("%d%% %s\n", p.Percent, p.Stage)
+		})
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		fmt.Println("Node update complete")
+		return
 	}
 	finalModel, err := tea.NewProgram(initialDashboardModel(mgr)).Run()
 	if err != nil {

@@ -2,7 +2,6 @@ import 'dev_surface_policy.dart';
 import 'release_check.dart';
 
 import 'dart:async';
-import 'dart:io' show Platform;
 
 import 'package:loom_crypto_bridge/loom_crypto_bridge.dart';
 

@@ -1,7 +1,7 @@
 name: loom_next
 description: Loom privacy-first resilient communication client.
 publish_to: "none"
-version: 0.6.10+47
+version: 0.6.11+48
 environment:
   sdk: ">=3.12.0 <4.0.0"
   flutter: ">=3.44.0"

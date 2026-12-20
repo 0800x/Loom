@@ -346,7 +346,7 @@ class _ExpressionsPanelState extends State<_ExpressionsPanel> {
                                 ),
                             itemCount: ids.length + 1,
                             itemBuilder: (_, index) {
-                              if (index == 0)
+                              if (index == 0) {
                                 return IconButton(
                                   onPressed: store == null
                                       ? null
@@ -358,6 +358,7 @@ class _ExpressionsPanelState extends State<_ExpressionsPanel> {
                                   ),
                                   icon: const Icon(LoomIcons.add_rounded),
                                 );
+                              }
                               final id = ids[index - 1];
                               return GestureDetector(
                                 onTap: () => widget.selectGif(id),

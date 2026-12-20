@@ -487,10 +487,22 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
                       ),
                     if (MediaQuery.viewInsetsOf(context).bottom == 0)
                       _buildMediaFilters(),
-                    _buildGrid(selected),
-                    if (selected.isEmpty &&
-                        MediaQuery.viewInsetsOf(context).bottom == 0)
-                      _buildActionRow(),
+                    Expanded(
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          _buildGrid(selected),
+                          if (selected.isEmpty &&
+                              MediaQuery.viewInsetsOf(context).bottom == 0)
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              bottom: 0,
+                              child: _buildActionRow(),
+                            ),
+                        ],
+                      ),
+                    ),
                     if (selected.isNotEmpty) _buildTray(selected),
                     if (batch.sending)
                       Padding(
@@ -783,7 +795,7 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
 
   Widget _buildGrid(List<String> selected) {
     if (_loading) {
-      return const Expanded(child: Center(child: CircularProgressIndicator()));
+      return const Center(child: CircularProgressIndicator());
     }
     final visibleAssets = _assets
         .where((asset) {
@@ -794,102 +806,99 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
           };
         })
         .toList(growable: false);
-    return Expanded(
-      child: LayoutBuilder(
-        builder: (context, bounds) {
-          final columns = bounds.maxWidth >= 560 ? 4 : 3;
-          return NotificationListener<ScrollNotification>(
-            onNotification: (notification) {
-              if (notification.metrics.extentAfter < 400) {
-                unawaited(_nextPage());
-              }
-              return false;
-            },
-            child: CustomScrollView(
-              controller: _galleryScroll,
-              slivers: [
-                if (_assets.isEmpty)
-                  SliverToBoxAdapter(child: _buildEmptyState())
-                else if (visibleAssets.isEmpty)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.all(28),
-                      child: Center(
-                        child: Text(
-                          _more
-                              ? tr(
-                                  context,
-                                  'More media is available below',
-                                  'برای ادامه، موارد بیشتری بارگیری کنید',
-                                )
-                              : tr(
-                                  context,
-                                  _mediaFilter == _GalleryMediaFilter.photos
-                                      ? 'No photos in this album.'
-                                      : 'No videos in this album.',
-                                  _mediaFilter == _GalleryMediaFilter.photos
-                                      ? 'در این آلبوم عکسی نیست.'
-                                      : 'در این آلبوم ویدیویی نیست.',
-                                ),
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(color: context.loom.textMuted),
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final columns = bounds.maxWidth >= 560 ? 4 : 3;
+        return NotificationListener<ScrollNotification>(
+          onNotification: (notification) {
+            if (notification.metrics.extentAfter < 400) {
+              unawaited(_nextPage());
+            }
+            return false;
+          },
+          child: CustomScrollView(
+            controller: _galleryScroll,
+            slivers: [
+              if (_assets.isEmpty)
+                SliverToBoxAdapter(child: _buildEmptyState())
+              else if (visibleAssets.isEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.all(28),
+                    child: Center(
+                      child: Text(
+                        _more
+                            ? tr(
+                                context,
+                                'More media is available below',
+                                'برای ادامه، موارد بیشتری بارگیری کنید',
+                              )
+                            : tr(
+                                context,
+                                _mediaFilter == _GalleryMediaFilter.photos
+                                    ? 'No photos in this album.'
+                                    : 'No videos in this album.',
+                                _mediaFilter == _GalleryMediaFilter.photos
+                                    ? 'در این آلبوم عکسی نیست.'
+                                    : 'در این آلبوم ویدیویی نیست.',
+                              ),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: context.loom.textMuted,
                         ),
                       ),
                     ),
-                  ),
-                SliverGrid(
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    final asset = visibleAssets[index];
-                    return _GalleryThumb(
-                      key: ValueKey(asset.id),
-                      asset: asset,
-                      file: _edited[asset.id],
-                      number: selected.indexOf(asset.id) + 1,
-                      multiSelect: _multiSelect || selected.isNotEmpty,
-                      enabled: !batch.sending,
-                      onTap: () {
-                        final item = _GalleryItem(
-                          id: asset.id,
-                          asset: asset,
-                          kind: asset.type == AssetType.video
-                              ? 'video'
-                              : 'image',
-                          file: _edited[asset.id],
-                        );
-                        _toggle(item);
-                      },
-                      onLongPress: () => _openPreview(
-                        _GalleryItem(
-                          id: asset.id,
-                          asset: asset,
-                          kind: asset.type == AssetType.video
-                              ? 'video'
-                              : 'image',
-                          file: _edited[asset.id],
-                        ),
-                      ),
-                    );
-                  }, childCount: visibleAssets.length),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: columns,
-                    crossAxisSpacing: 4,
-                    mainAxisSpacing: 4,
                   ),
                 ),
-                if (_more && !_pageLoading && _assets.isNotEmpty)
-                  SliverToBoxAdapter(
-                    child: TextButton(
-                      onPressed: _nextPage,
-                      child: Text(tr(context, 'Load more', 'نمایش بیشتر')),
+              SliverGrid(
+                delegate: SliverChildBuilderDelegate((context, index) {
+                  final asset = visibleAssets[index];
+                  return _GalleryThumb(
+                    key: ValueKey(asset.id),
+                    asset: asset,
+                    file: _edited[asset.id],
+                    number: selected.indexOf(asset.id) + 1,
+                    multiSelect: _multiSelect || selected.isNotEmpty,
+                    enabled: !batch.sending,
+                    onTap: () {
+                      final item = _GalleryItem(
+                        id: asset.id,
+                        asset: asset,
+                        kind: asset.type == AssetType.video ? 'video' : 'image',
+                        file: _edited[asset.id],
+                      );
+                      _toggle(item);
+                    },
+                    onLongPress: () => _openPreview(
+                      _GalleryItem(
+                        id: asset.id,
+                        asset: asset,
+                        kind: asset.type == AssetType.video ? 'video' : 'image',
+                        file: _edited[asset.id],
+                      ),
                     ),
+                  );
+                }, childCount: visibleAssets.length),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: columns,
+                  crossAxisSpacing: 4,
+                  mainAxisSpacing: 4,
+                ),
+              ),
+              if (_more && !_pageLoading && _assets.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: TextButton(
+                    onPressed: _nextPage,
+                    child: Text(tr(context, 'Load more', 'نمایش بیشتر')),
                   ),
-                if (_pageLoading)
-                  const SliverToBoxAdapter(child: LinearProgressIndicator()),
-              ],
-            ),
-          );
-        },
-      ),
+                ),
+              if (_pageLoading)
+                const SliverToBoxAdapter(child: LinearProgressIndicator()),
+              if (selected.isEmpty)
+                const SliverToBoxAdapter(child: SizedBox(height: 84)),
+            ],
+          ),
+        );
+      },
     );
   }
 

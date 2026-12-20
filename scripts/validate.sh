@@ -17,6 +17,7 @@ python3 scripts/repository_audit.py
 python3 scripts/validate-security-config.py
 node scripts/chaos_node.mjs
 python3 scripts/test-node-setup.py
+python3 scripts/test-preview-update.py
 python3 scripts/test-node-production.py
 
 printf '\n==> Validating Node server\n'

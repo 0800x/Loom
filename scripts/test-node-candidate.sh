@@ -38,6 +38,11 @@ bash "$bundle/node-candidate.sh" --install
 cmp ../bin/loom-node-manager "$bundle/loom-node-manager"
 "${compose[@]}" exec -T loom-node test -e /app/data/retained
 grep -Fx "    image: $image" docker-compose.production.yml
+# Exercise repeated upgrades from an existing preview, without replacing the rollback snapshot.
+revision=$(cat "$bundle/revision.txt")
+mv "$home/before-$revision" "$home/rollback-fixture"
+bash "$bundle/node-candidate.sh" --check
+mv "$home/rollback-fixture" "$home/before-$revision"
 bash "$bundle/node-candidate.sh" --rollback
 cmp docker-compose.production.yml original
 cmp /bin/false ../bin/loom-node-manager

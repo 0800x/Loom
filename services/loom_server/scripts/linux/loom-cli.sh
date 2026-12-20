@@ -11,6 +11,7 @@ Loom command-line interface
 Usage:
   loom                  Open the Loom Node Manager
   loom manager [args]   Open the Node Manager explicitly
+  loom update [--check] Install or check the selected Node channel
   loom doctor           Diagnose startup without modifying services
   loom setup [options]  Open the guided Node setup wizard
   loom stop             Stop the Home Node without removing data or volumes
@@ -45,6 +46,20 @@ case "$command_name" in
   manager|tui)
     [[ $# -gt 0 ]] && shift || true
     exec "$LOOM_NODE_HOME/scripts/linux/manager.sh" "$@"
+    ;;
+  update)
+    mode=install
+    if [[ $# == 2 && $2 == --check ]]; then mode=check
+    elif [[ $# != 1 ]]; then usage; exit 2
+    fi
+    if [[ -f /etc/loom/preview-updates ]]; then
+      runner=(/usr/bin/python3 -I /opt/loom-node/bin/preview-update.py "$mode")
+      if [[ $EUID -ne 0 ]]; then
+        exec /usr/bin/sudo /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/root "${runner[@]}"
+      fi
+      exec /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/root "${runner[@]}"
+    fi
+    exec "$LOOM_NODE_HOME/scripts/linux/manager.sh" --node-update "$mode"
     ;;
   doctor|diagnose)
     [[ $# -gt 0 ]] && shift || true

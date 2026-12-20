@@ -71,8 +71,9 @@ class _ConversationPaneState extends State<_ConversationPane>
   }
 
   void _keyboardChanged() {
-    if (mounted && composerFocus.hasFocus && expressionsOpen)
+    if (mounted && composerFocus.hasFocus && expressionsOpen) {
       setState(() => expressionsOpen = false);
+    }
   }
 
   String query = '';

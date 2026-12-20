@@ -113,7 +113,7 @@ class _CompactPlaybackBarBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.loom;
     final reduceMotion = LoomAccessibility.fromContext(context).reduceMotion;
-    if (loomMusicCompact.value)
+    if (loomMusicCompact.value) {
       return LoomGlassSurface(
         liveBackdrop: true,
         radius: 28,
@@ -156,6 +156,7 @@ class _CompactPlaybackBarBody extends StatelessWidget {
           ],
         ),
       );
+    }
     return Material(
       color: p.surfaceElevated,
       elevation: 2,

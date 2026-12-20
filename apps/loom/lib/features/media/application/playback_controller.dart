@@ -956,8 +956,9 @@ Future<String> _audioFormat(File file) async {
     final bytes = await header.read(12);
     final magic = String.fromCharCodes(bytes);
     if (magic.startsWith('ID3') ||
-        (bytes.length > 1 && bytes.first == 255 && (bytes[1] & 224) == 224))
+        (bytes.length > 1 && bytes.first == 255 && (bytes[1] & 224) == 224)) {
       return 'mp3';
+    }
     if (magic.startsWith('fLaC')) return 'flac';
     if (magic.startsWith('OggS')) return 'ogg';
     if (magic.startsWith('RIFF')) return 'wav';

@@ -12,7 +12,7 @@ permissions:
 env:
   FLUTTER_VERSION: '3.47.0'
   XCODE_VERSION: '26.3'
-  LOOM_VERSION: '0.6.10'
+  LOOM_VERSION: '0.6.11'
 jobs:
   preflight:
     runs-on: ubuntu-24.04
@@ -366,7 +366,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir upgrade
-          cp scripts/node-candidate.sh LICENSE COPYRIGHT release/node-upgrade.md upgrade/
+          cp scripts/node-candidate.sh scripts/preview-update.py services/loom_server/scripts/linux/loom-cli.sh LICENSE COPYRIGHT release/node-upgrade.md upgrade/
+          echo "$LOOM_VERSION" > upgrade/version.txt
           echo "$GITHUB_SHA" > upgrade/revision.txt
           uname -m > upgrade/architecture.txt
           (cd tools/loom_node_manager && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.buildCommit=$GITHUB_SHA -X main.buildBranch=main -X main.buildRepository=0800x/Loom -X main.previewBuild=true" -o ../../upgrade/loom-node-manager .)
