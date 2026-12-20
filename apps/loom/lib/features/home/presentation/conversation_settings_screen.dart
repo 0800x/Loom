@@ -31,7 +31,7 @@ class _LoomConversationSettingsScreenState
     final archived = messaging.isArchived(conversation.id);
     final title = _conversationTitle(context, conversation);
     return Scaffold(
-      appBar: LoomGlassAppBar(
+      appBar: LoomSettingsAppBar(
         title: Text(tr(context, 'Chat settings', 'تنظیمات گفتگو')),
       ),
       body: LoomSettingsBackdrop(

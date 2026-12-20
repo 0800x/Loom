@@ -33,7 +33,7 @@ import '../../media/presentation/image_editor.dart';
 
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:geolocator/geolocator.dart' as geo show Position;
+import 'package:geolocator/geolocator.dart' as geo show Position, Geolocator;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../messaging/application/encrypted_media.dart';
@@ -1360,57 +1360,65 @@ class _ChatListState extends State<_ChatList> {
                       final folder = folders[index];
                       final selected = selectedIndex == index;
                       final unread = _folderUnreadCount(context, folder);
-                      return ChoiceChip(
+                      return _FolderTab(
                         selected: selected,
-                        showCheckmark: false,
-                        label: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(loomChatFolderDisplayName(context, folder)),
-                            if (unread > 0) ...[
-                              const SizedBox(width: 5),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 1,
-                                ),
-                                constraints: const BoxConstraints(minWidth: 17),
-                                decoration: BoxDecoration(
-                                  color: selected
-                                      ? palette.primary
-                                      : palette.primary.withAlphaFraction(.16),
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Text(
-                                  unread > 99 ? '99+' : '$unread',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    height: 1.5,
-                                    fontFeatures: const [
-                                      FontFeature.tabularFigures(),
-                                    ],
-                                    fontWeight: FontWeight.w700,
+                        child: ChoiceChip(
+                          selected: selected,
+                          shape: const StadiumBorder(),
+                          showCheckmark: false,
+                          label: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(loomChatFolderDisplayName(context, folder)),
+                              if (unread > 0) ...[
+                                const SizedBox(width: 5),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 1,
+                                  ),
+                                  constraints: const BoxConstraints(
+                                    minWidth: 17,
+                                  ),
+                                  decoration: BoxDecoration(
                                     color: selected
-                                        ? palette.onPrimary
-                                        : palette.primary,
+                                        ? palette.primary
+                                        : palette.primary.withAlphaFraction(
+                                            .16,
+                                          ),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    unread > 99 ? '99+' : '$unread',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      height: 1.5,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                      fontWeight: FontWeight.w700,
+                                      color: selected
+                                          ? palette.onPrimary
+                                          : palette.primary,
+                                    ),
                                   ),
                                 ),
-                              ),
+                              ],
                             ],
-                          ],
-                        ),
-                        onSelected: (_) => _selectFolder(folders, index),
-                        side: BorderSide.none,
-                        backgroundColor: Colors.transparent,
-                        selectedColor: palette.primary.withAlphaFraction(.13),
-                        labelStyle: TextStyle(
-                          color: selected
-                              ? palette.primary
-                              : palette.textSecondary,
-                          fontWeight: selected
-                              ? FontWeight.w700
-                              : FontWeight.w500,
+                          ),
+                          onSelected: (_) => _selectFolder(folders, index),
+                          side: BorderSide.none,
+                          backgroundColor: Colors.transparent,
+                          selectedColor: Colors.transparent,
+                          labelStyle: TextStyle(
+                            color: selected
+                                ? palette.primary
+                                : palette.textSecondary,
+                            fontWeight: selected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                          ),
                         ),
                       );
                     },
@@ -2268,11 +2276,8 @@ class _SettingsShortcut extends StatelessWidget {
             Container(
               width: 36,
               height: 36,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: .12),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(icon, color: color, size: 22),
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              child: Icon(icon, color: Colors.white, size: 20),
             ),
             const SizedBox(height: 5),
             Text(
@@ -2458,11 +2463,21 @@ class _SettingsPane extends StatelessWidget {
             children: [
               Row(
                 children: [
+                  const SizedBox(width: 48),
                   Expanded(
-                    child: Text(
-                      LoomStrings.of(context).settings,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
+                    child: Center(
+                      child: LoomGlassSurface(
+                        radius: 24,
+                        liveBackdrop: true,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 9,
+                        ),
+                        child: Text(
+                          LoomStrings.of(context).settings,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
                       ),
                     ),
                   ),
@@ -2481,82 +2496,46 @@ class _SettingsPane extends StatelessWidget {
               ),
               const SizedBox(height: 18),
 
-              // ── Profile hero ───────────────────────────────────────────
-              LoomGlassSurface(
-                strength: LoomGlassStrength.strong,
-                radius: LoomRadii.surface,
-                tint: palette.surfaceElevated,
-                liveBackdrop: true,
+              Material(
+                color: Colors.transparent,
                 child: InkWell(
                   key: const ValueKey('settings-profile-card'),
                   onLongPress: () =>
                       Navigator.pushNamed(context, '/settings/accounts'),
-                  borderRadius: BorderRadius.circular(LoomRadii.surface),
                   onTap: () => Navigator.pushNamed(context, '/profile'),
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Row(
-                      children: [
-                        LoomOwnAvatar(
-                          name: profileName,
-                          identityId: ownId,
-                          size: 64,
+                  borderRadius: BorderRadius.circular(26),
+                  child: Column(
+                    children: [
+                      LoomOwnAvatar(
+                        name: profileName,
+                        identityId: ownId,
+                        size: 96,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        profileName,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      if (username?.isNotEmpty == true)
+                        Text(
+                          '@$username',
+                          key: const ValueKey('settings-username'),
+                          textDirection: TextDirection.ltr,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: palette.textSecondary),
                         ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                profileName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.titleMedium
-                                    ?.copyWith(fontWeight: FontWeight.w700),
-                              ),
-                              if (username?.isNotEmpty == true) ...[
-                                const SizedBox(height: 2),
-                                Text(
-                                  '@$username',
-                                  key: const ValueKey('settings-username'),
-                                  textDirection: TextDirection.ltr,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context).textTheme.bodySmall
-                                      ?.copyWith(color: palette.textSecondary),
-                                ),
-                              ],
-                              const SizedBox(height: 5),
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    tr(
-                                      context,
-                                      'View profile',
-                                      'مشاهدهٔ پروفایل',
-                                    ),
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelSmall
-                                        ?.copyWith(
-                                          color: palette.primary,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                  ),
-                                  const SizedBox(width: 2),
-                                  Icon(
-                                    LoomIcons.chevron_right_rounded,
-                                    size: 14,
-                                    color: palette.primary,
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                      const SizedBox(height: 6),
+                      Text(
+                        tr(context, 'View profile', 'مشاهدهٔ پروفایل'),
+                        style: TextStyle(color: palette.primary),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                   ),
                 ),
               ),
@@ -2649,7 +2628,7 @@ class _SettingsPane extends StatelessWidget {
                           groups[groupIndex][index].$3,
                         ),
                         title: groups[groupIndex][index].$2,
-                        subtitle: subtitles[groups[groupIndex][index].$3],
+
                         showDivider: index != groups[groupIndex].length - 1,
                         onTap: groups[groupIndex][index].$3 == null
                             ? null
@@ -2892,4 +2871,59 @@ void _showComingSoon(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
+}
+
+class _FolderTab extends StatefulWidget {
+  const _FolderTab({required this.selected, required this.child});
+  final bool selected;
+  final Widget child;
+  @override
+  State<_FolderTab> createState() => _FolderTabState();
+}
+
+class _FolderTabState extends State<_FolderTab> {
+  @override
+  void didUpdateWidget(_FolderTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selected && !oldWidget.selected) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.selected) {
+          Scrollable.ensureVisible(
+            context,
+            alignment: .5,
+            duration: LoomAccessibility.fromContext(context).reduceMotion
+                ? Duration.zero
+                : LoomMotion.base,
+            curve: Curves.easeOutCubic,
+          );
+        }
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    alignment: Alignment.bottomCenter,
+    children: [
+      widget.child,
+      Positioned(
+        left: 10,
+        right: 10,
+        bottom: 0,
+        child: AnimatedScale(
+          scale: widget.selected ? 1 : 0,
+          duration: LoomAccessibility.fromContext(context).reduceMotion
+              ? Duration.zero
+              : LoomMotion.base,
+          child: Container(
+            height: 3,
+            decoration: BoxDecoration(
+              color: context.loom.primary,
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
 }

@@ -576,16 +576,6 @@ class LoomMessageBubble extends StatelessWidget {
                     ),
                   ),
                 ),
-              if (receipt != null &&
-                  (receipt.state == LoomDeliveryState.queued ||
-                      receipt.state == LoomDeliveryState.failed))
-                Text(
-                  receipt.semanticLabel,
-                  style: Theme.of(context)
-                      .textTheme
-                      .labelSmall
-                      ?.copyWith(color: secondary),
-                ),
             ],
           );
           final quote = quotedText == null
@@ -814,13 +804,9 @@ class LoomMessageBubble extends StatelessWidget {
                               borderRadius: radius,
                               border: highlighted
                                   ? Border.all(color: p.primary, width: 2)
-                                  : round || sticker
+                                  : round || sticker || mine
                                       ? null
-                                      : delivery == LoomDeliveryState.queued
-                                          ? Border.all(color: p.textMuted)
-                                          : mine
-                                              ? null
-                                              : Border.all(color: p.border),
+                                      : Border.all(color: p.border),
                             ),
                             clipBehavior:
                                 round || sticker ? Clip.none : Clip.antiAlias,

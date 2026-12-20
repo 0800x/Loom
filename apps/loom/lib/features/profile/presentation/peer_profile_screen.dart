@@ -68,49 +68,47 @@ class LoomPeerProfileScreen extends StatelessWidget {
           parent: AlwaysScrollableScrollPhysics(),
         ),
         slivers: [
-          LoomProfileHeader(name: name, identityId: identityId),
+          LoomProfileHeader(
+            name: name,
+            identityId: identityId,
+            quickActions: Wrap(
+              alignment: WrapAlignment.spaceEvenly,
+              runSpacing: 12,
+              children: [
+                ProfileQuickAction(
+                  icon: LoomIcons.chat_bubble_outline_rounded,
+                  label: tr(context, 'Message', 'پیام'),
+                  onTap: () => Navigator.pop(context),
+                ),
+                ProfileQuickAction(
+                  icon: LoomIcons.call_outlined,
+                  label: tr(context, 'Audio', 'صوتی'),
+                  onTap: () => unawaited(
+                    startAddressCallFromUi(
+                      context,
+                      address,
+                      LoomCallKind.audio,
+                    ),
+                  ),
+                ),
+                ProfileQuickAction(
+                  icon: LoomIcons.videocam_outlined,
+                  label: tr(context, 'Video', 'ویدیو'),
+                  onTap: () => unawaited(
+                    startAddressCallFromUi(
+                      context,
+                      address,
+                      LoomCallKind.video,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             sliver: SliverList.list(
               children: [
-                // Telegram-style quick actions: circular tinted discs with
-                // captions, evenly spaced under the hero header.
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Wrap(
-                    alignment: WrapAlignment.spaceEvenly,
-                    runSpacing: 12,
-                    children: [
-                      ProfileQuickAction(
-                        icon: LoomIcons.chat_bubble_outline_rounded,
-                        label: tr(context, 'Message', 'پیام'),
-                        onTap: () => Navigator.pop(context),
-                      ),
-                      ProfileQuickAction(
-                        icon: LoomIcons.call_outlined,
-                        label: tr(context, 'Audio', 'صوتی'),
-                        onTap: () => unawaited(
-                          startAddressCallFromUi(
-                            context,
-                            address,
-                            LoomCallKind.audio,
-                          ),
-                        ),
-                      ),
-                      ProfileQuickAction(
-                        icon: LoomIcons.videocam_outlined,
-                        label: tr(context, 'Video', 'ویدیو'),
-                        onTap: () => unawaited(
-                          startAddressCallFromUi(
-                            context,
-                            address,
-                            LoomCallKind.video,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
                 ProfileSection(
                   title: tr(context, 'Contact', 'اطلاعات تماس'),
                   children: [

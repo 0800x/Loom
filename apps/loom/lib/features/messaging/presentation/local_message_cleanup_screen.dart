@@ -123,7 +123,7 @@ class _LoomLocalMessageCleanupScreenState
     final messaging = LoomMessagingSessionScope.maybeOf(context);
     final conversations = messaging?.conversations ?? const [];
     return Scaffold(
-      appBar: LoomGlassAppBar(
+      appBar: LoomSettingsAppBar(
         title: Text(
           tr(context, 'Local message cleanup', 'پاک‌سازی محلی پیام‌ها'),
         ),

@@ -52,11 +52,9 @@ class LoomSettingsRow extends StatelessWidget {
     final isDestructive = icon == LoomIcons.logout_rounded ||
         icon == LoomIcons.cleaning_services_outlined ||
         iconColor == p.critical;
-    final tileColor = isDestructive
-        ? p.critical.withAlphaFraction(.12)
-        : (iconColor ?? p.primary).withAlphaFraction(.12);
+    final tileColor = isDestructive ? p.critical : (iconColor ?? p.primary);
     final glyphColor =
-        isDestructive ? p.critical : (iconColor ?? p.primaryStrong);
+        tileColor.computeLuminance() > .55 ? Colors.black87 : Colors.white;
     return Semantics(
       button: onTap != null,
       child: InkWell(
@@ -79,16 +77,8 @@ class LoomSettingsRow extends StatelessWidget {
                   width: LoomSizing.settingsIconSlot,
                   height: LoomSizing.settingsIconSlot,
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          tileColor,
-                          glyphColor.withAlphaFraction(.045)
-                        ]),
-                    border:
-                        Border.all(color: glyphColor.withAlphaFraction(.12)),
-                    borderRadius: BorderRadius.circular(LoomRadii.compact),
+                    shape: BoxShape.circle,
+                    color: tileColor,
                   ),
                   child: Icon(
                     icon,
@@ -198,9 +188,9 @@ class LoomSettingsBackdrop extends StatelessWidget {
                     radius: 1.55,
                     colors: [
                         Color.alphaBlend(
-                            p.primary.withAlphaFraction(.24), p.background),
+                            p.primary.withAlphaFraction(.105), p.background),
                         Color.alphaBlend(
-                            p.secondary.withAlphaFraction(.09), p.background),
+                            p.secondary.withAlphaFraction(.035), p.background),
                         p.background
                       ],
                     stops: const [

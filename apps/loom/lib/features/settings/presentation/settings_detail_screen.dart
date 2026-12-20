@@ -141,7 +141,7 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: LoomGlassAppBar(title: Text(_title(context))),
+      appBar: LoomSettingsAppBar(title: Text(_title(context))),
       body: LoomSettingsBackdrop(
         child: Align(
           alignment: Alignment.topCenter,
@@ -620,6 +620,7 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
       ),
       const SizedBox(height: LoomSpacing.lg),
 
+      if (Platform.isAndroid) const _ReleaseControls(),
       // ── Highlights ─────────────────────────────────────────────────────
       _SectionTitle(tr(context, 'Why Loom', 'چرا لوم')),
       _StatusRow(
@@ -1593,4 +1594,106 @@ class _DbEncryptionStatusRowState extends State<_DbEncryptionStatusRow> {
       },
     );
   }
+}
+
+class _ReleaseControls extends StatefulWidget {
+  const _ReleaseControls();
+  @override
+  State<_ReleaseControls> createState() => _ReleaseControlsState();
+}
+
+class _ReleaseControlsState extends State<_ReleaseControls> {
+  static const channel = MethodChannel('loom/releases');
+  bool? enabled;
+  bool busy = false;
+  String? available;
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    try {
+      final value = await channel.invokeMethod<bool>('enabled');
+      if (mounted) setState(() => enabled = value);
+    } catch (_) {}
+  }
+
+  Future<void> _run([bool? auto]) async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      if (auto != null) {
+        await channel.invokeMethod<void>('setEnabled', auto);
+        if (mounted) setState(() => enabled = auto);
+        if (auto)
+          await LoomCallPlatformBridge().requestNotificationPermission();
+      } else {
+        final version = await channel.invokeMethod<String>('check');
+        if (!mounted) return;
+        setState(() => available = version);
+        if (version == null)
+          _notice(tr(context, 'Loom is up to date', 'لوم به‌روز است'));
+      }
+    } catch (_) {
+      if (mounted)
+        _notice(
+          tr(
+            context,
+            'Could not check releases. Try again.',
+            'بررسی نسخه‌ها ممکن نشد. دوباره تلاش کن.',
+          ),
+        );
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  void _notice(String text) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  @override
+  Widget build(BuildContext context) => LoomSettingsGroup(
+    children: [
+      SwitchListTile(
+        value: enabled ?? false,
+        onChanged: busy || enabled == null ? null : _run,
+        title: Text(
+          tr(context, 'Automatic update alerts', 'اعلان خودکار نسخه جدید'),
+        ),
+        subtitle: Text(
+          tr(
+            context,
+            'Check public GitHub releases twice a day, including alphas. Requires notification access.',
+            'بررسی نسخه‌های عمومی گیت‌هاب از جمله آلفا، روزی دو بار. اعلان‌ها باید فعال باشند.',
+          ),
+        ),
+      ),
+      if (busy) const LinearProgressIndicator(),
+      LoomSettingsRow(
+        icon: LoomIcons.refresh_rounded,
+        title: tr(context, 'Check for updates', 'بررسی نسخه جدید'),
+        onTap: busy ? null : () => _run(),
+        showDivider: available != null,
+      ),
+      if (available != null)
+        LoomSettingsRow(
+          icon: LoomIcons.download_rounded,
+          title: 'Loom $available',
+          subtitle: tr(context, 'View release on GitHub', 'مشاهده در گیت‌هاب'),
+          showDivider: false,
+          onTap: () async {
+            try {
+              if (await launchUrl(
+                Uri.parse('https://github.com/0800x/Loom/releases'),
+                mode: LaunchMode.externalApplication,
+              ))
+                return;
+            } catch (_) {}
+            if (context.mounted)
+              _notice(tr(context, 'Could not open GitHub', 'گیت‌هاب باز نشد'));
+          },
+        ),
+    ],
+  );
 }

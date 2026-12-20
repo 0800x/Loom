@@ -94,6 +94,8 @@ class LoomCallPlatformBridge {
     });
   }
 
+  Future<void> voicePlayback(bool active) => _invoke('voicePlayback', active);
+  Future<void> earpieceCall(bool enabled) => _invoke('earpieceCall', enabled);
   Future<void> stopOngoing() => _invoke('stopOngoing');
 
   /// Idempotent native ringback, stopped before media connects or on teardown.

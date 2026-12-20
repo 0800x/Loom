@@ -74,7 +74,7 @@ class _LoomNearbyModeScreenState extends State<LoomNearbyModeScreen>
         final debugSnapshot = _debugSnapshot();
         final sectionIndex = List<int>.generate(5, (i) => i);
         return Scaffold(
-          appBar: LoomGlassAppBar(
+          appBar: LoomSettingsAppBar(
             title: Text(tr(context, 'Nearby messaging', 'پیام‌رسانی نزدیک')),
           ),
           body: LoomSettingsBackdrop(

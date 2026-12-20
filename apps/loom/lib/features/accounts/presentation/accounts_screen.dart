@@ -80,7 +80,9 @@ class _LoomAccountsScreenState extends State<LoomAccountsScreen> {
     final state = _state;
     return Scaffold(
       backgroundColor: p.background,
-      appBar: LoomGlassAppBar(title: Text(tr(context, 'Accounts', 'حساب‌ها'))),
+      appBar: LoomSettingsAppBar(
+        title: Text(tr(context, 'Accounts', 'حساب‌ها')),
+      ),
       body: LoomSettingsBackdrop(
         child: Align(
           alignment: Alignment.topCenter,

@@ -25,6 +25,16 @@ class LoomPlaybackController extends ChangeNotifier
   LoomPlaybackController._({this._voiceSession = false}) {
     WidgetsBinding.instance.addObserver(this);
     LoomAppLock.instance.addListener(_lockChanged);
+    if (_voiceSession && Platform.isAndroid) {
+      final bridge = LoomCallPlatformBridge();
+      var active = false;
+      addListener(() {
+        final next = playing && !music && !_blocked;
+        if (next == active) return;
+        active = next;
+        unawaited(bridge.voicePlayback(active));
+      });
+    }
   }
   static int _focusEpoch = 0;
   static final instance = LoomPlaybackController._();

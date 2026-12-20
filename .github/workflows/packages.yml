@@ -12,7 +12,7 @@ permissions:
 env:
   FLUTTER_VERSION: '3.47.0'
   XCODE_VERSION: '26.3'
-  LOOM_VERSION: '0.6.6'
+  LOOM_VERSION: '0.6.7'
 jobs:
   preflight:
     runs-on: ubuntu-24.04

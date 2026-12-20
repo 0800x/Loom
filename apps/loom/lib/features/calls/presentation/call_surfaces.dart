@@ -167,7 +167,7 @@ class _LoomCallOverlayHostState extends State<LoomCallOverlayHost> {
   String? _nativeIncomingId;
   String? _nativeIncomingLabel;
   String? _nativeOngoingId;
-  bool _nativeRingback = false;
+  bool _nativeRingback = false, _earpiece = false;
   String? _tracedIncomingId;
   bool? _tracedIncomingVisible;
 
@@ -422,6 +422,14 @@ class _LoomCallOverlayHostState extends State<LoomCallOverlayHost> {
     } else if (activeId == null && _nativeOngoingId != null) {
       await _platform.stopOngoing();
       _nativeOngoingId = null;
+    }
+    final ear =
+        activeId != null &&
+        state!.kind == LoomCallKind.audio &&
+        !state.speakerEnabled;
+    if (ear != _earpiece) {
+      _earpiece = ear;
+      await _platform.earpieceCall(ear);
     }
   }
 

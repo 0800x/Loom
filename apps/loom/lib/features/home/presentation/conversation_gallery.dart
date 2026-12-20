@@ -492,20 +492,27 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
                       Expanded(
                         child: LoomReveal(
                           offset: 8,
-                          child: GridView.extent(
+                          child: ListView(
                             key: const ValueKey('attachment-tools'),
-                            padding: const EdgeInsets.fromLTRB(12, 10, 12, 16),
-                            maxCrossAxisExtent: 128,
-                            mainAxisExtent: 94,
-                            mainAxisSpacing: 8,
-                            crossAxisSpacing: 8,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 6,
+                            ),
                             children: [
-                              for (final tile in _actionTiles().skip(3))
-                                LoomGlassSurface(
-                                  radius: 20,
-                                  blur: false,
-                                  child: tile,
-                                ),
+                              LoomSettingsGroup(
+                                children: [
+                                  for (final tile in _actionTiles().skip(4))
+                                    ListTile(
+                                      leading: Icon(
+                                        tile.icon,
+                                        color: context.loom.primary,
+                                      ),
+                                      title: Text(tile.label),
+                                      enabled: tile.enabled,
+                                      onTap: tile.onTap,
+                                    ),
+                                ],
+                              ),
                             ],
                           ),
                         ),
@@ -646,19 +653,20 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
   /// Compact attachment shortcuts preserve space for the media itself.
   Widget _buildActionRow() {
     return SizedBox(
-      height: 92,
+      height: 76,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         child: LoomGlassSurface(
           strength: LoomGlassStrength.standard,
-          radius: 24,
+          radius: 34,
           liveBackdrop: true,
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
           child: Row(
             children: [
-              for (final tile in _actionTiles().take(3)) Expanded(child: tile),
+              for (final tile in _actionTiles().take(4)) Expanded(child: tile),
               Expanded(
                 child: _GalleryActionTile(
+                  active: _moreTools,
                   icon: _moreTools
                       ? LoomIcons.photo_library_outlined
                       : LoomIcons.more_horiz_rounded,
@@ -737,6 +745,7 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
 
   List<_GalleryActionTile> _actionTiles() => [
     _GalleryActionTile(
+      active: !_moreTools,
       icon: LoomIcons.photo_library_outlined,
       label: tr(context, 'Gallery', 'گالری'),
       tooltip: tr(context, 'System picker', 'انتخابگر سیستم'),
@@ -756,6 +765,12 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
       onTap: () => Navigator.pop(context, 'location'),
     ),
     _GalleryActionTile(
+      icon: LoomIcons.music_note_outlined,
+      label: tr(context, 'Music', 'موسیقی'),
+      enabled: !batch.sending,
+      onTap: () => Navigator.pop(context, 'music'),
+    ),
+    _GalleryActionTile(
       icon: LoomIcons.share_location_outlined,
       label: tr(context, 'Live location', 'موقعیت زنده'),
       enabled: !batch.sending,
@@ -773,12 +788,6 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
       label: tr(context, 'Video', 'ویدیو'),
       enabled: !batch.sending,
       onTap: () => Navigator.pop(context, 'video'),
-    ),
-    _GalleryActionTile(
-      icon: LoomIcons.music_note_outlined,
-      label: tr(context, 'Music', 'موسیقی'),
-      enabled: !batch.sending,
-      onTap: () => Navigator.pop(context, 'music'),
     ),
     _GalleryActionTile(
       icon: LoomIcons.gif_box_outlined,
@@ -1179,7 +1188,9 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
 
 /// Compact horizontal shortcut that keeps more of the gallery visible.
 class _GalleryActionTile extends StatelessWidget {
+  final bool active;
   const _GalleryActionTile({
+    this.active = false,
     required this.icon,
     required this.label,
     required this.enabled,
@@ -1194,56 +1205,39 @@ class _GalleryActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.loom;
-    final tint = switch (icon) {
-      LoomIcons.location_on_outlined ||
-      LoomIcons.share_location_outlined => const Color(0xff159565),
-      LoomIcons.attach_file_rounded => const Color(0xff477ce0),
-      LoomIcons.camera_alt_outlined ||
-      LoomIcons.videocam_outlined => const Color(0xffdc6532),
-      LoomIcons.music_note_outlined => const Color(0xffd64b81),
-      LoomIcons.photo_library_outlined => const Color(0xff8058d6),
-      _ => p.primary,
-    };
-    Widget tile = Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        onTap: enabled ? onTap : null,
-        borderRadius: BorderRadius.circular(18),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(17),
-                color: tint.withValues(alpha: .14),
-                border: Border.all(color: tint.withValues(alpha: .22)),
-              ),
-              child: Icon(
-                icon,
-                size: 24,
-                color: Color.lerp(tint, p.textPrimary, .22),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Flexible(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3),
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    fontSize: 10.5,
-                    height: 1.1,
-                    color: enabled ? p.textSecondary : p.textMuted,
+    final color = active ? p.primary : p.textPrimary;
+    Widget tile = Semantics(
+      selected: active,
+      button: true,
+      child: Material(
+        color: active ? p.primary.withValues(alpha: .115) : Colors.transparent,
+        borderRadius: BorderRadius.circular(28),
+        child: InkWell(
+          onTap: enabled ? onTap : null,
+          borderRadius: BorderRadius.circular(28),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 22, color: color),
+              const SizedBox(height: 3),
+              Flexible(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: color,
+                        fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1992,6 +1986,221 @@ class _CaptionComposer extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _MusicLibrary extends StatefulWidget {
+  const _MusicLibrary();
+  @override
+  State<_MusicLibrary> createState() => _MusicLibraryState();
+}
+
+class _MusicLibraryState extends State<_MusicLibrary> {
+  final tracks = <AssetEntity>[];
+  String query = '';
+  bool loading = true, denied = false, failed = false, opening = false;
+  @override
+  void initState() {
+    super.initState();
+    LoomAppLock.instance.addListener(_locked);
+    unawaited(_scan());
+  }
+
+  void _locked() {
+    if (mounted && LoomAppLock.instance.locked) {
+      Navigator.of(context).maybePop();
+    }
+  }
+
+  @override
+  void dispose() {
+    LoomAppLock.instance.removeListener(_locked);
+    super.dispose();
+  }
+
+  Future<void> _scan() async {
+    setState(() {
+      loading = true;
+      denied = false;
+      failed = false;
+      tracks.clear();
+    });
+    try {
+      final permission = await PhotoManager.requestPermissionExtend(
+        requestOption: const PermissionRequestOption(
+          androidPermission: AndroidPermission(
+            type: RequestType.audio,
+            mediaLocation: false,
+          ),
+        ),
+      );
+      if (!mounted) return;
+      if (!permission.hasAccess) {
+        denied = true;
+        return;
+      }
+      final albums = await PhotoManager.getAssetPathList(
+        type: RequestType.audio,
+        onlyAll: true,
+      );
+      if (albums.isEmpty) return;
+      final seen = <String>{};
+      for (int page = 0; mounted && !LoomAppLock.instance.locked; page++) {
+        final rows = await albums.first.getAssetListPaged(
+          page: page,
+          size: 200,
+        );
+        if (!mounted) return;
+        final fresh = rows.where((a) => seen.add(a.id)).toList();
+        if (fresh.isEmpty) break;
+        setState(
+          () => tracks.addAll(
+            fresh.where((a) => a.type == AssetType.audio && a.duration > 0),
+          ),
+        );
+        if (rows.length < 200) break;
+      }
+    } catch (_) {
+      failed = true;
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> _pick(AssetEntity track) async {
+    setState(() => opening = true);
+    try {
+      final file = await track.file;
+      if (file == null || !await file.exists()) throw StateError('unavailable');
+      if (mounted && !LoomAppLock.instance.locked) {
+        Navigator.pop(context, XFile(file.path));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              tr(context, 'Track unavailable', 'آهنگ در دسترس نیست'),
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => opening = false);
+    }
+  }
+
+  String _title(AssetEntity track) =>
+      track.title?.replaceFirst(RegExp(r'\.[^.]+$'), '') ?? track.id;
+  @override
+  Widget build(BuildContext context) {
+    final matches = tracks
+        .where((a) => _title(a).toLowerCase().contains(query))
+        .toList();
+    return Scaffold(
+      appBar: LoomSettingsAppBar(title: Text(tr(context, 'Music', 'موسیقی'))),
+      body: LoomSettingsBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: TextField(
+                  onChanged: (value) =>
+                      setState(() => query = value.trim().toLowerCase()),
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(LoomIcons.search_rounded),
+                    hintText: tr(
+                      context,
+                      'Search on this device',
+                      'جست‌وجو در آهنگ‌های گوشی',
+                    ),
+                  ),
+                ),
+              ),
+              if (loading || opening) const LinearProgressIndicator(),
+              Expanded(
+                child: matches.isEmpty && !loading
+                    ? Center(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(20),
+                          child: Column(
+                            children: [
+                              Icon(
+                                LoomIcons.music_note_outlined,
+                                size: 40,
+                                color: context.loom.primary,
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                denied
+                                    ? tr(
+                                        context,
+                                        'Allow access to music and audio',
+                                        'به موسیقی و صدا دسترسی بده',
+                                      )
+                                    : failed
+                                    ? tr(
+                                        context,
+                                        'Could not read music',
+                                        'خواندن موسیقی ممکن نشد',
+                                      )
+                                    : tr(
+                                        context,
+                                        'No tracks found',
+                                        'آهنگی پیدا نشد',
+                                      ),
+                                textAlign: TextAlign.center,
+                              ),
+                              if (denied)
+                                TextButton(
+                                  onPressed: PhotoManager.openSetting,
+                                  child: Text(
+                                    tr(context, 'Settings', 'تنظیمات'),
+                                  ),
+                                ),
+                              if (query.isEmpty)
+                                TextButton(
+                                  onPressed: _scan,
+                                  child: Text(
+                                    tr(context, 'Scan again', 'جست‌وجوی مجدد'),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : ListView.builder(
+                        itemCount: matches.length,
+                        itemBuilder: (context, index) {
+                          final track = matches[index];
+                          return ListTile(
+                            leading: CircleAvatar(
+                              backgroundColor: context.loom.primaryContainer,
+                              child: Icon(
+                                LoomIcons.music_note_outlined,
+                                color: context.loom.primary,
+                              ),
+                            ),
+                            title: Text(
+                              _title(track),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            trailing: Text(
+                              mediaTime(Duration(seconds: track.duration)),
+                              textDirection: TextDirection.ltr,
+                            ),
+                            onTap: opening ? null : () => _pick(track),
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

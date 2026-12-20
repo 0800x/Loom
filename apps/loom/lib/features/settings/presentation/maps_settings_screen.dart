@@ -39,7 +39,7 @@ class _LoomMapsSettingsScreenState extends State<LoomMapsSettingsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: LoomGlassAppBar(title: Text(tr(context, 'Maps', 'نقشه‌ها'))),
+    appBar: LoomSettingsAppBar(title: Text(tr(context, 'Maps', 'نقشه‌ها'))),
     body: LoomSettingsBackdrop(
       child: Align(
         alignment: Alignment.topCenter,

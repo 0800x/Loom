@@ -16,7 +16,7 @@ class LoomProfileQrScreen extends StatelessWidget {
     final displayName = onboarding.displayName.trim();
 
     return Scaffold(
-      appBar: LoomGlassAppBar(
+      appBar: LoomSettingsAppBar(
         title: Text(tr(context, 'Profile QR', 'QR پروفایل')),
       ),
       body: SafeArea(

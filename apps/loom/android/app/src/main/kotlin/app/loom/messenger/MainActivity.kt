@@ -49,6 +49,7 @@ class MainActivity : AudioServiceActivity() {
     private var pendingIncomingNotification: Map<*, *>? = null
     private val ringback = CallRingback()
     private var ongoingCall = false
+    private val earAudio by lazy { LoomEarAudio(applicationContext) }
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
@@ -57,6 +58,25 @@ class MainActivity : AudioServiceActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        runCatching { LoomReleaseJob.schedule(applicationContext) }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "loom/releases").setMethodCallHandler { call, result ->
+            val app = applicationContext
+            when (call.method) {
+                "enabled" -> result.success(LoomReleaseJob.enabled(app))
+                "setEnabled" -> runCatching {
+                    LoomReleaseJob.schedule(app, call.arguments == true)
+                    result.success(null)
+                }.onFailure { result.error("schedule", null, null) }
+                "check" -> kotlin.concurrent.thread {
+                    val checked = runCatching { LoomReleaseJob.latest(app) }
+                    runOnUiThread {
+                        if (checked.isSuccess) result.success(checked.getOrNull())
+                        else result.error("unavailable", null, null)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "loom/maps")
             .setMethodCallHandler(LoomMapLauncher(this)::handle)
         groupLinkChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "loom/group_links").also { channel ->
@@ -236,6 +256,7 @@ class MainActivity : AudioServiceActivity() {
     }
 
     override fun onDestroy() {
+        earAudio.update(false, false)
         wallpaperMotion?.stop()
         wallpaperMotionChannel?.setStreamHandler(null)
         wallpaperMotionChannel = null
@@ -332,12 +353,22 @@ class MainActivity : AudioServiceActivity() {
                     val camera = args?.get("cameraActive") as? Boolean ?: video
                     startCallForegroundService(callId, peerName, video, microphone, camera)
                     ongoingCall = true
+                    earAudio.update(false, false)
                     result.success(null)
                 }
                 "stopOngoing" -> {
                     ringback.stop()
                     stopService(Intent(this, CallForegroundService::class.java))
                     ongoingCall = false
+                    earAudio.update(false, false)
+                    result.success(null)
+                }
+                "voicePlayback" -> {
+                    if (!ongoingCall) earAudio.update(call.arguments == true, false)
+                    result.success(null)
+                }
+                "earpieceCall" -> {
+                    if (ongoingCall) earAudio.update(false, call.arguments == true)
                     result.success(null)
                 }
                 "prepareMediaPlayback" -> {

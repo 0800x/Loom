@@ -290,6 +290,7 @@ class LoomMessagingSessionController extends ChangeNotifier
   List<LoomDeviceKeyBundle> _ownDevicesCache = const [];
   DateTime? _ownDevicesCachedAt;
   bool _displayNameHydrationRunning = false;
+  Timer? _sendRetry;
   bool _sendDrainRunning = false;
   bool _sendDrainRequested = false;
   Future<void>? _syncFuture;
@@ -1356,12 +1357,12 @@ class LoomMessagingSessionController extends ChangeNotifier
       // Node before this device has ever searched for the sender. Hydrate the
       // catalogue before applying message events so the local SQLite foreign
       // key (message -> conversation) is always satisfied.
+      _scheduleSendDrain();
       await _refreshConversationCatalogue();
       if (_disposed) {
         return;
       }
-      // A large offline outbox must not block incoming messages and receipts.
-      _scheduleSendDrain();
+
       await engine.synchronize();
       if (_disposed) {
         return;
@@ -2502,6 +2503,7 @@ class LoomMessagingSessionController extends ChangeNotifier
     if (_disposed) {
       return;
     }
+    _sendRetry?.cancel();
     _sendDrainRequested = true;
     if (_sendDrainRunning) {
       return;
@@ -2542,6 +2544,22 @@ class LoomMessagingSessionController extends ChangeNotifier
       _sendDrainRunning = false;
       if (_sendDrainRequested && !_disposed) {
         _scheduleSendDrain();
+      } else if (!_disposed &&
+          _engine != null &&
+          !LoomAppLock.instance.locked) {
+        final due = _store?.nextSendDeadline();
+        if (due != null) {
+          final delay = due.difference(DateTime.now().toUtc());
+          _sendRetry = Timer(
+            delay < const Duration(seconds: 1)
+                ? const Duration(seconds: 1)
+                : delay,
+            () {
+              if (!_disposed && !LoomAppLock.instance.locked)
+                _scheduleSendDrain();
+            },
+          );
+        }
       }
     }
   }
@@ -3618,6 +3636,7 @@ class LoomMessagingSessionController extends ChangeNotifier
     _disposed = true;
     _engine?.dispose();
     ++_realtimeEpoch;
+    _sendRetry?.cancel();
     _realtimeNotifyTimer?.cancel();
     _realtimeNotifyTimer = null;
     _typingSweeper?.cancel();

@@ -105,6 +105,8 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
   final LoomNearbyLegacyMessageGateway _messageGateway;
   final Future<String> Function() _supportPathProvider;
   final Duration roundPause;
+  int _fastRounds = 0;
+  bool _yieldMaintenance = false;
 
   LoomNearbyLocalInboxChanged? onLocalInboxChanged;
   bool Function(String clientId)? canConfirmLegacyDelivery;
@@ -420,6 +422,7 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
 
     // An on-demand custody uplink needs the radio now; cut any passive
     // recipient advertisement window short instead of queueing behind it.
+    _fastRounds = 2;
     _abortActiveProximityRound();
     _priorityRoundRequested = true;
     _wakeLoop();
@@ -562,9 +565,12 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
     int lifecycleGeneration,
   ) async {
     final ordered = _orderedBearers(supportedBearers);
-    var maintenanceIndex = 0;
+    var bearerIndex = 0;
+    var gatewayTurn = true;
+    _yieldMaintenance = false;
     while (_enabled && _isCurrentLifecycle(lifecycleGeneration)) {
       _priorityRoundRequested = false;
+      var transferred = false;
       for (final bearer in ordered) {
         if (!_enabled || !_isCurrentLifecycle(lifecycleGeneration)) return;
         try {
@@ -577,6 +583,10 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
             lifecycleGeneration: lifecycleGeneration,
           );
           if (!_isCurrentLifecycle(lifecycleGeneration)) return;
+          transferred =
+              transferred ||
+              round.inboundPacketsAccepted > 0 ||
+              round.outboundPacketsAccepted > 0;
           lastRound = round;
           status = LoomNearbyDtnServiceStatus.active;
           errorMessage = null;
@@ -599,19 +609,28 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
       }
 
       if (!_enabled || !_isCurrentLifecycle(lifecycleGeneration)) return;
+      // Continue a productive encounter once before returning to gateway
+      // duty. A busy peer cannot indefinitely starve recipient discovery.
+      final followUp = transferred && !_yieldMaintenance;
+      _yieldMaintenance = followUp;
+      if (followUp) {
+        _fastRounds = 2;
+        continue;
+      }
       if (!_priorityRoundRequested) {
         // Give DTN another turn between maintenance protocols. Cycling every
         // protocol on every bearer first used to starve chat for tens of seconds.
         final maintenance = ordered.isEmpty
             ? <LoomNearbyBearer>[]
-            : [ordered[(maintenanceIndex ~/ 2) % ordered.length]];
+            : [ordered[bearerIndex % ordered.length]];
         // An offline device cannot relay for anyone, so it never spends a
         // maintenance slot advertising the legacy Internet-gateway service;
         // it dedicates every slot to its recipient rendezvous instead, which
         // is what makes reverse (Internet-to-Nearby) delivery discoverable.
         final upstreamHint = _internetUpstreamHint();
-        final runMessageGateway =
-            maintenanceIndex++ % 2 == 0 && upstreamHint != false;
+        final runMessageGateway = gatewayTurn && upstreamHint != false;
+        if (!runMessageGateway) bearerIndex++;
+        gatewayTurn = !runMessageGateway;
         for (final bearer in maintenance) {
           if (!_enabled ||
               !_isCurrentLifecycle(lifecycleGeneration) ||
@@ -862,10 +881,15 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
     _roundWake = wake;
     try {
       await Future.any<void>(<Future<void>>[
-        Future<void>.delayed(roundPause),
+        Future<void>.delayed(
+          _fastRounds > 0 && roundPause > const Duration(milliseconds: 700)
+              ? const Duration(milliseconds: 700)
+              : roundPause,
+        ),
         wake.future,
       ]);
     } finally {
+      if (_fastRounds > 0) _fastRounds--;
       if (identical(_roundWake, wake)) _roundWake = null;
     }
   }

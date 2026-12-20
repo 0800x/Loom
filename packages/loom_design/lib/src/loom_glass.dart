@@ -463,3 +463,51 @@ class LoomGlassAppBar extends AppBar {
     super.flexibleSpace,
   }) : super(backgroundColor: backgroundColor ?? Colors.transparent);
 }
+
+/// Separate glass controls leave the title optically centered in both directions.
+class LoomSettingsAppBar extends StatelessWidget
+    implements PreferredSizeWidget {
+  const LoomSettingsAppBar(
+      {super.key, required this.title, this.actions = const []});
+  final Widget title;
+  final List<Widget> actions;
+  @override
+  Size get preferredSize => const Size.fromHeight(62);
+  @override
+  Widget build(BuildContext context) => SafeArea(
+      bottom: false,
+      child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: NavigationToolbar(
+            middleSpacing: 8,
+            leading: Navigator.canPop(context)
+                ? const Center(
+                    widthFactor: 1,
+                    child: LoomGlassSurface(
+                        radius: 26, liveBackdrop: true, child: BackButton()))
+                : null,
+            middle: LoomGlassSurface(
+                radius: 24,
+                liveBackdrop: true,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                child: DefaultTextStyle(
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleMedium!
+                        .copyWith(fontWeight: FontWeight.w700),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    child: title)),
+            trailing: actions.isEmpty
+                ? null
+                : Center(
+                    widthFactor: 1,
+                    child: LoomGlassSurface(
+                        radius: 26,
+                        liveBackdrop: true,
+                        child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: actions))),
+          )));
+}

@@ -273,7 +273,9 @@ class _SecurityScreenState extends State<SecurityScreen> {
     builder: (context, _) {
       final palette = context.loom;
       return Scaffold(
-        appBar: LoomGlassAppBar(title: Text(tr(context, 'Security', 'امنیت'))),
+        appBar: LoomSettingsAppBar(
+          title: Text(tr(context, 'Security', 'امنیت')),
+        ),
         body: controller.loading
             ? const Center(child: CircularProgressIndicator())
             : ListView(

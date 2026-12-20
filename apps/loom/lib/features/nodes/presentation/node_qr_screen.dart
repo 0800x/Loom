@@ -62,7 +62,7 @@ class LoomNodeShareScreen extends StatelessWidget {
   final LoomNodeShareLink link;
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: LoomGlassAppBar(
+    appBar: LoomSettingsAppBar(
       title: Text(tr(context, 'Share server', 'اشتراک سرور')),
     ),
     body: Center(
@@ -193,7 +193,7 @@ class _NodeScannerState extends State<LoomNodeQrScanner>
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: LoomGlassAppBar(
+    appBar: LoomSettingsAppBar(
       title: Text(tr(context, 'Scan server QR', 'اسکن QR سرور')),
     ),
     body: Column(

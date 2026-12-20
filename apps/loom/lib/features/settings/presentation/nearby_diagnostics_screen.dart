@@ -467,7 +467,7 @@ class _LoomNearbyDiagnosticsScreenState
       LoomNearbyBearer.wifiAware,
     ];
     return Scaffold(
-      appBar: LoomGlassAppBar(
+      appBar: LoomSettingsAppBar(
         title: Text(tr(context, 'Nearby diagnostics', 'عیب‌یابی Nearby')),
       ),
       body: LoomSettingsBackdrop(

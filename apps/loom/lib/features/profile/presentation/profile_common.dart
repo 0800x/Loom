@@ -24,14 +24,16 @@ class ProfileQuickAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.loom;
+    final caption = DefaultTextStyle.of(context).style.color;
     return Opacity(
       opacity: enabled ? 1 : .45,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Material(
-            color: p.primary.withValues(alpha: .10),
-            shape: const CircleBorder(),
+          LoomGlassSurface(
+            liveBackdrop: true,
+            radius: 28,
+            tint: p.surface,
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: enabled ? onTap : null,
@@ -48,7 +50,7 @@ class ProfileQuickAction extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: Theme.of(
               context,
-            ).textTheme.labelMedium?.copyWith(color: p.primary),
+            ).textTheme.labelMedium?.copyWith(color: caption),
           ),
         ],
       ),

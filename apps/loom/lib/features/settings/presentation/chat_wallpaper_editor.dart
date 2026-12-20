@@ -169,7 +169,7 @@ class _WallpaperEditorState extends State<LoomWallpaperEditor> {
   Widget build(BuildContext context) {
     final draft = _draft;
     return Scaffold(
-      appBar: LoomGlassAppBar(
+      appBar: LoomSettingsAppBar(
         title: Text(
           tr(
             context,

@@ -79,6 +79,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Attach'));
     await tester.pumpAndSettle();
+    expect(find.text('Music'), findsOneWidget);
     await tester.tap(find.text('More').last);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('attachment-tools')), findsOneWidget);

@@ -1056,6 +1056,20 @@ class LoomMessagingStore {
     );
   }
 
+  /// The durable deadline survives process loss. Permanent rejections have a
+  /// sentinel deadline and can only be released by an explicit retry.
+  DateTime? nextSendDeadline() {
+    _requireOpen();
+    final rows = _db.select(
+      "SELECT next_attempt_at FROM pending_operations "
+      "WHERE kind = 'sendMessage' AND next_attempt_at < '9999-' "
+      "ORDER BY next_attempt_at LIMIT 1",
+    );
+    return rows.isEmpty
+        ? null
+        : DateTime.parse(rows.first['next_attempt_at'] as String).toUtc();
+  }
+
   List<LoomPendingOperation> dueOperations(DateTime now, {int limit = 50}) {
     _requireOpen();
     final rows = _db.select(

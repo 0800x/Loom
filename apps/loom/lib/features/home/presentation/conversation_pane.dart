@@ -741,25 +741,9 @@ class _ConversationPaneState extends State<_ConversationPane>
     }
     try {
       if (choice == 'location' || choice == 'live') {
-        geo.Position? position;
-        try {
-          position = await messaging.currentPosition().timeout(
-            const Duration(seconds: 9),
-          );
-        } catch (_) {
-          if (choice == 'live') rethrow;
-        }
-        if (!mounted ||
-            widget.conversation?.id != conversation.id ||
-            LoomAppLock.instance.locked) {
-          return;
-        }
         final selection = await _chooseLocation(
           context,
-          position == null
-              ? const LatLng(35.65326, 51.35471)
-              : LatLng(position.latitude, position.longitude),
-          manual: position == null,
+          messaging.currentPosition,
           live: choice == 'live',
         );
         if (!mounted ||
@@ -768,11 +752,11 @@ class _ConversationPaneState extends State<_ConversationPane>
             LoomAppLock.instance.locked) {
           return;
         }
-        final ok = choice == 'live'
+        final ok = selection.duration > Duration.zero
             ? await messaging.startLiveLocation(
                 conversation.id,
                 selection.duration,
-                initialPosition: position,
+                initialPosition: selection.position,
               )
             : await messaging.sendLocation(
                 conversation.id,
@@ -868,25 +852,30 @@ class _ConversationPaneState extends State<_ConversationPane>
         return;
       }
       if (choice == 'music') {
-        final selected = await openFile(
-          acceptedTypeGroups: const [
-            XTypeGroup(
-              label: 'Audio',
-              extensions: [
-                'mp3',
-                'm4a',
-                'aac',
-                'ogg',
-                'opus',
-                'flac',
-                'wav',
-                'aiff',
-                'wma',
-              ],
-              mimeTypes: ['audio/*'],
-            ),
-          ],
-        );
+        final selected = Platform.isAndroid
+            ? await Navigator.push<XFile>(
+                context,
+                MaterialPageRoute(builder: (_) => const _MusicLibrary()),
+              )
+            : await openFile(
+                acceptedTypeGroups: const [
+                  XTypeGroup(
+                    label: 'Audio',
+                    extensions: [
+                      'mp3',
+                      'm4a',
+                      'aac',
+                      'ogg',
+                      'opus',
+                      'flac',
+                      'wav',
+                      'aiff',
+                      'wma',
+                    ],
+                    mimeTypes: ['audio/*'],
+                  ),
+                ],
+              );
         if (selected == null ||
             !mounted ||
             LoomAppLock.instance.locked ||

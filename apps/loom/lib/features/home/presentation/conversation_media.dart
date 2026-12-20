@@ -1,45 +1,66 @@
 part of 'messenger_shell.dart';
 
-typedef _LocationChoice = ({Duration duration, LatLng point});
+typedef _LocationChoice = ({
+  Duration duration,
+  LatLng point,
+  geo.Position? position,
+});
 
 Future<_LocationChoice?> _chooseLocation(
   BuildContext context,
-  LatLng point, {
+  Future<geo.Position> Function() locate, {
   required bool live,
-  required bool manual,
 }) => Navigator.push<_LocationChoice>(
   context,
   MaterialPageRoute(
-    builder: (_) =>
-        _LocationShareSheet(point: point, live: live, manual: manual),
+    builder: (_) => _LocationShareSheet(locate: locate, live: live),
   ),
 );
 
 class _LocationShareSheet extends StatefulWidget {
-  const _LocationShareSheet({
-    required this.point,
-    required this.live,
-    required this.manual,
-  });
-  final LatLng point;
-  final bool live, manual;
+  const _LocationShareSheet({required this.locate, required this.live});
+  final Future<geo.Position> Function() locate;
+  final bool live;
   @override
   State<_LocationShareSheet> createState() => _LocationShareSheetState();
 }
 
 class _LocationShareSheetState extends State<_LocationShareSheet> {
-  late LatLng pin = widget.point;
+  LatLng pin = const LatLng(35.65326, 51.35471);
+  geo.Position? position;
   int minutes = 15;
-  bool touched = false;
+  bool touched = false, busy = false;
+  late bool live = widget.live;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_locate());
+    });
+  }
+
+  Future<void> _locate() async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      final fix = await widget.locate();
+      if (!mounted || LoomAppLock.instance.locked) return;
+      position = fix;
+      if (!touched || live) pin = LatLng(fix.latitude, fix.longitude);
+    } catch (_) {
+      position = null;
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final p = context.loom;
-    final live = widget.live;
-    final chosen = widget.manual ? touched : pin != widget.point;
-    final ready = !widget.manual || touched;
+    final chosen = touched;
+    final ready = position != null || (!live && chosen);
     return Scaffold(
-      appBar: LoomGlassAppBar(
+      appBar: LoomSettingsAppBar(
         title: Text(
           live
               ? tr(context, 'Live location', 'موقعیت زنده')
@@ -102,19 +123,59 @@ class _LocationShareSheetState extends State<_LocationShareSheet> {
                                       'Current location',
                                       'موقعیت فعلی',
                                     ),
-                              reset: chosen && !widget.manual
-                                  ? () => setState(() => pin = widget.point)
+                              reset: chosen
+                                  ? () {
+                                      setState(() {
+                                        touched = false;
+                                        final fix = position;
+                                        if (fix != null) {
+                                          pin = LatLng(
+                                            fix.latitude,
+                                            fix.longitude,
+                                          );
+                                        }
+                                      });
+                                      if (position == null) {
+                                        unawaited(_locate());
+                                      }
+                                    }
                                   : null,
                             )
-                          else
+                          else if (busy) ...[
                             Text(
                               tr(
                                 context,
-                                'Location unavailable. Tap a point on the map.',
-                                'موقعیت در دسترس نیست. روی نقشه یک نقطه انتخاب کن.',
+                                'Finding your location…',
+                                'در حال دریافت موقعیت…',
                               ),
-                              style: Theme.of(context).textTheme.titleSmall,
                             ),
+                            const SizedBox(height: 8),
+                            const LinearProgressIndicator(),
+                          ] else ...[
+                            Text(
+                              tr(
+                                context,
+                                'Enable location and allow access, then retry.',
+                                'مکان گوشی و دسترسی لوم به موقعیت را فعال کن و دوباره تلاش کن.',
+                              ),
+                            ),
+                            Row(
+                              children: [
+                                TextButton(
+                                  onPressed: _locate,
+                                  child: Text(
+                                    tr(context, 'Retry', 'تلاش دوباره'),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: geo.Geolocator.openAppSettings,
+                                  child: Text(
+                                    tr(context, 'Permissions', 'مجوزها'),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                           const SizedBox(height: 6),
                           Text(
                             live
@@ -130,6 +191,39 @@ class _LocationShareSheetState extends State<_LocationShareSheet> {
                                   ),
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(color: p.textSecondary),
+                          ),
+                          TextButton.icon(
+                            onPressed: () {
+                              setState(() {
+                                live = !live;
+                                touched = false;
+                                final fix = position;
+                                if (fix != null) {
+                                  pin = LatLng(fix.latitude, fix.longitude);
+                                }
+                              });
+                              if (live && position == null) {
+                                unawaited(_locate());
+                              }
+                            },
+                            icon: Icon(
+                              live
+                                  ? LoomIcons.location_on_outlined
+                                  : LoomIcons.share_location_outlined,
+                            ),
+                            label: Text(
+                              live
+                                  ? tr(
+                                      context,
+                                      'Send a single pin',
+                                      'ارسال نقطه ثابت',
+                                    )
+                                  : tr(
+                                      context,
+                                      'Share live location',
+                                      'اشتراک موقعیت زنده',
+                                    ),
+                            ),
                           ),
                           if (live)
                             Padding(
@@ -167,7 +261,7 @@ class _LocationShareSheetState extends State<_LocationShareSheet> {
                                       'Share for $minutes min',
                                       'اشتراک برای $minutes دقیقه',
                                     )
-                                  : chosen || widget.manual
+                                  : chosen
                                   ? tr(
                                       context,
                                       'Send selected pin',
@@ -186,6 +280,7 @@ class _LocationShareSheetState extends State<_LocationShareSheet> {
                                       minutes: live ? minutes : 0,
                                     ),
                                     point: pin,
+                                    position: position,
                                   )),
                           ),
                         ],
@@ -240,30 +335,56 @@ class _PointSummary extends StatelessWidget {
             icon: const Icon(LoomIcons.my_location_rounded),
             tooltip: tr(context, 'My location', 'موقعیت من'),
             onPressed: reset,
-          )
-        else
-          IconButton(
-            icon: const Icon(LoomIcons.copy_rounded),
-            tooltip: tr(context, 'Copy coordinates', 'کپی مختصات'),
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: coords));
-              if (!context.mounted) return;
-              ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                SnackBar(
-                  content: Text(
-                    tr(context, 'Coordinates copied', 'مختصات کپی شد'),
-                  ),
-                ),
-              );
-            },
           ),
       ],
     );
   }
 }
 
+class _MapOptions extends StatelessWidget {
+  const _MapOptions({required this.point, required this.recenter});
+  final LatLng point;
+  final VoidCallback recenter;
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<String>(
+    tooltip: tr(context, 'Options', 'گزینه‌ها'),
+    icon: const Icon(LoomIcons.more_horiz_rounded),
+    onSelected: (choice) {
+      if (choice == 'map') {
+        Navigator.pushNamed(context, '/settings/maps');
+      } else if (choice == 'center') {
+        recenter();
+      } else {
+        Clipboard.setData(
+          ClipboardData(text: '${point.latitude}, ${point.longitude}'),
+        );
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(tr(context, 'Coordinates copied', 'مختصات کپی شد')),
+          ),
+        );
+      }
+    },
+    itemBuilder: (_) => [
+      PopupMenuItem(
+        value: 'center',
+        child: Text(tr(context, 'Center on pin', 'نمایش نشانگر')),
+      ),
+      PopupMenuItem(
+        value: 'copy',
+        child: Text(tr(context, 'Copy coordinates', 'کپی مختصات')),
+      ),
+      PopupMenuItem(
+        value: 'map',
+        child: Text(tr(context, 'Map settings', 'تنظیمات نقشه')),
+      ),
+    ],
+  );
+}
+
 class _LocationMap extends StatefulWidget {
   const _LocationMap({
+    super.key,
     required this.point,
     this.interactive = true,
     this.showMarker = true,
@@ -281,14 +402,10 @@ class _LocationMapState extends State<_LocationMap> {
   bool _ready = false;
   bool _follow = true;
   bool _tilesFailed = false;
-  bool _useOsm = false;
-  bool get _snapp =>
-      LoomMapTilePreferences.instance.provider == LoomMapTileProvider.snappmaps;
   void _providerChanged() {
     if (!mounted) return;
     setState(() {
       _tilesFailed = false;
-      _useOsm = false;
     });
   }
 
@@ -296,25 +413,6 @@ class _LocationMapState extends State<_LocationMap> {
   void initState() {
     super.initState();
     LoomMapTilePreferences.instance.addListener(_providerChanged);
-  }
-
-  Future<void> _openSnapp() async {
-    final uri = LoomMapTilePreferences.snappViewer(
-      widget.point.latitude,
-      widget.point.longitude,
-      zoom: _ready ? _controller.camera.zoom : 15,
-    );
-    try {
-      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
-    } catch (_) {}
-    if (!mounted) return;
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      SnackBar(
-        content: Text(
-          tr(context, 'Could not open Snapp Maps', 'نقشهٔ اسنپ باز نشد'),
-        ),
-      ),
-    );
   }
 
   @override
@@ -368,15 +466,9 @@ class _LocationMapState extends State<_LocationMap> {
               Builder(
                 builder: (context) {
                   final dark = Theme.of(context).brightness == Brightness.dark;
-                  final source = _useOsm
-                      ? const LoomMapTileSource(
-                          provider: LoomMapTileProvider.osm,
-                          urlTemplate:
-                              "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-                          attribution: "© OpenStreetMap contributors",
-                          invertInDark: true,
-                        )
-                      : LoomMapTilePreferences.instance.resolve(dark: dark);
+                  final source = LoomMapTilePreferences.instance.resolve(
+                    dark: dark,
+                  );
                   final effective = dark && source.darkUrlTemplate != null
                       ? source.darkUrlTemplate!
                       : source.urlTemplate;
@@ -418,11 +510,7 @@ class _LocationMapState extends State<_LocationMap> {
                       errorTileCallback: (_, _, _) {
                         if (mounted &&
                             !_tilesFailed &&
-                            (_useOsm
-                                    ? LoomMapTileProvider.osm
-                                    : LoomMapTilePreferences
-                                          .instance
-                                          .provider) ==
+                            LoomMapTilePreferences.instance.provider ==
                                 source.provider) {
                           setState(() => _tilesFailed = true);
                         }
@@ -463,9 +551,7 @@ class _LocationMapState extends State<_LocationMap> {
               RichAttributionWidget(
                 attributions: [
                   TextSourceAttribution(
-                    _useOsm
-                        ? '© OpenStreetMap contributors'
-                        : LoomMapTilePreferences.instance.resolve().attribution,
+                    LoomMapTilePreferences.instance.resolve().attribution,
                     onTap: () => launchUrl(
                       Uri.parse('https://www.openstreetmap.org/copyright'),
                     ),
@@ -475,122 +561,30 @@ class _LocationMapState extends State<_LocationMap> {
             ],
           ),
         ),
-        if (_snapp && widget.interactive && widget.showMarker)
-          PositionedDirectional(
-            start: 8,
-            bottom: 10,
-            child: FilledButton.tonalIcon(
-              icon: const Icon(LoomIcons.map_outlined, size: 16),
-              label: Text(tr(context, 'Open Snapp', 'باز کردن اسنپ')),
-              onPressed: _openSnapp,
-            ),
-          ),
-        if (_tilesFailed && _snapp && widget.interactive && !_useOsm)
-          PositionedDirectional(
-            start: 8,
-            end: 66,
-            top: 10,
-            child: Material(
-              color: context.loom.surfaceElevated,
-              borderRadius: BorderRadius.circular(20),
-              child: TextButton(
-                onPressed: () => setState(() {
-                  _useOsm = true;
-                  _tilesFailed = false;
-                }),
-                child: Text(
-                  tr(
-                    context,
-                    'Tiles unavailable · Use OpenStreetMap',
-                    'نقشه باز نشد · نمایش با OpenStreetMap',
-                  ),
-                ),
-              ),
-            ),
-          )
-        else if (_tilesFailed)
+        if (_tilesFailed && widget.interactive)
           Positioned(
-            left: 8,
-            right: 8,
-            top: 8,
+            top: 10,
+            left: 12,
+            right: 12,
             child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: context.loom.surfaceElevated,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(6),
+              child: Center(
+                child: LoomGlassSurface(
+                  radius: 18,
+                  padding: const EdgeInsets.all(8),
                   child: Text(
                     tr(
                       context,
-                      'Map tiles unavailable · ${widget.point.latitude.toStringAsFixed(5)}, ${widget.point.longitude.toStringAsFixed(5)}',
-                      'نقشه بارگیری نشد · ${widget.point.latitude.toStringAsFixed(5)}, ${widget.point.longitude.toStringAsFixed(5)}',
-                    ),
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: context.loom.textPrimary,
+                      'Map tiles unavailable',
+                      'تصویر نقشه در دسترس نیست',
                     ),
                   ),
                 ),
-              ),
-            ),
-          ),
-        if (widget.interactive)
-          PositionedDirectional(
-            top: 14,
-            end: 14,
-            bottom: 8,
-            child: SingleChildScrollView(
-              child: Column(
-                children: [
-                  _mapButton(
-                    LoomIcons.add,
-                    tr(context, 'Zoom in', 'بزرگ‌نمایی'),
-                    () => _controller.move(
-                      _controller.camera.center,
-                      (_controller.camera.zoom + 1).clamp(3.0, 19.0),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  _mapButton(
-                    LoomIcons.remove,
-                    tr(context, 'Zoom out', 'کوچک‌نمایی'),
-                    () => _controller.move(
-                      _controller.camera.center,
-                      (_controller.camera.zoom - 1).clamp(3.0, 19.0),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  _mapButton(
-                    LoomIcons.my_location_rounded,
-                    tr(context, 'Recenter', 'بازگشت به موقعیت'),
-                    () {
-                      _follow = true;
-                      _controller.move(widget.point, 15);
-                    },
-                  ),
-                ],
               ),
             ),
           ),
       ],
     ),
   );
-  Widget _mapButton(IconData icon, String tooltip, VoidCallback action) =>
-      Material(
-        color: context.loom.surface,
-        shape: const CircleBorder(),
-        elevation: 3,
-        child: IconButton(
-          tooltip: tooltip,
-          onPressed: () {
-            if (_ready) {
-              action();
-            }
-          },
-          icon: Icon(icon),
-        ),
-      );
 }
 
 class _RichMessageContent extends StatefulWidget {
@@ -1249,6 +1243,7 @@ class _LocationViewer extends StatefulWidget {
 }
 
 class _LocationViewerState extends State<_LocationViewer> {
+  int revision = 0;
   @override
   void initState() {
     super.initState();
@@ -1293,21 +1288,21 @@ class _LocationViewerState extends State<_LocationViewer> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: LoomGlassAppBar(
+    appBar: LoomSettingsAppBar(
       title: Text(tr(context, 'Location', 'موقعیت')),
       actions: [
-        IconButton(
-          tooltip: tr(context, 'Maps', 'نقشه‌ها'),
-          icon: const Icon(LoomIcons.map_outlined),
-          onPressed: () => Navigator.pushNamed(context, '/settings/maps'),
-        ),
+        if (!LoomAppLock.instance.locked)
+          _MapOptions(
+            point: _point,
+            recenter: () => setState(() => revision++),
+          ),
       ],
     ),
     body: LoomAppLock.instance.locked
         ? const SizedBox.shrink()
         : Padding(
             padding: const EdgeInsets.all(8),
-            child: _LocationMap(point: _point),
+            child: _LocationMap(key: ValueKey(revision), point: _point),
           ),
     bottomNavigationBar: LoomAppLock.instance.locked
         ? null
@@ -1334,7 +1329,7 @@ class _LocationViewerState extends State<_LocationViewer> {
                     FilledButton.icon(
                       icon: const Icon(LoomIcons.map_outlined),
                       label: Text(
-                        tr(context, 'Open in maps', 'باز کردن در نقشه‌ها'),
+                        tr(context, 'Open with Maps', 'باز کردن با نقشه‌ها'),
                       ),
                       onPressed: () async {
                         try {

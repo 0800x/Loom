@@ -190,45 +190,42 @@ class _ProfileScreenState extends State<ProfileScreen> {
           parent: AlwaysScrollableScrollPhysics(),
         ),
         slivers: [
-          LoomProfileHeader(name: name, identityId: identity?.identityId),
+          LoomProfileHeader(
+            name: name,
+            identityId: identity?.identityId,
+            quickActions: Wrap(
+              alignment: WrapAlignment.spaceEvenly,
+              runSpacing: 12,
+              children: [
+                ProfileQuickAction(
+                  icon: LoomIcons.add_a_photo_outlined,
+                  label: tr(
+                    context,
+                    _avatar?.photo == null ? 'Set photo' : 'New photo',
+                    _avatar?.photo == null ? 'انتخاب عکس' : 'عکس جدید',
+                  ),
+                  enabled: canEdit,
+                  onTap: _choosePhoto,
+                ),
+                ProfileQuickAction(
+                  icon: LoomIcons.edit_outlined,
+                  label: tr(context, 'Edit', 'ویرایش'),
+                  enabled: canEdit,
+                  onTap: () => _editName(name),
+                ),
+                ProfileQuickAction(
+                  icon: LoomIcons.qr_code_rounded,
+                  label: tr(context, 'My QR', 'کد QR من'),
+                  enabled: !widget.preview && receipt != null,
+                  onTap: () => Navigator.pushNamed(context, '/profile-qr'),
+                ),
+              ],
+            ),
+          ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             sliver: SliverList.list(
               children: [
-                // Telegram-style quick actions: circular tinted icons with
-                // labels, evenly spaced under the hero header.
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Wrap(
-                    alignment: WrapAlignment.spaceEvenly,
-                    runSpacing: 12,
-                    children: [
-                      ProfileQuickAction(
-                        icon: LoomIcons.add_a_photo_outlined,
-                        label: tr(
-                          context,
-                          _avatar?.photo == null ? 'Set photo' : 'New photo',
-                          _avatar?.photo == null ? 'انتخاب عکس' : 'عکس جدید',
-                        ),
-                        enabled: canEdit,
-                        onTap: _choosePhoto,
-                      ),
-                      ProfileQuickAction(
-                        icon: LoomIcons.edit_outlined,
-                        label: tr(context, 'Edit', 'ویرایش'),
-                        enabled: canEdit,
-                        onTap: () => _editName(name),
-                      ),
-                      ProfileQuickAction(
-                        icon: LoomIcons.qr_code_rounded,
-                        label: tr(context, 'My QR', 'کد QR من'),
-                        enabled: !widget.preview && receipt != null,
-                        onTap: () =>
-                            Navigator.pushNamed(context, '/profile-qr'),
-                      ),
-                    ],
-                  ),
-                ),
                 if (widget.preview || identity == null)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(6, 2, 6, 4),
