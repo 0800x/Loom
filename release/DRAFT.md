@@ -5,7 +5,7 @@
 - The attachment dock includes Music. On Android, allow audio access to search local tracks, review one and send it.
 - Settings use floating glass headers. Profile actions sit over the expanded photo. Folder tabs use an underline and unread counts.
 - On supported Android phones, bring a playing voice message to your ear for private playback. Audio calls default to the earpiece. Proximity blanking is disabled for external audio routes and loudspeaker calls.
-- Check for updates in Settings → About Loom. Android checks public GitHub releases twice daily by default. You can disable checks there. Downloads are manual.
+- Check for updates in Settings → About Loom. Android checks public GitHub releases twice daily by default. Desktop clients show an in-app alert while running. You can disable checks there. Downloads are manual.
 - Queued sends use their own retry deadlines. Nearby gives productive transfers a follow-up round and rotates offline discovery across radios.
 
 Back up your recovery kit before updating. This public alpha has not received an independent security audit. Android APKs use the existing signing identity. Windows, Linux and Node packages are unsigned. macOS packages use ad hoc signatures without notarization. Verify downloads against SHA256SUMS.

@@ -2555,8 +2555,9 @@ class LoomMessagingSessionController extends ChangeNotifier
                 ? const Duration(seconds: 1)
                 : delay,
             () {
-              if (!_disposed && !LoomAppLock.instance.locked)
+              if (!_disposed && !LoomAppLock.instance.locked) {
                 _scheduleSendDrain();
+              }
             },
           );
         }

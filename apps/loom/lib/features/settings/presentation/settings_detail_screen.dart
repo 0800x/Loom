@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import '../../../app/release_metadata.dart';
+import '../../../app/release_check.dart';
 
 import 'package:loom_design/loom_design.dart';
 import 'package:flutter/services.dart';
@@ -620,7 +621,7 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
       ),
       const SizedBox(height: LoomSpacing.lg),
 
-      if (Platform.isAndroid) const _ReleaseControls(),
+      const _ReleaseControls(),
       // ── Highlights ─────────────────────────────────────────────────────
       _SectionTitle(tr(context, 'Why Loom', 'چرا لوم')),
       _StatusRow(
@@ -1615,7 +1616,9 @@ class _ReleaseControlsState extends State<_ReleaseControls> {
 
   Future<void> _load() async {
     try {
-      final value = await channel.invokeMethod<bool>('enabled');
+      final value = Platform.isAndroid
+          ? await channel.invokeMethod<bool>('enabled')
+          : await LoomDesktopUpdates.enabled();
       if (mounted) setState(() => enabled = value);
     } catch (_) {}
   }
@@ -1625,19 +1628,27 @@ class _ReleaseControlsState extends State<_ReleaseControls> {
     setState(() => busy = true);
     try {
       if (auto != null) {
-        await channel.invokeMethod<void>('setEnabled', auto);
+        if (Platform.isAndroid) {
+          await channel.invokeMethod<void>('setEnabled', auto);
+        } else {
+          await LoomDesktopUpdates.setEnabled(auto);
+        }
         if (mounted) setState(() => enabled = auto);
-        if (auto)
+        if (auto && Platform.isAndroid) {
           await LoomCallPlatformBridge().requestNotificationPermission();
+        }
       } else {
-        final version = await channel.invokeMethod<String>('check');
+        final version = Platform.isAndroid
+            ? await channel.invokeMethod<String>('check')
+            : await LoomDesktopUpdates.check();
         if (!mounted) return;
         setState(() => available = version);
-        if (version == null)
+        if (version == null) {
           _notice(tr(context, 'Loom is up to date', 'لوم به‌روز است'));
+        }
       }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         _notice(
           tr(
             context,
@@ -1645,6 +1656,7 @@ class _ReleaseControlsState extends State<_ReleaseControls> {
             'بررسی نسخه‌ها ممکن نشد. دوباره تلاش کن.',
           ),
         );
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -1662,11 +1674,17 @@ class _ReleaseControlsState extends State<_ReleaseControls> {
           tr(context, 'Automatic update alerts', 'اعلان خودکار نسخه جدید'),
         ),
         subtitle: Text(
-          tr(
-            context,
-            'Check public GitHub releases twice a day, including alphas. Requires notification access.',
-            'بررسی نسخه‌های عمومی گیت‌هاب از جمله آلفا، روزی دو بار. اعلان‌ها باید فعال باشند.',
-          ),
+          Platform.isAndroid
+              ? tr(
+                  context,
+                  'Check public GitHub releases twice a day, including alphas. Requires notification access.',
+                  'بررسی نسخه‌های عمومی گیت‌هاب از جمله آلفا، روزی دو بار. اعلان‌ها باید فعال باشند.',
+                )
+              : tr(
+                  context,
+                  'Check public GitHub releases while Loom is running, including alphas.',
+                  'در زمان اجرای لوم، نسخه‌های عمومی گیت‌هاب از جمله آلفا بررسی می‌شوند.',
+                ),
         ),
       ),
       if (busy) const LinearProgressIndicator(),
@@ -1687,11 +1705,13 @@ class _ReleaseControlsState extends State<_ReleaseControls> {
               if (await launchUrl(
                 Uri.parse('https://github.com/0800x/Loom/releases'),
                 mode: LaunchMode.externalApplication,
-              ))
+              )) {
                 return;
+              }
             } catch (_) {}
-            if (context.mounted)
+            if (context.mounted) {
               _notice(tr(context, 'Could not open GitHub', 'گیت‌هاب باز نشد'));
+            }
           },
         ),
     ],

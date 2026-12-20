@@ -1,4 +1,5 @@
 import 'dev_surface_policy.dart';
+import 'release_check.dart';
 
 import 'dart:async';
 
@@ -110,6 +111,33 @@ class _LoomAppState extends State<LoomApp> with SingleTickerProviderStateMixin {
   static const _groupLinkChannel = MethodChannel('loom/group_links');
   bool _openingGroupLink = false;
 
+  Timer? _updates;
+  Future<void> _checkRelease() async {
+    try {
+      final version = await LoomDesktopUpdates.automatic();
+      final ctx = navigatorKey.currentContext;
+      if (!mounted || version == null || ctx == null || !ctx.mounted) return;
+      ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(
+        SnackBar(
+          content: Text(
+            tr(
+              ctx,
+              'Loom $version is available',
+              'نسخهٔ $version لوم منتشر شد',
+            ),
+          ),
+          action: SnackBarAction(
+            label: tr(ctx, 'Details', 'جزئیات'),
+            onPressed: () =>
+                navigatorKey.currentState?.pushNamed('/settings/about'),
+          ),
+        ),
+      );
+    } catch (_) {
+      // An offline release check must not interrupt messaging.
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -129,6 +157,15 @@ class _LoomAppState extends State<LoomApp> with SingleTickerProviderStateMixin {
       }
     });
     unawaited(_initialGroupLink());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_checkRelease());
+    });
+    if (const bool.fromEnvironment('dart.vm.product')) {
+      _updates = Timer.periodic(
+        const Duration(hours: 12),
+        (_) => unawaited(_checkRelease()),
+      );
+    }
   }
 
   Future<void> _initialGroupLink() async {
@@ -679,6 +716,7 @@ class _LoomAppState extends State<LoomApp> with SingleTickerProviderStateMixin {
 
   @override
   void dispose() {
+    _updates?.cancel();
     _dismissSessionError();
     _groupLinkChannel.setMethodCallHandler(null);
     _themeLerp?.dispose();

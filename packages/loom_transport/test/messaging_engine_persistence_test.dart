@@ -123,6 +123,7 @@ void main() {
           store.dueOperations(now.add(const Duration(minutes: 1))).single;
       expect(pending.kind, LoomPendingOperationKind.markRead);
       expect(pending.attemptCount, 1);
+      expect(store.nextSendDeadline(), isNull);
       api.readOffline = false;
       store.rescheduleOperation(
         pending.operationId,
@@ -172,10 +173,13 @@ void main() {
       plaintext: 'persist me',
     );
     expect(queued.deliveryState, LoomDeliveryState.queued);
+    final due = firstStore.nextSendDeadline();
+    expect(due, isNotNull);
     firstStore.close();
 
     final secondStore = LoomMessagingStore.openFile(path);
     addTearDown(secondStore.close);
+    expect(secondStore.nextSendDeadline(), due);
     expect(
       secondStore.listMessages('conv-restart').single.deliveryState,
       LoomDeliveryState.queued,
@@ -195,6 +199,7 @@ void main() {
       encoder: _PersistenceEncoder(),
     );
     await secondEngine.flushDue();
+    expect(secondStore.nextSendDeadline(), isNull);
 
     expect(api.sends, 1);
     expect(

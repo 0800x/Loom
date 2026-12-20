@@ -1,7 +1,6 @@
 {
   "name": "Loom",
   "version": "0.6.7",
-  "previousClient": "0.6.6+42",
   "channel": "alpha",
   "releaseBranch": "main",
   "published": false,
@@ -13,5 +12,6 @@
   },
   "protocolNamespace": "Loom",
   "compatibilityEpoch": 1,
-  "acceptsEarlierNamespace": false
+  "acceptsEarlierNamespace": false,
+  "previousClient": "0.6.6+42"
 }

@@ -266,6 +266,7 @@ void main() {
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       MaterialApp(
+        debugShowCheckedModeBanner: false,
         navigatorKey: navigator,
         theme: LoomTheme.light(fontFamily: 'Vazirmatn'),
         locale: const Locale('en'),

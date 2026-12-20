@@ -21,6 +21,7 @@ Widget host(
   Locale locale = const Locale('en'),
   Map<String, WidgetBuilder> routes = const {},
 }) => MaterialApp(
+  debugShowCheckedModeBanner: false,
   theme: theme ?? LoomTheme.light(),
   locale: locale,
   supportedLocales: const [Locale('en'), Locale('fa')],
