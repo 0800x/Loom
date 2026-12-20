@@ -221,12 +221,16 @@ class LoomSendReveal extends StatelessWidget {
     required this.child,
     this.animate = true,
     this.outgoing = true,
+    this.reserveSpace = false,
     this.onEnd,
     super.key,
   });
   final Widget child;
   final bool animate;
   final bool outgoing;
+
+  /// Upload rows must be measurable even in their first layout frame.
+  final bool reserveSpace;
   final VoidCallback? onEnd;
   @override
   Widget build(BuildContext context) {
@@ -242,7 +246,7 @@ class LoomSendReveal extends StatelessWidget {
       builder: (context, progress, child) => ClipRect(
         child: Align(
           alignment: Alignment.bottomCenter,
-          heightFactor: moving ? progress : 1,
+          heightFactor: moving && !reserveSpace ? progress : 1,
           child: Opacity(
             opacity: ((outgoing ? .25 : 0) + progress * (outgoing ? .75 : 1))
                 .clamp(0.0, 1.0),

@@ -855,8 +855,9 @@ class _RichMessageContentState extends State<_RichMessageContent> {
                               final bytes = _bytes;
                               if (id == null ||
                                   bytes == null ||
-                                  LoomAppLock.instance.locked)
+                                  LoomAppLock.instance.locked) {
                                 return;
+                              }
                               try {
                                 await _SavedGifs(id).save(bytes);
                                 if (context.mounted) {

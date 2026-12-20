@@ -124,6 +124,7 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel> {
     final appearance = LoomAppearanceScope.maybeOf(context);
     final sections = <Widget>[
       _previewColumn(context),
+      _section(context, tr(context, 'Theme', 'تم'), _themeCards(context)),
       _section(
         context,
         tr(context, 'Music player', 'پخش‌کنندهٔ موسیقی'),
@@ -148,7 +149,6 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel> {
           ),
         ),
       ),
-      _section(context, tr(context, 'Theme', 'تم'), _themeCards(context)),
       _section(
         context,
         tr(context, 'Accent color', 'رنگ اصلی'),

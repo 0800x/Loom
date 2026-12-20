@@ -960,8 +960,9 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
 
   static String _safeError(Object error) {
     if (error.toString().contains('aware_attach_failed') ||
-        error.toString().contains('Wi-Fi Aware attach failed'))
+        error.toString().contains('Wi-Fi Aware attach failed')) {
       return 'aware_attach_failed';
+    }
     final text = error.toString().replaceAll(RegExp(r'[\r\n]+'), ' ');
     return text.length <= 240 ? text : text.substring(0, 240);
   }

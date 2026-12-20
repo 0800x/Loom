@@ -1,21 +1,21 @@
-# Loom 0.6.9 Alpha · Android build 46
+# Loom 0.6.10 Alpha · Build 47
 
-For Android phones including the Redmi Note 11, choose **Loom-0.6.9-arm64-v8a.apk**. Install over the previous version and keep app data. Back up recovery material first. A recovery phrase alone cannot restore chat history.
+**Android** · Choose `Loom-0.6.10-arm64-v8a.apk` for most current phones. Install over the previous version and keep your app data. Back up recovery material first. Recovery words alone cannot restore conversations.
 
-## What to test
+## Changes to test
 
-- Open several chats on a Redmi Note 11 running Android 13. The Android renderer changed after reports of native crashes.
-- Exchange plain text on two phones. Confirm receipt on the other phone, then repeat after reconnecting and restarting. The client now tries the Home Node before offline fallback and retries queued sends on reconnect.
-- Try horizontal attachment scrolling, ordered photo selection, editing and sending. Check the compact location card, live sharing controls, contact shortcuts, PIN keypad and Settings navigation.
+- Hold the video-note button, slide up and lift your finger while the camera starts. Recording should stay locked until you stop or cancel.
+- Outgoing attachments animate into the chat, show a spinner while sending and keep their caption. Tap the map preview to open it. The location picker now has a glass send button.
+- Import or reuse an animation in Attach → GIF. Tap the bookmark on an incoming GIF to save it. Saved GIFs are account-specific and encrypted locally. The library keeps up to 24 GIFs, 8 MiB each and 64 MiB total.
+- Choose the compact music player's position under Settings → Appearance. Expand and collapse the player. A playing song can finish while Loom is locked. The lock hides its metadata and clears the rest of the queue.
+- Contacts and chat folders have updated layouts. Nearby backs off after repeated Wi-Fi Aware attach failures while keeping other available radios in rotation.
 
-**Known issues under investigation** include crashes on Redmi and messages staying queued despite visible last seen. Physical confirmation is pending. If delivery stalls, wait 30 seconds. After a crash, reopen Loom. Copy only the sanitized report from Settings → About Loom. Keep messages, account identifiers and recovery material private.
+## Compatibility
 
-برای تست روی دو گوشی، بدون حذف داده‌ها آپدیت کنید. رفع کرش Redmi و تحویل پیام‌های مانده در صف هنوز روی گوشی واقعی تأیید نشده. در صورت تکرار، فقط گزارش تشخیصی «تنظیمات ← دربارهٔ لوم» را ارسال کنید.
+No server upgrade is required for these client changes. Node 0.10.12 and Manager 0.8.9 remain the same component versions. Windows and Linux builds are unsigned. macOS builds use ad hoc signatures without notarization.
 
-## Packages
+## Testing on devices
 
-Android APKs use the existing signing certificate. Windows and Linux builds are unsigned. macOS builds are signed ad hoc and are not notarized. GitHub update checks require opt-in in About and disclose your IP to GitHub.
+Please test recording, locked background music, nearby radios and actual message receipt on two phones. If a conversation closes or messages stay queued, share only the sanitized report from Settings → About Loom and the steps to reproduce. Use non-sensitive chats during the alpha.
 
-**Node 0.10.12 and Manager 0.8.9** are available for testing. Existing Linux installations can use the matching Loom-Node upgrade ZIP with the [upgrade and rollback guide](https://github.com/0800x/Loom/blob/2fff51066836d2d7e5c22fe3263563be02abe222/release/node-upgrade.md). Back up the server before installing. The production Node channel is unchanged.
-
-[Validation and limitations](https://github.com/0800x/Loom/blob/861e3a06d9146fb4f035fb9f71e09308801e10b1/release/0.6.9-progress.md) · [Build source](https://github.com/0800x/Loom/commit/2fff51066836d2d7e5c22fe3263563be02abe222)
+**فارسی** · برای بیشتر گوشی‌ها نسخهٔ ARM64 مناسب است. موقع آپدیت داده‌های لوم را پاک نکنید. ضبط با کشیدن به بالا، گیف‌های ذخیره‌شده، باز شدن نقشه و پخش موسیقی هنگام قفل را امتحان کنید. جای پخش‌کننده از تنظیمات ← ظاهر تغییر می‌کند. این نسخه به آپدیت سرور نیاز ندارد.

@@ -151,7 +151,7 @@ jobs:
           trap 'rm -f "$key"' EXIT
           printf '%s' "$KEYSTORE" | base64 --decode > "$key"
           unset KEYSTORE
-          LOOM_VERSION=0.6.9
+          LOOM_VERSION=0.6.10
           echo "LOOM_VERSION=$LOOM_VERSION" >> "$GITHUB_ENV"
           for abi in armeabi-v7a arm64-v8a x86_64; do
             apk="dist/Loom-$LOOM_VERSION-$abi.apk"

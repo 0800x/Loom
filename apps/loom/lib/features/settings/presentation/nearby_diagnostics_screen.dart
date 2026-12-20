@@ -481,90 +481,95 @@ class _LoomNearbyDiagnosticsScreenState
             child: Text(
               tr(
                 context,
-                'Radio diagnostics plus the Internet-to-Nearby last-mile test. Offline Recipient creates a recipient-signed short lease; Gateway Deliver uses the Internet to fetch only that recipient’s encrypted pending traffic and forwards it over the selected nearby bearer.',
-                'عیب‌یابی رادیو و تست آخرین‌مایل اینترنت به Nearby. حالت گیرنده آفلاین یک مجوز کوتاه‌عمر امضاشده توسط خود دستگاه می‌سازد؛ Gateway Deliver فقط پیام‌های رمز‌شده همان گیرنده را از اینترنت می‌گیرد و با bearer انتخابی تحویل می‌دهد.',
+                'Check each nearby radio or test delivery to an offline recipient.',
+                'اتصال رادیوهای اطراف یا تحویل پیام به گیرندهٔ آفلاین را بررسی کن.',
               ),
             ),
           ),
           const SizedBox(height: LoomSpacing.md),
           for (final bearer in nativeBearers)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(LoomSpacing.sm),
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: Icon(
-                        _supported.contains(bearer)
-                            ? LoomIcons.check_circle_rounded
-                            : LoomIcons.error_outline_rounded,
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: LoomGlassSurface(
+                radius: 24,
+                blur: false,
+                child: Padding(
+                  padding: const EdgeInsets.all(LoomSpacing.sm),
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: Icon(
+                          _supported.contains(bearer)
+                              ? LoomIcons.check_circle_rounded
+                              : LoomIcons.error_outline_rounded,
+                        ),
+                        title: Text(_label(bearer)),
+                        subtitle: Text(
+                          _supported.contains(bearer)
+                              ? 'Supported by this device'
+                              : 'Not reported as supported',
+                        ),
                       ),
-                      title: Text(_label(bearer)),
-                      subtitle: Text(
-                        _supported.contains(bearer)
-                            ? 'Supported by this device'
-                            : 'Not reported as supported',
-                      ),
-                    ),
-                    if (_supported.contains(bearer)) ...[
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton(
-                              onPressed: _busy
-                                  ? null
-                                  : _advertisingSessions.containsKey(bearer)
-                                  ? () => _stopAdvertising(bearer)
-                                  : () => _startAdvertising(bearer),
-                              child: Text(
-                                _advertisingSessions.containsKey(bearer)
-                                    ? 'Stop advertise'
-                                    : 'Diagnostic advertise',
+                      if (_supported.contains(bearer)) ...[
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: _busy
+                                    ? null
+                                    : _advertisingSessions.containsKey(bearer)
+                                    ? () => _stopAdvertising(bearer)
+                                    : () => _startAdvertising(bearer),
+                                child: Text(
+                                  _advertisingSessions.containsKey(bearer)
+                                      ? 'Stop advertise'
+                                      : 'Diagnostic advertise',
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: LoomSpacing.sm),
-                          Expanded(
-                            child: OutlinedButton(
-                              onPressed: _busy ? null : () => _scan(bearer),
-                              child: const Text('Diagnostic scan'),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: LoomSpacing.sm),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: FilledButton(
-                              onPressed: _busy
-                                  ? null
-                                  : _lastMileRecipientBearer == bearer
-                                  ? _stopLastMileRecipient
-                                  : _lastMileRecipientBearer == null
-                                  ? () => _startLastMileRecipient(bearer)
-                                  : null,
-                              child: Text(
-                                _lastMileRecipientBearer == bearer
-                                    ? 'Stop Offline Recipient'
-                                    : 'Start Offline Recipient',
+                            const SizedBox(width: LoomSpacing.sm),
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: _busy ? null : () => _scan(bearer),
+                                child: const Text('Diagnostic scan'),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: LoomSpacing.sm),
-                          Expanded(
-                            child: FilledButton(
-                              onPressed:
-                                  _busy || _lastMileRecipientBearer != null
-                                  ? null
-                                  : () => _deliverAsGateway(bearer),
-                              child: const Text('Gateway Deliver'),
+                          ],
+                        ),
+                        const SizedBox(height: LoomSpacing.sm),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: FilledButton(
+                                onPressed: _busy
+                                    ? null
+                                    : _lastMileRecipientBearer == bearer
+                                    ? _stopLastMileRecipient
+                                    : _lastMileRecipientBearer == null
+                                    ? () => _startLastMileRecipient(bearer)
+                                    : null,
+                                child: Text(
+                                  _lastMileRecipientBearer == bearer
+                                      ? 'Stop Offline Recipient'
+                                      : 'Start Offline Recipient',
+                                ),
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
+                            const SizedBox(width: LoomSpacing.sm),
+                            Expanded(
+                              child: FilledButton(
+                                onPressed:
+                                    _busy || _lastMileRecipientBearer != null
+                                    ? null
+                                    : () => _deliverAsGateway(bearer),
+                                child: const Text('Gateway Deliver'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),

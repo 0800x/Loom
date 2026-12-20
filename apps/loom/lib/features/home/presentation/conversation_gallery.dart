@@ -1788,26 +1788,9 @@ class _OutgoingMediaState extends State<_OutgoingMedia> {
         ? tr(context, 'Sending…', 'در حال ارسال…')
         : tr(context, 'Tap to retry', 'برای تلاش دوباره بزنید');
     final reduce = LoomAccessibility.fromContext(context).reduceMotion;
-    return TweenAnimationBuilder<double>(
-      duration: reduce ? Duration.zero : LoomMotion.base,
-      curve: LoomMotion.standard,
-      tween: Tween(begin: 0.0, end: 1.0),
-      builder: (context, t, child) => ClipRect(
-        child: Align(
-          heightFactor: t,
-          alignment: AlignmentDirectional.bottomEnd,
-          child: Transform.translate(
-            offset: Offset(0, 14 * (1 - t)),
-            child: Transform.scale(
-              scale: .92 + .08 * t,
-              alignment: AlignmentDirectional.bottomEnd.resolve(
-                Directionality.of(context),
-              ),
-              child: child,
-            ),
-          ),
-        ),
-      ),
+    return LoomSendReveal(
+      reserveSpace: true,
+      animate: !reduce,
       child: Align(
         alignment: AlignmentDirectional.centerEnd,
         child: AnimatedContainer(
