@@ -18,8 +18,7 @@ manager = out / f'Loom-{release.version()["version"]}-manager-{platform}-{archit
 env = dict(os.environ, GOOS=platform, GOARCH=architecture, CGO_ENABLED='0')
 subprocess.run(['go', 'build', '-mod=readonly', '-trimpath', '-buildvcs=false',
     '-ldflags=-s -w -X main.buildCommit=' + release.git('rev-parse', 'HEAD') +
-    ' -X main.buildRepository=0800x/Loom -X main.buildBranch=main' +
-    ' -X main.publisherChannelVersion=' + release.version()['version'], '-o', str(manager), '.'],
+    ' -X main.buildRepository=0800x/Loom -X main.buildBranch=main', '-o', str(manager), '.'],
     cwd=root / 'tools/loom_node_manager', env=env, check=True)
 expected = 'arm64' if architecture == 'arm64' else 'x64'
 if release.native_arch(manager.read_bytes()) != expected: raise ValueError('Manager architecture mismatch')

@@ -112,6 +112,14 @@ class _WallpaperEditorState extends State<LoomWallpaperEditor> {
       'warp' => tr(context, 'Waves', 'موج‌ها'),
       'knots' => tr(context, 'Stars', 'ستاره‌ها'),
       'solid' => tr(context, 'Solid', 'یکدست'),
+      'lagoon' => tr(context, 'Lagoon', 'تالاب'),
+      'sakura' => tr(context, 'Blossom', 'شکوفه'),
+      'citrus' => tr(context, 'Citrus', 'مرکبات'),
+      'lilac' => tr(context, 'Lilac', 'یاسی'),
+      'jade' => tr(context, 'Jade', 'یشم'),
+      'twilight' => tr(context, 'Twilight', 'شفق'),
+      'clay' => tr(context, 'Clay', 'سفال'),
+      'glacier' => tr(context, 'Glacier', 'یخچال'),
       _ => tr(context, 'Gradient', 'گرادیان'),
     };
     return Semantics(
@@ -210,7 +218,10 @@ class _WallpaperEditorState extends State<LoomWallpaperEditor> {
           child: draft == null
               ? const Center(child: CircularProgressIndicator())
               : ListView(
-                  padding: const EdgeInsets.all(20),
+                  padding: LoomSettingsPage.inset(
+                    context,
+                    const EdgeInsets.all(20),
+                  ),
                   children: [
                     ConstrainedBox(
                       constraints: const BoxConstraints(minHeight: 230),

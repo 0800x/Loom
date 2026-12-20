@@ -5,9 +5,9 @@
   "releaseBranch": "main",
   "published": false,
   "components": {
-    "client": "0.6.8+44",
+    "client": "0.6.8+45",
     "node": "0.10.11",
-    "terminalManager": "0.8.7",
+    "terminalManager": "0.8.8",
     "nodeUi": "0.7.1+2"
   },
   "protocolNamespace": "Loom",

@@ -68,12 +68,14 @@ class MainActivity : AudioServiceActivity() {
                 }
                 "report" -> {
                     val am = getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager
-                    val reason = if (Build.VERSION.SDK_INT >= 30) runCatching {
-                        am.getHistoricalProcessExitReasons(packageName, 0, 1).firstOrNull()?.reason
+                    val exit = if (Build.VERSION.SDK_INT >= 30) runCatching {
+                        am.getHistoricalProcessExitReasons(packageName, 0, 1).firstOrNull()
                     }.getOrNull() else null
                     result.success(mapOf(
                         "sdk" to Build.VERSION.SDK_INT,
-                        "exitReason" to (reason ?: -1),
+                        "exitReason" to (if (Build.VERSION.SDK_INT >= 30) exit?.reason ?: -1 else -1),
+                        "signal" to (if (Build.VERSION.SDK_INT >= 30 && exit?.reason == android.app.ApplicationExitInfo.REASON_CRASH_NATIVE) exit.status else -1),
+                        "build" to packageManager.getPackageInfo(packageName, 0).versionCode,
                         "lastFault" to health.getInt("lastFault", -1),
                         "lowRam" to (if (am.isLowRamDevice) 1 else 0),
                         "abi" to listOf("arm64-v8a", "armeabi-v7a", "x86_64").indexOf(Build.SUPPORTED_ABIS.firstOrNull() ?: "")

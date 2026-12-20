@@ -471,7 +471,10 @@ class _LoomNearbyDiagnosticsScreenState
         title: Text(tr(context, 'Nearby diagnostics', 'عیب‌یابی Nearby')),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(LoomSpacing.md),
+        padding: LoomSettingsPage.inset(
+          context,
+          const EdgeInsets.all(LoomSpacing.md),
+        ),
         children: [
           LoomSettingsCard(
             padding: const EdgeInsets.all(LoomSpacing.md),

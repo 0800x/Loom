@@ -17,7 +17,41 @@ enum LoomFault {
 }
 
 /// Deliberately never receives messages, exceptions, stack frames, or IDs.
+enum LoomSendStage {
+  idle,
+  queued,
+  submitting,
+  accepted,
+  timeout,
+  socket,
+  tls,
+  auth,
+  http,
+  protocol,
+  transport,
+  fallback,
+  custody,
+  storage,
+  other,
+}
+
 abstract final class LoomDiagnostics {
+  static LoomSendStage _sendStage = LoomSendStage.idle;
+  static LoomSendStage _sendFailure = LoomSendStage.idle;
+  static int _status = 0;
+  static void send(LoomSendStage stage, {int? status}) {
+    _sendStage = stage;
+    if (stage != LoomSendStage.idle &&
+        stage != LoomSendStage.queued &&
+        stage != LoomSendStage.submitting &&
+        stage != LoomSendStage.accepted &&
+        stage != LoomSendStage.custody &&
+        stage != LoomSendStage.fallback) {
+      _sendFailure = stage;
+      _status = status != null && status >= 100 && status <= 599 ? status : 0;
+    }
+  }
+
   static const _channel = MethodChannel('loom/health');
   static final _counts = <LoomFault, int>{};
   static void count(LoomFault fault) {
@@ -50,6 +84,9 @@ abstract final class LoomDiagnostics {
   static Future<String> report() async {
     final data = <String, Object>{
       'release': loomReleaseVersion,
+      'send': _sendStage.name,
+      'lastSendFailure': _sendFailure.name,
+      if (_status > 0) 'httpStatus': _status,
       'platform': Platform.operatingSystem,
       'session': {
         for (final item in _counts.entries) item.key.name: item.value,
@@ -59,7 +96,15 @@ abstract final class LoomDiagnostics {
       try {
         final native =
             await _channel.invokeMapMethod<String, int>('report') ?? {};
-        for (final key in ['sdk', 'exitReason', 'lowRam', 'abi', 'lastFault']) {
+        for (final key in [
+          'sdk',
+          'exitReason',
+          'lowRam',
+          'abi',
+          'lastFault',
+          'signal',
+          'build',
+        ]) {
           final value = native[key];
           if (value != null) data[key] = value;
         }

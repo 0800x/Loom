@@ -401,19 +401,12 @@ class LoomPageTransitionsBuilder extends PageTransitionsBuilder {
     final direction =
         Directionality.of(context) == TextDirection.rtl ? -1.0 : 1.0;
     final curve = animation.drive(CurveTween(curve: LoomMotion.emphasized));
-    final leaving =
-        secondaryAnimation.drive(CurveTween(curve: LoomMotion.emphasized));
+    // A single translated layer avoids full-screen opacity and double
+    // backdrop capture during the route animation.
     return SlideTransition(
-      position:
-          Tween<Offset>(begin: Offset.zero, end: Offset(-.075 * direction, 0))
-              .animate(leaving),
-      child: FadeTransition(
-          opacity: curve,
-          child: SlideTransition(
-              position: Tween<Offset>(
-                      begin: Offset(.14 * direction, 0), end: Offset.zero)
-                  .animate(curve),
-              child: child)),
+      position: Tween<Offset>(begin: Offset(direction, 0), end: Offset.zero)
+          .animate(curve),
+      child: RepaintBoundary(child: child),
     );
   }
 }

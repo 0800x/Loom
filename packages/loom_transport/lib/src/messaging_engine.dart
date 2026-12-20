@@ -201,6 +201,15 @@ class LoomMessagingEngine {
                 continue;
               }
               await _attempt(operation);
+              // During an outage avoid spending one transport timeout for
+              // every old item before another conversation can run.
+              if (!_disposed &&
+                  kind == LoomPendingOperationKind.sendMessage &&
+                  store.hasPendingOperation(operation.operationId) &&
+                  store.messageByClientId(operation.clientId)?.deliveryState ==
+                      LoomDeliveryState.queued) {
+                break;
+              }
             }
           }
         }

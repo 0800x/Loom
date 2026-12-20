@@ -13,14 +13,47 @@ import (
 	"time"
 )
 
-var publisherChannelVersion = "0.2.0-alpha.1"
+const publisherIndex = "https://api.github.com/repos/0800x/Loom/releases?per_page=30"
 
-func publisherChannelURL() string {
-	if !validCommit(buildCommit) {
+var publisherTag = regexp.MustCompile(`^node-manager-[0-9]+\.[0-9]+\.[0-9]+-([a-f0-9]{12})$`)
+
+type nodePublication struct {
+	Tag       string    `json:"tag_name"`
+	Draft     bool      `json:"draft"`
+	Published time.Time `json:"published_at"`
+	Assets    []struct {
+		Name string `json:"name"`
+	} `json:"assets"`
+}
+
+// Only the fixed publisher can select the channel. Never follow URLs supplied
+// by release descriptions or use a client preview as a server update.
+func latestNodeTag(body []byte) (string, error) {
+	var releases []nodePublication
+	if len(body) > 4<<20 || json.Unmarshal(body, &releases) != nil {
+		return "", fmt.Errorf("invalid GitHub release list")
+	}
+	var latest nodePublication
+	for _, r := range releases {
+		if !r.Draft && publisherTag.MatchString(r.Tag) && r.Published.After(latest.Published) {
+			latest = r
+		}
+	}
+	for _, asset := range latest.Assets {
+		if asset.Name == "node-channel.json" {
+			return latest.Tag, nil
+		}
+	}
+	return "", fmt.Errorf("no published Node channel in recent releases")
+}
+
+func publisherChannelURL(tag string) string {
+	if !publisherTag.MatchString(tag) {
 		return ""
 	}
-	return "https://github.com/0800x/Loom/releases/download/node-manager-" + publisherChannelVersion + "-" + buildCommit[:12] + "/node-channel.json"
+	return "https://github.com/0800x/Loom/releases/download/" + tag + "/node-channel.json"
 }
+
 const updatePolicyPath = "/etc/loom/update-policy"
 
 type publisherRelease struct {
@@ -73,22 +106,53 @@ func publisherPolicyEnabled(path string) (bool, error) {
 	}
 }
 
+func fetchPublisherBytes(ctx context.Context, url string, limit int) ([]byte, error) {
+	cmd := updateCommand(ctx, "curl", "--disable", "--proto", "=https", "--proto-redir", "=https", "--tlsv1.2", "--fail", "--silent", "--show-error", "--max-time", "12", "--max-filesize", fmt.Sprint(limit), "--location", "--max-redirs", "3", url)
+	cmd.Dir = "/"
+	if err := dropUpdatePrivileges(cmd); err != nil {
+		return nil, err
+	}
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		return nil, err
+	}
+	if err = cmd.Start(); err != nil {
+		return nil, err
+	}
+	body, readErr := io.ReadAll(io.LimitReader(out, int64(limit)+1))
+	_ = out.Close()
+	if err = cmd.Wait(); err != nil || readErr != nil || len(body) > limit {
+		return nil, fmt.Errorf("publisher request failed")
+	}
+	return body, nil
+}
+
 func fetchPublisherRelease() (publisherRelease, error) {
-	if publisherChannelURL() == "" {
-		return publisherRelease{}, fmt.Errorf("trusted publisher channel unavailable; this Manager build has no immutable source revision")
+	if !validCommit(buildCommit) {
+		return publisherRelease{}, fmt.Errorf("this Manager build has no immutable source revision")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	cmd := updateCommand(ctx, "curl", "--proto", "=https", "--tlsv1.2", "--fail", "--silent", "--show-error", "--max-time", "15", "--max-filesize", "4096", "--max-redirs", "0", publisherChannelURL())
-	cmd.Dir = "/"
-	if err := dropUpdatePrivileges(cmd); err != nil {
+	index, err := fetchPublisherBytes(ctx, publisherIndex, 4<<20)
+	if err != nil {
+		return publisherRelease{}, fmt.Errorf("GitHub release list unavailable; retry later")
+	}
+	tag, err := latestNodeTag(index)
+	if err != nil {
 		return publisherRelease{}, err
 	}
-	body, err := cmd.Output()
+	body, err := fetchPublisherBytes(ctx, publisherChannelURL(tag), 4096)
 	if err != nil {
-		return publisherRelease{}, fmt.Errorf("trusted publisher channel unavailable; no alternate source was selected")
+		return publisherRelease{}, fmt.Errorf("Node channel download unavailable")
 	}
-	return parsePublisherRelease(body)
+	release, err := parsePublisherRelease(body)
+	if err != nil {
+		return publisherRelease{}, err
+	}
+	if !strings.HasSuffix(tag, "-"+release.Revision[:12]) {
+		return publisherRelease{}, fmt.Errorf("publisher revision does not match Node tag")
+	}
+	return release, nil
 }
 
 func readPublisherInstall(home string) (publisherInstall, error) {

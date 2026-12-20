@@ -80,11 +80,14 @@ class _LoomNearbyModeScreenState extends State<LoomNearbyModeScreen>
           body: Align(
             alignment: Alignment.topCenter,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                LoomSpacing.md,
-                LoomSpacing.sm,
-                LoomSpacing.md,
-                LoomSpacing.xl,
+              padding: LoomSettingsPage.inset(
+                context,
+                const EdgeInsets.fromLTRB(
+                  LoomSpacing.md,
+                  LoomSpacing.sm,
+                  LoomSpacing.md,
+                  LoomSpacing.xl,
+                ),
               ),
               children: [
                 _entranceWrap(

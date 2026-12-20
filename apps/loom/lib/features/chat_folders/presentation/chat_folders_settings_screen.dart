@@ -48,11 +48,14 @@ class _LoomChatFoldersSettingsScreenState
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 760),
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(
-                  LoomSpacing.md,
-                  LoomSpacing.sm,
-                  LoomSpacing.md,
-                  LoomSpacing.xl,
+                padding: LoomSettingsPage.inset(
+                  context,
+                  const EdgeInsets.fromLTRB(
+                    LoomSpacing.md,
+                    LoomSpacing.sm,
+                    LoomSpacing.md,
+                    LoomSpacing.xl,
+                  ),
                 ),
                 children: [
                   _IntroCard(),

@@ -151,11 +151,14 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
           child: ListView(
             key: PageStorageKey('settings-${section.name}'),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.fromLTRB(
-              LoomSpacing.md,
-              LoomSpacing.sm,
-              LoomSpacing.md,
-              LoomSpacing.xl,
+            padding: LoomSettingsPage.inset(
+              context,
+              const EdgeInsets.fromLTRB(
+                LoomSpacing.md,
+                LoomSpacing.sm,
+                LoomSpacing.md,
+                LoomSpacing.xl,
+              ),
             ),
             children: [
               ..._groupedContent(context),
@@ -797,7 +800,7 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
                       ? '—'
                       : info.buildNumber.isEmpty
                       ? info.version
-                      : '\${info.version}+\${info.buildNumber}',
+                      : '${info.version}+${info.buildNumber}',
                 ),
                 _ValueRow(
                   label: tr(context, 'Application ID', 'شناسهٔ برنامه'),

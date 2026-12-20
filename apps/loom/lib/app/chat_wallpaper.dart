@@ -253,6 +253,46 @@ class _WallpaperBackdropState extends State<LoomWallpaperBackdrop> {
             child: const SizedBox.expand(),
           );
         }
+        final tones = switch (resolvedStyle) {
+          'lagoon' => [0xff56b9bc, 0xff557acd, 0xff7cddb7],
+          'sakura' => [0xffdf7c98, 0xffa279b9, 0xfff9b985],
+          'citrus' => [0xfff0a853, 0xfff1d576, 0xff93b55b],
+          'lilac' => [0xff7782c7, 0xffce98d1, 0xff87becd],
+          'jade' => [0xff277d76, 0xff8fbd71, 0xff4a959f],
+          'twilight' => [0xff254676, 0xff8555a7, 0xffed827a],
+          'clay' => [0xffc3775a, 0xffc4a372, 0xff7d987c],
+          'glacier' => [0xff72acf4, 0xff6984ac, 0xff70dcd6],
+          _ => null,
+        };
+        if (tones != null) {
+          final colors = tones
+              .map(
+                (tone) => Color.lerp(
+                  palette.background,
+                  Color(tone),
+                  dark ? .37 : .43,
+                )!,
+              )
+              .toList();
+          background = DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [colors.first, colors.last],
+              ),
+            ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(.8, -.72),
+                  radius: .96,
+                  colors: [colors[1], colors[1].withValues(alpha: 0)],
+                ),
+              ),
+            ),
+          );
+        }
         if (resolvedStyle == 'gradient') {
           background = DecoratedBox(
             decoration: BoxDecoration(

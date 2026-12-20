@@ -14,7 +14,7 @@ class LoomSettingsGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LoomGlassSurface(
         strength: LoomGlassStrength.standard,
-        liveBackdrop: true,
+        blur: false,
         tint: context.loom.surface,
         radius: LoomRadii.surface,
         child: Material(
@@ -211,6 +211,12 @@ class LoomSettingsPage extends StatelessWidget {
       required this.body,
       this.bottomNavigationBar,
       super.key});
+  static EdgeInsets inset(BuildContext context, EdgeInsets base) =>
+      base.copyWith(
+          top: base.top +
+              MediaQuery.viewPaddingOf(context).top +
+              LoomSettingsAppBar.height);
+
   final Widget? bottomNavigationBar;
   final PreferredSizeWidget appBar;
   final Widget body;
@@ -218,6 +224,7 @@ class LoomSettingsPage extends StatelessWidget {
   Widget build(BuildContext context) => LoomSettingsBackdrop(
       child: Scaffold(
           backgroundColor: Colors.transparent,
+          extendBodyBehindAppBar: true,
           appBar: appBar,
           bottomNavigationBar: bottomNavigationBar,
           body: body));

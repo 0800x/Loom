@@ -7,6 +7,30 @@ import 'package:loom_transport/loom_transport.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('messenger prefers the authenticated home connection before LAN',
+      () async {
+    final lan = _FakeMessagingApi(receipt: _receipt());
+    final home = _FakeMessagingApi(receipt: _receipt());
+    final routed = LoomRoutedMessagingApi(
+        homeNodeId: 'node:home',
+        policy: const LoomRoutePolicy(preferVerifiedLan: false),
+        routes: [
+          _route(
+              id: 'lan',
+              kind: LoomRouteKind.localNetwork,
+              endpoint: 'http://192.168.1.10:8080',
+              api: lan),
+          _route(
+              id: 'home',
+              kind: LoomRouteKind.homeNode,
+              endpoint: 'https://node.example',
+              api: home),
+        ]);
+    await _send(routed);
+    expect(home.sendCalls, 1);
+    expect(lan.sendCalls, 0);
+  });
+
   test('definitive HTTP rejection stops alternate routes', () async {
     final first = _FakeMessagingApi(
       sendError: const LoomHttpStatusException(

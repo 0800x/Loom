@@ -472,7 +472,8 @@ class LoomSettingsAppBar extends StatelessWidget
   final Widget title;
   final List<Widget> actions;
   @override
-  Size get preferredSize => const Size.fromHeight(62);
+  Size get preferredSize => const Size.fromHeight(height);
+  static const double height = 62;
   @override
   Widget build(BuildContext context) => SafeArea(
       bottom: false,

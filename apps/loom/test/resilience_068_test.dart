@@ -9,6 +9,19 @@ import 'package:loom_next/features/messaging/application/message_content.dart';
 import 'package:loom_next/features/messaging/application/messaging_session_controller.dart';
 
 void main() {
+  test(
+    'send diagnostics preserve the primary failure without a payload',
+    () async {
+      LoomDiagnostics.send(LoomSendStage.http, status: 503);
+      LoomDiagnostics.send(LoomSendStage.custody);
+      final report = await LoomDiagnostics.report();
+      expect(report, contains('503'));
+      expect(report, contains('custody'));
+      expect(report, contains('http'));
+      LoomDiagnostics.send(LoomSendStage.other, status: 999999);
+      expect(await LoomDiagnostics.report(), isNot(contains('999999')));
+    },
+  );
   test('crop maps through pan and zoom in source coordinates', () {
     expect(
       loomCropRect(

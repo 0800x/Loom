@@ -8,18 +8,25 @@ import (
 	"testing"
 )
 
-func TestPublisherChannelURLUsesTheMatchingImmutableManagerRelease(t *testing.T) {
-	oldVersion, oldCommit := publisherChannelVersion, buildCommit
-	defer func() { publisherChannelVersion, buildCommit = oldVersion, oldCommit }()
-	publisherChannelVersion = "0.6.0"
-	buildCommit = strings.Repeat("a", 40)
-	want := "https://github.com/0800x/Loom/releases/download/node-manager-0.6.0-" + strings.Repeat("a", 12) + "/node-channel.json"
-	if got := publisherChannelURL(); got != want {
-		t.Fatalf("publisher URL = %q, want %q", got, want)
+func TestPublisherChannelDiscovery(t *testing.T) {
+	body := []byte(`[
+		{"tag_name":"preview-0.6.7-111111111111","published_at":"2026-12-19T00:00:00Z"},
+		{"tag_name":"node-manager-0.6.2-aaaaaaaaaaaa","draft":true,"published_at":"2026-12-18T00:00:00Z"},
+		{"tag_name":"node-manager-0.6.1-d004b1d3f0b3","prerelease":true,"published_at":"2026-12-13T00:00:00Z","assets":[{"name":"node-channel.json"}]},
+		{"tag_name":"node-manager-0.6.0-bbbbbbbbbbbb","published_at":"2026-11-08T00:00:00Z"}
+	]`)
+	tag, err := latestNodeTag(body)
+	if err != nil || publisherChannelURL(tag) != "https://github.com/0800x/Loom/releases/download/node-manager-0.6.1-d004b1d3f0b3/node-channel.json" {
+		t.Fatalf("unexpected selection %q: %v", tag, err)
 	}
-	buildCommit = ""
-	if got := publisherChannelURL(); got != "" {
-		t.Fatalf("publisher URL without immutable build revision = %q", got)
+	if publisherChannelURL("preview-0.6.7-111111111111") != "" {
+		t.Fatal("client preview selected")
+	}
+	if _, err := latestNodeTag([]byte("[]")); err == nil {
+		t.Fatal("empty channel accepted")
+	}
+	if _, err := parsePublisherRelease([]byte("<html>redirect</html>")); err == nil {
+		t.Fatal("accepted non-JSON")
 	}
 }
 

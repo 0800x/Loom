@@ -8,12 +8,12 @@ for build status.
 
 | Component | Version |
 | --- | --- |
-| Messenger | 0.6.8+44 |
+| Messenger | 0.6.8+45 |
 | Node runtime | 0.10.11 |
-| Terminal Manager | 0.8.7 |
+| Terminal Manager | 0.8.8 |
 | Desktop Node UI | 0.7.1+2 |
 
-The app version is `0.6.8` (build 44). Node runtime, Terminal Manager and
+The app version is `0.6.8` (build 45). Node runtime, Terminal Manager and
 Desktop Node UI retain independent component versions. Artifact filenames and
 manifests include the product version, platform, architecture and signing mode.
 

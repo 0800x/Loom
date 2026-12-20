@@ -312,7 +312,17 @@ class LoomMessagingSessionController extends ChangeNotifier
   Timer? _sendRetry;
   DateTime? _lastServiceEvidence;
   void _connected() {
+    final reconnecting =
+        _lastServiceEvidence == null ||
+        status == LoomMessagingSessionStatus.offline;
     _lastServiceEvidence = DateTime.now().toUtc();
+    if (reconnecting &&
+        pendingSendCount > 0 &&
+        !_disposed &&
+        !LoomAppLock.instance.locked) {
+      _store?.retryPendingSends();
+      _scheduleSendDrain();
+    }
     status = LoomMessagingSessionStatus.ready;
     errorMessage = null;
     connectivity = LoomConnectivityState.online;
@@ -793,6 +803,8 @@ class LoomMessagingSessionController extends ChangeNotifier
       if (_disposed) {
         return;
       }
+      if (!identical(client, _homeClient)) return;
+      _connected();
       if (value['available'] == true) {
         _peerPresence[id] = LoomPeerPresence(
           online: value['online'] == true,
@@ -1213,6 +1225,7 @@ class LoomMessagingSessionController extends ChangeNotifier
       final routes = await LoomLanResilienceController().routesForHomeNode(
         trustedNode: trustedNode,
         homeEndpoint: endpoint,
+        homeClient: homeClient,
         accessTokenProvider: tokenProvider,
         deviceProofProvider: deviceProofProvider,
         refreshRejectedToken: onboarding.refreshRejectedToken,
@@ -1223,6 +1236,8 @@ class LoomMessagingSessionController extends ChangeNotifier
       final routedClient = LoomRoutedMessagingApi(
         homeNodeId: trustedNode.nodeId,
         routes: routes,
+        policy: const LoomRoutePolicy(preferVerifiedLan: false),
+        sendAttemptBudget: const Duration(seconds: 18),
       );
       _api = routedClient;
       _engine?.dispose();
@@ -1253,30 +1268,28 @@ class LoomMessagingSessionController extends ChangeNotifier
 
   LoomMessagingApi _withNearbySendFallback(LoomMessagingApi primary) {
     final fallback = _nearbyMessageSender;
-    if (fallback == null) {
-      return primary;
-    }
     return _LoomSendFallbackMessagingApi(
       primary: primary,
-      fallback:
-          ({
-            required conversationId,
-            required clientId,
-            required type,
-            required ciphertext,
-            required protocolVersion,
-            replyToMessageId,
-            metadata = const <String, Object?>{},
-          }) => _persistDtnFallback(
-            fallback: fallback,
-            conversationId: conversationId,
-            clientId: clientId,
-            type: type,
-            ciphertext: ciphertext,
-            protocolVersion: protocolVersion,
-            replyToMessageId: replyToMessageId,
-            metadata: metadata,
-          ),
+      fallback: fallback == null
+          ? null
+          : ({
+              required conversationId,
+              required clientId,
+              required type,
+              required ciphertext,
+              required protocolVersion,
+              replyToMessageId,
+              metadata = const <String, Object?>{},
+            }) => _persistDtnFallback(
+              fallback: fallback,
+              conversationId: conversationId,
+              clientId: clientId,
+              type: type,
+              ciphertext: ciphertext,
+              protocolVersion: protocolVersion,
+              replyToMessageId: replyToMessageId,
+              metadata: metadata,
+            ),
     );
   }
 
@@ -1665,10 +1678,17 @@ class LoomMessagingSessionController extends ChangeNotifier
       if (_disposed) {
         return false;
       }
-      await _refreshLocal();
+      // The encrypted envelope is durable. Never wait for peer lookup,
+      // history decryption or rendering before attempting transport.
       errorMessage = null;
-      notifyListeners();
+      LoomDiagnostics.send(LoomSendStage.queued);
       _scheduleSendDrain();
+      try {
+        await _refreshLocal();
+      } catch (_) {
+        LoomDiagnostics.count(LoomFault.localRefresh);
+      }
+      if (!_disposed) notifyListeners();
       return true;
     } catch (error) {
       if (_disposed) {
@@ -1715,10 +1735,17 @@ class LoomMessagingSessionController extends ChangeNotifier
       if (_disposed) {
         return false;
       }
-      await _refreshLocal();
+      // The encrypted envelope is durable. Never wait for peer lookup,
+      // history decryption or rendering before attempting transport.
       errorMessage = null;
-      notifyListeners();
+      LoomDiagnostics.send(LoomSendStage.queued);
       _scheduleSendDrain();
+      try {
+        await _refreshLocal();
+      } catch (_) {
+        LoomDiagnostics.count(LoomFault.localRefresh);
+      }
+      if (!_disposed) notifyListeners();
       return true;
     } catch (error) {
       if (_disposed) {
@@ -1838,10 +1865,17 @@ class LoomMessagingSessionController extends ChangeNotifier
       if (_disposed) {
         return false;
       }
-      await _refreshLocal();
+      // The encrypted envelope is durable. Never wait for peer lookup,
+      // history decryption or rendering before attempting transport.
       errorMessage = null;
-      notifyListeners();
+      LoomDiagnostics.send(LoomSendStage.queued);
       _scheduleSendDrain();
+      try {
+        await _refreshLocal();
+      } catch (_) {
+        LoomDiagnostics.count(LoomFault.localRefresh);
+      }
+      if (!_disposed) notifyListeners();
       return true;
     } catch (error) {
       if (_disposed) {
@@ -2545,6 +2579,15 @@ class LoomMessagingSessionController extends ChangeNotifier
     unawaited(_drainQueuedSends());
   }
 
+  Future<void> _refreshAfterSend() async {
+    try {
+      await _refreshLocal();
+    } catch (_) {
+      LoomDiagnostics.count(LoomFault.localRefresh);
+    }
+    if (!_disposed) notifyListeners();
+  }
+
   Future<void> _drainQueuedSends() async {
     if (_sendDrainRunning || _disposed) {
       return;
@@ -2567,19 +2610,15 @@ class LoomMessagingSessionController extends ChangeNotifier
         if (engine.lastSendError != null) {
           errorMessage = engine.lastSendError;
         }
-        await _refreshLocal();
+        // Outbound progress must not wait on unrelated inbox hydration.
         if (!_disposed) {
-          notifyListeners();
+          unawaited(_refreshAfterSend());
         }
       } while (_sendDrainRequested && !_disposed);
     } catch (error) {
+      LoomDiagnostics.send(LoomSendStage.storage);
       errorMessage = _safeError(error);
-      try {
-        await _refreshLocal();
-      } catch (_) {}
-      if (!_disposed) {
-        notifyListeners();
-      }
+      if (!_disposed) unawaited(_refreshAfterSend());
     } finally {
       _sendDrainRunning = false;
       if (_sendDrainRequested && !_disposed) {
@@ -3746,7 +3785,7 @@ final class _LoomSendFallbackMessagingApi implements LoomMessagingApi {
   });
 
   final LoomMessagingApi primary;
-  final _LoomDtnFallbackCommitter fallback;
+  final _LoomDtnFallbackCommitter? fallback;
 
   @override
   Future<List<LoomConversation>> fetchConversations() =>
@@ -3763,7 +3802,8 @@ final class _LoomSendFallbackMessagingApi implements LoomMessagingApi {
     Map<String, Object?> metadata = const <String, Object?>{},
   }) async {
     try {
-      return await primary.sendOpaqueMessage(
+      LoomDiagnostics.send(LoomSendStage.submitting);
+      final receipt = await primary.sendOpaqueMessage(
         conversationId: conversationId,
         clientId: clientId,
         type: type,
@@ -3772,8 +3812,21 @@ final class _LoomSendFallbackMessagingApi implements LoomMessagingApi {
         replyToMessageId: replyToMessageId,
         metadata: metadata,
       );
+      LoomDiagnostics.send(LoomSendStage.accepted);
+      return receipt;
     } catch (error) {
-      final shouldFallback = LoomDtnFallbackPolicy.shouldFallback(error);
+      LoomDiagnostics.send(switch (error) {
+        LoomHttpStatusException(statusCode: 401) => LoomSendStage.auth,
+        LoomHttpStatusException() => LoomSendStage.http,
+        TimeoutException() => LoomSendStage.timeout,
+        TlsException() => LoomSendStage.tls,
+        SocketException() => LoomSendStage.socket,
+        LoomMessagingTransportUnavailable() => LoomSendStage.transport,
+        LoomProtocolException() => LoomSendStage.protocol,
+        _ => LoomSendStage.other,
+      }, status: error is LoomHttpStatusException ? error.statusCode : null);
+      final shouldFallback =
+          fallback != null && LoomDtnFallbackPolicy.shouldFallback(error);
       LoomTransportDiagnostics.event(
         'fallback_decision',
         sendAttemptId: clientId,
@@ -3784,7 +3837,8 @@ final class _LoomSendFallbackMessagingApi implements LoomMessagingApi {
       if (!shouldFallback) {
         rethrow;
       }
-      await fallback(
+      LoomDiagnostics.send(LoomSendStage.fallback);
+      await fallback!(
         conversationId: conversationId,
         clientId: clientId,
         type: type,
@@ -3792,7 +3846,8 @@ final class _LoomSendFallbackMessagingApi implements LoomMessagingApi {
         protocolVersion: protocolVersion,
         replyToMessageId: replyToMessageId,
         metadata: metadata,
-      );
+      ).timeout(const Duration(seconds: 8));
+      LoomDiagnostics.send(LoomSendStage.custody);
       throw LoomDtnCustodyPending(clientId);
     }
   }

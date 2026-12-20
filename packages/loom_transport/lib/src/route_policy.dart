@@ -61,6 +61,10 @@ class LoomRoutePolicy {
         final bDestination =
             destinationNodeId != null && b.nodeId == destinationNodeId;
         if (aDestination != bDestination) return aDestination ? -1 : 1;
+        if (!preferVerifiedLan && a.kind != b.kind) {
+          if (a.kind == LoomRouteKind.homeNode) return -1;
+          if (b.kind == LoomRouteKind.homeNode) return 1;
+        }
         if (preferVerifiedLan && a.kind != b.kind) {
           if (a.kind == LoomRouteKind.localNetwork) return -1;
           if (b.kind == LoomRouteKind.localNetwork) return 1;

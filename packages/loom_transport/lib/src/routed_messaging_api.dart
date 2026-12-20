@@ -199,6 +199,13 @@ class LoomRoutedMessagingApi implements LoomMessagingApi {
           routeBudget =
               reserve < lanFallbackBudget ? reserve : lanFallbackBudget;
         }
+        if (remaining != null &&
+            ordered.length > 1 &&
+            route == ordered.first &&
+            route.candidate.kind == LoomRouteKind.homeNode &&
+            remaining > lanFallbackBudget) {
+          routeBudget = remaining - lanFallbackBudget;
+        }
         final routeCategory = route.candidate.kind.name;
         LoomTransportDiagnostics.event(
           'route_attempt_started',

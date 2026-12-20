@@ -51,7 +51,10 @@ class _LoomMapsSettingsScreenState extends State<LoomMapsSettingsScreen> {
               WidgetsBinding.instance.platformDispatcher.locale.countryCode ==
                   'IR';
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            padding: LoomSettingsPage.inset(
+              context,
+              const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            ),
             children: [
               _section(
                 context,

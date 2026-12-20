@@ -2,6 +2,7 @@ import 'dev_surface_policy.dart';
 import 'release_check.dart';
 
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:loom_crypto_bridge/loom_crypto_bridge.dart';
 
@@ -874,7 +875,11 @@ class _LoomAppState extends State<LoomApp> with SingleTickerProviderStateMixin {
                       }
                     },
                     child: LoomGlassScope(
-                      quality: glassQuality,
+                      quality:
+                          Platform.isAndroid &&
+                              glassQuality == LoomGlassQuality.high
+                          ? LoomGlassQuality.reduced
+                          : glassQuality,
                       child: MaterialApp(
                         navigatorKey: navigatorKey,
                         navigatorObservers: <NavigatorObserver>[

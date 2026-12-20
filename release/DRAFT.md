@@ -1,4 +1,4 @@
-# Loom 0.6.8 · Android build 44 · unreleased candidate
+# Loom 0.6.8 · Android build 45 · unreleased candidate
 
 Keep the installed account and its app data. Back up recovery material before testing. A recovery phrase alone does not restore chat history.
 

@@ -411,6 +411,26 @@ void main() {
     });
   }
 
+  test(
+      'a stalled chat yields after one failed send without dropping other entries',
+      () async {
+    final store = LoomMessagingStore.openInMemory();
+    addTearDown(store.close);
+    final api = _ControlledApi()..offline = true;
+    final engine = _engine(store, api);
+    addTearDown(engine.dispose);
+    await engine.queueText(conversationId: 'conv-1', plaintext: 'first');
+    await engine.queueText(conversationId: 'conv-1', plaintext: 'second');
+    await engine.flushDue();
+    expect(api.attempts.length, 1);
+    expect(store.pendingSendCount, 2);
+    api.offline = false;
+    store.retryPendingSends();
+    await engine.flushDue();
+    expect(store.pendingSendCount, 0);
+    expect(store.listMessages('conv-1').length, 2);
+  });
+
   test('late HTTP acknowledgement cannot downgrade a read receipt', () async {
     final store = LoomMessagingStore.openInMemory();
     addTearDown(store.close);

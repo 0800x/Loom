@@ -33,6 +33,14 @@ class LoomWallpaper {
     'knots',
     'solid',
     'gradient',
+    'lagoon',
+    'sakura',
+    'citrus',
+    'lilac',
+    'jade',
+    'twilight',
+    'clay',
+    'glacier',
     'photo',
   ];
 

@@ -39,7 +39,10 @@ class _LoomConversationSettingsScreenState
         child: ListenableBuilder(
           listenable: widget.messaging,
           builder: (context, _) => ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            padding: LoomSettingsPage.inset(
+              context,
+              const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            ),
             children: [
               _headerCard(context, title, isGroup),
               if (isGroup) ...[
