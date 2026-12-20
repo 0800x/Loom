@@ -138,14 +138,3 @@ func TestStandaloneManagerDoesNotReinstallCurrentNode(t *testing.T) {
 		t.Fatal("operator policy must retain its full revision check")
 	}
 }
-
-func TestPublishedNodeChannelLive(t *testing.T) {
-	if os.Getenv("LOOM_CHECK_PUBLIC_CHANNEL") != "1" {
-		t.Skip("explicit network smoke test only")
-	}
-	release, err := fetchPublisherRelease()
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Logf("Published Node %.12s, sequence %d", release.Revision, release.Sequence)
-}

@@ -56,9 +56,7 @@ jobs:
           if-no-files-found: error
       - name: Check published channel without installing
         working-directory: tools/loom_node_manager
-        env:
-          LOOM_CHECK_PUBLIC_CHANNEL: '1'
-        run: go test -v -count=1 -ldflags="-X main.buildCommit=$GITHUB_SHA" -run '^TestPublishedNodeChannelLive$' .
+        run: dist/loom-node-manager-amd64 --check-channel
   suite:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
