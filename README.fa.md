@@ -5,6 +5,7 @@
 
 پیام‌رسان با سرور شخصی برای اندروید و دسکتاپ
 
+[![0.6.10 Alpha](https://img.shields.io/badge/0.6.10-alpha-087F74?style=flat-square)](https://github.com/0800x/Loom/releases/tag/preview-0.6.10-cae539916a10)
 [![بررسی کد](https://img.shields.io/github/actions/workflow/status/0800x/Loom/checks.yml?branch=main&style=flat-square&label=checks)](https://github.com/0800x/Loom/actions/workflows/checks.yml)
 [![دانلود نسخه‌های عمومی](https://img.shields.io/github/downloads/0800x/Loom/total?style=flat-square&label=release%20downloads&color=087F74)](https://github.com/0800x/Loom/releases)
 
@@ -14,17 +15,17 @@
 
 ## آلفای ۰.۶.۱۰، ساخت ۴۷
 
-[دانلود اندروید](https://github.com/0800x/Loom/releases) · [ویندوز](https://github.com/0800x/Loom/releases) · [مک](https://github.com/0800x/Loom/releases) · [لینوکس](https://github.com/0800x/Loom/releases)
+[اندروید ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.10-cae539916a10/Loom-0.6.10-arm64-v8a.apk) · [ویندوز](https://github.com/0800x/Loom/releases/download/preview-0.6.10-cae539916a10/Loom-0.6.10-windows-x64-installer.exe) · [مک Apple Silicon](https://github.com/0800x/Loom/releases/download/preview-0.6.10-cae539916a10/Loom-0.6.10-macos-arm64-adhoc.dmg) · [مک Intel](https://github.com/0800x/Loom/releases/download/preview-0.6.10-cae539916a10/Loom-0.6.10-macos-x64-adhoc.dmg) · [لینوکس](https://github.com/0800x/Loom/releases/download/preview-0.6.10-cae539916a10/Loom-0.6.10-linux-x64.tar.gz) · [همهٔ فایل‌ها](https://github.com/0800x/Loom/releases/tag/preview-0.6.10-cae539916a10)
 
 اگر ارتباط قطع شود، لوم پیام را در صف گوشی نگه می‌دارد. سرور می‌تواند پیام را تا زمان اتصال گیرنده نگه دارد. در اندروید، دستگاه‌های سازگار نزدیک شما هم می‌توانند بسته‌های رمزگذاری‌شده را منتقل کنند. علامت ساعت یعنی پیام هنوز منتظر ارسال است. پذیرش بسته توسط یک دستگاه واسط به معنی تحویل به مخاطب نیست.
 
 <p align="center">
-  <img src="docs/screenshots/loom-current/mobile-light-chats-en.png" width="31%" alt="فهرست گفتگوها" />
-  <img src="docs/screenshots/loom-current/mobile-dark-conversation-en.png" width="31%" alt="صفحهٔ گفتگو" />
-  <img src="docs/screenshots/loom-current/mobile-call-en.png" width="31%" alt="تماس صوتی" />
+  <img src="docs/screenshots/0.6.10/mobile-light-chats-en.png" width="31%" alt="فهرست گفتگوها" />
+  <img src="docs/screenshots/0.6.10/mobile-dark-conversation-en.png" width="31%" alt="صفحهٔ گفتگو" />
+  <img src="docs/screenshots/0.6.10/mobile-oled-settings-en.png" width="31%" alt="تنظیمات در حالت OLED" />
 </p>
 
-*تصاویر نسخهٔ ۰.۶.۷ · [گالری](docs/screenshots/loom-current)*
+*پیش‌نمایش‌های تست فلاتر نسخهٔ ۰.۶.۱۰ · [گالری](docs/screenshots/0.6.10)*
 
 ## شروع گفتگو
 

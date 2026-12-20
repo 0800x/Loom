@@ -5,6 +5,7 @@
 
 A messenger for Android and desktop. Bring your own Home Node.
 
+[![0.6.10 Alpha](https://img.shields.io/badge/0.6.10-alpha-087F74?style=flat-square)](https://github.com/0800x/Loom/releases/tag/preview-0.6.10-cae539916a10)
 [![Checks](https://img.shields.io/github/actions/workflow/status/0800x/Loom/checks.yml?branch=main&style=flat-square&label=checks)](https://github.com/0800x/Loom/actions/workflows/checks.yml)
 [![Android](https://img.shields.io/github/actions/workflow/status/0800x/Loom/android.yml?branch=main&style=flat-square&label=Android)](https://github.com/0800x/Loom/actions/workflows/android.yml)
 [![Release downloads](https://img.shields.io/github/downloads/0800x/Loom/total?style=flat-square&label=release%20downloads&color=087F74)](https://github.com/0800x/Loom/releases)
@@ -16,17 +17,17 @@ A messenger for Android and desktop. Bring your own Home Node.
 
 ## 0.6.10 Alpha · Build 47
 
-[Android ARM64](https://github.com/0800x/Loom/releases) · [Windows](https://github.com/0800x/Loom/releases) · [macOS](https://github.com/0800x/Loom/releases) · [Linux](https://github.com/0800x/Loom/releases) · [Release notes](release/DRAFT.md)
+[Android ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.10-cae539916a10/Loom-0.6.10-arm64-v8a.apk) · [Windows](https://github.com/0800x/Loom/releases/download/preview-0.6.10-cae539916a10/Loom-0.6.10-windows-x64-installer.exe) · [macOS Apple Silicon](https://github.com/0800x/Loom/releases/download/preview-0.6.10-cae539916a10/Loom-0.6.10-macos-arm64-adhoc.dmg) · [macOS Intel](https://github.com/0800x/Loom/releases/download/preview-0.6.10-cae539916a10/Loom-0.6.10-macos-x64-adhoc.dmg) · [Linux](https://github.com/0800x/Loom/releases/download/preview-0.6.10-cae539916a10/Loom-0.6.10-linux-x64.tar.gz) · [All packages](https://github.com/0800x/Loom/releases/tag/preview-0.6.10-cae539916a10)
 
 If your connection drops, Loom keeps outgoing messages in a local queue. A Home Node can accept a message while the recipient is offline. On Android, compatible nearby devices can also carry encrypted packets. A clock means the message is waiting. A relay accepting a packet does not confirm delivery to the recipient.
 
 <p align="center">
-  <img src="docs/screenshots/loom-current/mobile-light-chats-en.png" width="31%" alt="Conversation list in light mode" />
-  <img src="docs/screenshots/loom-current/mobile-dark-conversation-en.png" width="31%" alt="Conversation with a patterned background in dark mode" />
-  <img src="docs/screenshots/loom-current/mobile-call-en.png" width="31%" alt="Audio call with microphone, speaker and end controls" />
+  <img src="docs/screenshots/0.6.10/mobile-light-chats-en.png" width="31%" alt="Conversation list in light mode" />
+  <img src="docs/screenshots/0.6.10/mobile-dark-conversation-en.png" width="31%" alt="Conversation with a patterned background in dark mode" />
+  <img src="docs/screenshots/0.6.10/mobile-oled-settings-en.png" width="31%" alt="Settings in OLED mode" />
 </p>
 
-*Earlier alpha screenshots from 0.6.7. [Browse the gallery](docs/screenshots/loom-current).*
+*Flutter previews from the 0.6.10 test suite. [Browse the gallery](docs/screenshots/0.6.10).*
 
 ## Your first conversation
 
