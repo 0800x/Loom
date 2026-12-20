@@ -276,7 +276,7 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel>
             segments: [
               (
                 LoomGlassQuality.high,
-                Icons.chat_bubble_outline_rounded,
+                LoomIcons.chat_bubble_outline_rounded,
                 tr(context, 'Full', 'کامل'),
               ),
               (
@@ -303,17 +303,18 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel>
     ];
     final preview = sections.first;
     final groups = sections.sublist(1);
+    final compact = MediaQuery.sizeOf(context).height < 680;
     final controls = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final section in groups) ...[
+        for (final section in groups.skip(compact ? 1 : 0)) ...[
           section,
           const SizedBox(height: LoomSpacing.md),
         ],
       ],
     );
     return LayoutBuilder(
-      builder: (context, constraints) => constraints.maxWidth >= 680
+      builder: (context, constraints) => !compact && constraints.maxWidth >= 680
           ? Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -325,6 +326,10 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel>
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (compact) ...[
+                  groups.first,
+                  const SizedBox(height: LoomSpacing.md),
+                ],
                 preview,
                 const SizedBox(height: LoomSpacing.lg),
                 controls,
@@ -393,7 +398,7 @@ class _PreviewCard extends StatelessWidget {
                       child: Row(
                         children: [
                           Icon(
-                            Icons.attach_file_rounded,
+                            LoomIcons.attach_file_rounded,
                             color: p.textSecondary,
                             size: 20,
                           ),
@@ -405,7 +410,7 @@ class _PreviewCard extends StatelessWidget {
                             ),
                           ),
                           Icon(
-                            Icons.mic_none_rounded,
+                            LoomIcons.mic_none_rounded,
                             color: p.primary,
                             size: 22,
                           ),

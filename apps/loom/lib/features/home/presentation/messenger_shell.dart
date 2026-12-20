@@ -2313,7 +2313,7 @@ class _SettingsPane extends StatelessWidget {
           '/profile',
         ),
         (
-          Icons.switch_account_outlined,
+          LoomIcons.people_outline_rounded,
           tr(context, 'Accounts', 'حساب‌ها'),
           '/settings/accounts',
         ),
@@ -2580,7 +2580,7 @@ class _SettingsPane extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: _SettingsShortcut(
-                        icon: Icons.switch_account_outlined,
+                        icon: LoomIcons.people_outline_rounded,
                         color: palette.secondary,
                         label: tr(context, 'Accounts', 'حساب‌ها'),
                         onTap: () =>

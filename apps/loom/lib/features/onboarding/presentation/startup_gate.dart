@@ -324,7 +324,7 @@ class _LoomStartupGateState extends State<LoomStartupGate> {
                                 '/settings/accounts',
                               ),
                         tooltip: tr(context, 'Accounts', 'حساب‌ها'),
-                        icon: const Icon(Icons.switch_account_outlined),
+                        icon: const Icon(LoomIcons.people_outline_rounded),
                       ),
                     ],
                   ),

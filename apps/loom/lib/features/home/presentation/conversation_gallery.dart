@@ -660,8 +660,8 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
               Expanded(
                 child: _GalleryActionTile(
                   icon: _moreTools
-                      ? Icons.grid_view_rounded
-                      : Icons.more_horiz_rounded,
+                      ? LoomIcons.photo_library_outlined
+                      : LoomIcons.more_horiz_rounded,
                   label: _moreTools
                       ? tr(context, 'Photos', 'عکس‌ها')
                       : tr(context, 'More', 'بیشتر'),
@@ -1869,7 +1869,7 @@ class _OutgoingMediaState extends State<_OutgoingMedia> {
                                       color: Colors.white,
                                     )
                                   : const Icon(
-                                      Icons.refresh_rounded,
+                                      LoomIcons.refresh_rounded,
                                       color: Colors.white,
                                     ),
                             ),
@@ -1937,11 +1937,7 @@ class _CaptionComposer extends StatelessWidget {
           PopupMenuButton<String>(
             enabled: enabled,
             tooltip: tr(context, 'Add emoji', 'افزودن ایموجی'),
-            icon: Icon(
-              Icons.sentiment_satisfied_alt_rounded,
-              color: accent,
-              size: 22,
-            ),
+            icon: Icon(LoomIcons.auto_awesome_rounded, color: accent, size: 22),
             onSelected: (emoji) {
               final text = controller.text;
               final range = controller.selection;

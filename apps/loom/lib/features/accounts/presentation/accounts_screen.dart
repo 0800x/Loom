@@ -279,7 +279,7 @@ class _AccountTile extends StatelessWidget {
                           radius: 10,
                           backgroundColor: p.primary,
                           child: Icon(
-                            Icons.check_rounded,
+                            LoomIcons.check_rounded,
                             color: p.onPrimary,
                             size: 15,
                           ),

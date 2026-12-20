@@ -48,7 +48,7 @@ class _LocationShareSheetState extends State<_LocationShareSheet> {
         actions: [
           IconButton(
             tooltip: tr(context, 'Maps', 'نقشه‌ها'),
-            icon: const Icon(Icons.layers_outlined),
+            icon: const Icon(LoomIcons.map_outlined),
             onPressed: () => Navigator.pushNamed(context, '/settings/maps'),
           ),
         ],
@@ -243,7 +243,7 @@ class _PointSummary extends StatelessWidget {
           )
         else
           IconButton(
-            icon: const Icon(Icons.copy_rounded),
+            icon: const Icon(LoomIcons.copy_rounded),
             tooltip: tr(context, 'Copy coordinates', 'کپی مختصات'),
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: coords));
@@ -1298,7 +1298,7 @@ class _LocationViewerState extends State<_LocationViewer> {
       actions: [
         IconButton(
           tooltip: tr(context, 'Maps', 'نقشه‌ها'),
-          icon: const Icon(Icons.layers_outlined),
+          icon: const Icon(LoomIcons.map_outlined),
           onPressed: () => Navigator.pushNamed(context, '/settings/maps'),
         ),
       ],
