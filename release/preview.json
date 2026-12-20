@@ -1,8 +1,8 @@
 {
-  "version": "0.6.5",
-  "revision": "4367d76c4d0b29a1e89d0fd29800cfe4e7afb5d5",
-  "checks": 50536811842,
-  "android": 50536811351,
-  "packages": 50536811395,
-  "tag": "preview-0.6.5-4367d76c4d0b"
+  "version": "0.6.6",
+  "revision": "f7868177138331793f1c4fd0f7e0800f173aa4c5",
+  "checks": 50583073436,
+  "android": 50583073437,
+  "packages": 50583073440,
+  "tag": "preview-0.6.6-f78681771383"
 }
