@@ -18,6 +18,7 @@ class _NativeVault {
   int completedHandoffs = 0;
   bool cancelNextUnlock = false;
   bool corruptWrap = false;
+  bool pin = false;
 
   Future<Object?> handle(MethodCall call) async {
     switch (call.method) {
@@ -26,12 +27,24 @@ class _NativeVault {
       case 'status':
         return {
           'available': true,
+          'pin': pin,
           'reason': 'ready',
           'enabled': enabled,
           'locked': enabled && !unlocked,
         };
       case 'enable':
         enabled = true;
+        unlocked = true;
+        handoffPending = true;
+        return true;
+      case 'setPin':
+        if (!unlocked) throw PlatformException(code: 'vault_locked');
+        pin = ((call.arguments as Map)['pin'] as Uint8List).isNotEmpty;
+        return true;
+      case 'unlockPin':
+        if (!pin || ((call.arguments as Map)['pin'] as Uint8List).first != 1) {
+          throw PlatformException(code: 'wrong_pin');
+        }
         unlocked = true;
         handoffPending = true;
         return true;
@@ -90,6 +103,15 @@ class _NativeVault {
 
 void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('missing session data in a marked account is not onboarding', () async {
+    FlutterSecureStorage.setMockInitialValues(
+        {'loom.session.presence.v1': 'active'});
+    final vault = LoomSecureSessionVault();
+    await expectLater(vault.read(), throwsFormatException);
+    await vault.clear();
+    expect(await vault.read(), isNull);
+  });
 
   test(
       'protected identity, session and refresh token survive lock and new readers',
@@ -180,6 +202,18 @@ void main() {
     for (final entry in original.entries) {
       expect(await reopened.read(key: entry.key), entry.value);
     }
+    final digits = Uint8List.fromList([1, 2, 3, 4]);
+    expect(await lock.setPin('Confirm', digits), isTrue);
+    expect(digits, everyElement(0));
+    expect(lock.hasPin, isTrue);
+    await lock.lock();
+    await expectLater(lock.unlock('Unlock', pin: Uint8List(4)),
+        throwsA(isA<PlatformException>()));
+    expect(lock.locked, isTrue);
+    expect(await lock.unlock('Unlock', pin: Uint8List.fromList([1, 2, 3, 4])),
+        isTrue);
+    expect(await lock.setPin('Confirm', Uint8List(0)), isTrue);
+    expect(lock.hasPin, isFalse);
     // Unlock must not double-wrap existing values or replace the account.
     expect(await raw.readAll(), protected);
     expect(await lock.configure(false, 'Disable lock'), isTrue);

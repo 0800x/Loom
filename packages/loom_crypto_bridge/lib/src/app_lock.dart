@@ -68,6 +68,9 @@ class LoomAppLock extends ChangeNotifier {
   bool initialized = false;
   bool available = false;
   bool enabled = false;
+  bool hasPin = false;
+  bool automatic = false;
+  int delaySeconds = 0;
   bool locked = false;
   bool authenticating = false;
   bool changing = false;
@@ -119,6 +122,9 @@ class LoomAppLock extends ChangeNotifier {
         status['reason'] as String? ?? 'authenticator_unavailable';
     enabled = status['enabled'] == true;
     locked = status['locked'] == true;
+    hasPin = status['pin'] == true;
+    automatic = status['automatic'] == true;
+    delaySeconds = status['delay'] as int? ?? 0;
     notifyListeners();
   }
 
@@ -144,12 +150,14 @@ class LoomAppLock extends ChangeNotifier {
     return result;
   }
 
-  Future<bool> _authenticateNative(String method, String title) async {
+  Future<bool> _authenticateNative(String method, String title,
+      {Uint8List? pin}) async {
     bool accepted;
     try {
       accepted = await _atStage(
             '${method}_native_start',
-            () => _channel.invokeMethod<bool>(method, {'title': title}),
+            () => _channel.invokeMethod<bool>(
+                method, {'title': title, if (pin != null) 'pin': pin}),
           ) ==
           true;
     } on MissingPluginException {
@@ -188,7 +196,29 @@ class LoomAppLock extends ChangeNotifier {
     }
   }
 
-  Future<bool> unlock(String title) async {
+  Future<void> preferences({required bool auto, required int delay}) async {
+    if (!enabled || locked || authenticating || changing) return;
+    await _channel
+        .invokeMethod<void>('preferences', {'automatic': auto, 'delay': delay});
+    await _refresh();
+  }
+
+  Future<bool> setPin(String title, Uint8List digits) async {
+    if (!enabled || locked || authenticating || changing) return false;
+    authenticating = true;
+    notifyListeners();
+    try {
+      if (!await _authenticateNative('unlock', title)) return false;
+      return await _channel.invokeMethod<bool>('setPin', {'pin': digits}) ==
+          true;
+    } finally {
+      digits.fillRange(0, digits.length, 0);
+      authenticating = false;
+      await _refresh();
+    }
+  }
+
+  Future<bool> unlock(String title, {Uint8List? pin}) async {
     await initialize();
     if (!enabled) {
       return true;
@@ -199,7 +229,9 @@ class LoomAppLock extends ChangeNotifier {
     authenticating = true;
     notifyListeners();
     try {
-      if (!await _authenticateNative('unlock', title)) {
+      if (!await _authenticateNative(
+          pin == null ? 'unlock' : 'unlockPin', title,
+          pin: pin)) {
         return false;
       }
       await _serial(() async {

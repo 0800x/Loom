@@ -150,15 +150,32 @@ class LoomSecureSessionVault implements LoomSessionVault {
   final LoomSecretStorage _storage;
 
   @override
-  Future<void> write(LoomStoredSession session) =>
-      _storage.write(key: _key, value: session.encode());
+  Future<void> write(LoomStoredSession session) async {
+    await _storage.write(key: _key, value: session.encode());
+    await _storage.write(key: _presence, value: 'active');
+  }
+
+  static const _presence = 'loom.session.presence.v1';
 
   @override
   Future<LoomStoredSession?> read() async {
     final value = await _storage.read(key: _key);
-    return value == null ? null : LoomStoredSession.decode(value);
+    if (value == null) {
+      if (await _storage.read(key: _presence) == 'active') {
+        throw const FormatException('Saved account metadata is missing');
+      }
+      return null;
+    }
+    final session = LoomStoredSession.decode(value);
+    if (await _storage.read(key: _presence) != 'active') {
+      await _storage.write(key: _presence, value: 'active');
+    }
+    return session;
   }
 
   @override
-  Future<void> clear() => _storage.delete(key: _key);
+  Future<void> clear() async {
+    await _storage.delete(key: _presence);
+    await _storage.delete(key: _key);
+  }
 }

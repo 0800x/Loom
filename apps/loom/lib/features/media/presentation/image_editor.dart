@@ -313,7 +313,7 @@ class _LoomImageEditorState extends State<_LoomImageEditor> {
             : y > 0
             ? r.top
             : r.center.dy - h / 2,
-        w,
+        w.toDouble(),
         h,
       ),
     );

@@ -5,7 +5,7 @@
 
 **A messenger for Android and desktop with a server you can run yourself.**
 
-[![Alpha 0.6.7](https://img.shields.io/badge/alpha-0.6.7-087F74?style=flat-square)](release/DRAFT.md)
+[![Alpha 0.6.7](https://img.shields.io/badge/alpha-0.6.7-087F74?style=flat-square)](release/history/0.6.7.md)
 [![Checks](https://img.shields.io/github/actions/workflow/status/0800x/Loom/checks.yml?branch=main&style=flat-square&label=checks)](https://github.com/0800x/Loom/actions/workflows/checks.yml)
 [![Android](https://img.shields.io/github/actions/workflow/status/0800x/Loom/android.yml?branch=main&style=flat-square&label=Android)](https://github.com/0800x/Loom/actions/workflows/android.yml)
 [![Release downloads](https://img.shields.io/github/downloads/0800x/Loom/total?style=flat-square&label=release%20downloads&color=087F74)](https://github.com/0800x/Loom/releases)
@@ -18,6 +18,12 @@
 </div>
 
 Loom keeps encrypted messages in a local outbox while you’re disconnected. When a route becomes available, your device can send them through a Home Node, a verified local connection or a compatible nearby Android device. Voice and video calls need a live connection.
+
+## Testing 0.6.8+44
+
+This is an unreleased candidate. Downloads and screenshots below still refer to 0.6.7. [Candidate notes](release/DRAFT.md) · [Test evidence and limitations](release/0.6.8-progress.md)
+
+If a chat closes, reopen Loom and use **Settings → About Loom → Copy diagnostic report**. Share only the sanitized report. Keep app data intact. Automatic GitHub checks require opt-in again after upgrading and reveal your IP to GitHub.
 
 ## Screenshots
 

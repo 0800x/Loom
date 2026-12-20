@@ -12,15 +12,15 @@ permissions:
 env:
   FLUTTER_VERSION: '3.47.0'
   XCODE_VERSION: '26.3'
-  LOOM_VERSION: '0.6.7'
+  LOOM_VERSION: '0.6.8'
 jobs:
   preflight:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: python scripts/release.py preflight
@@ -45,11 +45,11 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: subosito/flutter-action@v2
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # dtolnay/rust-toolchain@stable
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # subosito/flutter-action@v2
         if: matrix.platform != 'windows'
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -295,14 +295,14 @@ jobs:
           python scripts/audit-artifact.py dist
           python scripts/test-build-metadata.py
           python scripts/release.py manifest --directory dist --platform '${{ matrix.platform }}' --arch '${{ matrix.arch }}' --signing '${{ matrix.platform == 'macos' && 'adhoc-engineering' || 'unsigned-engineering' }}' --toolchain 'flutter=flutter --version' --toolchain 'rust=rustc --version'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # actions/upload-artifact@v4
         with:
           name: Loom-${{ env.LOOM_VERSION }}-${{ matrix.platform }}-${{ matrix.arch }}
           path: dist/
           if-no-files-found: error
       - name: Keep failed payload audit diagnostics
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # actions/upload-artifact@v4
         with:
           name: Loom-${{ env.LOOM_VERSION }}-audit-${{ matrix.platform }}-${{ matrix.arch }}
           path: dist/identity-audit.json
@@ -321,10 +321,10 @@ jobs:
           - os: windows
             arch: amd64
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # actions/setup-go@v5
         with:
           go-version: '1.27.2'
           cache-dependency-path: tools/loom_node_manager/go.sum
@@ -337,7 +337,7 @@ jobs:
       - run: |
           python scripts/audit-artifact.py dist
           python scripts/release.py manifest --directory dist --platform 'node-${{ matrix.os }}' --arch '${{ matrix.arch }}' --signing unsigned-engineering --toolchain 'go=go version'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # actions/upload-artifact@v4
         with:
           name: Loom-${{ env.LOOM_VERSION }}-node-${{ matrix.os }}-${{ matrix.arch }}
           path: dist/

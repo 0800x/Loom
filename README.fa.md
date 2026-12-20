@@ -5,7 +5,7 @@
 
 **پیام‌رسان اندروید و دسکتاپ با امکان راه‌اندازی سرور شخصی**
 
-[![نسخه آلفا](https://img.shields.io/badge/alpha-0.6.7-087F74?style=flat-square)](release/DRAFT.md)
+[![نسخه آلفا](https://img.shields.io/badge/alpha-0.6.7-087F74?style=flat-square)](release/history/0.6.7.md)
 [![بررسی کد](https://img.shields.io/github/actions/workflow/status/0800x/Loom/checks.yml?branch=main&style=flat-square&label=checks)](https://github.com/0800x/Loom/actions/workflows/checks.yml)
 [![دانلود نسخه‌های عمومی](https://img.shields.io/github/downloads/0800x/Loom/total?style=flat-square&label=release%20downloads&color=087F74)](https://github.com/0800x/Loom/releases)
 [![ستاره‌ها](https://img.shields.io/github/stars/0800x/Loom?style=flat-square)](https://github.com/0800x/Loom/stargazers)
@@ -21,6 +21,14 @@
   <img src="docs/screenshots/loom-current/mobile-dark-conversation-en.png" width="31%" alt="صفحهٔ گفتگو" />
   <img src="docs/screenshots/loom-current/mobile-call-en.png" width="31%" alt="تماس صوتی" />
 </p>
+
+## آزمایش نسخهٔ ۰.۶.۸، ساخت ۴۴
+
+این نسخه هنوز منتشر نشده است. لینک‌های دانلود و تصاویر زیر مربوط به نسخهٔ ۰.۶.۷ هستند. [یادداشت نسخه](release/DRAFT.md) · [آزمون‌ها و محدودیت‌ها](release/0.6.8-progress.md)
+
+اگر با باز کردن گفتگو برنامه بسته شد، دوباره لوم را باز کنید و در «تنظیمات ← دربارهٔ لوم» گزارش تشخیصی را کپی کنید. فقط همین گزارش را بفرستید. داده‌های برنامه را پاک نکنید.
+
+رسید دریافت در صف محلی ذخیره می‌شود. پذیرش پیام در نود به معنی تحویل به مخاطب نیست. برش عکس، ارسال به شکل فایل، بازگشت پس از تماس و قفل اختیاری ۴ یا ۶ رقمی تغییر کرده‌اند. رمزگذاری پیش‌فرض به پایگاه پیام‌های جدید اندروید محدود است. مهاجرت امن بین نودها هنوز پیاده نشده است. بررسی خودکار نسخه را بعد از ارتقا دوباره فعال کنید. در این حالت گیت‌هاب IP شما را می‌بیند.
 
 ## تازه‌های نسخهٔ ۰.۶.۷
 

@@ -5,6 +5,18 @@ import 'package:test/test.dart';
 
 void main() {
   tearDown(LoomSqliteEncryption.disable);
+  test('failed account preparation drops old key and refuses plaintext', () {
+    LoomSqliteEncryption.configureKey(
+      base64UrlEncode(List.filled(32, 7)),
+      requireCipher: true,
+    );
+    LoomSqliteEncryption.requireKey();
+    expect(LoomSqliteEncryption.configured, isFalse);
+    expect(
+      () => LoomSqliteEncryption.assertOpenable('other.sqlite3'),
+      throwsStateError,
+    );
+  });
 
   test('unconfigured databases keep legacy SQLite behavior', () {
     LoomSqliteEncryption.disable();

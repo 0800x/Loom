@@ -314,6 +314,7 @@ class LoomMessagingSessionController extends ChangeNotifier
   void _connected() {
     _lastServiceEvidence = DateTime.now().toUtc();
     status = LoomMessagingSessionStatus.ready;
+    errorMessage = null;
     connectivity = LoomConnectivityState.online;
   }
 
@@ -329,7 +330,6 @@ class LoomMessagingSessionController extends ChangeNotifier
   String? _activeConversationId;
   String? get activeConversationId => _activeConversationId;
   final _peerPresence = <String, LoomPeerPresence>{};
-  final _deliveryAcknowledged = <String>{};
   Future<void>? _receiptFuture;
   Future<void>? _maintenanceFuture;
   Future<void>? _catalogueFuture;
@@ -817,28 +817,26 @@ class LoomMessagingSessionController extends ChangeNotifier
     if (_disposed || client == null || own == null) {
       return;
     }
-    final ids = visibleMessages.values
-        .expand((messages) => messages)
-        .where(
-          (m) =>
-              m.readable &&
-              m.record.senderAddress.toLowerCase() != own &&
-              !m.record.id.startsWith('dtn_') &&
-              !_deliveryAcknowledged.contains(m.record.clientId),
-        )
-        .map((m) => m.record.clientId)
-        .take(50)
-        .toList(growable: false);
-    if (ids.isEmpty) {
-      return;
-    }
+    final store = _store;
+    if (store == null || LoomAppLock.instance.locked) return;
     try {
-      await client.acknowledgeReceived(ids);
-      if (!_disposed) {
-        _deliveryAcknowledged.addAll(ids);
+      // Bound the drain. A later sync resumes from disk even if the message
+      // has since scrolled out of the hydrated window.
+      for (var batch = 0; batch < 4; batch++) {
+        final ids = store.pendingReceipts();
+        if (ids.isEmpty) return;
+        await client.acknowledgeReceived(ids);
+        if (_disposed ||
+            !identical(store, _store) ||
+            !identical(client, _homeClient) ||
+            LoomAppLock.instance.locked)
+          return;
+        store.confirmReceipts(ids);
+        _connected();
+        notifyIfPresentationChanged();
       }
     } catch (_) {
-      /* Retry from the durable readable inbox on the next sync. */
+      LoomDiagnostics.count(LoomFault.sync);
     }
   }
 
@@ -1237,7 +1235,9 @@ class LoomMessagingSessionController extends ChangeNotifier
       if (_disposed) {
         return;
       }
-      connectivity = routedClient.state;
+      if (routedClient.state == LoomConnectivityState.localNetwork) {
+        connectivity = routedClient.state;
+      }
     } catch (error) {
       if (_disposed) {
         return;
@@ -2556,7 +2556,13 @@ class LoomMessagingSessionController extends ChangeNotifier
         if (engine == null) {
           return;
         }
+        final before = engine.acceptedSubmissions;
         await engine.flushDue();
+        if (!_disposed &&
+            identical(engine, _engine) &&
+            before != engine.acceptedSubmissions) {
+          _connected();
+        }
         if (engine.lastSendError != null) {
           errorMessage = engine.lastSendError;
         }
@@ -3375,6 +3381,24 @@ class LoomMessagingSessionController extends ChangeNotifier
     conversations = decorated;
     if (readableEpoch != _readableEpoch || LoomAppLock.instance.locked) {
       return;
+    }
+    final ownAddress = onboarding.receipt?.address.toLowerCase();
+    if (ownAddress != null) {
+      try {
+        _store?.enqueueReceipts(
+          next.values
+              .expand((items) => items)
+              .where(
+                (m) =>
+                    m.readable &&
+                    m.record.senderAddress.toLowerCase() != ownAddress &&
+                    !m.record.id.startsWith('dtn_'),
+              )
+              .map((m) => m.record.clientId),
+        );
+      } catch (_) {
+        LoomDiagnostics.count(LoomFault.localRefresh);
+      }
     }
     visibleMessages = Map.unmodifiable(next);
     messageFolds = Map.unmodifiable(nextFolds);

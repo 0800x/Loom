@@ -206,11 +206,19 @@ class LoomSettingsBackdrop extends StatelessWidget {
 /// One backdrop spans both the safe area and the content. The header has
 /// no rectangular Material of its own. Only individual capsules apply blur.
 class LoomSettingsPage extends StatelessWidget {
-  const LoomSettingsPage({required this.appBar, required this.body, super.key});
+  const LoomSettingsPage(
+      {required this.appBar,
+      required this.body,
+      this.bottomNavigationBar,
+      super.key});
+  final Widget? bottomNavigationBar;
   final PreferredSizeWidget appBar;
   final Widget body;
   @override
   Widget build(BuildContext context) => LoomSettingsBackdrop(
       child: Scaffold(
-          backgroundColor: Colors.transparent, appBar: appBar, body: body));
+          backgroundColor: Colors.transparent,
+          appBar: appBar,
+          bottomNavigationBar: bottomNavigationBar,
+          body: body));
 }

@@ -56,6 +56,7 @@ class LoomMessagingEngine {
   bool _flushRequested = false;
   bool _disposed = false;
   String? lastSendError;
+  int acceptedSubmissions = 0;
 
   Future<LoomMessageRecord> queueText({
     required String conversationId,
@@ -267,17 +268,23 @@ class LoomMessagingEngine {
       if (_disposed || !store.hasPendingOperation(operation.operationId)) {
         return;
       }
-      store.reconcileSentMessage(
-        clientId: operation.clientId,
-        serverMessageId: receipt.messageId,
-        serverOrder: receipt.serverOrder,
-        createdAt: receipt.createdAt,
-      );
-      store.completeOperation(operation.operationId);
-      store.updateDeliveryByClientId(
-        operation.clientId,
-        LoomDeliveryState.sent,
-      );
+      if (receipt.clientId != operation.clientId || receipt.messageId.isEmpty) {
+        throw const FormatException('Mismatched send receipt');
+      }
+      store.transaction(() {
+        store.reconcileSentMessage(
+          clientId: operation.clientId,
+          serverMessageId: receipt.messageId,
+          serverOrder: receipt.serverOrder,
+          createdAt: receipt.createdAt,
+        );
+        store.completeOperation(operation.operationId);
+        store.updateDeliveryByClientId(
+          operation.clientId,
+          LoomDeliveryState.sent,
+        );
+      });
+      acceptedSubmissions++;
       lastSendError = null;
     } catch (error) {
       if (_disposed || !store.hasPendingOperation(operation.operationId)) {

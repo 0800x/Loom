@@ -9,7 +9,8 @@ import 'package:sqlite3/sqlite3.dart';
 import '../../accounts/application/account_workspace.dart';
 import 'sqlcipher_loader.dart';
 
-/// One-way opt-in SQLCipher protection for the local messaging database.
+/// SQLCipher by default for new Android messaging databases. Existing
+/// plaintext workspaces keep their explicit one-way migration choice.
 ///
 /// The key and consent flag are kept in Loom's scoped secure storage. Existing
 /// plaintext databases are migrated on a cold start before the messaging store
@@ -61,11 +62,33 @@ abstract final class LoomDbEncryption {
   static Future<void> prepareAtStartup() async {
     // Never let a previous account's process-global SQLCipher key leak into
     // the next account when preferences or secure storage reads fail.
-    LoomSqliteEncryption.disable();
-    final enabled = await preferenceEnabled();
-    if (!enabled) return;
-
-    await LoomSqlCipherLoader.prepare();
+    LoomSqliteEncryption.requireKey();
+    final workspace = await LoomAccountWorkspace.active();
+    final path = workspace.path + Platform.pathSeparator + _databaseFile;
+    final policy = await _secrets.read(key: _enabledKey);
+    if (policy != null && policy != 'true' && policy != 'false') {
+      throw const FormatException('Unknown database protection policy');
+    }
+    if (policy != 'true') {
+      final fresh =
+          Platform.isAndroid &&
+          policy == null &&
+          !await File(path).exists() &&
+          !await File('$path-wal').exists() &&
+          !await File('$path-shm').exists() &&
+          !await File('$path-journal').exists() &&
+          !await File('$path.plaintext-migration-backup').exists() &&
+          !await File('$path.sqlcipher-migration.tmp').exists();
+      if (!fresh) {
+        LoomSqliteEncryption.disable();
+        return;
+      }
+      await LoomSqlCipherLoader.prepare();
+      final error = await setEnabled(true);
+      if (error != null) throw StateError(error);
+    } else {
+      await LoomSqlCipherLoader.prepare();
+    }
     final encodedKey = await _secrets.read(key: _databaseKey);
     if (encodedKey == null) {
       throw StateError(
@@ -75,9 +98,12 @@ abstract final class LoomDbEncryption {
     _validateKey(encodedKey);
     LoomSqliteEncryption.configureKey(encodedKey, requireCipher: true);
 
-    final workspace = await LoomAccountWorkspace.active();
-    final path = workspace.path + Platform.pathSeparator + _databaseFile;
-    await _migratePlaintextDatabase(path);
+    try {
+      await _migratePlaintextDatabase(path);
+    } catch (_) {
+      LoomSqliteEncryption.requireKey();
+      rethrow;
+    }
   }
 
   static void _validateKey(String encodedKey) {

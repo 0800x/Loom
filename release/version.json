@@ -1,11 +1,11 @@
 {
   "name": "Loom",
-  "version": "0.6.7",
+  "version": "0.6.8",
   "channel": "alpha",
   "releaseBranch": "main",
   "published": false,
   "components": {
-    "client": "0.6.7+43",
+    "client": "0.6.8+44",
     "node": "0.10.11",
     "terminalManager": "0.8.7",
     "nodeUi": "0.7.1+2"
@@ -13,5 +13,5 @@
   "protocolNamespace": "Loom",
   "compatibilityEpoch": 1,
   "acceptsEarlierNamespace": false,
-  "previousClient": "0.6.6+42"
+  "previousClient": "0.6.7+43"
 }

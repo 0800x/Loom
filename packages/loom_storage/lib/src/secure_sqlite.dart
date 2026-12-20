@@ -14,6 +14,12 @@ abstract final class LoomSqliteEncryption {
   static bool get requireCipher => _required;
   static String? get keyHex => _keyHex;
 
+  /// Reject new opens until the selected account's policy has been loaded.
+  static void requireKey() {
+    _keyHex = null;
+    _required = true;
+  }
+
   static void disable() {
     _keyHex = null;
     _required = false;

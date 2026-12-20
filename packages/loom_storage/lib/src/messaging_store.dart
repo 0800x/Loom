@@ -246,6 +246,51 @@ class LoomMessagingStore {
         _db.execute('PRAGMA user_version = 7');
       });
     }
+    // Additive extension. Older schema-7 clients can still read this database.
+    _db.execute('''CREATE TABLE IF NOT EXISTS recipient_receipts(
+      client_id TEXT PRIMARY KEY REFERENCES messages(client_id) ON DELETE CASCADE,
+      confirmed INTEGER NOT NULL DEFAULT 0
+    )''');
+    _db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_pending_receipts ON recipient_receipts(confirmed)',
+    );
+  }
+
+  /// Persist only identifiers of authenticated, readable recipient messages.
+  void enqueueReceipts(Iterable<String> ids) {
+    _requireOpen();
+    final pending =
+        ids.where((id) => id.isNotEmpty && id.length <= 256).toSet().toList();
+    for (var offset = 0; offset < pending.length; offset += 200) {
+      final batch = pending.skip(offset).take(200).toList();
+      final placeholders = List.filled(batch.length, '?').join(',');
+      _db.execute(
+        '''INSERT OR IGNORE INTO recipient_receipts(client_id)
+        SELECT client_id FROM messages WHERE client_id IN ($placeholders)
+        AND NOT EXISTS (SELECT 1 FROM recipient_receipts r WHERE r.client_id=messages.client_id)''',
+        batch,
+      );
+    }
+  }
+
+  List<String> pendingReceipts() {
+    _requireOpen();
+    return _db
+        .select(
+          'SELECT client_id FROM recipient_receipts WHERE confirmed=0 ORDER BY rowid LIMIT 50',
+        )
+        .map((row) => row['client_id'] as String)
+        .toList(growable: false);
+  }
+
+  void confirmReceipts(List<String> batch) {
+    _requireOpen();
+    if (batch.isEmpty) return;
+    final placeholders = List.filled(batch.length, '?').join(',');
+    _db.execute(
+      'UPDATE recipient_receipts SET confirmed=1 WHERE client_id IN ($placeholders)',
+      batch,
+    );
   }
 
   Map<String, LoomLocalConversationState> localConversationStates() {
