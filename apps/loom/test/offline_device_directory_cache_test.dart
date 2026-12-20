@@ -81,11 +81,17 @@ void main() {
       expect(restored!.displayName, 'Sara');
       expect(restored.devices.map((item) => item.deviceId), ['peer-device-1']);
 
-      final stale = await cache.loadPeer(
-        address: '@sara:helsinki.example',
-        now: now.add(const Duration(days: 8)),
-      );
-      expect(stale, isNull);
+      for (final days in [1, 8, 14, 30]) {
+        final snapshot = await cache.loadPeer(
+          address: '@sara:helsinki.example',
+          now: now.add(Duration(days: days)),
+        );
+        expect(
+          snapshot,
+          days == 1 ? isNotNull : isNull,
+          reason: 'offline for $days days',
+        );
+      }
 
       security.markRevoked(
         identityId: 'chn:peer-identity',

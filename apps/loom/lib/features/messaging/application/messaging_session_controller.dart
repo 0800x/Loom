@@ -829,8 +829,9 @@ class LoomMessagingSessionController extends ChangeNotifier
         if (_disposed ||
             !identical(store, _store) ||
             !identical(client, _homeClient) ||
-            LoomAppLock.instance.locked)
+            LoomAppLock.instance.locked) {
           return;
+        }
         store.confirmReceipts(ids);
         _connected();
         notifyIfPresentationChanged();

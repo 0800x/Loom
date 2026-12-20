@@ -80,7 +80,24 @@ class ReleaseAssembly(unittest.TestCase):
         workflow = (release.ROOT / '.github/workflows/android.yml').read_text()
         self.assertIn('environment: loom-release-signing', workflow)
         self.assertIn('vars.LOOM_ANDROID_CERT_SHA256', workflow)
-        self.assertLess(workflow.index('verify-android-signature.py'), workflow.index('actions/upload-artifact'))
+        build, signer = workflow.split('\n  apk:', 1)
+        self.assertNotIn('secrets.', build)
+        self.assertNotIn('loom-release-signing', build)
+        self.assertIn('needs: build', signer)
+        self.assertNotIn('actions/checkout', signer)
+        self.assertNotIn('flutter build', signer)
+        self.assertIn('gh run download "$GITHUB_RUN_ID"', signer)
+        self.assertIn('--name "unsigned-$GITHUB_SHA"', signer)
+        self.assertIn('for abi in armeabi-v7a arm64-v8a x86_64', signer)
+        verify = signer.index('apksigner" verify --print-certs')
+        compare = signer.index('[[ "${actual,,}" == "${expected,,}" ]] || exit 1')
+        self.assertLess(signer.index('apksigner" sign'), verify)
+        self.assertLess(verify, compare)
+        self.assertLess(compare, signer.index('actions/upload-artifact'))
+        self.assertIn('-signed-android', signer)
+        for line in workflow.splitlines():
+            if 'uses:' in line:
+                self.assertRegex(line, r'uses: [^@]+@[a-f0-9]{40}(?: |$)')
         self.assertNotIn('unsigned-engineering', workflow)
 
     def test_draft_refuses_another_repository_before_any_api_call(self):
