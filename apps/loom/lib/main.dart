@@ -10,6 +10,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:video_player_media_kit/video_player_media_kit.dart';
 
 import 'app/loom_app.dart';
+import 'app/safe_diagnostics.dart';
 import 'features/media/application/playback_controller.dart';
 import 'features/accounts/application/account_registry.dart';
 import 'features/connectivity/application/default_network_generation_monitor.dart';
@@ -23,6 +24,7 @@ final LoomDefaultNetworkGenerationMonitor _defaultNetworkMonitor =
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  LoomDiagnostics.install();
   unawaited(LoomMapTilePreferences.instance.load());
   try {
     final rejected = await LoomLocalHttpsTrust.load();

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import '../../../app/release_metadata.dart';
 import '../../../app/release_check.dart';
+import '../../../app/safe_diagnostics.dart';
 
 import 'package:loom_design/loom_design.dart';
 import 'package:flutter/services.dart';
@@ -622,6 +623,49 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
       const SizedBox(height: LoomSpacing.lg),
 
       const _ReleaseControls(),
+      const SizedBox(height: 12),
+      LoomSettingsGroup(
+        children: [
+          LoomSettingsRow(
+            icon: LoomIcons.copy_outlined,
+            title: tr(context, 'Copy diagnostic report', 'کپی گزارش عیب‌یابی'),
+            subtitle: tr(
+              context,
+              'Version, system codes and error counts only',
+              'فقط نسخه، کدهای سیستم و تعداد خطاها',
+            ),
+            showDivider: false,
+            onTap: () async {
+              final report = await LoomDiagnostics.report();
+              if (!context.mounted) return;
+              final messenger = ScaffoldMessenger.of(context);
+              try {
+                await Clipboard.setData(ClipboardData(text: report));
+                if (context.mounted) {
+                  messenger.showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        tr(context, 'Report copied', 'گزارش کپی شد'),
+                      ),
+                    ),
+                  );
+                }
+              } catch (_) {
+                if (context.mounted) {
+                  messenger.showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        tr(context, 'Clipboard unavailable', 'کپی ممکن نیست'),
+                      ),
+                    ),
+                  );
+                }
+              }
+            },
+          ),
+        ],
+      ),
+
       // ── Highlights ─────────────────────────────────────────────────────
       _SectionTitle(tr(context, 'Why Loom', 'چرا لوم')),
       _StatusRow(

@@ -701,6 +701,7 @@ class _RichMessageContentState extends State<_RichMessageContent> {
     final media = widget.message.content.attachment;
     if (media == null ||
         media['kind'] == 'file' ||
+        (media['bytes'] as int) > 4 * 1024 * 1024 ||
         _busy ||
         LoomAppLock.instance.locked) {
       return;

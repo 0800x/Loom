@@ -58,6 +58,30 @@ class MainActivity : AudioServiceActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        val health = getSharedPreferences("loom_health", MODE_PRIVATE)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "loom/health").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "fault" -> {
+                    val code = call.arguments as? Int
+                    if (code != null && code in 0..7) health.edit().putInt("lastFault", code).apply()
+                    result.success(null)
+                }
+                "report" -> {
+                    val am = getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager
+                    val reason = if (Build.VERSION.SDK_INT >= 30) runCatching {
+                        am.getHistoricalProcessExitReasons(packageName, 0, 1).firstOrNull()?.reason
+                    }.getOrNull() else null
+                    result.success(mapOf(
+                        "sdk" to Build.VERSION.SDK_INT,
+                        "exitReason" to (reason ?: -1),
+                        "lastFault" to health.getInt("lastFault", -1),
+                        "lowRam" to (if (am.isLowRamDevice) 1 else 0),
+                        "abi" to listOf("arm64-v8a", "armeabi-v7a", "x86_64").indexOf(Build.SUPPORTED_ABIS.firstOrNull() ?: "")
+                    ))
+                }
+                else -> result.notImplemented()
+            }
+        }
         runCatching { LoomReleaseJob.schedule(applicationContext) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "loom/releases").setMethodCallHandler { call, result ->
             val app = applicationContext

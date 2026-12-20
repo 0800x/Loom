@@ -32,6 +32,7 @@ import '../../accounts/application/account_workspace.dart';
 import '../../connectivity/application/lan_resilience_controller.dart';
 import '../../onboarding/application/onboarding_controller.dart';
 import 'legacy_dtn_mailbox.dart';
+import '../../../app/safe_diagnostics.dart';
 import 'offline_device_directory_cache.dart';
 import '../../../app/connection_errors.dart';
 
@@ -117,19 +118,37 @@ class LoomVisibleMessage {
   const LoomVisibleMessage({
     required this.record,
     required String text,
-    required this.readable,
-  }) : _plaintext = text;
+    required bool readable,
+  }) : _plaintext = text,
+       _authenticated = readable;
 
   final LoomMessageRecord record;
   final String _plaintext;
   // Weak keys retain decoded content only as long as this readable snapshot.
   // Lock/logout clears the snapshots; no durable plaintext cache is introduced.
   static final _decoded = Expando<LoomMessageContent>();
-  LoomMessageContent get content => readable
-      ? (_decoded[this] ??= LoomMessageContent.decode(_plaintext))
+  final bool _authenticated;
+  static const _invalid = LoomMessageContent(text: 'Invalid message format');
+  LoomMessageContent _parse() {
+    try {
+      return LoomMessageContent.decode(_plaintext);
+    } on FormatException {
+      LoomDiagnostics.count(LoomFault.document);
+      return _invalid;
+    } on TypeError {
+      LoomDiagnostics.count(LoomFault.document);
+      return _invalid;
+    } on StackOverflowError {
+      LoomDiagnostics.count(LoomFault.document);
+      return _invalid;
+    }
+  }
+
+  LoomMessageContent get content => _authenticated
+      ? (_decoded[this] ??= _parse())
       : const LoomMessageContent();
-  String get text => readable ? content.preview : _plaintext;
-  final bool readable;
+  bool get readable => _authenticated && !identical(content, _invalid);
+  String get text => _authenticated ? content.preview : _plaintext;
 
   /// Keep the anchor's list identity and the complete authenticated document.
   /// The public text getter is a lossy preview for lists and search.
@@ -291,6 +310,13 @@ class LoomMessagingSessionController extends ChangeNotifier
   DateTime? _ownDevicesCachedAt;
   bool _displayNameHydrationRunning = false;
   Timer? _sendRetry;
+  DateTime? _lastServiceEvidence;
+  void _connected() {
+    _lastServiceEvidence = DateTime.now().toUtc();
+    status = LoomMessagingSessionStatus.ready;
+    connectivity = LoomConnectivityState.online;
+  }
+
   bool _sendDrainRunning = false;
   bool _sendDrainRequested = false;
   Future<void>? _syncFuture;
@@ -817,7 +843,8 @@ class LoomMessagingSessionController extends ChangeNotifier
   }
 
   bool get isSynchronizing => _syncFuture != null;
-  int get pendingSendCount => _disposed ? 0 : (_store?.pendingSendCount ?? 0);
+  int get pendingSendCount =>
+      _disposed ? 0 : (_store?.unconfirmedSendCount ?? 0);
 
   Future<void> markConversationRead(String conversationId) async {
     final ownAddress = onboarding.receipt?.address;
@@ -937,6 +964,13 @@ class LoomMessagingSessionController extends ChangeNotifier
         ..write(last.record.clientId);
       // Live updates retain the anchor, list length and delivery state.
       for (final item in messages) {
+        buffer
+          ..write('^')
+          ..write(item.record.clientId)
+          ..write(':')
+          ..write(item.record.deliveryState.name)
+          ..write(item.record.transportPath.name)
+          ..write(item.readable);
         final point = item.content.location;
         if (point?['session'] != null) {
           buffer.write((
@@ -946,18 +980,6 @@ class LoomMessagingSessionController extends ChangeNotifier
             point?['stopped'],
           ));
         }
-      }
-      // Delivery receipts for messages other than the newest one must still
-      // change the signature, or a second tick would wait for the next event.
-      final tail = messages.length <= 6
-          ? messages
-          : messages.sublist(messages.length - 6);
-      for (final message in tail) {
-        buffer
-          ..write('^')
-          ..write(message.record.clientId)
-          ..write(':')
-          ..write(message.record.deliveryState.name);
       }
       final folds = messageFolds[conversation.id];
       if (folds != null && folds.isNotEmpty) {
@@ -1364,6 +1386,7 @@ class LoomMessagingSessionController extends ChangeNotifier
       }
 
       await engine.synchronize();
+      if (!_disposed) _connected();
       if (_disposed) {
         return;
       }
@@ -1399,11 +1422,21 @@ class LoomMessagingSessionController extends ChangeNotifier
       if (_disposed) {
         return;
       }
-      await _refreshLocal();
-      status = LoomMessagingSessionStatus.offline;
-      connectivity = LoomConnectivityState.nodeUnreachable;
+      LoomDiagnostics.count(LoomFault.sync);
+      final last = _lastServiceEvidence;
+      if (last == null ||
+          DateTime.now().toUtc().difference(last) >
+              const Duration(seconds: 15)) {
+        status = LoomMessagingSessionStatus.offline;
+        connectivity = LoomConnectivityState.nodeUnreachable;
+      }
       errorMessage = _safeError(error);
-      notifyIfPresentationChanged();
+      try {
+        await _refreshLocal();
+      } catch (_) {
+        LoomDiagnostics.count(LoomFault.localRefresh);
+      }
+      if (!_disposed) notifyIfPresentationChanged();
     }
   }
 
@@ -2890,6 +2923,7 @@ class LoomMessagingSessionController extends ChangeNotifier
     if (_disposed) {
       return;
     }
+    _lastServiceEvidence = null;
     final epoch = ++_realtimeEpoch;
     LoomTransportDiagnostics.event(
       'messaging_network_generation_observed',
@@ -2958,6 +2992,7 @@ class LoomMessagingSessionController extends ChangeNotifier
             }
           }
           _engine?.applyRealtimeEvent(event);
+          _connected();
           await _refreshLocal();
           if (!_disposed && expectedEpoch == _realtimeEpoch) {
             _scheduleRealtimeNotify();
@@ -2984,6 +3019,8 @@ class LoomMessagingSessionController extends ChangeNotifier
         await connection.dispose();
         return;
       }
+      _connected();
+      notifyIfPresentationChanged();
       LoomTransportDiagnostics.event(
         'realtime_connected',
         networkGeneration: LoomDefaultNetworkGeneration.current.generation,
@@ -3096,7 +3133,11 @@ class LoomMessagingSessionController extends ChangeNotifier
       if (_disposed) {
         return;
       }
+      final rejected = _store?.invalidHistoryRows;
       final records = _historyWindow(conversation.id);
+      if (rejected != _store?.invalidHistoryRows) {
+        LoomDiagnostics.count(LoomFault.history);
+      }
       final messages = <LoomVisibleMessage>[];
       for (final record in records) {
         if (_disposed ||
@@ -3349,9 +3390,7 @@ class LoomMessagingSessionController extends ChangeNotifier
     List<String> ephemeralRows,
   ) {
     if (message.record.type != LoomMessageType.system) {
-      return message.readable
-          ? null
-          : const LoomFoldClassification(hidden: true);
+      return null;
     }
     if (!message.readable) {
       return const LoomFoldClassification(hidden: true);

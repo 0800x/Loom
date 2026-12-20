@@ -375,6 +375,42 @@ void main() {
     expect(store.nextSendDeadline(), isNull);
   });
 
+  for (final days in [1, 14, 30]) {
+    test('outbox after $days days: custody, duplicate receipt and retry',
+        () async {
+      final store = LoomMessagingStore.openInMemory();
+      addTearDown(store.close);
+      final api = _ControlledApi()..offline = true;
+      final engine = _engine(store, api);
+      addTearDown(engine.dispose);
+      final message =
+          await engine.queueText(conversationId: 'conv-1', plaintext: 'test');
+      await engine.flushDue();
+      final later = DateTime.now().toUtc().add(Duration(days: days));
+      expect(store.dueOperations(later).single.clientId, message.clientId);
+      expect(store.unconfirmedSendCount, 1);
+      void apply(String kind, String eventId) => engine.applyRealtimeEvent(
+              LoomSyncEvent(eventId: eventId, kind: kind, order: 1, payload: {
+            'clientId': message.clientId,
+            'deliveryEvidence': 'recipient-device'
+          }));
+      apply('message.nodeAccepted', 'custody');
+      expect(store.messageByClientId(message.clientId)!.deliveryState,
+          LoomDeliveryState.sent);
+      expect(store.unconfirmedSendCount, 0);
+      expect(store.pendingSendCount, 1);
+      apply('message.delivered', 'recipient');
+      apply('message.delivered', 'recipient');
+      store.retryPendingSends();
+      api.offline = false;
+      await engine.flushDue();
+      expect(store.listMessages('conv-1').single.deliveryState,
+          LoomDeliveryState.delivered);
+      expect(store.pendingSendCount, 0);
+      expect(api.attempts.map((pair) => pair.$1).toSet(), {message.clientId});
+    });
+  }
+
   test('late HTTP acknowledgement cannot downgrade a read receipt', () async {
     final store = LoomMessagingStore.openInMemory();
     addTearDown(store.close);

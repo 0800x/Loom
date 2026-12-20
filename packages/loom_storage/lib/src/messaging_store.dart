@@ -921,8 +921,22 @@ class LoomMessagingStore {
                ORDER BY created_at DESC, created_order DESC, id DESC LIMIT ?''',
               [conversationId, beforeOrder, limit],
             );
-    return rows.map(_messageFromRow).toList(growable: false);
+    final messages = <LoomMessageRecord>[];
+    for (final row in rows) {
+      try {
+        messages.add(_messageFromRow(row));
+      } on FormatException {
+        invalidHistoryRows++;
+      } on ArgumentError {
+        invalidHistoryRows++;
+      } on TypeError {
+        invalidHistoryRows++;
+      }
+    }
+    return messages;
   }
+
+  int invalidHistoryRows = 0;
 
   /// Read locally first. Client IDs survive DTN/server ID reconciliation, while
   /// the server cursor is queued only for messages with a server-assigned order.
@@ -1121,6 +1135,19 @@ class LoomMessagingStore {
       'SELECT 1 FROM pending_operations WHERE operation_id = ?',
       [operationId],
     ).isNotEmpty;
+  }
+
+  /// Server reconciliation may still be pending after a nearby receipt.
+  int get unconfirmedSendCount {
+    _requireOpen();
+    return _db
+            .select(
+              "SELECT count(*) AS n FROM pending_operations p JOIN messages m "
+              "ON m.client_id=p.client_id WHERE p.kind='sendMessage' "
+              "AND m.delivery_state IN ('queued','sending')",
+            )
+            .first['n']
+        as int;
   }
 
   int get pendingSendCount {

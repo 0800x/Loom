@@ -123,7 +123,8 @@ class _ConversationPaneState extends State<_ConversationPane>
     }
     final ids = _messagesByClientId.keys.toSet();
     final inserted = ids.difference(_knownMessages);
-    final nearBottom = !messageScroll.hasClients || messageScroll.offset <= 80;
+    final nearBottom =
+        messageScroll.positions.length != 1 || messageScroll.offset <= 80;
     final latest = _latestMessageAt;
     final newTail = all.any(
       (m) =>
@@ -148,7 +149,7 @@ class _ConversationPaneState extends State<_ConversationPane>
       if (!nearBottom) {
         for (final key in _messageKeys.values) {
           final box = key.currentContext?.findRenderObject();
-          if (box is RenderBox && box.hasSize) {
+          if (box is RenderBox && box.attached && box.hasSize) {
             final y = box.localToGlobal(Offset.zero).dy;
             if (y >= 90 && y <= MediaQuery.sizeOf(context).height - 140) {
               anchor = key;
@@ -179,7 +180,7 @@ class _ConversationPaneState extends State<_ConversationPane>
           }
         } else if (anchor != null && anchorY != null) {
           final box = anchor.currentContext?.findRenderObject();
-          if (box is RenderBox && box.hasSize) {
+          if (box is RenderBox && box.attached && box.hasSize) {
             final delta = anchorY - box.localToGlobal(Offset.zero).dy;
             if (delta.abs() > .5) {
               messageScroll.jumpTo(
@@ -222,7 +223,7 @@ class _ConversationPaneState extends State<_ConversationPane>
           (WidgetsBinding.instance.lifecycleState != null &&
               WidgetsBinding.instance.lifecycleState !=
                   AppLifecycleState.resumed) ||
-          (messageScroll.hasClients && messageScroll.offset > 80)) {
+          (messageScroll.positions.length == 1 && messageScroll.offset > 80)) {
         return;
       }
       final id = widget.conversation?.id;
@@ -465,9 +466,21 @@ class _ConversationPaneState extends State<_ConversationPane>
       ++_scrollEpoch;
       _observeMessages(initial: true);
       if (!widget.preview) _startOpenChoreo();
-      if (messageScroll.hasClients) {
-        messageScroll.jumpTo(widget.drafts.scrollOffsets[_draftId] ?? 0);
-      }
+      final generation = _scrollEpoch;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted ||
+            generation != _scrollEpoch ||
+            messageScroll.positions.length != 1)
+          return;
+        final position = messageScroll.position;
+        if (!position.hasContentDimensions) return;
+        final saved = widget.drafts.scrollOffsets[_draftId] ?? 0;
+        position.jumpTo(
+          saved
+              .clamp(position.minScrollExtent, position.maxScrollExtent)
+              .toDouble(),
+        );
+      });
     } else {
       _observeMessages();
     }
