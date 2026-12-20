@@ -408,6 +408,9 @@ void main() {
         find.text('File'),
         findsOneWidget,
       ); // encrypted generic files are supported
+      await tester.tap(find.text('More').last);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('attachment-tools')), findsOneWidget);
       expect(find.text('GIF'), findsOneWidget); // GIF sending is supported
       await tester.ensureVisible(find.text('Paste text'));
       await tester.pumpAndSettle();
