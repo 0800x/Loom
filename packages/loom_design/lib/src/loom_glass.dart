@@ -248,12 +248,12 @@ class LoomGlassSurface extends StatelessWidget {
 
     if (liveBackdrop) {
       final sigma =
-          (effectiveBlur * (quality == LoomGlassQuality.reduced ? .55 : .62))
+          (effectiveBlur * (quality == LoomGlassQuality.reduced ? .85 : .76))
               .clamp(3.0, 18.0)
               .toDouble();
       final tint = accessibility.highContrast
           ? LoomOpacity.highContrastSurface
-          : (effectiveAlpha * .72).clamp(LoomGlassRecipes.liveTintFloor, 1.0);
+          : (effectiveAlpha * .69).clamp(LoomGlassRecipes.liveTintFloor, 1.0);
       final edge =
           dark ? LoomOpacity.glassEdgeDark : LoomOpacity.glassEdgeLight;
       return DecoratedBox(

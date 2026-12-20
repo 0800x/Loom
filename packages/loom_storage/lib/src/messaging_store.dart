@@ -63,7 +63,46 @@ class LoomMessagingStore {
 
   void _migrate() {
     final versionRow = _db.select('PRAGMA user_version').first;
-    final version = versionRow.values.first as int;
+    var version = versionRow.values.first as int;
+    // Older SQLCipher exports copied the tables but left user_version at zero.
+    // Recognize only the complete v7 layout. Unknown databases stay untouched.
+    if (version == 0) {
+      final tables =
+          _db
+              .select(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'",
+              )
+              .map((row) => row['name'])
+              .toSet();
+      if (tables.isNotEmpty) {
+        if (!tables.containsAll(const [
+              'conversations',
+              'messages',
+              'pending_operations',
+              'sync_state',
+              'seen_events',
+              'local_read_messages',
+              'local_read_state',
+              'nearby_receipt_outbox',
+              'local_deleted_messages',
+              'local_hidden_conversations',
+              'local_conversation_preferences',
+              'blocked_addresses',
+              'message_search',
+              'message_search_state',
+            ]) ||
+            !_db
+                .select('PRAGMA table_info(messages)')
+                .any((row) => row['name'] == 'transport_path') ||
+            _db.select('PRAGMA quick_check').single.values.first != 'ok') {
+          throw StateError(
+            'Unrecognized messaging schema. Existing data was preserved.',
+          );
+        }
+        _db.execute('PRAGMA user_version = 7');
+        version = 7;
+      }
+    }
     if (version > 7) {
       throw StateError(
         'Loom database schema $version is newer than supported schema 7',

@@ -106,6 +106,24 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel> {
           (0xFF14B8A6, tr(context, 'Teal', 'سبزآبی')),
           (0xFFEC4899, tr(context, 'Pink', 'صورتی')),
           (0xFFF59E0B, tr(context, 'Amber', 'کهربایی')),
+          (0xFF0066FF, tr(context, 'Azure', 'لاجوردی')),
+          (0xFF0284C7, tr(context, 'Sky', 'آسمانی')),
+          (0xFF0891B2, tr(context, 'Cyan', 'فیروزه‌ای')),
+          (0xFF4F46E5, tr(context, 'Indigo', 'نیلی')),
+          (0xFF6D28D9, tr(context, 'Iris', 'زنبقی')),
+          (0xFFA855F7, tr(context, 'Orchid', 'ارغوانی')),
+          (0xFFC026D3, tr(context, 'Magenta', 'سرخابی')),
+          (0xFFE11D48, tr(context, 'Rose', 'گل‌سرخی')),
+          (0xFFDC2626, tr(context, 'Ruby', 'یاقوتی')),
+          (0xFFF97316, tr(context, 'Orange', 'نارنجی')),
+          (0xFFD97706, tr(context, 'Copper', 'مسی')),
+          (0xFFA16207, tr(context, 'Gold', 'طلایی')),
+          (0xFF65A30D, tr(context, 'Lime', 'لیمویی')),
+          (0xFF16A34A, tr(context, 'Leaf', 'سبز')),
+          (0xFF059669, tr(context, 'Emerald', 'زمردی')),
+          (0xFF0F766E, tr(context, 'Jade', 'یشمی')),
+          (0xFF64748B, tr(context, 'Slate', 'سربی')),
+          (0xFF78716C, tr(context, 'Stone', 'سنگی')),
         ])
           _AccentSwatch(
             label: option.$2,
@@ -128,25 +146,116 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel> {
       _section(
         context,
         tr(context, 'Music player', 'پخش‌کنندهٔ موسیقی'),
-        ValueListenableBuilder<bool>(
-          valueListenable: loomMusicAtTop,
-          builder: (context, top, _) => SizedBox(
-            width: double.infinity,
-            child: SegmentedButton<bool>(
-              segments: [
-                ButtonSegment(
-                  value: true,
-                  label: Text(tr(context, 'Top', 'بالا')),
-                ),
-                ButtonSegment(
-                  value: false,
-                  label: Text(tr(context, 'Bottom', 'پایین')),
-                ),
-              ],
-              selected: {top},
-              onSelectionChanged: (v) => loomMusicAtTop.select(v.single),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AnimatedBuilder(
+              animation: Listenable.merge([loomMusicAtTop, loomMusicCompact]),
+              builder: (context, _) {
+                final mini = loomMusicCompact.value;
+                final p = context.loom;
+                return ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: SizedBox(
+                    height: 136,
+                    child: LoomWallpaperBackdrop(
+                      child: Stack(
+                        children: [
+                          Center(
+                            child: Icon(
+                              LoomIcons.music_note_rounded,
+                              color: p.primary.withValues(alpha: .5),
+                              size: 52,
+                            ),
+                          ),
+                          AnimatedAlign(
+                            duration:
+                                LoomAccessibility.fromContext(
+                                  context,
+                                ).reduceMotion
+                                ? Duration.zero
+                                : LoomMotion.base,
+                            curve: Curves.easeOutCubic,
+                            alignment: loomMusicAtTop.value
+                                ? Alignment.topCenter
+                                : Alignment.bottomCenter,
+                            child: Padding(
+                              padding: const EdgeInsets.all(8),
+                              child: FractionallySizedBox(
+                                widthFactor: mini ? .66 : 1,
+                                child: LoomGlassSurface(
+                                  radius: mini ? 28 : 16,
+                                  liveBackdrop: true,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 8,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        LoomIcons.music_note_rounded,
+                                        color: p.primary,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          'Loom',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: Theme.of(
+                                            context,
+                                          ).textTheme.labelLarge,
+                                        ),
+                                      ),
+                                      const Icon(LoomIcons.pause_rounded),
+                                      if (!mini)
+                                        const Icon(LoomIcons.close_rounded),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
-          ),
+            const SizedBox(height: 8),
+            ValueListenableBuilder<bool>(
+              valueListenable: loomMusicAtTop,
+              builder: (context, top, _) => SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<bool>(
+                  segments: [
+                    ButtonSegment(
+                      value: true,
+                      label: Text(tr(context, 'Top', 'بالا')),
+                    ),
+                    ButtonSegment(
+                      value: false,
+                      label: Text(tr(context, 'Bottom', 'پایین')),
+                    ),
+                  ],
+                  selected: {top},
+                  onSelectionChanged: (v) => loomMusicAtTop.select(v.single),
+                ),
+              ),
+            ),
+            ValueListenableBuilder<bool>(
+              valueListenable: loomMusicCompact,
+              builder: (context, small, _) => SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  tr(context, 'Compact player', 'پخش‌کنندهٔ جمع‌وجور'),
+                ),
+                value: small,
+                onChanged: loomMusicCompact.select,
+              ),
+            ),
+          ],
         ),
       ),
       _section(

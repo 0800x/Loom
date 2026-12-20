@@ -108,8 +108,57 @@ class _LocationShareSheetState extends State<_LocationShareSheet> {
                                 });
                               },
                       ),
+                      Positioned(
+                        left: 12,
+                        right: 12,
+                        bottom: 24,
+                        child: LoomGlassSurface(
+                          radius: 27,
+                          liveBackdrop: true,
+                          strength: LoomGlassStrength.strong,
+                          child: TextButton.icon(
+                            style: TextButton.styleFrom(
+                              foregroundColor: context.loom.primaryStrong,
+                              minimumSize: const Size(0, 48),
+                            ),
+                            icon: Icon(
+                              live
+                                  ? LoomIcons.share_location_outlined
+                                  : LoomIcons.send_rounded,
+                            ),
+                            label: Text(
+                              live
+                                  ? tr(
+                                      context,
+                                      'Share for $minutes min',
+                                      'اشتراک برای $minutes دقیقه',
+                                    )
+                                  : touched
+                                  ? tr(
+                                      context,
+                                      'Send selected pin',
+                                      'ارسال نقطه انتخابی',
+                                    )
+                                  : tr(
+                                      context,
+                                      'Send current location',
+                                      'ارسال موقعیت فعلی',
+                                    ),
+                            ),
+                            onPressed: !ready || (busy && !touched)
+                                ? null
+                                : () => Navigator.pop(context, (
+                                    duration: Duration(
+                                      minutes: live ? minutes : 0,
+                                    ),
+                                    point: pin,
+                                    position: position,
+                                  )),
+                          ),
+                        ),
+                      ),
                       PositionedDirectional(
-                        bottom: 32,
+                        top: 12,
                         end: 10,
                         child: LoomGlassSurface(
                           radius: 25,
@@ -233,51 +282,6 @@ class _LocationShareSheetState extends State<_LocationShareSheet> {
                               onSelectionChanged: (v) =>
                                   setState(() => minutes = v.single),
                             ),
-                          const SizedBox(height: 6),
-                          LoomGlassSurface(
-                            radius: 27,
-                            liveBackdrop: true,
-                            tint: context.loom.primary.withValues(alpha: .21),
-                            child: TextButton.icon(
-                              style: TextButton.styleFrom(
-                                foregroundColor: context.loom.primaryStrong,
-                                minimumSize: const Size(0, 48),
-                              ),
-                              icon: Icon(
-                                live
-                                    ? LoomIcons.share_location_outlined
-                                    : LoomIcons.send_rounded,
-                              ),
-                              label: Text(
-                                live
-                                    ? tr(
-                                        context,
-                                        'Share for $minutes min',
-                                        'اشتراک برای $minutes دقیقه',
-                                      )
-                                    : touched
-                                    ? tr(
-                                        context,
-                                        'Send selected pin',
-                                        'ارسال نقطه انتخابی',
-                                      )
-                                    : tr(
-                                        context,
-                                        'Send current location',
-                                        'ارسال موقعیت فعلی',
-                                      ),
-                              ),
-                              onPressed: !ready || (busy && !touched)
-                                  ? null
-                                  : () => Navigator.pop(context, (
-                                      duration: Duration(
-                                        minutes: live ? minutes : 0,
-                                      ),
-                                      point: pin,
-                                      position: position,
-                                    )),
-                            ),
-                          ),
                         ],
                       ),
                     ),

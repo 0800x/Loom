@@ -122,7 +122,21 @@ abstract final class LoomDbEncryption {
     if (await backup.exists() && !await source.exists()) {
       await backup.rename(path);
     }
-    if (!await source.exists()) return;
+    if (!await source.exists()) {
+      for (final suffix in ['-wal', '-journal', '.sqlcipher-migration.tmp']) {
+        if (await File('$path$suffix').exists()) {
+          throw StateError(
+            'Incomplete database migration. Keep the existing files for recovery.',
+          );
+        }
+      }
+      return;
+    }
+    if (await source.length() == 0) {
+      throw StateError(
+        'Empty database file. Keep the existing files for recovery.',
+      );
+    }
 
     // First try the configured key. A successful schema read means this is
     // already a SQLCipher database for the active account. If a backup remains
@@ -158,6 +172,14 @@ abstract final class LoomDbEncryption {
       // key cannot be treated as plaintext and is never overwritten.
       plain.select('SELECT count(*) FROM sqlite_master');
       plaintextConfirmed = true;
+      final schema =
+          plain.select('PRAGMA user_version').single.values.first as int;
+      final counts = <String, int>{};
+      for (final table in ['conversations', 'messages', 'pending_operations']) {
+        counts[table] =
+            plain.select('SELECT count(*) FROM $table').single.values.first
+                as int;
+      }
       final keyHex = LoomSqliteEncryption.keyHex;
       if (keyHex == null) {
         throw StateError('SQLCipher key was not configured');
@@ -169,6 +191,17 @@ abstract final class LoomDbEncryption {
       );
       try {
         plain.select("SELECT sqlcipher_export('loom_encrypted')");
+        plain.execute('PRAGMA loom_encrypted.user_version = $schema');
+        for (final entry in counts.entries) {
+          if (plain
+                  .select('SELECT count(*) FROM loom_encrypted.${entry.key}')
+                  .single
+                  .values
+                  .first !=
+              entry.value) {
+            throw StateError('Incomplete encrypted database export');
+          }
+        }
       } finally {
         plain.execute('DETACH DATABASE loom_encrypted');
       }

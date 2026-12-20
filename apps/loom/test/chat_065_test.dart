@@ -42,7 +42,17 @@ void main() {
     final send = tester.getRect(find.byKey(const ValueKey('composer-action')));
     expect(bounds.contains(send.center), isTrue);
     expect(send.bottom, lessThanOrEqualTo(bounds.bottom));
-    await tester.tap(find.byTooltip('Search messages'));
+    expect(find.byTooltip('Audio call'), findsOneWidget);
+    await tester.tap(find.byTooltip('Emoji and GIFs'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('GIFs'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Import GIF'), findsOneWidget);
+    await tester.tap(find.byTooltip('Keyboard'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Conversation menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Search messages'));
     await tester.pumpAndSettle();
     final search = find.byKey(const ValueKey('message-search-preview'));
     expect(tester.getCenter(search).dy, lessThan(120));

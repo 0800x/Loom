@@ -81,6 +81,10 @@ abstract final class LoomAccountRegistry {
   static Future<LoomAccountRegistryState> load() async {
     final file = await _file();
     if (!await file.exists()) {
+      final backup = File('${file.path}.bak');
+      if (await backup.exists()) await backup.rename(file.path);
+    }
+    if (!await file.exists()) {
       return const LoomAccountRegistryState(
         accounts: <LoomAccountEntry>[],
         activeId: null,

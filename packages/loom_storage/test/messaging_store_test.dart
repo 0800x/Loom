@@ -3,9 +3,40 @@ import 'dart:io';
 
 import 'package:loom_models/loom_models.dart';
 import 'package:loom_storage/loom_storage.dart';
+import 'package:sqlite3/sqlite3.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test(
+    'a SQLCipher export missing its version retains conversations across two opens',
+    () {
+      final dir = Directory.systemTemp.createTempSync('loom-export');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final path = '${dir.path}/messages.db';
+      var store = LoomMessagingStore.openFile(path);
+      store.upsertConversation(
+        const LoomConversation(
+          id: 'one',
+          kind: LoomConversationKind.direct,
+          peerAddress: 'peer',
+          updatedOrder: 0,
+          unreadCount: 0,
+          isMuted: false,
+          isPinned: false,
+        ),
+      );
+
+      store.close();
+      sqlite3.open(path)
+        ..execute('PRAGMA user_version = 0')
+        ..dispose();
+      for (var i = 0; i < 2; i++) {
+        store = LoomMessagingStore.openFile(path);
+        expect(store.listConversations().single.id, 'one');
+        store.close();
+      }
+    },
+  );
   test(
     'receipt retries survive reopen and confirmed duplicates stay closed',
     () {

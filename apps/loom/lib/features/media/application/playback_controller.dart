@@ -12,6 +12,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:audio_metadata_reader/audio_metadata_reader.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 
 import 'package:loom_crypto_bridge/loom_crypto_bridge.dart';
 import 'package:flutter/widgets.dart';
@@ -245,10 +246,20 @@ class LoomPlaybackController extends ChangeNotifier
     ).create(recursive: true);
     final folder = await root.createTemp('track_');
     try {
-      final copy = await file.copy('${folder.path}/track.m4a');
+      final format = await _audioFormat(file);
+      final copy = await file.copy('${folder.path}/track.$format');
       final tags = await compute(_musicTags, copy.path);
       File? cover;
-      final bytes = tags.$3;
+      var bytes = tags.$3;
+      if (bytes == null && Platform.isAndroid) {
+        try {
+          bytes = await const MethodChannel(
+            'loom/music_art',
+          ).invokeMethod<Uint8List>('embedded', copy.path);
+        } catch (_) {
+          /* A missing picture must not break playback. */
+        }
+      }
       if (bytes != null) {
         cover = File('${folder.path}/cover');
         await cover.writeAsBytes(bytes, flush: true);
@@ -939,12 +950,28 @@ class LoomMusicTrack {
   final int bytes;
 }
 
+Future<String> _audioFormat(File file) async {
+  final header = await file.open();
+  try {
+    final bytes = await header.read(12);
+    final magic = String.fromCharCodes(bytes);
+    if (magic.startsWith('ID3') ||
+        (bytes.length > 1 && bytes.first == 255 && (bytes[1] & 224) == 224))
+      return 'mp3';
+    if (magic.startsWith('fLaC')) return 'flac';
+    if (magic.startsWith('OggS')) return 'ogg';
+    if (magic.startsWith('RIFF')) return 'wav';
+    return 'm4a';
+  } finally {
+    await header.close();
+  }
+}
+
 (String?, String?, Uint8List?) _musicTags(String path) {
   try {
     final tags = readMetadata(File(path), getImage: true);
     final covers = tags.pictures.where(
-      (p) =>
-          p.bytes.length <= 4 * 1024 * 1024 && p.mimetype.startsWith('image/'),
+      (p) => p.bytes.isNotEmpty && p.bytes.length <= 8 * 1024 * 1024,
     );
     return (
       tags.title,

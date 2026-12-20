@@ -875,11 +875,7 @@ class _LoomAppState extends State<LoomApp> with SingleTickerProviderStateMixin {
                       }
                     },
                     child: LoomGlassScope(
-                      quality:
-                          Platform.isAndroid &&
-                              glassQuality == LoomGlassQuality.high
-                          ? LoomGlassQuality.reduced
-                          : glassQuality,
+                      quality: glassQuality,
                       child: MaterialApp(
                         navigatorKey: navigatorKey,
                         navigatorObservers: <NavigatorObserver>[

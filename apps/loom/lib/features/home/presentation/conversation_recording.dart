@@ -242,6 +242,7 @@ class _InlineVoiceComposer extends StatefulWidget {
     required this.sending,
     required this.onSend,
     required this.onAttach,
+    required this.expressions,
     required this.onVoiceSend,
     required this.onVideoSend,
     this.onContentInserted,
@@ -254,6 +255,7 @@ class _InlineVoiceComposer extends StatefulWidget {
   final FocusNode focusNode;
   final bool enabled, sending;
   final VoidCallback? onSend, onAttach;
+  final Widget expressions;
   final Future<bool> Function(File, Duration) onVideoSend;
   final Future<bool> Function(File, List<double>, Duration) onVoiceSend;
   @override
@@ -1038,6 +1040,7 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
               ),
             ),
           LoomGlassComposer(
+            leading: active || _retaking ? null : widget.expressions,
             onContentInserted: widget.onContentInserted,
             controller: widget.controller,
             focusNode: widget.focusNode,

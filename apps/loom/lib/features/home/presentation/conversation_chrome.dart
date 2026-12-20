@@ -34,7 +34,7 @@ class _ConversationHeader extends StatelessWidget {
   final models.LoomConversation? conversation;
   final bool archived;
 
-  Widget _glass(Widget child, {bool live = false}) => LoomGlassSurface(
+  Widget _glass(Widget child, {bool live = true}) => LoomGlassSurface(
     blur: live,
     liveBackdrop: live,
     radius: 32,
@@ -219,13 +219,15 @@ class _ConversationHeader extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       IconButton(
-                        onPressed: onSearch,
-                        tooltip: tr(
-                          context,
-                          'Search messages',
-                          'جستجوی پیام‌ها',
+                        onPressed: canCall ? () => onMenu("call") : onSearch,
+                        tooltip: canCall
+                            ? tr(context, 'Audio call', 'تماس صوتی')
+                            : tr(context, 'Search messages', 'جستجوی پیام‌ها'),
+                        icon: Icon(
+                          canCall
+                              ? LoomIcons.call_outlined
+                              : LoomIcons.search_rounded,
                         ),
-                        icon: const Icon(LoomIcons.search_rounded),
                         constraints: const BoxConstraints(
                           minWidth: 44,
                           minHeight: 52,

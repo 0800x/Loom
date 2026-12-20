@@ -59,6 +59,28 @@ class MainActivity : AudioServiceActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val health = getSharedPreferences("loom_health", MODE_PRIVATE)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "loom/music_art").setMethodCallHandler { call, result ->
+            if (call.method != "embedded") {
+                result.notImplemented()
+            } else {
+                val path = call.arguments as? String
+                Thread {
+                    val bytes = runCatching {
+                        val root = java.io.File(cacheDir, "loom_music_library").canonicalFile
+                        val file = java.io.File(requireNotNull(path)).canonicalFile
+                        require(file.parentFile?.parentFile == root && file.name.startsWith("track."))
+                        val reader = android.media.MediaMetadataRetriever()
+                        try {
+                            reader.setDataSource(file.path)
+                            reader.embeddedPicture?.takeIf { it.size in 1..8388608 }
+                        } finally {
+                            reader.release()
+                        }
+                    }.getOrNull()
+                    runOnUiThread { result.success(bytes) }
+                }.start()
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "loom/health").setMethodCallHandler { call, result ->
             when (call.method) {
                 "fault" -> {

@@ -426,6 +426,8 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
     }
   }
 
+  String? _letter;
+
   @override
   Widget build(BuildContext context) {
     final people = _people;
@@ -436,7 +438,7 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
       animation: people,
       builder: (context, _) {
         final query = search.text.trim().toLowerCase();
-        final contacts =
+        final matches =
             people.contacts
                 .where(
                   (c) =>
@@ -450,6 +452,13 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
                   b.displayName.toLowerCase(),
                 ),
               );
+        final alphabet = matches.map((c) => _initial(c.displayName)).toSet();
+        final filter = query.isEmpty && alphabet.contains(_letter)
+            ? _letter
+            : null;
+        final contacts = filter == null
+            ? matches
+            : matches.where((c) => _initial(c.displayName) == filter).toList();
         final p = context.loom;
         final title = widget.selectForCall
             ? tr(context, 'New call', 'تماس جدید')
@@ -566,8 +575,45 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
                           ),
                         ),
                       ),
+                      if (query.isEmpty && alphabet.length > 1)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                          child: LoomGlassSurface(
+                            radius: 25,
+                            liveBackdrop: true,
+                            child: SizedBox(
+                              height: 48,
+                              child: ListView(
+                                scrollDirection: Axis.horizontal,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                ),
+                                children: [
+                                  for (final initial in <String?>[
+                                    null,
+                                    ...alphabet,
+                                  ])
+                                    TextButton(
+                                      style: TextButton.styleFrom(
+                                        minimumSize: const Size(44, 44),
+                                        backgroundColor: initial == filter
+                                            ? p.primary.withValues(alpha: .2)
+                                            : Colors.transparent,
+                                      ),
+                                      onPressed: () =>
+                                          setState(() => _letter = initial),
+                                      child: Text(
+                                        initial ?? tr(context, 'All', 'همه'),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
                       Expanded(
                         child: ListView(
+                          key: ValueKey(filter),
                           keyboardDismissBehavior:
                               ScrollViewKeyboardDismissBehavior.onDrag,
                           padding: EdgeInsets.fromLTRB(
@@ -825,16 +871,37 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
                                     );
                                   }
                                 },
-                                trailing: IconButton(
-                                  tooltip: tr(
-                                    context,
-                                    'Contact options',
-                                    'گزینه‌های مخاطب',
-                                  ),
-                                  icon: const Icon(
-                                    LoomIcons.more_horiz_rounded,
-                                  ),
-                                  onPressed: () => _contactMenu(contacts[i]),
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (!widget.selectForChat &&
+                                        !widget.selectForCall &&
+                                        MediaQuery.sizeOf(context).width >=
+                                            360 &&
+                                        contacts[i].securityState !=
+                                            LoomContactSecurityState.changed)
+                                      IconButton(
+                                        tooltip: tr(context, 'Call', 'تماس'),
+                                        onPressed: () =>
+                                            _call(contacts[i].canonicalAddress),
+                                        icon: Icon(
+                                          LoomIcons.call_outlined,
+                                          color: p.primary,
+                                        ),
+                                      ),
+                                    IconButton(
+                                      tooltip: tr(
+                                        context,
+                                        'Contact options',
+                                        'گزینه‌های مخاطب',
+                                      ),
+                                      icon: const Icon(
+                                        LoomIcons.more_horiz_rounded,
+                                      ),
+                                      onPressed: () =>
+                                          _contactMenu(contacts[i]),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
@@ -877,7 +944,7 @@ class _PersonRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: LoomGlassSurface(
         radius: 25,
-        blur: false,
+        liveBackdrop: true,
         tint: context.loom.surfaceElevated.withValues(alpha: .43),
         child: LoomDetailTile(
           tileColor: Colors.transparent,

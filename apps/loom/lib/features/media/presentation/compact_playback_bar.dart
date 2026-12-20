@@ -10,16 +10,18 @@ import '../../../app/loom_strings.dart';
 import '../application/playback_controller.dart';
 import 'playback_host.dart' show showLoomPlaybackDetails;
 
-final loomMusicAtTop = _DockPosition();
+final loomMusicAtTop = _DockPosition('music-dock');
+final loomMusicCompact = _DockPosition('music-compact');
 
 class _DockPosition extends ValueNotifier<bool> {
-  _DockPosition() : super(false) {
+  final String name;
+  _DockPosition(this.name) : super(false) {
     unawaited(_read());
   }
   bool _edited = false;
   Future<void> _pending = Future.value();
   Future<File> _file() async =>
-      File('${(await getApplicationSupportDirectory()).path}/music-dock');
+      File('${(await getApplicationSupportDirectory()).path}/$name');
   Future<void> _read() async {
     try {
       final top = await (await _file()).readAsString();
@@ -57,7 +59,7 @@ class LoomCompactPlaybackBar extends StatelessWidget {
     final playback = LoomPlaybackController.instance;
     final reduceMotion = LoomAccessibility.fromContext(context).reduceMotion;
     return AnimatedBuilder(
-      animation: Listenable.merge([playback, loomMusicAtTop]),
+      animation: Listenable.merge([playback, loomMusicAtTop, loomMusicCompact]),
       builder: (context, _) {
         final visible =
             top == loomMusicAtTop.value &&
@@ -82,7 +84,15 @@ class LoomCompactPlaybackBar extends StatelessWidget {
                       top: top ? MediaQuery.paddingOf(context).top : 0,
                     ),
                   ),
-                  child: _CompactPlaybackBarBody(playback: playback),
+                  child: Align(
+                    heightFactor: 1,
+                    alignment: Alignment.center,
+                    child: AnimatedSize(
+                      duration: reduceMotion ? Duration.zero : LoomMotion.base,
+                      curve: Curves.easeOutCubic,
+                      child: _CompactPlaybackBarBody(playback: playback),
+                    ),
+                  ),
                 ),
         );
       },
@@ -103,6 +113,49 @@ class _CompactPlaybackBarBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.loom;
     final reduceMotion = LoomAccessibility.fromContext(context).reduceMotion;
+    if (loomMusicCompact.value)
+      return LoomGlassSurface(
+        liveBackdrop: true,
+        radius: 28,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(width: 8),
+            InkWell(
+              onTap: () => unawaited(_expand(context)),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _Artwork(playback: playback),
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    width: MediaQuery.sizeOf(context).width * .22,
+                    child: Text(
+                      playback.title,
+                      style: Theme.of(context).textTheme.labelMedium,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              onPressed: playback.loading ? null : playback.toggle,
+              tooltip: tr(
+                context,
+                playback.playing ? 'Pause' : 'Play',
+                playback.playing ? 'مکث' : 'پخش',
+              ),
+              icon: Icon(
+                playback.playing
+                    ? LoomIcons.pause_rounded
+                    : LoomIcons.play_arrow_rounded,
+              ),
+            ),
+          ],
+        ),
+      );
     return Material(
       color: p.surfaceElevated,
       elevation: 2,

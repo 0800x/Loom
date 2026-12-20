@@ -105,150 +105,159 @@ class _SavedGifs {
   }
 }
 
-Future<File?> _chooseGif(BuildContext context, _SavedGifs store) async {
+Future<File?> _chooseGif(
+  BuildContext context,
+  _SavedGifs store, {
+  String? selection,
+}) async {
   var ids = <String>[];
   try {
     ids = (await store.entries()).keys.toList().reversed.toList();
   } catch (_) {}
   if (!context.mounted || LoomAppLock.instance.locked) return null;
-  final pick = await showModalBottomSheet<String>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    useSafeArea: true,
-    builder: (sheet) => StatefulBuilder(
-      builder: (context, refresh) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: LoomGlassSurface(
-            radius: 30,
-            liveBackdrop: true,
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
+  final pick =
+      selection ??
+      await showModalBottomSheet<String>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        useSafeArea: true,
+        builder: (sheet) => StatefulBuilder(
+          builder: (context, refresh) => SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: LoomGlassSurface(
+                radius: 30,
+                liveBackdrop: true,
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Expanded(
-                      child: Text(
-                        tr(context, 'Saved GIFs', 'گیف‌های ذخیره‌شده'),
-                        style: Theme.of(context).textTheme.titleMedium,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            tr(context, 'Saved GIFs', 'گیف‌های ذخیره‌شده'),
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: () => Navigator.pop(sheet, 'import'),
+                          icon: const Icon(LoomIcons.add_rounded),
+                          label: Text(tr(context, 'Import', 'افزودن')),
+                        ),
+                      ],
+                    ),
+                    if (ids.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text(
+                          tr(
+                            context,
+                            'Send a GIF or tap its bookmark to keep it here.',
+                            'گیف بفرست یا نشان ذخیره روی گیف رو بزن تا اینجا بمونه.',
+                          ),
+                        ),
+                      )
+                    else
+                      Flexible(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxHeight: MediaQuery.sizeOf(context).height * .52,
+                          ),
+                          child: GridView.builder(
+                            shrinkWrap: true,
+                            itemCount: ids.length,
+                            gridDelegate:
+                                const SliverGridDelegateWithMaxCrossAxisExtent(
+                                  maxCrossAxisExtent: 160,
+                                  crossAxisSpacing: 5,
+                                  mainAxisSpacing: 5,
+                                ),
+                            itemBuilder: (_, i) {
+                              final id = ids[i];
+                              return ClipRRect(
+                                key: ValueKey(id),
+                                borderRadius: BorderRadius.circular(14),
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: () => Navigator.pop(sheet, id),
+                                      child: FutureBuilder<Uint8List?>(
+                                        future: store.load(id),
+                                        builder: (_, snapshot) =>
+                                            snapshot.hasData
+                                            ? TickerMode(
+                                                enabled:
+                                                    !LoomAccessibility.fromContext(
+                                                      context,
+                                                    ).reduceMotion,
+                                                child: Image.memory(
+                                                  snapshot.data!,
+                                                  fit: BoxFit.cover,
+                                                  cacheWidth: 220,
+                                                  errorBuilder: (_, _, _) =>
+                                                      const Icon(
+                                                        LoomIcons
+                                                            .broken_image_outlined,
+                                                      ),
+                                                ),
+                                              )
+                                            : const Icon(
+                                                LoomIcons.movie_outlined,
+                                              ),
+                                      ),
+                                    ),
+                                    PositionedDirectional(
+                                      top: 0,
+                                      end: 0,
+                                      child: IconButton.filledTonal(
+                                        tooltip: tr(
+                                          context,
+                                          'Remove GIF',
+                                          'حذف گیف',
+                                        ),
+                                        icon: const Icon(
+                                          LoomIcons.delete_outline,
+                                          size: 18,
+                                        ),
+                                        onPressed: () async {
+                                          try {
+                                            await store.remove(id);
+                                            if (context.mounted) {
+                                              refresh(() => ids.remove(id));
+                                            }
+                                          } catch (_) {
+                                            if (context.mounted) {
+                                              _showComingSoon(
+                                                context,
+                                                tr(
+                                                  context,
+                                                  'Could not remove GIF',
+                                                  'حذف گیف ممکن نشد',
+                                                ),
+                                              );
+                                            }
+                                          }
+                                        },
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                        ),
                       ),
-                    ),
-                    TextButton.icon(
-                      onPressed: () => Navigator.pop(sheet, 'import'),
-                      icon: const Icon(LoomIcons.add_rounded),
-                      label: Text(tr(context, 'Import', 'افزودن')),
-                    ),
                   ],
                 ),
-                if (ids.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(
-                      tr(
-                        context,
-                        'Send a GIF or tap its bookmark to keep it here.',
-                        'گیف بفرست یا نشان ذخیره روی گیف رو بزن تا اینجا بمونه.',
-                      ),
-                    ),
-                  )
-                else
-                  Flexible(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxHeight: MediaQuery.sizeOf(context).height * .52,
-                      ),
-                      child: GridView.builder(
-                        shrinkWrap: true,
-                        itemCount: ids.length,
-                        gridDelegate:
-                            const SliverGridDelegateWithMaxCrossAxisExtent(
-                              maxCrossAxisExtent: 160,
-                              crossAxisSpacing: 5,
-                              mainAxisSpacing: 5,
-                            ),
-                        itemBuilder: (_, i) {
-                          final id = ids[i];
-                          return ClipRRect(
-                            key: ValueKey(id),
-                            borderRadius: BorderRadius.circular(14),
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: () => Navigator.pop(sheet, id),
-                                  child: FutureBuilder<Uint8List?>(
-                                    future: store.load(id),
-                                    builder: (_, snapshot) => snapshot.hasData
-                                        ? TickerMode(
-                                            enabled:
-                                                !LoomAccessibility.fromContext(
-                                                  context,
-                                                ).reduceMotion,
-                                            child: Image.memory(
-                                              snapshot.data!,
-                                              fit: BoxFit.cover,
-                                              cacheWidth: 220,
-                                              errorBuilder: (_, _, _) =>
-                                                  const Icon(
-                                                    LoomIcons
-                                                        .broken_image_outlined,
-                                                  ),
-                                            ),
-                                          )
-                                        : const Icon(LoomIcons.movie_outlined),
-                                  ),
-                                ),
-                                PositionedDirectional(
-                                  top: 0,
-                                  end: 0,
-                                  child: IconButton.filledTonal(
-                                    tooltip: tr(
-                                      context,
-                                      'Remove GIF',
-                                      'حذف گیف',
-                                    ),
-                                    icon: const Icon(
-                                      LoomIcons.delete_outline,
-                                      size: 18,
-                                    ),
-                                    onPressed: () async {
-                                      try {
-                                        await store.remove(id);
-                                        if (context.mounted) {
-                                          refresh(() => ids.remove(id));
-                                        }
-                                      } catch (_) {
-                                        if (context.mounted) {
-                                          _showComingSoon(
-                                            context,
-                                            tr(
-                                              context,
-                                              'Could not remove GIF',
-                                              'حذف گیف ممکن نشد',
-                                            ),
-                                          );
-                                        }
-                                      }
-                                    },
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-              ],
+              ),
             ),
           ),
         ),
-      ),
-    ),
-  );
+      );
   if (pick == null || LoomAppLock.instance.locked) return null;
   if (pick == 'import') {
     final x = await openFile(
@@ -271,5 +280,200 @@ Future<File?> _chooseGif(BuildContext context, _SavedGifs store) async {
     ).writeAsBytes(bytes);
   } finally {
     bytes.fillRange(0, bytes.length, 0);
+  }
+}
+
+class _ExpressionsPanel extends StatefulWidget {
+  const _ExpressionsPanel({
+    super.key,
+    required this.identity,
+    required this.gif,
+    required this.switchTab,
+    required this.insert,
+    required this.selectGif,
+  });
+  final String? identity;
+  final bool gif;
+  final ValueChanged<bool> switchTab;
+  final ValueChanged<String> insert, selectGif;
+  @override
+  State<_ExpressionsPanel> createState() => _ExpressionsPanelState();
+}
+
+class _ExpressionsPanelState extends State<_ExpressionsPanel> {
+  static const groups = [
+    '😂 🥲 ❤️ 😍 😊 😁 👍 😌 😭 🥹 🫠 🤣 😎 😘 🥰 🔥',
+    '😀 😃 😄 😆 😅 🤣 😂 🙂 🙃 🫠 😉 😊 😇 🥰 😍 🤩 😘 😋 😛 🤪 🤔 🥳 🙄 😴 😬 😮 😭 😡 🫡 🫣 🤯 🤫 😐 😳 😔 😢 🥺 😏 😈 🤗',
+    '👍 👎 👏 🙌 🤝 🙏 👌 ✌️ 🫶 👋 💪 🫂 🤷 👀 🧠 🫀',
+    '❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 🩷 🩵 🩶 💔 ❤️‍🔥 💕 💞 💓 💘 💖 💝',
+    '🐶 🐱 🐭 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐸 🐵 🐥 🦋 🪴 🌷 🌹 🌻 🌙 ☀️ ⭐️ 🌈',
+    '🍏 🍎 🍐 🍊 🍉 🍓 🥑 🍒 🍕 🍟 🍔 🌮 🍿 🍰 ☕️ 🍫 🥐 🍪 🍦 🍩',
+    '⚽️ 🏀 🎾 🏓 🎮 🎲 🎸 🎹 🎤 🎧 🏆 🎉 🎁 🎈 🎊 🥇 🚀 ✈️ 🏠 🏖️',
+  ];
+  int category = 0;
+  late final store = widget.identity == null
+      ? null
+      : _SavedGifs(widget.identity!);
+  late final entries = store?.entries();
+  final images = <String, Future<Uint8List?>>{};
+  @override
+  Widget build(BuildContext context) {
+    final symbols = groups[category].split(' ');
+    return SafeArea(
+      top: false,
+      child: SizedBox(
+        height: math.min(315.0, MediaQuery.sizeOf(context).height * .36),
+        child: LoomGlassSurface(
+          liveBackdrop: true,
+          radius: 24,
+          child: Column(
+            children: [
+              Expanded(
+                child: widget.gif
+                    ? FutureBuilder<Map<String, dynamic>>(
+                        future: entries,
+                        builder: (context, state) {
+                          final ids =
+                              state.data?.keys.toList().reversed.toList() ??
+                              <String>[];
+                          return GridView.builder(
+                            padding: const EdgeInsets.all(6),
+                            gridDelegate:
+                                const SliverGridDelegateWithMaxCrossAxisExtent(
+                                  maxCrossAxisExtent: 135,
+                                  mainAxisSpacing: 3,
+                                  crossAxisSpacing: 3,
+                                ),
+                            itemCount: ids.length + 1,
+                            itemBuilder: (_, index) {
+                              if (index == 0)
+                                return IconButton(
+                                  onPressed: store == null
+                                      ? null
+                                      : () => widget.selectGif('import'),
+                                  tooltip: tr(
+                                    context,
+                                    'Import GIF',
+                                    'افزودن گیف',
+                                  ),
+                                  icon: const Icon(LoomIcons.add_rounded),
+                                );
+                              final id = ids[index - 1];
+                              return GestureDetector(
+                                onTap: () => widget.selectGif(id),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: FutureBuilder<Uint8List?>(
+                                    future: images.putIfAbsent(
+                                      id,
+                                      () => store!.load(id),
+                                    ),
+                                    builder: (_, frame) => frame.data == null
+                                        ? const Center(
+                                            child: Icon(
+                                              LoomIcons.movie_outlined,
+                                            ),
+                                          )
+                                        : Image.memory(
+                                            frame.data!,
+                                            fit: BoxFit.cover,
+                                            cacheWidth: 200,
+                                            errorBuilder: (_, _, _) =>
+                                                const Icon(
+                                                  LoomIcons
+                                                      .broken_image_outlined,
+                                                ),
+                                          ),
+                                  ),
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      )
+                    : Column(
+                        children: [
+                          SizedBox(
+                            height: 44,
+                            child: ListView.builder(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: groups.length,
+                              itemBuilder: (_, i) => Material(
+                                color: i == category
+                                    ? context.loom.primary.withValues(
+                                        alpha: .21,
+                                      )
+                                    : Colors.transparent,
+                                shape: const CircleBorder(),
+                                child: InkWell(
+                                  customBorder: const CircleBorder(),
+                                  onTap: () => setState(() => category = i),
+                                  child: SizedBox(
+                                    width: 48,
+                                    child: Center(
+                                      child: Text(
+                                        groups[i].split(' ').first,
+                                        style: const TextStyle(fontSize: 21),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: GridView.builder(
+                              key: ValueKey(category),
+                              padding: const EdgeInsets.all(6),
+                              gridDelegate:
+                                  const SliverGridDelegateWithMaxCrossAxisExtent(
+                                    maxCrossAxisExtent: 54,
+                                  ),
+                              itemCount: symbols.length,
+                              itemBuilder: (_, i) => InkWell(
+                                onTap: () => widget.insert(symbols[i]),
+                                child: Center(
+                                  child: Text(
+                                    symbols[i],
+                                    style: const TextStyle(fontSize: 27),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: LoomGlassSurface(
+                  radius: 30,
+                  liveBackdrop: true,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final gif in [false, true])
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            backgroundColor: gif == widget.gif
+                                ? context.loom.primary.withValues(alpha: .18)
+                                : Colors.transparent,
+                          ),
+                          onPressed: () => widget.switchTab(gif),
+                          child: Text(
+                            gif
+                                ? tr(context, 'GIFs', 'گیف')
+                                : tr(context, 'Emoji', 'ایموجی'),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

@@ -283,35 +283,23 @@ Future<void> showLoomPlaybackDetails(
         reverseTransitionDuration: _motionDuration(context, 270),
         pageBuilder: (_, _, _) => const _PlaybackDetails(),
         transitionsBuilder: (_, animation, _, child) {
+          final anchor = Alignment(
+            0,
+            start.center.dy < size.height / 2 ? -1 : 1,
+          );
           final progress = animation.drive(
             CurveTween(curve: Curves.easeOutCubic),
           );
-          return AnimatedBuilder(
-            animation: progress,
-            child: RepaintBoundary(child: child),
-            builder: (context, body) {
-              final t = progress.value;
-              if (t == 1) return body!;
-              final rect = Rect.lerp(start, Offset.zero & size, t)!;
-              return Stack(
-                children: [
-                  Positioned.fromRect(
-                    rect: rect,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(26 * (1 - t)),
-                      child: OverflowBox(
-                        alignment: Alignment.topCenter,
-                        minWidth: size.width,
-                        maxWidth: size.width,
-                        minHeight: size.height,
-                        maxHeight: size.height,
-                        child: body,
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            },
+          return SlideTransition(
+            position: Tween<Offset>(
+              begin: Offset(0, anchor.y * .8),
+              end: Offset.zero,
+            ).animate(progress),
+            child: ScaleTransition(
+              alignment: anchor,
+              scale: Tween<double>(begin: .86, end: 1).animate(progress),
+              child: RepaintBoundary(child: child),
+            ),
           );
         },
       ),
@@ -1172,14 +1160,14 @@ class _PlaybackDetails extends StatelessWidget {
             // when the track has no embedded cover.
             if (p.artwork != null)
               ImageFiltered(
-                imageFilter: ImageFilter.blur(sigmaX: 60, sigmaY: 60),
+                imageFilter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
                 child: Transform.scale(
                   scale: 1.35,
                   child: Image.file(
                     p.artwork!,
                     fit: BoxFit.cover,
                     gaplessPlayback: true,
-                    cacheWidth: 384,
+                    cacheWidth: 160,
                   ),
                 ),
               )

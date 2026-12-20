@@ -45,6 +45,36 @@ class _ConversationPaneState extends State<_ConversationPane>
 
   bool _mediaPreviewOpen = false;
   bool searching = false;
+  bool expressionsOpen = false;
+  bool gifTab = false;
+
+  void _toggleExpressions() {
+    if (expressionsOpen) {
+      setState(() => expressionsOpen = false);
+      composerFocus.requestFocus();
+    } else {
+      composerFocus.unfocus();
+      setState(() => expressionsOpen = true);
+    }
+  }
+
+  void _insertExpression(String symbol) {
+    final selection = composer.selection;
+    final start = selection.isValid ? selection.start : composer.text.length;
+    final end = selection.isValid ? selection.end : start;
+    final next = composer.text.replaceRange(start, end, symbol);
+    if (next.length > 32000) return;
+    composer.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(offset: start + symbol.length),
+    );
+  }
+
+  void _keyboardChanged() {
+    if (mounted && composerFocus.hasFocus && expressionsOpen)
+      setState(() => expressionsOpen = false);
+  }
+
   String query = '';
   bool calling = false;
   String? _readSnapshot;
@@ -70,6 +100,7 @@ class _ConversationPaneState extends State<_ConversationPane>
   @override
   void initState() {
     super.initState();
+    composerFocus.addListener(_keyboardChanged);
     messageScroll = ScrollController(
       initialScrollOffset: widget.drafts.scrollOffsets[_draftId] ?? 0,
     );
@@ -459,6 +490,7 @@ class _ConversationPaneState extends State<_ConversationPane>
       composer.value = widget.drafts[_draftId] ?? TextEditingValue.empty;
       composer.addListener(_saveDraft);
       _mentionQuery = null;
+      expressionsOpen = false;
       searching = false;
       query = '';
       _selectedMessageIds.clear();
@@ -498,6 +530,7 @@ class _ConversationPaneState extends State<_ConversationPane>
     composer.removeListener(_saveDraft);
     composer.removeListener(_trackMention);
     composer.dispose();
+    composerFocus.removeListener(_keyboardChanged);
     composerFocus.dispose();
     messageScroll.dispose();
     super.dispose();
@@ -747,7 +780,7 @@ class _ConversationPaneState extends State<_ConversationPane>
     }
   }
 
-  Future<void> _sendAttachment(String choice) async {
+  Future<void> _sendAttachment(String choice, {String? selectedGif}) async {
     final messaging = widget.messaging;
     final conversation = widget.conversation;
     if (messaging == null || conversation == null || sending || _uploading) {
@@ -843,7 +876,11 @@ class _ConversationPaneState extends State<_ConversationPane>
       if (choice == 'gif') {
         final identity = messaging.onboarding.committedIdentity?.identityId;
         if (identity == null) return;
-        final file = await _chooseGif(context, _SavedGifs(identity));
+        final file = await _chooseGif(
+          context,
+          _SavedGifs(identity),
+          selection: selectedGif,
+        );
         if (file == null) return;
         if (!mounted ||
             LoomAppLock.instance.locked ||
@@ -2911,9 +2948,33 @@ class _ConversationPaneState extends State<_ConversationPane>
                             10,
                             6,
                             10,
-                            8 + MediaQuery.paddingOf(context).bottom,
+                            expressionsOpen
+                                ? 4
+                                : 8 + MediaQuery.paddingOf(context).bottom,
                           ),
                           child: _InlineVoiceComposer(
+                            expressions: IconButton(
+                              tooltip: expressionsOpen
+                                  ? tr(context, 'Keyboard', 'صفحه‌کلید')
+                                  : tr(
+                                      context,
+                                      'Emoji and GIFs',
+                                      'ایموجی و گیف',
+                                    ),
+                              onPressed: canCompose ? _toggleExpressions : null,
+                              icon: expressionsOpen
+                                  ? const Icon(
+                                      LoomIcons.keyboard_arrow_down_rounded,
+                                    )
+                                  : gifTab
+                                  ? const Icon(LoomIcons.gif_box_outlined)
+                                  : CustomPaint(
+                                      size: const Size.square(24),
+                                      painter: _CaptionSmile(
+                                        context.loom.textSecondary,
+                                      ),
+                                    ),
+                            ),
                             key: ValueKey(
                               'voice-${conversation?.id ?? "preview"}',
                             ),
@@ -2986,6 +3047,21 @@ class _ConversationPaneState extends State<_ConversationPane>
                             },
                           ),
                         ),
+                      if (expressionsOpen && canCompose)
+                        _ExpressionsPanel(
+                          key: ValueKey(_draftId),
+                          identity: messaging
+                              ?.onboarding
+                              .committedIdentity
+                              ?.identityId,
+                          gif: gifTab,
+                          switchTab: (gif) => setState(() => gifTab = gif),
+                          insert: _insertExpression,
+                          selectGif: (id) {
+                            setState(() => expressionsOpen = false);
+                            unawaited(_sendAttachment('gif', selectedGif: id));
+                          },
+                        ),
                     ],
                   ),
                 ),
@@ -3018,9 +3094,13 @@ class _ConversationPaneState extends State<_ConversationPane>
             end: 10,
             child: _selectedMessageIds.isEmpty
                 ? PopScope(
-                    canPop: !searching,
+                    canPop: !searching && !expressionsOpen,
                     onPopInvokedWithResult: (didPop, _) {
-                      if (!didPop && searching) _closeSearch();
+                      if (!didPop && expressionsOpen) {
+                        setState(() => expressionsOpen = false);
+                      } else if (!didPop && searching) {
+                        _closeSearch();
+                      }
                     },
                     child: header,
                   )

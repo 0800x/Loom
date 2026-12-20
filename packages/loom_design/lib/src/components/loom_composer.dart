@@ -130,12 +130,13 @@ class LoomGlassComposer extends StatefulWidget {
     this.onSubmitted,
     this.onChanged,
     this.onContentInserted,
+    this.leading,
     this.inputOverride,
     this.actionOverride,
     super.key,
   });
 
-  final Widget? inputOverride, actionOverride;
+  final Widget? leading, inputOverride, actionOverride;
   final String hintText;
   final String attachTooltip;
   final String voiceTooltip;
@@ -217,14 +218,7 @@ class _LoomGlassComposerState extends State<LoomGlassComposer> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            if (widget.onAttach != null)
-              IconButton(
-                key: widget.attachmentKey,
-                onPressed: widget.enabled ? widget.onAttach : null,
-                icon: const Icon(LoomIcons.attach_file_rounded),
-                color: p.textSecondary,
-                tooltip: widget.attachTooltip,
-              ),
+            if (widget.leading != null) widget.leading!,
             Expanded(
               child: AnimatedSize(
                 duration: reduceMotion ? Duration.zero : LoomMotion.fast,
@@ -287,6 +281,14 @@ class _LoomGlassComposerState extends State<LoomGlassComposer> {
                     ),
               ),
             ),
+            if (widget.onAttach != null)
+              IconButton(
+                key: widget.attachmentKey,
+                onPressed: widget.enabled ? widget.onAttach : null,
+                icon: const Icon(LoomIcons.attach_file_rounded),
+                color: p.textSecondary,
+                tooltip: widget.attachTooltip,
+              ),
             if (widget.actionOverride != null)
               SizedBox.square(
                   key: const ValueKey('composer-action'),
