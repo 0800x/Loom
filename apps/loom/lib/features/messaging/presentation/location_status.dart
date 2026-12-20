@@ -9,8 +9,7 @@ import '../../../app/loom_strings.dart';
 ///
 /// Only the status clock rebuilds. The map, message key and scroll anchor
 /// stay intact; a missing GPS update is shown as stale rather than
-/// extrapolated. The card uses a flat tinted surface with a pulsing status
-/// dot, a remaining-time chip and a flat stop pill.
+/// extrapolated. The host map supplies the glass background.
 class LoomLocationStatus extends StatefulWidget {
   const LoomLocationStatus({
     required this.location,
@@ -145,95 +144,43 @@ class _LoomLocationStatusState extends State<LoomLocationStatus>
       },
     );
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: p.surfaceMuted,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: p.border),
-      ),
-      child: Row(
-        children: [
-          dot,
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: widget.foreground,
-                  ),
+    return Row(
+      children: [
+        dot,
+        const SizedBox(width: 7),
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: widget.foreground,
+                  fontWeight: FontWeight.w700,
                 ),
-                const SizedBox(height: 2),
-                Row(
-                  children: [
-                    Icon(
-                      LoomIcons.history_rounded,
-                      size: 12,
-                      color: widget.foreground.withAlphaFraction(.55),
-                    ),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: Text(
-                        updated,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: widget.foreground.withAlphaFraction(.6),
-                        ),
-                      ),
-                    ),
-                  ],
+              ),
+              Text(
+                updated,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: widget.foreground.withAlphaFraction(.76),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          if (active) ...[
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: accent.withAlphaFraction(.14),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(LoomIcons.schedule_rounded, size: 12, color: accent),
-                  const SizedBox(width: 4),
-                  Text(
-                    tr(context, '$remaining min', '$remaining دقیقه'),
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: accent,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          if (active && widget.onStop != null) ...[
-            const SizedBox(width: 6),
-            TextButton.icon(
-              onPressed: widget.onStop,
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                minimumSize: const Size(0, 34),
-              ),
-              icon: const Icon(LoomIcons.stop_circle_outlined, size: 16),
-              label: Text(tr(context, 'Stop', 'توقف')),
-            ),
-          ],
-        ],
-      ),
+        ),
+        if (active && widget.onStop != null)
+          IconButton(
+            tooltip: tr(context, 'Stop', 'توقف'),
+            onPressed: widget.onStop,
+            visualDensity: VisualDensity.compact,
+            icon: Icon(LoomIcons.stop_circle_outlined, color: p.critical),
+          ),
+      ],
     );
   }
 }

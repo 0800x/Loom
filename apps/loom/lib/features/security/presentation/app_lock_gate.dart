@@ -192,41 +192,62 @@ class _LoomAppLockGateState extends State<LoomAppLockGate>
     if (!lock.initialized || lock.locked) {
       // Remove the navigator subtree so drafts and selected plaintext in route
       // widgets are disposed. The encrypted database/outbox remain intact.
+      final p = context.loom;
+      final pinMode = lock.initialized && lock.hasPin && _usingPin;
       return Material(
-        color: context.loom.background,
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(28),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 360),
-                child: LoomGlassSurface(
-                  liveBackdrop: true,
-                  radius: 32,
-                  padding: const EdgeInsets.all(28),
+        color: p.background,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: const Alignment(0, -.52),
+              radius: .96,
+              colors: [p.primary.withValues(alpha: .19), p.background],
+            ),
+          ),
+          child: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(18),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 360),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        LoomIcons.lock_outline_rounded,
-                        size: 44,
-                        color: context.loom.primary,
+                      LoomGlassSurface(
+                        radius: 48,
+                        padding: EdgeInsets.all(pinMode ? 14 : 24),
+                        child: Icon(
+                          LoomIcons.lock_outline_rounded,
+                          color: p.primary,
+                          size: pinMode ? 28 : 46,
+                        ),
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 16),
                       Text(
                         'Loom',
-                        style: Theme.of(context).textTheme.headlineMedium,
+                        style: Theme.of(context).textTheme.headlineMedium
+                            ?.copyWith(fontWeight: FontWeight.w700),
                       ),
-                      const SizedBox(height: 10),
-                      Text(
-                        tr(
-                          context,
-                          'Your conversations are locked',
-                          'گفتگوهای شما قفل‌اند',
+                      if (!pinMode) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          tr(
+                            context,
+                            'Your conversations are locked',
+                            'گفتگوهای شما قفل‌اند',
+                          ),
+                          style: TextStyle(color: p.textSecondary),
                         ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 20),
+                      ],
+                      if (_error != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: Text(
+                            appLockStatusMessage(context, _error!),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      const SizedBox(height: 24),
                       if (!lock.initialized && _error == null)
                         const CircularProgressIndicator()
                       else if (!lock.initialized)
@@ -234,31 +255,28 @@ class _LoomAppLockGateState extends State<LoomAppLockGate>
                           onPressed: _initialize,
                           child: Text(tr(context, 'Retry', 'تلاش دوباره')),
                         )
-                      else
-                        FilledButton.icon(
-                          onPressed: lock.authenticating ? null : _unlock,
-                          icon: const Icon(LoomIcons.fingerprint_rounded),
-                          label: Text(tr(context, 'Unlock', 'بازکردن قفل')),
-                        ),
-                      if (lock.locked && lock.hasPin && _usingPin)
+                      else if (pinMode)
                         _PinPad(setup: false, submit: _pinUnlock)
-                      else if (lock.locked && lock.hasPin)
-                        TextButton(
-                          onPressed: lock.authenticating
-                              ? null
-                              : () => setState(() => _usingPin = true),
-                          child: Text(
-                            tr(context, 'Use Loom PIN', 'ورود با رمز لوم'),
+                      else ...[
+                        SizedBox(
+                          width: 240,
+                          height: 56,
+                          child: FilledButton.icon(
+                            onPressed: lock.authenticating ? null : _unlock,
+                            icon: const Icon(LoomIcons.fingerprint_rounded),
+                            label: Text(tr(context, 'Unlock', 'بازکردن قفل')),
                           ),
                         ),
-                      if (_error != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 16),
-                          child: Text(
-                            appLockStatusMessage(context, _error!),
-                            textAlign: TextAlign.center,
+                        if (lock.hasPin)
+                          TextButton(
+                            onPressed: lock.authenticating
+                                ? null
+                                : () => setState(() => _usingPin = true),
+                            child: Text(
+                              tr(context, 'Use Loom PIN', 'ورود با رمز لوم'),
+                            ),
                           ),
-                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -719,14 +737,22 @@ class _PinPadState extends State<_PinPad> with WidgetsBindingObserver {
   }
 
   Widget _number(int n) => Expanded(
-    child: TextButton(
-      onPressed: count == 6
-          ? null
-          : () => setState(() {
-              mismatch = false;
-              digits[count++] = n;
-            }),
-      child: Text('$n', style: Theme.of(context).textTheme.headlineSmall),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: TextButton(
+        style: TextButton.styleFrom(
+          backgroundColor: context.loom.primary.withValues(alpha: .09),
+          shape: const CircleBorder(),
+          minimumSize: const Size.square(62),
+        ),
+        onPressed: count == 6
+            ? null
+            : () => setState(() {
+                mismatch = false;
+                digits[count++] = n;
+              }),
+        child: Text('$n', style: Theme.of(context).textTheme.headlineSmall),
+      ),
     ),
   );
   @override
@@ -764,9 +790,23 @@ class _PinPadState extends State<_PinPad> with WidgetsBindingObserver {
                   '$count رقم وارد شده',
                 ),
                 child: ExcludeSemantics(
-                  child: Text(
-                    '● ' * count,
-                    style: Theme.of(context).textTheme.titleMedium,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (var i = 0; i < 6; i++)
+                        AnimatedContainer(
+                          duration: LoomMotion.component,
+                          width: 12,
+                          height: 12,
+                          margin: const EdgeInsets.symmetric(horizontal: 5),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: i < count
+                                ? context.loom.primary
+                                : context.loom.border,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),

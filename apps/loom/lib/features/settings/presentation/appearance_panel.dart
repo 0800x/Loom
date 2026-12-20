@@ -23,63 +23,7 @@ class LoomAppearancePanel extends StatefulWidget {
   State<LoomAppearancePanel> createState() => _LoomAppearancePanelState();
 }
 
-class _LoomAppearancePanelState extends State<LoomAppearancePanel>
-    with SingleTickerProviderStateMixin {
-  static const int _sectionCount = 7;
-  static const int _staggerMs = 12;
-  static const int _fadeMs = 180;
-  static const int _entranceMs = _staggerMs * (_sectionCount - 1) + _fadeMs;
-
-  late final AnimationController _entrance = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: _entranceMs),
-  );
-  bool _played = false;
-  bool _reduceMotion = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final appearance = LoomAppearanceScope.maybeOf(context);
-    _reduceMotion =
-        LoomAccessibility.fromContext(context).reduceMotion ||
-        appearance?.motion == LoomMotionPreference.reduced;
-    _entrance.duration = _reduceMotion
-        ? Duration.zero
-        : const Duration(milliseconds: _entranceMs);
-    if (!_played) {
-      _played = true;
-      _entrance.forward();
-    }
-  }
-
-  @override
-  void dispose() {
-    _entrance.dispose();
-    super.dispose();
-  }
-
-  /// Fade + 12 px rise, staggered 60 ms per section.
-  Widget _entranceWrap(int index, Widget child) {
-    if (_reduceMotion) return child;
-    final animation = CurvedAnimation(
-      parent: _entrance,
-      curve: Interval(
-        _staggerMs * index / _entranceMs,
-        (_staggerMs * index + _fadeMs) / _entranceMs,
-        curve: LoomMotion.standard,
-      ),
-    );
-    return AnimatedBuilder(
-      animation: animation,
-      child: child,
-      builder: (context, child) => Transform.translate(
-        offset: Offset(0, 12 * (1 - animation.value)),
-        child: FadeTransition(opacity: animation, child: child),
-      ),
-    );
-  }
-
+class _LoomAppearancePanelState extends State<LoomAppearancePanel> {
   Widget _section(
     BuildContext context,
     String title,
@@ -178,126 +122,108 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel>
   Widget build(BuildContext context) {
     final appearance = LoomAppearanceScope.maybeOf(context);
     final sections = <Widget>[
-      _entranceWrap(0, _previewColumn(context)),
-      _entranceWrap(
-        1,
-        _section(context, tr(context, 'Theme', 'تم'), _themeCards(context)),
+      _previewColumn(context),
+      _section(context, tr(context, 'Theme', 'تم'), _themeCards(context)),
+      _section(
+        context,
+        tr(context, 'Accent color', 'رنگ اصلی'),
+        _accentSwatches(context, appearance),
       ),
-      _entranceWrap(
-        2,
-        _section(
-          context,
-          tr(context, 'Accent color', 'رنگ اصلی'),
-          _accentSwatches(context, appearance),
-        ),
+      LoomSettingsGroup(
+        children: [
+          LoomSettingsRow(
+            icon: LoomIcons.wallpaper_rounded,
+            title: tr(context, 'Chat wallpaper', 'پس‌زمینهٔ گفتگوها'),
+            subtitle: tr(
+              context,
+              'Photo, presets, dimming and blur',
+              'عکس، الگو، تیرگی و تاری',
+            ),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const LoomWallpaperEditor()),
+            ),
+          ),
+        ],
       ),
-      _entranceWrap(
-        3,
-        LoomSettingsGroup(
-          children: [
-            LoomSettingsRow(
-              icon: LoomIcons.wallpaper_rounded,
-              title: tr(context, 'Chat wallpaper', 'پس‌زمینهٔ گفتگوها'),
-              subtitle: tr(
-                context,
-                'Photo, presets, dimming and blur',
-                'عکس، الگو، تیرگی و تاری',
-              ),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const LoomWallpaperEditor()),
-              ),
+      _section(
+        context,
+        tr(context, 'Chat layout', 'چیدمان گفتگو'),
+        _LoomSegmented<LoomChatDensity>(
+          segments: [
+            (
+              LoomChatDensity.comfortable,
+              LoomIcons.chat_bubble_outline_rounded,
+              tr(context, 'Comfortable', 'راحت'),
+            ),
+            (
+              LoomChatDensity.compact,
+              LoomIcons.chat_bubble_rounded,
+              tr(context, 'Compact', 'فشرده'),
             ),
           ],
+          value: appearance?.chatDensity ?? LoomChatDensity.comfortable,
+          onChanged: appearance?.onChatDensityChanged,
         ),
       ),
-      _entranceWrap(
-        4,
-        _section(
+      _section(
+        context,
+        tr(context, 'Motion', 'حرکت'),
+        _LoomSegmented<LoomMotionPreference>(
+          segments: [
+            (
+              LoomMotionPreference.system,
+              LoomIcons.devices_outlined,
+              tr(context, 'Follow system', 'طبق سیستم'),
+            ),
+            (
+              LoomMotionPreference.full,
+              LoomIcons.shuffle_rounded,
+              tr(context, 'Full motion', 'انیمیشن کامل'),
+            ),
+            (
+              LoomMotionPreference.reduced,
+              LoomIcons.pause,
+              tr(context, 'Reduced motion', 'حرکت کمتر'),
+            ),
+          ],
+          value: appearance?.motion ?? LoomMotionPreference.system,
+          onChanged: appearance?.onMotionChanged,
+        ),
+        detail: tr(
           context,
-          tr(context, 'Chat layout', 'چیدمان گفتگو'),
-          _LoomSegmented<LoomChatDensity>(
-            segments: [
-              (
-                LoomChatDensity.comfortable,
-                LoomIcons.chat_bubble_outline_rounded,
-                tr(context, 'Comfortable', 'راحت'),
-              ),
-              (
-                LoomChatDensity.compact,
-                LoomIcons.chat_bubble_rounded,
-                tr(context, 'Compact', 'فشرده'),
-              ),
-            ],
-            value: appearance?.chatDensity ?? LoomChatDensity.comfortable,
-            onChanged: appearance?.onChatDensityChanged,
-          ),
+          'System reduced motion is always respected.',
+          'حرکت کمتر در تنظیمات سیستم همیشه رعایت می‌شود.',
         ),
       ),
-      _entranceWrap(
-        5,
-        _section(
-          context,
-          tr(context, 'Motion', 'حرکت'),
-          _LoomSegmented<LoomMotionPreference>(
-            segments: [
-              (
-                LoomMotionPreference.system,
-                LoomIcons.devices_outlined,
-                tr(context, 'Follow system', 'طبق سیستم'),
-              ),
-              (
-                LoomMotionPreference.full,
-                LoomIcons.shuffle_rounded,
-                tr(context, 'Full motion', 'انیمیشن کامل'),
-              ),
-              (
-                LoomMotionPreference.reduced,
-                LoomIcons.pause,
-                tr(context, 'Reduced motion', 'حرکت کمتر'),
-              ),
-            ],
-            value: appearance?.motion ?? LoomMotionPreference.system,
-            onChanged: appearance?.onMotionChanged,
-          ),
-          detail: tr(
-            context,
-            'System reduced motion is always respected.',
-            'حرکت کمتر در تنظیمات سیستم همیشه رعایت می‌شود.',
-          ),
+      _section(
+        context,
+        tr(context, 'Glass effects', 'جلوه‌های شیشه‌ای'),
+        _LoomSegmented<LoomGlassQuality>(
+          segments: [
+            (
+              LoomGlassQuality.high,
+              LoomIcons.chat_bubble_outline_rounded,
+              tr(context, 'Full', 'کامل'),
+            ),
+            (
+              LoomGlassQuality.reduced,
+              LoomIcons.contrast_rounded,
+              tr(context, 'Reduced', 'کمتر'),
+            ),
+            (
+              LoomGlassQuality.disabled,
+              LoomIcons.visibility_off_outlined,
+              tr(context, 'Off', 'خاموش'),
+            ),
+          ],
+          value: widget.quality,
+          onChanged: widget.onQualityChanged,
         ),
-      ),
-      _entranceWrap(
-        6,
-        _section(
+        detail: tr(
           context,
-          tr(context, 'Glass effects', 'جلوه‌های شیشه‌ای'),
-          _LoomSegmented<LoomGlassQuality>(
-            segments: [
-              (
-                LoomGlassQuality.high,
-                LoomIcons.chat_bubble_outline_rounded,
-                tr(context, 'Full', 'کامل'),
-              ),
-              (
-                LoomGlassQuality.reduced,
-                LoomIcons.contrast_rounded,
-                tr(context, 'Reduced', 'کمتر'),
-              ),
-              (
-                LoomGlassQuality.disabled,
-                LoomIcons.visibility_off_outlined,
-                tr(context, 'Off', 'خاموش'),
-              ),
-            ],
-            value: widget.quality,
-            onChanged: widget.onQualityChanged,
-          ),
-          detail: tr(
-            context,
-            'Use reduced effects for smoother scrolling. Accessibility settings still apply.',
-            'برای پیمایش روان‌تر، جلوه‌ها را کمتر کنید. تنظیمات دسترس‌پذیری همچنان رعایت می‌شوند.',
-          ),
+          'Use reduced effects for smoother scrolling. Accessibility settings still apply.',
+          'برای پیمایش روان‌تر، جلوه‌ها را کمتر کنید. تنظیمات دسترس‌پذیری همچنان رعایت می‌شوند.',
         ),
       ),
     ];

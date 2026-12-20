@@ -80,12 +80,14 @@ void main() {
     await tester.tap(find.byTooltip('Attach'));
     await tester.pumpAndSettle();
     expect(find.text('Music'), findsOneWidget);
-    await tester.tap(find.text('More').last);
+    final tools = find.byKey(const PageStorageKey('attachment-tools'));
+    expect(
+      tester.widget<SingleChildScrollView>(tools).scrollDirection,
+      Axis.horizontal,
+    );
+    await tester.drag(tools, const Offset(-180, 0));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('attachment-tools')), findsOneWidget);
     expect(find.text('Live location'), findsOneWidget);
-    await tester.tap(find.text('Photos').last);
-    await tester.pumpAndSettle();
     final pathCall = calls.firstWhere(
       (call) => call.method == 'getAssetPathList',
     );

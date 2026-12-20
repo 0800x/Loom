@@ -12,7 +12,7 @@ permissions:
 env:
   FLUTTER_VERSION: '3.47.0'
   XCODE_VERSION: '26.3'
-  LOOM_VERSION: '0.6.8'
+  LOOM_VERSION: '0.6.9'
 jobs:
   preflight:
     runs-on: ubuntu-24.04
@@ -341,4 +341,46 @@ jobs:
         with:
           name: Loom-${{ env.LOOM_VERSION }}-node-${{ matrix.os }}-${{ matrix.arch }}
           path: dist/
+          if-no-files-found: error
+
+  node-upgrade:
+    needs: preflight
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: '1.27.2'
+          cache-dependency-path: tools/loom_node_manager/go.sum
+      - name: Assemble existing-installation upgrade
+        run: |
+          set -euo pipefail
+          mkdir upgrade
+          cp scripts/node-candidate.sh LICENSE COPYRIGHT release/node-upgrade.md upgrade/
+          echo "$GITHUB_SHA" > upgrade/revision.txt
+          uname -m > upgrade/architecture.txt
+          (cd tools/loom_node_manager && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.buildCommit=$GITHUB_SHA" -o ../../upgrade/loom-node-manager .)
+          image=loom-node-candidate:$GITHUB_SHA
+          docker build --build-arg LOOM_BUILD_COMMIT="$GITHUB_SHA" --build-arg LOOM_RELEASE_VERSION="$LOOM_VERSION" -t "$image" -f services/loom_server/deploy/Dockerfile services/loom_server
+          docker run --rm "$image" cat /app/.loom-build-commit | grep -Fx "$GITHUB_SHA"
+          docker save "$image" | gzip -1 > upgrade/node.tar.gz
+          cd upgrade
+          bash -n node-candidate.sh
+          sha256sum * > SHA256SUMS
+          sha256sum --check SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Loom-${{ env.LOOM_VERSION }}-upgrade-linux-${{ matrix.arch }}
+          path: upgrade/
+          compression-level: 0
           if-no-files-found: error

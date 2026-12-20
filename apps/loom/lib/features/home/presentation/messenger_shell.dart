@@ -443,51 +443,47 @@ class _CompactLayoutState extends State<_CompactLayout>
                 child: Offstage(
                   offstage: showConversation,
                   child: SafeArea(
+                    top: widget.selected != 3,
                     child: TickerMode(
                       enabled: !showConversation,
-                      child: FadeTransition(
-                        opacity: _destinationAnimation.drive(
-                          CurveTween(curve: LoomMotion.standard),
-                        ),
-                        child: SlideTransition(
-                          position: _destinationAnimation.drive(
-                            Tween<Offset>(
-                              begin: Offset(
-                                Directionality.of(context) == TextDirection.rtl
-                                    ? -.025 * _tabDirection
-                                    : .025 * _tabDirection,
-                                0,
-                              ),
-                              end: Offset.zero,
-                            ).chain(CurveTween(curve: LoomMotion.standard)),
-                          ),
-                          child: LoomSectionSwipe(
-                            enabled: !showConversation,
-                            onPrevious: widget.selected > 0
-                                ? () => widget.onSelected(widget.selected - 1)
-                                : null,
-                            onNext: widget.selected < 3
-                                ? () => widget.onSelected(widget.selected + 1)
-                                : null,
-                            child: IndexedStack(
-                              index: widget.selected,
-                              children: [
-                                for (var i = 0; i < pages.length; i++)
-                                  _visited.contains(i)
-                                      ? ExcludeFocus(
-                                          excluding:
-                                              showConversation ||
-                                              i != widget.selected,
-                                          child: TickerMode(
-                                            enabled:
-                                                !showConversation &&
-                                                i == widget.selected,
-                                            child: pages[i],
-                                          ),
-                                        )
-                                      : const SizedBox.shrink(),
-                              ],
+                      child: SlideTransition(
+                        position: _destinationAnimation.drive(
+                          Tween<Offset>(
+                            begin: Offset(
+                              Directionality.of(context) == TextDirection.rtl
+                                  ? -.18 * _tabDirection
+                                  : .18 * _tabDirection,
+                              0,
                             ),
+                            end: Offset.zero,
+                          ).chain(CurveTween(curve: LoomMotion.standard)),
+                        ),
+                        child: LoomSectionSwipe(
+                          enabled: !showConversation,
+                          onPrevious: widget.selected > 0
+                              ? () => widget.onSelected(widget.selected - 1)
+                              : null,
+                          onNext: widget.selected < 3
+                              ? () => widget.onSelected(widget.selected + 1)
+                              : null,
+                          child: IndexedStack(
+                            index: widget.selected,
+                            children: [
+                              for (var i = 0; i < pages.length; i++)
+                                _visited.contains(i)
+                                    ? ExcludeFocus(
+                                        excluding:
+                                            showConversation ||
+                                            i != widget.selected,
+                                        child: TickerMode(
+                                          enabled:
+                                              !showConversation &&
+                                              i == widget.selected,
+                                          child: pages[i],
+                                        ),
+                                      )
+                                    : const SizedBox.shrink(),
+                            ],
                           ),
                         ),
                       ),
@@ -2459,7 +2455,12 @@ class _SettingsPane extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 620),
           child: ListView(
             key: const ValueKey('settings-scroll'),
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 112),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              MediaQuery.paddingOf(context).top + 12,
+              16,
+              112,
+            ),
             children: [
               Row(
                 children: [

@@ -23,45 +23,7 @@ class LoomNearbyModeScreen extends StatefulWidget {
   State<LoomNearbyModeScreen> createState() => _LoomNearbyModeScreenState();
 }
 
-class _LoomNearbyModeScreenState extends State<LoomNearbyModeScreen>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _entrance;
-
-  @override
-  void initState() {
-    super.initState();
-    _entrance = AnimationController(
-      vsync: this,
-      duration: LoomAccessibility.fromContext(context).reduceMotion
-          ? Duration.zero
-          : LoomMotion.base,
-    )..forward();
-  }
-
-  @override
-  void dispose() {
-    _entrance.dispose();
-    super.dispose();
-  }
-
-  Widget _entranceWrap(int index, Widget child) {
-    if (LoomAccessibility.fromContext(context).reduceMotion) return child;
-    final start = 0.06 * index;
-    return AnimatedBuilder(
-      animation: _entrance,
-      builder: (context, _) {
-        final t = ((_entrance.value - start) / (1 - start)).clamp(0.0, 1.0);
-        return Opacity(
-          opacity: t,
-          child: Transform.translate(
-            offset: Offset(0, 12 * (1 - LoomMotion.standard.transform(t))),
-            child: child,
-          ),
-        );
-      },
-    );
-  }
-
+class _LoomNearbyModeScreenState extends State<LoomNearbyModeScreen> {
   @override
   Widget build(BuildContext context) {
     final controller = widget.controller;
@@ -90,149 +52,134 @@ class _LoomNearbyModeScreenState extends State<LoomNearbyModeScreen>
                 ),
               ),
               children: [
-                _entranceWrap(
-                  sectionIndex[0],
-                  _statusHero(context, active, status),
-                ),
+                _statusHero(context, active, status),
                 const SizedBox(height: LoomSpacing.lg),
-                _entranceWrap(
-                  sectionIndex[1],
-                  _section(
+                _section(
+                  context,
+                  title: tr(context, 'Radio links', 'مسیرهای رادیویی'),
+                  detail: tr(
                     context,
-                    title: tr(context, 'Radio links', 'مسیرهای رادیویی'),
-                    detail: tr(
-                      context,
-                      'Which bearers this device can use to exchange opaque DTN packets with nearby peers.',
-                      'این دستگاه از کدام مسیرها می‌تواند بسته‌های رمز DTN را با همتاهای نزدیک جابه‌جا کند.',
-                    ),
-                    child: LoomSettingsGroup(
-                      children: [
-                        LoomSettingsRow(
-                          icon: LoomIcons.bluetooth_disabled,
-                          title: tr(context, 'Active bearer', 'مسیر فعال'),
-                          trailing: Text(
-                            controller.foregroundBearer == null
-                                ? tr(context, 'None', 'هیچ‌کدام')
-                                : _bearerLabel(controller.foregroundBearer!),
+                    'Which bearers this device can use to exchange opaque DTN packets with nearby peers.',
+                    'این دستگاه از کدام مسیرها می‌تواند بسته‌های رمز DTN را با همتاهای نزدیک جابه‌جا کند.',
+                  ),
+                  child: LoomSettingsGroup(
+                    children: [
+                      LoomSettingsRow(
+                        icon: LoomIcons.bluetooth_disabled,
+                        title: tr(context, 'Active bearer', 'مسیر فعال'),
+                        trailing: Text(
+                          controller.foregroundBearer == null
+                              ? tr(context, 'None', 'هیچ‌کدام')
+                              : _bearerLabel(controller.foregroundBearer!),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: context.loom.textSecondary),
+                        ),
+                      ),
+                      LoomSettingsRow(
+                        icon: LoomIcons.hub_outlined,
+                        title: tr(
+                          context,
+                          'Supported bearers',
+                          'مسیرهای پشتیبانی‌شده',
+                        ),
+                        showDivider: false,
+                        trailing: Flexible(
+                          child: Text(
+                            controller.supportedBearers.isEmpty
+                                ? tr(
+                                    context,
+                                    'Not probed yet',
+                                    'هنوز بررسی نشده',
+                                  )
+                                : controller.supportedBearers
+                                      .map(_bearerLabel)
+                                      .join(' • '),
+                            textAlign: TextAlign.end,
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(color: context.loom.textSecondary),
                           ),
                         ),
-                        LoomSettingsRow(
-                          icon: LoomIcons.hub_outlined,
-                          title: tr(
-                            context,
-                            'Supported bearers',
-                            'مسیرهای پشتیبانی‌شده',
-                          ),
-                          showDivider: false,
-                          trailing: Flexible(
-                            child: Text(
-                              controller.supportedBearers.isEmpty
-                                  ? tr(
-                                      context,
-                                      'Not probed yet',
-                                      'هنوز بررسی نشده',
-                                    )
-                                  : controller.supportedBearers
-                                        .map(_bearerLabel)
-                                        .join(' • '),
-                              textAlign: TextAlign.end,
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(color: context.loom.textSecondary),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
                 if (round != null) ...[
                   const SizedBox(height: LoomSpacing.lg),
-                  _entranceWrap(
-                    sectionIndex[2],
-                    _section(
-                      context,
-                      title: tr(context, 'Last DTN round', 'آخرین دور DTN'),
-                      child: LoomSettingsGroup(
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.all(LoomSpacing.md),
-                            child: Row(
-                              children: [
-                                _roundStat(
-                                  context,
-                                  '${round.discoveredCandidates}',
-                                  tr(context, 'discovered', 'کشف‌شده'),
-                                ),
-                                _roundStat(
-                                  context,
-                                  '${round.connectedCandidates}',
-                                  tr(context, 'connected', 'متصل'),
-                                ),
-                                _roundStat(
-                                  context,
-                                  '${round.outboundPacketsAccepted}',
-                                  tr(context, 'ACKs', 'تأیید'),
-                                ),
-                                _roundStat(
-                                  context,
-                                  '${round.inboundPacketsAccepted}',
-                                  tr(context, 'inbound', 'ورودی'),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: LoomSpacing.lg),
-                _entranceWrap(
-                  sectionIndex[3],
                   _section(
                     context,
-                    title: tr(context, 'Tools', 'ابزارها'),
+                    title: tr(context, 'Last DTN round', 'آخرین دور DTN'),
                     child: LoomSettingsGroup(
                       children: [
-                        LoomSettingsRow(
-                          icon: LoomIcons.cleaning_services_outlined,
-                          title: tr(
-                            context,
-                            'Local message cleanup',
-                            'پاک‌سازی محلی پیام‌ها',
-                          ),
-                          onTap: () => Navigator.push<void>(
-                            context,
-                            MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  const LoomLocalMessageCleanupScreen(),
-                            ),
-                          ),
-                        ),
-                        LoomSettingsRow(
-                          icon: LoomIcons.science_outlined,
-                          title: tr(
-                            context,
-                            'Radio diagnostics',
-                            'عیب‌یابی رادیویی',
-                          ),
-                          showDivider: false,
-                          onTap: () => Navigator.pushNamed(
-                            context,
-                            '/settings/nearby-diagnostics',
+                        Padding(
+                          padding: const EdgeInsets.all(LoomSpacing.md),
+                          child: Row(
+                            children: [
+                              _roundStat(
+                                context,
+                                '${round.discoveredCandidates}',
+                                tr(context, 'discovered', 'کشف‌شده'),
+                              ),
+                              _roundStat(
+                                context,
+                                '${round.connectedCandidates}',
+                                tr(context, 'connected', 'متصل'),
+                              ),
+                              _roundStat(
+                                context,
+                                '${round.outboundPacketsAccepted}',
+                                tr(context, 'ACKs', 'تأیید'),
+                              ),
+                              _roundStat(
+                                context,
+                                '${round.inboundPacketsAccepted}',
+                                tr(context, 'inbound', 'ورودی'),
+                              ),
+                            ],
                           ),
                         ),
                       ],
                     ),
                   ),
+                ],
+                const SizedBox(height: LoomSpacing.lg),
+                _section(
+                  context,
+                  title: tr(context, 'Tools', 'ابزارها'),
+                  child: LoomSettingsGroup(
+                    children: [
+                      LoomSettingsRow(
+                        icon: LoomIcons.cleaning_services_outlined,
+                        title: tr(
+                          context,
+                          'Local message cleanup',
+                          'پاک‌سازی محلی پیام‌ها',
+                        ),
+                        onTap: () => Navigator.push<void>(
+                          context,
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                const LoomLocalMessageCleanupScreen(),
+                          ),
+                        ),
+                      ),
+                      LoomSettingsRow(
+                        icon: LoomIcons.science_outlined,
+                        title: tr(
+                          context,
+                          'Radio diagnostics',
+                          'عیب‌یابی رادیویی',
+                        ),
+                        showDivider: false,
+                        onTap: () => Navigator.pushNamed(
+                          context,
+                          '/settings/nearby-diagnostics',
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: LoomSpacing.lg),
-                _entranceWrap(
-                  sectionIndex[4],
-                  _debugSection(context, debugSnapshot),
-                ),
+                _debugSection(context, debugSnapshot),
               ],
             ),
           ),

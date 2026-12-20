@@ -65,7 +65,7 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
   bool _loading = true, _pageLoading = false, _more = true;
   bool _previewing = false;
   bool _multiSelect = false;
-  bool _moreTools = false;
+
   _GalleryMediaFilter _mediaFilter = _GalleryMediaFilter.all;
   _GalleryItem? _previewItem;
   Future<File?>? _previewFile;
@@ -210,7 +210,7 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
 
   Future<void> _systemPicker() async {
     if (batch.sending) return;
-    setState(() => _moreTools = false);
+
     try {
       final List<XFile> files;
       if (_mobile) {
@@ -438,13 +438,11 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
     final selected = batch.pending.keys.toList();
     final previewItem = _previewItem;
     return PopScope(
-      canPop: !batch.sending && previewItem == null && !_moreTools,
+      canPop: !batch.sending && previewItem == null,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop || !mounted) return;
         if (_previewItem != null) {
           _closePreview();
-        } else if (_moreTools) {
-          setState(() => _moreTools = false);
         }
       },
       child: SizedBox.expand(
@@ -487,40 +485,9 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
                               ?.copyWith(color: context.loom.critical),
                         ),
                       ),
-                    if (!_moreTools &&
-                        MediaQuery.viewInsetsOf(context).bottom == 0)
+                    if (MediaQuery.viewInsetsOf(context).bottom == 0)
                       _buildMediaFilters(),
-                    if (_moreTools && selected.isEmpty)
-                      Expanded(
-                        child: LoomReveal(
-                          offset: 8,
-                          child: ListView(
-                            key: const ValueKey('attachment-tools'),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 6,
-                            ),
-                            children: [
-                              LoomSettingsGroup(
-                                children: [
-                                  for (final tile in _actionTiles().skip(4))
-                                    ListTile(
-                                      leading: Icon(
-                                        tile.icon,
-                                        color: context.loom.primary,
-                                      ),
-                                      title: Text(tile.label),
-                                      enabled: tile.enabled,
-                                      onTap: tile.onTap,
-                                    ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
-                    else
-                      _buildGrid(selected),
+                    _buildGrid(selected),
                     if (selected.isEmpty &&
                         MediaQuery.viewInsetsOf(context).bottom == 0)
                       _buildActionRow(),
@@ -654,32 +621,34 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
 
   /// Compact attachment shortcuts preserve space for the media itself.
   Widget _buildActionRow() {
+    final tools = _actionTiles();
     return SizedBox(
-      height: 76,
+      height: 78,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         child: LoomGlassSurface(
-          strength: LoomGlassStrength.standard,
           radius: 34,
           liveBackdrop: true,
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
-          child: Row(
-            children: [
-              for (final tile in _actionTiles().take(4)) Expanded(child: tile),
-              Expanded(
-                child: _GalleryActionTile(
-                  active: _moreTools,
-                  icon: _moreTools
-                      ? LoomIcons.photo_library_outlined
-                      : LoomIcons.more_horiz_rounded,
-                  label: _moreTools
-                      ? tr(context, 'Photos', 'عکس‌ها')
-                      : tr(context, 'More', 'بیشتر'),
-                  enabled: !batch.sending,
-                  onTap: () => setState(() => _moreTools = !_moreTools),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(34),
+            child: ScrollConfiguration(
+              behavior: ScrollConfiguration.of(context).copyWith(
+                dragDevices: {
+                  ...ScrollConfiguration.of(context).dragDevices,
+                  ui.PointerDeviceKind.mouse,
+                },
+              ),
+              child: SingleChildScrollView(
+                key: const PageStorageKey('attachment-tools'),
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.all(5),
+                child: Row(
+                  children: [
+                    for (final tile in tools) SizedBox(width: 76, child: tile),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -747,7 +716,7 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
 
   List<_GalleryActionTile> _actionTiles() => [
     _GalleryActionTile(
-      active: !_moreTools,
+      active: true,
       icon: LoomIcons.photo_library_outlined,
       label: tr(context, 'Gallery', 'گالری'),
       tooltip: tr(context, 'System picker', 'انتخابگر سیستم'),
@@ -1955,7 +1924,10 @@ class _CaptionComposer extends StatelessWidget {
           PopupMenuButton<String>(
             enabled: enabled,
             tooltip: tr(context, 'Add emoji', 'افزودن ایموجی'),
-            icon: Icon(LoomIcons.auto_awesome_rounded, color: accent, size: 22),
+            icon: CustomPaint(
+              size: const Size.square(23),
+              painter: _CaptionSmile(accent),
+            ),
             onSelected: (emoji) {
               final text = controller.text;
               final range = controller.selection;
@@ -2228,4 +2200,33 @@ class _MusicLibraryState extends State<_MusicLibrary> {
       ),
     );
   }
+}
+
+class _CaptionSmile extends CustomPainter {
+  const _CaptionSmile(this.color);
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 1.8;
+    canvas.drawCircle(center, 10, paint);
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: 5),
+      .55,
+      math.pi - 1.1,
+      false,
+      paint,
+    );
+    paint.style = PaintingStyle.fill;
+    for (final x in [-3.4, 3.4]) {
+      canvas.drawCircle(center + Offset(x, -2), 1.25, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CaptionSmile oldDelegate) => oldDelegate.color != color;
 }

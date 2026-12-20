@@ -19,9 +19,9 @@
 
 Loom keeps encrypted messages in a local outbox while you’re disconnected. When a route becomes available, your device can send them through a Home Node, a verified local connection or a compatible nearby Android device. Voice and video calls need a live connection.
 
-## Testing 0.6.8+45
+## Testing 0.6.9+46
 
-This is an unreleased candidate. Downloads and screenshots below still refer to 0.6.7. [Candidate notes](release/DRAFT.md) · [Test evidence and limitations](release/0.6.8-progress.md)
+This is an unreleased candidate. Downloads and screenshots below still refer to 0.6.7. [Candidate notes](release/DRAFT.md) · [Test evidence and limitations](release/0.6.9-progress.md)
 
 If a chat closes, reopen Loom and use **Settings → About Loom → Copy diagnostic report**. Share only the sanitized report. Keep app data intact. Automatic GitHub checks require opt-in again after upgrading and reveal your IP to GitHub.
 
