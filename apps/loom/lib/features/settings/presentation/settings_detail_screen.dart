@@ -562,8 +562,10 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
               ),
             ),
             const SizedBox(height: LoomSpacing.sm),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 6,
+              runSpacing: 6,
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -585,7 +587,6 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 6),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,

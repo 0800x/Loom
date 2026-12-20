@@ -1,6 +1,7 @@
 {
   "name": "Loom",
   "version": "0.6.10",
+  "androidBuild": 47,
   "channel": "alpha",
   "releaseBranch": "main",
   "published": false,
