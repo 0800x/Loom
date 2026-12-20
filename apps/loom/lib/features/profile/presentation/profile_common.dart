@@ -1,6 +1,17 @@
 import 'package:loom_design/loom_design.dart';
 import 'package:flutter/material.dart';
 
+/// Keep controls aligned even when localized labels wrap at large text sizes.
+class ProfileActionRow extends StatelessWidget {
+  const ProfileActionRow({required this.children, super.key});
+  final List<ProfileQuickAction> children;
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [for (final action in children) Expanded(child: action)],
+  );
+}
+
 /// Shared building blocks for the profile surfaces (own profile and peer
 /// profile) so both screens speak exactly the same flat, Telegram-style
 /// visual language: circular tinted quick actions, grouped flat sections and
@@ -46,7 +57,8 @@ class ProfileQuickAction extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             label,
-            maxLines: 1,
+            textAlign: TextAlign.center,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(
               context,

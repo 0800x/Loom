@@ -130,7 +130,7 @@ class _LoomProfileHeaderState extends State<LoomProfileHeader> {
 
     final compactHeight =
         300.0 +
-        (MediaQuery.textScalerOf(context).scale(28) - 28).clamp(0.0, 28.0) * 3;
+        (MediaQuery.textScalerOf(context).scale(28) - 28).clamp(0.0, 56.0) * 6;
     return TweenAnimationBuilder<double>(
       key: ValueKey(widget.identityId),
       tween: Tween(begin: 0, end: _expanded ? 1 : 0),
@@ -331,6 +331,8 @@ class _LoomProfileHeaderState extends State<LoomProfileHeader> {
                             alignment: AlignmentDirectional(-t, 0),
                             child: Text(
                               tr(context, 'Loom profile', 'پروفایل لوم'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: Theme.of(context).textTheme.bodyMedium
                                   ?.copyWith(
                                     color: Color.lerp(

@@ -71,9 +71,7 @@ class LoomPeerProfileScreen extends StatelessWidget {
           LoomProfileHeader(
             name: name,
             identityId: identityId,
-            quickActions: Wrap(
-              alignment: WrapAlignment.spaceEvenly,
-              runSpacing: 12,
+            quickActions: ProfileActionRow(
               children: [
                 ProfileQuickAction(
                   icon: LoomIcons.chat_bubble_outline_rounded,

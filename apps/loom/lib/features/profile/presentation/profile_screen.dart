@@ -193,9 +193,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           LoomProfileHeader(
             name: name,
             identityId: identity?.identityId,
-            quickActions: Wrap(
-              alignment: WrapAlignment.spaceEvenly,
-              runSpacing: 12,
+            quickActions: ProfileActionRow(
               children: [
                 ProfileQuickAction(
                   icon: LoomIcons.add_a_photo_outlined,
