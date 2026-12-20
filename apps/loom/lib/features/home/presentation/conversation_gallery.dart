@@ -438,9 +438,12 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
     return PopScope(
       canPop: !batch.sending && previewItem == null && !_moreTools,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && mounted && _previewItem != null) _closePreview();
-        if (!didPop && mounted && _moreTools)
+        if (didPop || !mounted) return;
+        if (_previewItem != null) {
+          _closePreview();
+        } else if (_moreTools) {
           setState(() => _moreTools = false);
+        }
       },
       child: SizedBox.expand(
         child: SafeArea(

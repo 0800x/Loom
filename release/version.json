@@ -2,8 +2,8 @@
   "name": "Loom",
   "version": "0.6.6",
   "channel": "alpha",
-  "previousClient": "0.6.5+41",
   "releaseBranch": "main",
+  "previousClient": "0.6.5+41",
   "published": false,
   "components": {
     "client": "0.6.6+42",
