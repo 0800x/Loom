@@ -390,8 +390,10 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
         contact.identityId,
       );
     }
-    if (!changed && action == 'message')
+    if (!changed && action == 'message') {
       await _message(contact.canonicalAddress);
+      return;
+    }
     if (!changed && (action == 'audio' || action == 'video')) {
       await startAddressCallFromUi(
         context,

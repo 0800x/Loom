@@ -34,7 +34,6 @@ class _LoomNearbyModeScreenState extends State<LoomNearbyModeScreen> {
         final status = _statusLabel(context, controller.status);
         final round = controller.lastRound;
         final debugSnapshot = _debugSnapshot();
-        final sectionIndex = List<int>.generate(5, (i) => i);
         return LoomSettingsPage(
           appBar: LoomSettingsAppBar(
             title: Text(tr(context, 'Nearby messaging', 'پیام‌رسانی نزدیک')),

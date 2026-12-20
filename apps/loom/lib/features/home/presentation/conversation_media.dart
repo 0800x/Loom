@@ -29,6 +29,7 @@ class _LocationShareSheetState extends State<_LocationShareSheet> {
   LatLng pin = const LatLng(35.65326, 51.35471);
   geo.Position? position;
   int minutes = 15;
+  int recenterRevision = 0;
   bool touched = false, busy = false;
   late bool live = widget.live;
   @override
@@ -60,6 +61,7 @@ class _LocationShareSheetState extends State<_LocationShareSheet> {
     void recenter() {
       setState(() {
         touched = false;
+        recenterRevision++;
         final fix = position;
         if (fix != null) pin = LatLng(fix.latitude, fix.longitude);
       });
@@ -93,6 +95,7 @@ class _LocationShareSheetState extends State<_LocationShareSheet> {
                     fit: StackFit.expand,
                     children: [
                       _LocationMap(
+                        key: ValueKey(recenterRevision),
                         point: pin,
                         showMarker: ready,
                         onPick: live
@@ -361,8 +364,9 @@ class _LocationMapState extends State<_LocationMap> {
   void didUpdateWidget(covariant _LocationMap old) {
     super.didUpdateWidget(old);
     if (old.point != widget.point ||
-        old.onPick != null && widget.onPick == null)
+        old.onPick != null && widget.onPick == null) {
       _follow = true;
+    }
     if (_ready && _follow && old.point != widget.point) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _follow) {

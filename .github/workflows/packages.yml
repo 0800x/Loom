@@ -369,7 +369,7 @@ jobs:
           cp scripts/node-candidate.sh LICENSE COPYRIGHT release/node-upgrade.md upgrade/
           echo "$GITHUB_SHA" > upgrade/revision.txt
           uname -m > upgrade/architecture.txt
-          (cd tools/loom_node_manager && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.buildCommit=$GITHUB_SHA" -o ../../upgrade/loom-node-manager .)
+          (cd tools/loom_node_manager && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.buildCommit=$GITHUB_SHA -X main.buildBranch=main -X main.buildRepository=0800x/Loom -X main.previewBuild=true" -o ../../upgrade/loom-node-manager .)
           image=loom-node-candidate:$GITHUB_SHA
           docker build --build-arg LOOM_BUILD_COMMIT="$GITHUB_SHA" --build-arg LOOM_RELEASE_VERSION="$LOOM_VERSION" -t "$image" -f services/loom_server/deploy/Dockerfile services/loom_server
           docker run --rm "$image" cat /app/.loom-build-commit | grep -Fx "$GITHUB_SHA"
@@ -378,6 +378,8 @@ jobs:
           bash -n node-candidate.sh
           sha256sum * > SHA256SUMS
           sha256sum --check SHA256SUMS
+          cd ..
+          sudo bash scripts/test-node-candidate.sh "$image" "$PWD/upgrade"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: Loom-${{ env.LOOM_VERSION }}-upgrade-linux-${{ matrix.arch }}

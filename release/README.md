@@ -10,7 +10,7 @@ for build status.
 | --- | --- |
 | Messenger | 0.6.9+46 |
 | Node runtime | 0.10.12 |
-| Terminal Manager | 0.8.8 |
+| Terminal Manager | 0.8.9 |
 | Desktop Node UI | 0.7.1+2 |
 
 The app version is `0.6.9` (build 46). Node runtime, Terminal Manager and

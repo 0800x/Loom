@@ -138,3 +138,18 @@ func TestStandaloneManagerDoesNotReinstallCurrentNode(t *testing.T) {
 		t.Fatal("operator policy must retain its full revision check")
 	}
 }
+
+func TestPublisherPreviewDoesNotOfferItsBaselineAsAnUpgrade(t *testing.T) {
+	oldBuild, oldFlag := buildCommit, previewBuild
+	defer func() { buildCommit, previewBuild = oldBuild, oldFlag }()
+	buildCommit, previewBuild = strings.Repeat("b", 40), "true"
+	base := strings.Repeat("a", 40)
+	status := updateStatus{PublisherSequence: 11, InstalledCommit: base, AvailableCommit: base}
+	if !activePreview(status, buildCommit) || activePreview(status, base) {
+		t.Fatal("only a matching preview pair can suppress the baseline")
+	}
+	status.AvailableCommit = strings.Repeat("c", 40)
+	if activePreview(status, buildCommit) {
+		t.Fatal("a new publisher release must remain available")
+	}
+}

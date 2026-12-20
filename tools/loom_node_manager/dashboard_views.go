@@ -51,6 +51,8 @@ func updateVersionLabel(versionValue, commit string) string {
 
 func updateStateLabel(state string) string {
 	switch state {
+	case "preview":
+		return goodStyle.Render("● Preview installed")
 	case "up_to_date":
 		return goodStyle.Render("● Latest version installed")
 	case "update_available":

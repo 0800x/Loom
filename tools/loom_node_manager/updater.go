@@ -394,6 +394,17 @@ func currentPublisherNode(status updateStatus, nodeCommit string) bool {
 		strings.EqualFold(status.AvailableCommit, nodeCommit)
 }
 
+// Only the upgrade archive opts in. An older publisher baseline is not
+// a repair target while this exact preview pair is running.
+var previewBuild string
+
+func activePreview(status updateStatus, nodeCommit string) bool {
+	return previewBuild == "true" && status.PublisherSequence > 0 &&
+		validCommit(status.AvailableCommit) && strings.EqualFold(status.AvailableCommit, status.InstalledCommit) &&
+		validCommit(buildCommit) && strings.EqualFold(buildCommit, nodeCommit) &&
+		!strings.EqualFold(nodeCommit, status.AvailableCommit)
+}
+
 func finishUpdateCheck(mgr manager, status updateStatus) updateStatus {
 	if !validCommit(status.AvailableCommit) {
 		status.State = "unavailable"
@@ -413,6 +424,9 @@ func finishUpdateCheck(mgr manager, status updateStatus) updateStatus {
 		status.InstalledCommit = status.AvailableCommit
 		status.Detail += "; running Manager and Node match the selected branch."
 		_ = writeUpdateState(mgr, status)
+	} else if diagnostics.Ready && activePreview(status, diagnostics.Runtime.BuildCommit) {
+		status.State = "preview"
+		status.Detail = "Preview installed. The published channel still points to the previous installation. Use the upgrade archive for rollback."
 	} else if diagnostics.Ready && currentPublisherNode(status, diagnostics.Runtime.BuildCommit) {
 		status.State = "up_to_date"
 		status.Detail += "; running Node matches the latest published Node. Keeping the separately installed Manager."

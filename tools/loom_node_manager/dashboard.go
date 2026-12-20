@@ -136,7 +136,7 @@ func (m dashboardModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		switch msg.status.State {
 		case "update_available":
 			m.inner.message = "Selected revision: " + updateLabel(msg.status) + ". Open Updates to install it manually or repair a mismatched Node."
-		case "approval_required":
+		case "approval_required", "preview":
 			m.inner.message = msg.status.Detail
 		case "up_to_date":
 			if pages[m.inner.page] == "Updates" {
