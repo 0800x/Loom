@@ -1207,8 +1207,8 @@ class _ChatListState extends State<_ChatList> {
                       child: SizedBox(
                         key: _searchSurfaceKey,
                         height: math.max(
-                          56,
-                          MediaQuery.textScalerOf(context).scale(20) + 32,
+                          52,
+                          MediaQuery.textScalerOf(context).scale(20) + 30,
                         ),
                         child: AnimatedSwitcher(
                           duration:

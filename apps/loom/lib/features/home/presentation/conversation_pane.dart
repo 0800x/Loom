@@ -60,8 +60,11 @@ class _ConversationPaneState extends State<_ConversationPane>
 
   void _insertExpression(String symbol) {
     final selection = composer.selection;
-    final start = selection.isValid ? selection.start : composer.text.length;
+    var start = selection.isValid ? selection.start : composer.text.length;
     final end = selection.isValid ? selection.end : start;
+    if (symbol.isEmpty && start == end && start > 0) {
+      start -= composer.text.substring(0, start).characters.last.length;
+    }
     final next = composer.text.replaceRange(start, end, symbol);
     if (next.length > 32000) return;
     composer.value = TextEditingValue(
@@ -932,8 +935,9 @@ class _ConversationPaneState extends State<_ConversationPane>
           kind: 'image',
           owned: true,
         );
-        if (mounted && !LoomAppLock.instance.locked)
+        if (mounted && !LoomAppLock.instance.locked) {
           await _previewPendingMedia();
+        }
         return;
       }
       if (choice == 'music') {
@@ -3095,6 +3099,9 @@ class _ConversationPaneState extends State<_ConversationPane>
                           switchTab: (gif) => setState(() => gifTab = gif),
                           insert: _insertExpression,
                           selectGif: (id) {
+                            if (sending || _uploading || _mediaPreviewOpen) {
+                              return;
+                            }
                             setState(() => expressionsOpen = false);
                             unawaited(_sendAttachment('gif', selectedGif: id));
                           },

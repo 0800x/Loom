@@ -266,8 +266,9 @@ Future<File?> _chooseGif(
       ],
     );
     if (x == null) return null;
-    if (await x.length() > 128 * 1024 * 1024)
+    if (await x.length() > 128 * 1024 * 1024) {
       throw const FormatException('GIF too large');
+    }
     final temp = await getTemporaryDirectory();
     final dir = await Directory(
       '${temp.path}/loom_media_keyboard',
@@ -278,8 +279,9 @@ Future<File?> _chooseGif(
     try {
       await x.saveTo(file.path);
       final meta = await LoomMediaPreparation.dimensions(file, 'image');
-      if (meta['animated'] != true)
+      if (meta['animated'] != true) {
         throw const FormatException('Choose a GIF file');
+      }
       return file;
     } catch (_) {
       if (await file.exists()) await file.delete();
@@ -360,6 +362,72 @@ class _ExpressionsPanelState extends State<_ExpressionsPanel> {
                           final ids =
                               state.data?.keys.toList().reversed.toList() ??
                               <String>[];
+                          if (ids.isEmpty) {
+                            return Center(
+                              child: SingleChildScrollView(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      LoomIcons.gif_box_outlined,
+                                      size: 38,
+                                      color: context.loom.primary,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      tr(
+                                        context,
+                                        'Saved GIFs',
+                                        'گیف‌های ذخیره‌شده',
+                                      ),
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.titleMedium,
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        18,
+                                        4,
+                                        18,
+                                        8,
+                                      ),
+                                      child: Text(
+                                        tr(
+                                          context,
+                                          'Import a GIF or bookmark one in a chat.',
+                                          'یک گیف اضافه کن یا گیف دریافتی را در گفتگو ذخیره کن.',
+                                        ),
+                                        textAlign: TextAlign.center,
+                                        style: Theme.of(
+                                          context,
+                                        ).textTheme.bodySmall,
+                                      ),
+                                    ),
+                                    Tooltip(
+                                      message: tr(
+                                        context,
+                                        'Import GIF',
+                                        'افزودن گیف',
+                                      ),
+                                      child: FilledButton.tonalIcon(
+                                        onPressed: store == null
+                                            ? null
+                                            : () => widget.selectGif('import'),
+                                        icon: const Icon(LoomIcons.add_rounded),
+                                        label: Text(
+                                          tr(
+                                            context,
+                                            'Choose GIF',
+                                            'انتخاب گیف',
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          }
                           return GridView.builder(
                             padding: const EdgeInsets.all(6),
                             gridDelegate:
@@ -497,6 +565,12 @@ class _ExpressionsPanelState extends State<_ExpressionsPanel> {
                                 ? tr(context, 'GIFs', 'گیف')
                                 : tr(context, 'Emoji', 'ایموجی'),
                           ),
+                        ),
+                      if (!widget.gif)
+                        IconButton(
+                          tooltip: tr(context, 'Backspace', 'پاک کردن'),
+                          onPressed: () => widget.insert(''),
+                          icon: const Icon(LoomIcons.arrow_back_rounded),
                         ),
                     ],
                   ),

@@ -216,7 +216,7 @@ class _LoomCreateDialState extends State<LoomCreateDial> {
                         radius: 22,
                         padding: EdgeInsets.zero,
                         child: SizedBox.square(
-                          dimension: 58,
+                          dimension: 56,
                           child: IconButton(
                             key: const ValueKey('create-dial-toggle'),
                             focusNode: _toggleFocus,

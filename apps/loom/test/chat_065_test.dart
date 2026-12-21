@@ -45,6 +45,12 @@ void main() {
     expect(find.byTooltip('Audio call'), findsOneWidget);
     await tester.tap(find.byTooltip('Emoji and GIFs'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('❤️').last);
+    await tester.pump();
+    expect(tester.widget<TextField>(input).controller!.text, contains('❤️'));
+    await tester.tap(find.byTooltip('Backspace'));
+    await tester.pump();
+    expect(tester.widget<TextField>(input).controller!.text, draft);
     await tester.tap(find.text('GIFs'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Import GIF'), findsOneWidget);
