@@ -1,6 +1,6 @@
 # ارتقای سرور لینوکسی لوم
 
-کلاینت ۰.۶.۱۴ به تغییر سرور نیاز ندارد. این راهنما برای نصب موجود و سالم در `/opt/loom-node` با Docker Compose v2 است. نسخهٔ نود 0.10.12 و نسخهٔ مدیر 0.8.10 است. سرور ویندوز مسیر دیگری دارد.
+برای اینکه مدیر گروه بتواند اجازهٔ شروع تماس را به اعضا بدهد، نود را به‌روز کنید. اگر سرویس تماس فعال نیست، پس از ارتقا در مدیر سرور از بخش **Calls → Set up group calls** آن را [راه‌اندازی کنید](../docs/group-calls.md). این راهنما برای نصب موجود و سالم در `/opt/loom-node` با Docker Compose v2 است. نسخهٔ نود 0.10.13 و نسخهٔ مدیر 0.8.10 است. سرور ویندوز مسیر دیگری دارد.
 
 ## قبل از شروع
 
@@ -17,19 +17,19 @@
   set -euo pipefail
   umask 077
   case "$(uname -m)" in
-    x86_64) arch=amd64; pin=995fe083f3f9f9d5e10a7741463ad0ebb2286e41b608bab361306c4c9977f621 ;;
-    aarch64) arch=arm64; pin=340f693be3259f563922ba5a5896043de08e3f50a4f6dab804263d226cb8143f ;;
+    x86_64) arch=amd64; pin=9984a586b45146eea9bd0f616e5fe894039df7df8a3fd8ee5b2e8dee0ecf9322 ;;
+    aarch64) arch=arm64; pin=5c8e0381ebd09b8c716e6e6db9045dc0bfb40c231ff6e32ce7bad785cf5f8978 ;;
     *) echo "Unsupported CPU" >&2; exit 1 ;;
   esac
-  work=$(mktemp -d /root/loom-0.6.14.XXXXXXXX)
+  work=$(mktemp -d /root/loom-0.6.15.XXXXXXXX)
   cd "$work"
-  zip="Loom-Node-0.10.12-Manager-0.8.10-linux-${arch}.zip"
-  curl -fL --retry 2 -o "$zip" "https://github.com/0800x/Loom/releases/download/preview-0.6.14-694f9429eb42/$zip"
+  zip="Loom-Node-0.10.13-Manager-0.8.10-linux-${arch}.zip"
+  curl -fL --retry 2 -o "$zip" "https://github.com/0800x/Loom/releases/download/preview-0.6.15-1e0cf997c23f/$zip"
   printf '%s  %s\n' "$pin" "$zip" | sha256sum -c -
   unzip -q "$zip" -d package
   cd package
-  test "$(cat revision.txt)" = 694f9429eb42d51306edd8cc79f1142bee3a6133
-  test "$(cat version.txt)" = 0.6.14
+  test "$(cat revision.txt)" = 1e0cf997c23f52c7934a9651a1f39ad8ee6ff830
+  test "$(cat version.txt)" = 0.6.15
   bash node-candidate.sh --check
   printf 'cd %q\n' "$PWD"
 )
@@ -56,4 +56,4 @@ loom update --check
 - اگر خطای وجود بکاپ همان نسخه را دیدید، پوشهٔ بکاپ را پاک نکنید. وضعیت نسخهٔ فعلی و نصب قبلی را بررسی کنید.
 - برای بازگشت پس از نصب، در همان پوشهٔ بستهٔ تأییدشده `bash node-candidate.sh --rollback` را اجرا کنید. بازگشت تنظیمات و ایمیج، دیتابیس را بازیابی نمی‌کند.
 
-[راهنمای انگلیسی](node-upgrade.md) · [هش فایل‌ها](0.6.14-SHA256SUMS.txt)
+[راهنمای انگلیسی](node-upgrade.md) · [هش فایل‌ها](0.6.15-SHA256SUMS.txt)

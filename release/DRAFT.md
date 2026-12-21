@@ -1,16 +1,25 @@
-# Loom 0.6.14 Alpha · Build 51
+# Loom 0.6.15 Alpha · Build 52
 
-[Android](https://github.com/0800x/Loom/releases/download/preview-0.6.14-694f9429eb42/Loom-0.6.14-arm64-v8a.apk) · [Windows](https://github.com/0800x/Loom/releases/download/preview-0.6.14-694f9429eb42/Loom-0.6.14-windows-x64-installer.exe) · [Mac Apple Silicon](https://github.com/0800x/Loom/releases/download/preview-0.6.14-694f9429eb42/Loom-0.6.14-macos-arm64-adhoc.dmg) · [Mac Intel](https://github.com/0800x/Loom/releases/download/preview-0.6.14-694f9429eb42/Loom-0.6.14-macos-x64-adhoc.dmg) · [Linux](https://github.com/0800x/Loom/releases/download/preview-0.6.14-694f9429eb42/Loom-0.6.14-linux-x64.tar.gz)
+[Android](https://github.com/0800x/Loom/releases/download/preview-0.6.15-1e0cf997c23f/Loom-0.6.15-arm64-v8a.apk) · [Windows](https://github.com/0800x/Loom/releases/download/preview-0.6.15-1e0cf997c23f/Loom-0.6.15-windows-x64-installer.exe) · [Mac Apple Silicon](https://github.com/0800x/Loom/releases/download/preview-0.6.15-1e0cf997c23f/Loom-0.6.15-macos-arm64-adhoc.dmg) · [Mac Intel](https://github.com/0800x/Loom/releases/download/preview-0.6.15-1e0cf997c23f/Loom-0.6.15-macos-x64-adhoc.dmg) · [Linux](https://github.com/0800x/Loom/releases/download/preview-0.6.15-1e0cf997c23f/Loom-0.6.15-linux-x64.tar.gz)
 
-- Return to a conversation to play a downloaded song from the local library or encrypted cache. Evicted files still need a download. Loom remains visible beside the mini player.
-- Long-press a GIF or select one message and choose **Save as GIF**. Android offers both the gallery and a file picker. Saved GIFs have an 8 MiB limit each.
-- Search saved contacts by name or address. Tap the person-plus icon to find a new contact or scan their QR code on supported devices.
-- The live duration selector uses neutral tones. Shared media categories use underlined tabs. Chat opening keeps the expanding shape with less clipping work.
+## Group conversations
+
+- Reopen groups after unlocking even when no messages arrived. Cached history loads before the network check. The active group checks for new messages more often while Loom is in the foreground.
+- A failed inbox no longer stops other groups from syncing. Temporary membership verification failures leave the message available for retry.
+- Glass effects scale down sooner on slow frames. New messages reuse previously decrypted history during the unlocked session.
+
+## Group voice and video
+
+Tap the handset in a group. Admins can turn on **Anyone can start calls**. By default only admins can start a session. Members can join from the conversation with their microphone and camera off. Speaking approval and moderation remain with admins.
+
+**Server operators** need Node 0.10.13 for the new permission. Follow the [Linux upgrade guide](https://github.com/0800x/Loom/blob/main/release/node-upgrade.md). Updating alone does not activate LiveKit. Check **Calls → Set up group calls** in Node Manager and verify the [media ports](https://github.com/0800x/Loom/blob/main/docs/group-calls.md).
 
 Back up before updating. Install over the previous client. Windows and Linux builds are unsigned. macOS packages use ad hoc signatures without notarization.
 
-No server migration is required. Existing Linux installations can follow the [Node update guide](https://github.com/0800x/Loom/blob/preview-0.6.14-694f9429eb42/release/node-upgrade.md). Preview updates are optional.
-
 ## فارسی
 
-در این نسخه آهنگ دانلودشده در صورت وجود نسخهٔ محلی از حافظه پخش می‌شود. برای ذخیرهٔ گیف، روی پیام نگه دارید و «ذخیره به‌عنوان گیف» را بزنید. جستجوی مخاطب، افزودن با نشانی، نمایش مدت موقعیت زنده و تب‌های پروفایل هم تغییر کرده‌اند. برای نصب این نسخه نیازی به ارتقای سرور ندارید.
+گروه‌ها پس از باز کردن قفل دوباره از حافظهٔ محلی خوانده می‌شوند. پیام‌های گروه باز سریع‌تر بررسی می‌شوند و خطای دریافت یک گروه مانع بررسی بقیه نمی‌شود. در دستگاه‌های کندتر شدت بلور زودتر کم می‌شود.
+
+در گروه روی آیکون تلفن بزنید. مدیر می‌تواند گزینهٔ «همه بتوانند تماس را شروع کنند» را فعال کند. ورود به تماس اختیاری است و دوربین و میکروفن در ابتدا خاموش‌اند.
+
+برای تنظیم مجوز جدید، [نود را به نسخهٔ 0.10.13 ارتقا دهید](https://github.com/0800x/Loom/blob/main/release/node-upgrade.fa.md). سرویس تماس گروهی در بخش Calls مدیر سرور جداگانه فعال می‌شود. پیش از ارتقا نسخهٔ پشتیبان بگیرید.
