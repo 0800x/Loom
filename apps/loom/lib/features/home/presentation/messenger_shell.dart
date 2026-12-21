@@ -1306,9 +1306,39 @@ class _ChatListState extends State<_ChatList> {
                                               playback.visible &&
                                               playback.music &&
                                               !playback.expanded) {
-                                            return const LoomCompactPlaybackBar(
-                                              top: true,
-                                              inHeader: true,
+                                            return Row(
+                                              children: [
+                                                SizedBox(
+                                                  width: 58,
+                                                  child: FittedBox(
+                                                    fit: BoxFit.scaleDown,
+                                                    alignment:
+                                                        AlignmentDirectional
+                                                            .centerStart,
+                                                    child: Text(
+                                                      tr(
+                                                        context,
+                                                        'Loom',
+                                                        'لوم',
+                                                      ),
+                                                      style: Theme.of(context)
+                                                          .textTheme
+                                                          .titleLarge
+                                                          ?.copyWith(
+                                                            fontWeight:
+                                                                FontWeight.w700,
+                                                          ),
+                                                    ),
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 6),
+                                                const Expanded(
+                                                  child: LoomCompactPlaybackBar(
+                                                    top: true,
+                                                    inHeader: true,
+                                                  ),
+                                                ),
+                                              ],
                                             );
                                           }
                                           return _SyncTitle(

@@ -202,8 +202,6 @@ class LoomPlaybackController extends ChangeNotifier
     String title,
     String subtitle,
   ) {
-    final existing = track(id);
-    if (existing != null) return Future.value(existing);
     if (_voiceSession) return Future.value(null);
     return _registrations.putIfAbsent(id, () {
       final generation = _libraryEpoch;
@@ -234,7 +232,10 @@ class LoomPlaybackController extends ChangeNotifier
     String subtitle,
   ) async {
     final existing = track(id);
-    if (existing != null) return existing;
+    if (existing != null) {
+      if (await existing.file.exists()) return existing;
+      _library.remove(existing);
+    }
     final generation = _libraryEpoch;
     if (LoomAppLock.instance.locked ||
         await file.length() > 128 * 1024 * 1024) {

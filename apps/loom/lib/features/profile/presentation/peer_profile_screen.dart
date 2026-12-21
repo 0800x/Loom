@@ -225,25 +225,31 @@ class _SharedConversationMediaState extends State<_SharedConversationMedia> {
                 itemBuilder: (_, i) {
                   final selected = _tab == i;
                   return Material(
-                    color: selected
-                        ? context.loom.primary
-                        : context.loom.primary.withValues(alpha: .08),
-                    borderRadius: BorderRadius.circular(18),
+                    color: Colors.transparent,
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(18),
                       onTap: () {
                         if (_tab != i) setState(() => _tab = i);
                       },
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          border: Border(
+                            bottom: BorderSide(
+                              width: 2,
+                              color: selected
+                                  ? context.loom.primary
+                                  : Colors.transparent,
+                            ),
+                          ),
+                        ),
                         child: Center(
                           child: Text(
                             labels[i],
                             style: Theme.of(context).textTheme.labelMedium
                                 ?.copyWith(
                                   color: selected
-                                      ? Colors.white
-                                      : context.loom.textPrimary,
+                                      ? context.loom.primary
+                                      : context.loom.textSecondary,
                                   fontWeight: selected
                                       ? FontWeight.w600
                                       : FontWeight.w500,

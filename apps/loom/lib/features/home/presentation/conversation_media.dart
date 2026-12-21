@@ -17,8 +17,19 @@ Future<_LocationChoice?> _chooseLocation(
   ),
 );
 
+@visibleForTesting
+Widget locationShareFixture(
+  Future<geo.Position> Function() locate,
+  Widget tiles,
+) => _LocationShareSheet(locate: locate, live: false, tiles: tiles);
+
 class _LocationShareSheet extends StatefulWidget {
-  const _LocationShareSheet({required this.locate, required this.live});
+  final Widget? tiles;
+  const _LocationShareSheet({
+    required this.locate,
+    required this.live,
+    this.tiles,
+  });
   final Future<geo.Position> Function() locate;
   final bool live;
   @override
@@ -95,6 +106,7 @@ class _LocationShareSheetState extends State<_LocationShareSheet> {
                   _LocationMap(
                     key: ValueKey(recenterRevision),
                     point: pin,
+                    tiles: widget.tiles,
                     showMarker: ready,
                     onPick: live
                         ? null
@@ -233,11 +245,26 @@ class _LocationShareSheetState extends State<_LocationShareSheet> {
                                             child: TextButton(
                                               style: TextButton.styleFrom(
                                                 backgroundColor: minutes == n
-                                                    ? context.loom.primary
+                                                    ? context
+                                                          .loom
+                                                          .surfaceElevated
+                                                          .withValues(
+                                                            alpha: .95,
+                                                          )
                                                     : Colors.transparent,
                                                 foregroundColor: minutes == n
-                                                    ? context.loom.onPrimary
-                                                    : context.loom.textPrimary,
+                                                    ? context.loom.textPrimary
+                                                    : context
+                                                          .loom
+                                                          .textSecondary,
+                                                textStyle: Theme.of(context)
+                                                    .textTheme
+                                                    .labelLarge
+                                                    ?.copyWith(
+                                                      fontWeight: minutes == n
+                                                          ? FontWeight.w700
+                                                          : FontWeight.w400,
+                                                    ),
                                                 padding: EdgeInsets.zero,
                                               ),
                                               onPressed: () =>
@@ -413,12 +440,14 @@ class _LocationMap extends StatefulWidget {
   const _LocationMap({
     super.key,
     required this.point,
+    this.tiles,
     this.interactive = true,
     this.showMarker = true,
     this.onPick,
   });
   final ValueChanged<LatLng>? onPick;
   final bool interactive, showMarker;
+  final Widget? tiles;
   final LatLng point;
   @override
   State<_LocationMap> createState() => _LocationMapState();
@@ -493,62 +522,66 @@ class _LocationMapState extends State<_LocationMap> {
               },
             ),
             children: [
-              Builder(
-                builder: (context) {
-                  final dark = Theme.of(context).brightness == Brightness.dark;
-                  final source = LoomMapTilePreferences.instance.resolve(
-                    dark: dark,
-                  );
-                  final effective = dark && source.darkUrlTemplate != null
-                      ? source.darkUrlTemplate!
-                      : source.urlTemplate;
-                  return ColorFiltered(
-                    colorFilter:
-                        source.invertInDark &&
-                            dark &&
-                            source.darkUrlTemplate == null
-                        ? const ColorFilter.matrix([
-                            -.17008,
-                            -.57216,
-                            -.05776,
-                            0,
-                            204,
-                            -.17008,
-                            -.57216,
-                            -.05776,
-                            0,
-                            204,
-                            -.17008,
-                            -.57216,
-                            -.05776,
-                            0,
-                            204,
-                            0,
-                            0,
-                            0,
-                            1,
-                            0,
-                          ])
-                        : const ColorFilter.mode(
-                            Colors.transparent,
-                            BlendMode.srcOver,
-                          ),
-                    child: TileLayer(
-                      key: ValueKey(effective),
-                      urlTemplate: effective,
-                      userAgentPackageName: 'Loom',
-                      errorTileCallback: (_, _, _) {
-                        if (mounted &&
-                            !_tilesFailed &&
-                            LoomMapTilePreferences.instance.provider ==
-                                source.provider) {
-                          setState(() => _tilesFailed = true);
-                        }
-                      },
-                    ),
-                  );
-                },
-              ),
+              if (widget.tiles != null)
+                Positioned.fill(child: widget.tiles!)
+              else
+                Builder(
+                  builder: (context) {
+                    final dark =
+                        Theme.of(context).brightness == Brightness.dark;
+                    final source = LoomMapTilePreferences.instance.resolve(
+                      dark: dark,
+                    );
+                    final effective = dark && source.darkUrlTemplate != null
+                        ? source.darkUrlTemplate!
+                        : source.urlTemplate;
+                    return ColorFiltered(
+                      colorFilter:
+                          source.invertInDark &&
+                              dark &&
+                              source.darkUrlTemplate == null
+                          ? const ColorFilter.matrix([
+                              -.17008,
+                              -.57216,
+                              -.05776,
+                              0,
+                              204,
+                              -.17008,
+                              -.57216,
+                              -.05776,
+                              0,
+                              204,
+                              -.17008,
+                              -.57216,
+                              -.05776,
+                              0,
+                              204,
+                              0,
+                              0,
+                              0,
+                              1,
+                              0,
+                            ])
+                          : const ColorFilter.mode(
+                              Colors.transparent,
+                              BlendMode.srcOver,
+                            ),
+                      child: TileLayer(
+                        key: ValueKey(effective),
+                        urlTemplate: effective,
+                        userAgentPackageName: 'Loom',
+                        errorTileCallback: (_, _, _) {
+                          if (mounted &&
+                              !_tilesFailed &&
+                              LoomMapTilePreferences.instance.provider ==
+                                  source.provider) {
+                            setState(() => _tilesFailed = true);
+                          }
+                        },
+                      ),
+                    );
+                  },
+                ),
               if (widget.showMarker)
                 MarkerLayer(
                   markers: [
@@ -578,16 +611,17 @@ class _LocationMapState extends State<_LocationMap> {
                     ),
                   ],
                 ),
-              RichAttributionWidget(
-                attributions: [
-                  TextSourceAttribution(
-                    LoomMapTilePreferences.instance.resolve().attribution,
-                    onTap: () => launchUrl(
-                      Uri.parse('https://www.openstreetmap.org/copyright'),
+              if (widget.tiles == null)
+                RichAttributionWidget(
+                  attributions: [
+                    TextSourceAttribution(
+                      LoomMapTilePreferences.instance.resolve().attribution,
+                      onTap: () => launchUrl(
+                        Uri.parse('https://www.openstreetmap.org/copyright'),
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
             ],
           ),
         ),
@@ -627,6 +661,9 @@ class _RichMessageContent extends StatefulWidget {
 
 class _RichMessageContentState extends State<_RichMessageContent> {
   Uint8List? _bytes, _cover;
+  LoomMusicTrack? _localTrack;
+  String get _audioId =>
+      '${widget.message.record.conversationId}:${widget.message.record.clientId}';
   bool _busy = false, _preparing = false, _failed = false;
   bool _viewerOpen = false;
   double? _progress;
@@ -681,6 +718,7 @@ class _RichMessageContentState extends State<_RichMessageContent> {
       _cover!.fillRange(0, _cover!.length, 0);
     }
     _cover = null;
+    _localTrack = null;
     final bytes = _bytes;
     _bytes = null;
     if (bytes != null) {
@@ -742,6 +780,59 @@ class _RichMessageContentState extends State<_RichMessageContent> {
     }
     _cover = LoomMediaPreparation.unpackCover(media['cover32']);
     final epoch = _epoch;
+    if (media['kind'] == 'audio' && media['music'] == true) {
+      final player = LoomPlaybackController.instance;
+      final track = player.track(_audioId);
+      _busy = true;
+      _preparing = true;
+      try {
+        if (track != null &&
+            await track.file.exists() &&
+            track.bytes == media['bytes']) {
+          if (_valid(epoch)) _localTrack = track;
+          return;
+        }
+        // Serialize large decrypts and wait until the opening transition settles.
+        await Future<void>.delayed(LoomMotion.route);
+        if (!_valid(epoch)) return;
+        await (_thumbnailQueue = _thumbnailQueue.catchError((Object _) {}).then(
+          (_) async {
+            if (!_valid(epoch)) return;
+            final cached = await LoomEncryptedMedia.readCached(media, _home);
+            if (cached == null) return;
+            Directory? temp;
+            try {
+              if (!_valid(epoch)) return;
+              temp = await (await getTemporaryDirectory()).createTemp(
+                'loom_audio_',
+              );
+              final file = await File('${temp.path}/song').writeAsBytes(cached);
+              if (!_valid(epoch)) return;
+              final registered = await player.registerMusic(
+                file,
+                _audioId,
+                media['name'] as String? ?? 'Music',
+                '',
+              );
+              if (_valid(epoch)) _localTrack = registered;
+            } finally {
+              cached.fillRange(0, cached.length, 0);
+              if (temp != null) await temp.delete(recursive: true);
+            }
+          },
+        ));
+      } catch (_) {
+        // A missing cache entry falls back to the explicit download action.
+      } finally {
+        if (_valid(epoch)) {
+          setState(() {
+            _busy = false;
+            _preparing = false;
+          });
+        }
+      }
+      return;
+    }
     if ((media['bytes'] as int) > 4 * 1024 * 1024) {
       if (_cover == null && media['kind'] != 'audio') {
         // Limit concurrent legacy reads. Never fetch the original just for a cover.
@@ -789,6 +880,10 @@ class _RichMessageContentState extends State<_RichMessageContent> {
     _busy = true;
     _preparing = true;
     try {
+      if (_cover != null) {
+        await Future<void>.delayed(LoomMotion.route);
+        if (!_valid(epoch)) return;
+      }
       final bytes = await LoomEncryptedMedia.readCached(media, _home);
       if (!_valid(epoch)) {
         bytes?.fillRange(0, bytes.length, 0);
@@ -920,6 +1015,18 @@ class _RichMessageContentState extends State<_RichMessageContent> {
       final duration = media['durationMs'] is int
           ? Duration(milliseconds: media['durationMs'] as int)
           : null;
+      final local = _localTrack;
+      if (local != null) {
+        return LoomAudioTile(
+          file: local.file,
+          title: local.title,
+          subtitle: local.artist,
+          sourceId: _audioId,
+          duration: duration,
+          music: true,
+          embedded: true,
+        );
+      }
       if (_bytes != null) {
         switch (media['kind']) {
           case 'audio':

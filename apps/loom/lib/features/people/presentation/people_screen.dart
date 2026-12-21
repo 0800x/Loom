@@ -429,6 +429,90 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
 
   String? _letter;
 
+  Future<void> _newContact() async {
+    final value = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheet) {
+        String address = '';
+        void submit() {
+          if (address.trim().isNotEmpty) Navigator.pop(sheet, address.trim());
+        }
+
+        return SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              12,
+              12,
+              12,
+              MediaQuery.viewInsetsOf(sheet).bottom + 12,
+            ),
+            child: LoomGlassSurface(
+              radius: 30,
+              liveBackdrop: true,
+              padding: const EdgeInsets.all(18),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      tr(context, 'Add contact', 'افزودن مخاطب'),
+                      style: Theme.of(sheet).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      autofocus: true,
+                      textDirection: TextDirection.ltr,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      textInputAction: TextInputAction.search,
+                      onChanged: (v) => address = v,
+                      onSubmitted: (_) => submit(),
+                      decoration: InputDecoration(
+                        hintText: '@name:server',
+                        prefixIcon: const Icon(
+                          LoomIcons.person_search_outlined,
+                        ),
+                        suffixIcon: IconButton(
+                          tooltip: tr(
+                            context,
+                            'Find this username',
+                            'پیدا کردن این نام کاربری',
+                          ),
+                          icon: const Icon(LoomIcons.search_rounded),
+                          onPressed: submit,
+                        ),
+                      ),
+                    ),
+                    if (LoomMediaCapabilities.cameraCapture)
+                      TextButton.icon(
+                        onPressed: () => Navigator.pop(sheet, ''),
+                        icon: const Icon(LoomIcons.qr_code_scanner_rounded),
+                        label: Text(
+                          tr(context, 'Scan contact QR', 'اسکن QR مخاطب'),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+    if (!mounted || value == null) return;
+    if (value.isEmpty) {
+      await _scanContactQr();
+      return;
+    }
+    search.text = value;
+    setState(() => _letter = null);
+    await _runSearch();
+  }
+
   @override
   Widget build(BuildContext context) {
     final people = _people;
@@ -511,22 +595,23 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
                                 ),
                               ),
                             ),
-                            if (LoomMediaCapabilities.cameraCapture)
-                              LoomGlassSurface(
-                                radius: 26,
-                                liveBackdrop: true,
-                                child: IconButton(
-                                  tooltip: tr(
-                                    context,
-                                    'Scan contact QR',
-                                    'اسکن QR مخاطب',
-                                  ),
-                                  onPressed: _scanContactQr,
-                                  icon: const Icon(
-                                    LoomIcons.qr_code_scanner_rounded,
-                                  ),
+                            LoomGlassSurface(
+                              radius: 26,
+                              liveBackdrop: true,
+                              shadow: false,
+                              child: IconButton(
+                                tooltip: tr(
+                                  context,
+                                  'Add contact',
+                                  'افزودن مخاطب',
+                                ),
+                                onPressed: _newContact,
+                                icon: Icon(
+                                  LoomIcons.person_add_alt_rounded,
+                                  color: p.primary,
                                 ),
                               ),
+                            ),
                           ],
                         ),
                       ),
@@ -557,8 +642,8 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
                               ),
                               hintText: tr(
                                 context,
-                                'Name or username@server',
-                                'نام یا username@server',
+                                'Search contacts',
+                                'جستجو در مخاطبین',
                               ),
                               prefixIcon: const Icon(LoomIcons.search_rounded),
                               suffixIcon: query.isEmpty
@@ -624,7 +709,9 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
                             widget.embedded ? 112 : 32,
                           ),
                           children: [
-                            if (query.isNotEmpty) ...[
+                            if (query.isNotEmpty &&
+                                matches.isEmpty &&
+                                people.results.isEmpty) ...[
                               LoomDetailTile(
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(18),
@@ -743,24 +830,6 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
                                         ),
                                 ),
                             ],
-                            if (query.isEmpty)
-                              LoomGlassSurface(
-                                radius: 26,
-                                liveBackdrop: true,
-                                tint: p.primary.withValues(alpha: .12),
-                                child: TextButton.icon(
-                                  style: TextButton.styleFrom(
-                                    minimumSize: const Size(0, 52),
-                                  ),
-                                  icon: const Icon(
-                                    LoomIcons.person_add_alt_rounded,
-                                  ),
-                                  label: Text(
-                                    tr(context, 'Add contact', 'افزودن مخاطب'),
-                                  ),
-                                  onPressed: searchFocus.requestFocus,
-                                ),
-                              ),
                             Padding(
                               padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
                               child: Text(
@@ -945,7 +1014,8 @@ class _PersonRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: LoomGlassSurface(
         radius: 22,
-        liveBackdrop: true,
+        shadow: false,
+        liveBackdrop: false,
         tint: context.loom.surfaceElevated.withValues(alpha: .43),
         child: LoomDetailTile(
           tileColor: Colors.transparent,

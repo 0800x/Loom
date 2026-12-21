@@ -12,7 +12,18 @@ class _GalleryItem {
   final String id, kind;
   final AssetEntity? asset;
   final File? file;
-  Future<File?> resolve() async => file ?? await asset?.file;
+  Future<File?> resolve() async {
+    if (file != null) return file;
+    final source = asset;
+    if (source == null) return null;
+    // Some providers expose a JPEG still via .file for an animated original.
+    if (source.mimeType == 'image/gif' ||
+        (source.title ?? '').toLowerCase().endsWith('.gif')) {
+      final original = await source.originFile;
+      if (original != null) return original;
+    }
+    return source.file;
+  }
 }
 
 class _GalleryDraft {

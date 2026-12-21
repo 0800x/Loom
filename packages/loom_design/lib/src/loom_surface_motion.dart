@@ -90,17 +90,13 @@ class LoomContainerTransform extends StatelessWidget {
                   1,
                 )
                 ..scaleByDouble(sx, sy, 1, 1),
-              child: ClipPath(
-                clipper: LoomSurfaceClipper(
-                  progress: t,
-                  curvedStretch: curvedStretch,
-                  radius: Radius.elliptical(
-                    (sourceRadius + (radius - sourceRadius) * t) /
-                        math.max(sx, .001),
-                    (sourceRadius + (radius - sourceRadius) * t) /
-                        math.max(sy, .001),
-                  ),
-                ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.all(Radius.elliptical(
+                  (sourceRadius + (radius - sourceRadius) * t) /
+                      math.max(sx, .001),
+                  (sourceRadius + (radius - sourceRadius) * t) /
+                      math.max(sy, .001),
+                )),
                 child: child,
               ),
             ),

@@ -222,9 +222,11 @@ class _MessageSelectionHeader extends StatelessWidget {
     required this.onCancel,
     required this.onCopy,
     required this.onForward,
+    this.onSaveGif,
   });
   final int count;
   final VoidCallback onCancel, onCopy, onForward;
+  final VoidCallback? onSaveGif;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -255,6 +257,12 @@ class _MessageSelectionHeader extends StatelessWidget {
             style: Theme.of(context).textTheme.titleSmall,
           ),
         ),
+        if (onSaveGif != null)
+          IconButton(
+            tooltip: tr(context, 'Save as GIF', 'ذخیره به‌عنوان گیف'),
+            onPressed: onSaveGif,
+            icon: const Icon(LoomIcons.gif_box_outlined),
+          ),
         IconButton(
           onPressed: onForward,
           tooltip: tr(context, 'Forward selected', 'فوروارد موارد انتخاب‌شده'),
@@ -322,6 +330,13 @@ Future<String?> _chooseMessageAction(
     ));
   }
   if (message.readable) {
+    if (_isGifMessage(message)) {
+      actions.add((
+        value: 'saveGif',
+        icon: LoomIcons.gif_box_outlined,
+        label: tr(context, 'Save as GIF', 'ذخیره به‌عنوان گیف'),
+      ));
+    }
     actions.add((
       value: 'selectMessage',
       icon: LoomIcons.check_circle_rounded,

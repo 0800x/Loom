@@ -481,7 +481,7 @@ class _ConversationPaneState extends State<_ConversationPane>
     _openRevealed.clear();
     _openChoreo = true;
     _openChoreoTimer = Timer(const Duration(milliseconds: 360), () {
-      if (mounted) setState(() => _openChoreo = false);
+      if (mounted) _openChoreo = false;
     });
   }
 
@@ -1046,6 +1046,21 @@ class _ConversationPaneState extends State<_ConversationPane>
         await _previewPendingMedia();
       }
     } catch (_) {
+      if (mounted && choice == 'gif') {
+        setState(() {
+          expressionsOpen = true;
+          gifTab = true;
+        });
+        _showComingSoon(
+          context,
+          tr(
+            context,
+            'Select a GIF file and try again.',
+            'یک فایل GIF انتخاب کن و دوباره امتحان کن.',
+          ),
+        );
+        return;
+      }
       if (mounted) {
         _showComingSoon(
           context,
@@ -1608,6 +1623,58 @@ class _ConversationPaneState extends State<_ConversationPane>
     setState(_selectedMessageIds.clear);
   }
 
+  LoomVisibleMessage? get _selectedGif {
+    if (_selectedMessageIds.length != 1) return null;
+    final item = _messagesByClientId[_selectedMessageIds.single];
+    return item != null && _isGifMessage(item) ? item : null;
+  }
+
+  Future<void> _saveGifMessage(LoomVisibleMessage message) async {
+    final session = widget.messaging;
+    final identity = session?.onboarding.committedIdentity?.identityId;
+    if (identity == null ||
+        !_isGifMessage(message) ||
+        LoomAppLock.instance.locked) {
+      return;
+    }
+    final media = message.content.attachment!;
+    final sender = message.record.senderAddress;
+    Uint8List? bytes;
+    try {
+      if ((media['bytes'] as int) > _SavedGifs.limit) {
+        throw const FormatException();
+      }
+      bytes = await LoomEncryptedMedia.download(
+        media,
+        sender.substring(sender.lastIndexOf(':') + 1),
+        cancelled: () => !mounted || LoomAppLock.instance.locked,
+      );
+      if (!mounted ||
+          LoomAppLock.instance.locked ||
+          session?.onboarding.committedIdentity?.identityId != identity) {
+        return;
+      }
+      await _SavedGifs(identity).save(bytes);
+      if (mounted && !LoomAppLock.instance.locked) {
+        _clearMessageSelection();
+        _showComingSoon(context, tr(context, 'GIF saved', 'گیف ذخیره شد'));
+      }
+    } catch (_) {
+      if (mounted && !LoomAppLock.instance.locked) {
+        _showComingSoon(
+          context,
+          tr(
+            context,
+            'Could not save GIF. Limit 8 MiB.',
+            'ذخیره نشد. سقف حجم گیف ۸ مگابایت است.',
+          ),
+        );
+      }
+    } finally {
+      bytes?.fillRange(0, bytes.length, 0);
+    }
+  }
+
   Future<void> _copySelectedMessages() async {
     final selected = _messagesByClientId.values
         .where(
@@ -1754,7 +1821,9 @@ class _ConversationPaneState extends State<_ConversationPane>
     if (!mounted || id != widget.conversation?.id) {
       return;
     }
-    if (action == 'selectMessage') {
+    if (action == 'saveGif') {
+      await _saveGifMessage(message);
+    } else if (action == 'selectMessage') {
       _toggleMessageSelection(message);
     } else if (action != null && action.startsWith('react:')) {
       final emoji = action.substring('react:'.length);
@@ -3151,6 +3220,12 @@ class _ConversationPaneState extends State<_ConversationPane>
                 : _MessageSelectionHeader(
                     count: _selectedMessageIds.length,
                     onCancel: _clearMessageSelection,
+                    onSaveGif: _selectedGif == null
+                        ? null
+                        : () {
+                            final item = _selectedGif;
+                            if (item != null) unawaited(_saveGifMessage(item));
+                          },
                     onCopy: () => unawaited(_copySelectedMessages()),
                     onForward: () => unawaited(_forwardSelectedMessages()),
                   ),

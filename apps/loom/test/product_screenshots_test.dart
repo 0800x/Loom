@@ -1,4 +1,8 @@
 import 'dart:io';
+import 'package:geolocator/geolocator.dart' as geo;
+import 'package:loom_storage/loom_storage.dart' show LoomContactStore;
+import 'package:loom_next/features/people/presentation/people_screen.dart';
+import 'package:loom_next/features/people/application/people_controller.dart';
 import 'package:loom_next/features/media/presentation/compact_playback_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -22,6 +26,92 @@ import 'widget_smoke_test.dart' show host;
 // Real production widgets with explicit fictional fixtures. No account/network.
 void main() {
   setUpAll(loadUxFonts);
+  testWidgets('Contacts, local search and location modes', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final store = LoomContactStore.openInMemory();
+    addTearDown(store.close);
+    final now = DateTime.utc(2026, 1, 1);
+    for (final name in [
+      'Amelia Reid',
+      'Aria Kim',
+      'Ben Lee',
+      'Ethan Cole',
+      'Finn Wells',
+      'Grace Park',
+      'Iris Lane',
+      'Maya Brooks',
+      'Noah Hart',
+    ]) {
+      final user = name.split(' ').first.toLowerCase();
+      store.upsert(
+        LoomContact(
+          identityId: 'chn:$user',
+          username: user,
+          displayName: name,
+          canonicalAddress: '@$user:home.example',
+          homeNode: 'home.example',
+          securityState: LoomContactSecurityState.resolved,
+          createdAt: now,
+          updatedAt: now,
+          lastResolvedAt: now,
+        ),
+      );
+    }
+    final people = LoomPeopleController(
+      homeNodeProvider: () => 'home.example',
+      endpointProvider: () => Uri.parse('https://home.example'),
+      accessTokenProvider: () async => 'fixture',
+      deviceProofProvider: () async => throw StateError('Offline fixture'),
+      contactStore: store,
+    );
+    addTearDown(people.dispose);
+    Widget screen(Widget child) => host(
+      RepaintBoundary(child: child),
+      theme: LoomTheme.light(fontFamily: 'Vazirmatn'),
+      locale: const Locale('en'),
+    );
+    await tester.pumpWidget(
+      screen(LoomPeopleScreen(controller: people, embedded: true)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Aria Kim'), findsOneWidget);
+    await captureUxEvidence(tester, 'mobile-contacts-en');
+    await tester.enterText(find.byType(TextField).first, 'Aria');
+    await tester.pumpAndSettle();
+    expect(find.text('Amelia Reid'), findsNothing);
+    expect(find.text('Aria Kim'), findsOneWidget);
+    await tester.pumpWidget(
+      screen(
+        locationShareFixture(
+          () async => geo.Position(
+            latitude: 35.65,
+            longitude: 51.35,
+            timestamp: now,
+            accuracy: 4,
+            altitude: 0,
+            altitudeAccuracy: 1,
+            heading: 0,
+            headingAccuracy: 1,
+            speed: 0,
+            speedAccuracy: 1,
+          ),
+          const CustomPaint(painter: _SampleStreets()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await captureUxEvidence(tester, 'mobile-pin-en');
+    await tester.tap(find.byKey(const ValueKey('location-live-switch')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('30 min'));
+    await tester.pumpAndSettle();
+    expect(find.text('Share for 30 min'), findsOneWidget);
+    await captureUxEvidence(tester, 'mobile-live-location-en');
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
   testWidgets('Compact header, now playing and emoji tray', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
@@ -59,7 +149,8 @@ void main() {
     final bar = find.byKey(const ValueKey('compact-player-bar'));
     expect(bar, findsOneWidget);
     expect(tester.getSize(bar).height, lessThan(42));
-    expect(tester.getSize(bar).width, greaterThan(220));
+    expect(tester.getSize(bar).width, greaterThan(165));
+    expect(find.text('Loom'), findsOneWidget);
     await captureUxEvidence(tester, 'mobile-music-header-en');
     await tester.tap(find.textContaining('Evening Walk').first);
     await tester.pumpAndSettle();
@@ -353,4 +444,52 @@ void main() {
     await captureUxEvidence(tester, 'desktop-light-music-player-en');
     await tester.pumpWidget(const SizedBox.shrink());
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+}
+
+// Offline illustration for the tile layer only. No user positions or requests.
+class _SampleStreets extends CustomPainter {
+  const _SampleStreets();
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawColor(const Color(0xffe8ebee), BlendMode.src);
+    final park = Paint()..color = const Color(0xffb5e3c9);
+    final road = Paint()
+      ..color = Colors.white
+      ..strokeWidth = 5;
+    canvas.save();
+    canvas.translate(size.width / 2, size.height / 2);
+    canvas.rotate(.31);
+    canvas.drawRect(const Rect.fromLTWH(-130, -148, 130, 148), park);
+    canvas.drawRect(const Rect.fromLTWH(65, 74, 130, 74), park);
+    for (int i = -10; i <= 10; i++) {
+      canvas.drawLine(Offset(65.0 * i, -600), Offset(65.0 * i, 600), road);
+      canvas.drawLine(Offset(-600, 37.0 * i), Offset(600, 37.0 * i), road);
+    }
+    canvas.restore();
+    final river = Path()
+      ..moveTo(-20, 430)
+      ..cubicTo(110, 220, 275, 470, 410, 160);
+    canvas.drawPath(
+      river,
+      Paint()
+        ..color = const Color(0xff9ad6eb)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 24,
+    );
+    canvas.drawLine(
+      const Offset(-10, 170),
+      const Offset(400, 426),
+      road..strokeWidth = 19,
+    );
+    canvas.drawLine(
+      const Offset(-10, 170),
+      const Offset(400, 426),
+      road
+        ..color = const Color(0xffffd383)
+        ..strokeWidth = 12,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SampleStreets oldDelegate) => false;
 }

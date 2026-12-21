@@ -1,5 +1,15 @@
 part of 'messenger_shell.dart';
 
+bool _isGifMessage(LoomVisibleMessage message) {
+  final media = message.content.attachment;
+  return message.readable &&
+      media != null &&
+      (media['animated'] == true ||
+          media['mime'] == 'image/gif' ||
+          (media['name'] is String &&
+              (media['name'] as String).toLowerCase().endsWith('.gif')));
+}
+
 // Files outlive the HTTP cache. The key index is separate for each account.
 class _SavedGifs {
   const _SavedGifs(this.identity);
@@ -105,6 +115,51 @@ class _SavedGifs {
   }
 }
 
+Future<XFile?> _pickGifFile(BuildContext context) async {
+  if (Platform.isAndroid) {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      useSafeArea: true,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(LoomIcons.photo_library_outlined),
+              title: Text(
+                tr(context, 'Choose from gallery', 'انتخاب از گالری'),
+              ),
+              onTap: () => Navigator.pop(sheet, 'gallery'),
+            ),
+            ListTile(
+              leading: const Icon(LoomIcons.insert_drive_file_outlined),
+              title: Text(tr(context, 'Choose GIF file', 'انتخاب فایل گیف')),
+              onTap: () => Navigator.pop(sheet, 'file'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || LoomAppLock.instance.locked) return null;
+    if (choice == 'gallery') {
+      return ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        requestFullMetadata: false,
+      );
+    }
+  }
+  return openFile(
+    acceptedTypeGroups: const [
+      XTypeGroup(
+        label: 'GIF',
+        extensions: ['gif'],
+        mimeTypes: ['image/gif'],
+        uniformTypeIdentifiers: ['com.compuserve.gif'],
+      ),
+    ],
+  );
+}
+
 Future<File?> _chooseGif(
   BuildContext context,
   _SavedGifs store, {
@@ -112,7 +167,9 @@ Future<File?> _chooseGif(
 }) async {
   var ids = <String>[];
   try {
-    ids = (await store.entries()).keys.toList().reversed.toList();
+    if (selection == null) {
+      ids = (await store.entries()).keys.toList().reversed.toList();
+    }
   } catch (_) {}
   if (!context.mounted || LoomAppLock.instance.locked) return null;
   final pick =
@@ -260,11 +317,8 @@ Future<File?> _chooseGif(
       );
   if (pick == null || LoomAppLock.instance.locked) return null;
   if (pick == 'import') {
-    final x = await openFile(
-      acceptedTypeGroups: const [
-        XTypeGroup(label: 'GIF', extensions: ['gif'], mimeTypes: ['image/gif']),
-      ],
-    );
+    if (!context.mounted) return null;
+    final x = await _pickGifFile(context);
     if (x == null) return null;
     if (await x.length() > 128 * 1024 * 1024) {
       throw const FormatException('GIF too large');
@@ -460,6 +514,7 @@ class _ExpressionsPanelState extends State<_ExpressionsPanel> {
                               }
                               final id = ids[index - 1];
                               return GestureDetector(
+                                behavior: HitTestBehavior.opaque,
                                 onTap: () => widget.selectGif(id),
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(10),
