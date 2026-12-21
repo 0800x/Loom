@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import '../../../app/loom_strings.dart';
 import '../application/groups_controller.dart';
 import 'group_avatar.dart';
+import 'group_call_screen.dart';
+import '../application/group_call_controller.dart';
 
 /// Account-oriented group details. Device credentials stay in the controller;
 /// they are never presented as duplicate people or invented presence states.
@@ -228,6 +230,14 @@ class _LoomGroupInfoSurfaceState extends State<LoomGroupInfoSurface> {
                                   ),
                                   enabled: !groups.busy,
                                   onTap: widget.onPhoto!,
+                                ),
+                              if (LoomGroupCallScope.maybeOf(context) != null)
+                                _GroupAction(
+                                  icon: LoomIcons.call_outlined,
+                                  label: tr(context, 'Calls', 'تماس‌ها'),
+                                  enabled: true,
+                                  onTap: () =>
+                                      showLoomGroupCall(context, group.id),
                                 ),
                               if (widget.onNotifications != null)
                                 _GroupAction(

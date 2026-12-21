@@ -411,6 +411,11 @@ void main() {
             c.saveDraft(id, 'late keyboard event');
             expect(c.draft(id), isEmpty);
           }
+          LoomAppLock.instance.locked = false;
+          LoomAppLock.instance.notifyListeners();
+          expect(await controllers.first.open(), isTrue);
+          expect(controllers.first.groups.any((g) => g.id == inviteId), isTrue);
+          expect(controllers.first.groupPhoto(inviteId), photo);
         } finally {
           for (final c in controllers) {
             c.dispose();

@@ -868,10 +868,11 @@ class _LoomAppState extends State<LoomApp> with SingleTickerProviderStateMixin {
                   child: LoomMessagingSyncHeartbeat(
                     shouldSync: _shouldBackgroundSync,
                     synchronize: () async {
-                      await messaging.synchronize();
-                      if (!LoomAppLock.instance.locked) {
-                        await groups?.synchronize();
-                      }
+                      await Future.wait<void>([
+                        messaging.synchronize(),
+                        if (!LoomAppLock.instance.locked && groups != null)
+                          groups!.synchronize().then<void>((_) {}),
+                      ]);
                     },
                     child: LoomGlassScope(
                       quality: glassQuality,

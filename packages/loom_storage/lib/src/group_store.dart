@@ -122,11 +122,24 @@ class LoomGroupStore {
     'INSERT INTO mls_read VALUES(?,?) ON CONFLICT(group_id) DO UPDATE SET sequence=MAX(mls_read.sequence,excluded.sequence)',
     [id, sequence],
   );
-  List<({int sequence, String payload})> history(String id) =>
+  ({int count, int first, int last}) historySummary(String id) {
+    final row =
+        _db.select(
+          'SELECT COUNT(*) AS n, COALESCE(MIN(sequence),0) AS lo, COALESCE(MAX(sequence),0) AS hi FROM mls_history WHERE group_id=?',
+          [id],
+        ).single;
+    return (
+      count: row['n'] as int,
+      first: row['lo'] as int,
+      last: row['hi'] as int,
+    );
+  }
+
+  List<({int sequence, String payload})> history(String id, {int after = -1}) =>
       _db
           .select(
-            'SELECT sequence,payload FROM mls_history WHERE group_id=? ORDER BY sequence',
-            [id],
+            'SELECT sequence,payload FROM mls_history WHERE group_id=? AND sequence>? ORDER BY sequence',
+            [id, after],
           )
           .map(
             (r) => (

@@ -124,3 +124,20 @@ test('ordinary accounts cannot fill the reserved moderation seat',async()=>{
   a.actor=group.members[0];joinGroupCall(a,room.id,'Owner',2,1000);assert.equal(a.call!.participants.length,2);
  }finally{f.db.close();}
 });
+
+test('member starts are opt in and never grant moderation rights',async()=>{
+ const f=await setup();
+ try{
+  const [owner,member]=f.sessions;
+  const start=(mode:string)=>f.calls.start(member,'group-1',{kind:'audio',mode});
+  await assert.rejects(start('open'),/admin_required/);
+  await assert.rejects(f.calls.preferences(member,'group-1',{memberStart:true}),/admin_required/);
+  await f.calls.preferences(owner,'group-1',{memberStart:true});
+  assert.equal((await f.calls.view(member,'group-1')).memberStart,true);
+  await f.calls.control(owner,'group-1',{action:'end',callId:f.id});
+  await assert.rejects(start('approval'),/admin_required/);
+  const result=await start('open');
+  assert.equal(result.call!.kind,'audio');
+  await assert.rejects(f.calls.control(member,'group-1',{action:'end',callId:result.call!.id}),/admin_required/);
+ }finally{await f.cleanup();}
+});

@@ -11,7 +11,7 @@ export type GroupCallRecord = {
   phase:'active'|'ended'; startedAt:number; endedAt?:number; kind:'audio'|'video';
   mode:'open'|'approval'; joinLocked:boolean; participants:GroupCallParticipant[]; transportClosed?:boolean;
 };
-export type GroupCallAuthority = {group:GroupState;actor?:GroupMember;activeDevices:ReadonlySet<string>;paused:boolean;call:GroupCallRecord|null};
+export type GroupCallAuthority = {memberStart?:boolean;group:GroupState;actor?:GroupMember;activeDevices:ReadonlySet<string>;paused:boolean;call:GroupCallRecord|null};
 export function callError(status:number,code:string):never {throw new GroupError(status,code);}
 export function callMember(a:GroupCallAuthority,p:GroupCallParticipant) {
   return a.activeDevices.has(p.deviceId) ? a.group.members.find(m=>m.accountId===p.accountId&&m.deviceId===p.deviceId&&m.identityId===p.identityId) : undefined;
@@ -33,7 +33,8 @@ export function requireActiveCall(a:GroupCallAuthority,id:unknown) {
   const c=a.call;if(!c||c.phase!=='active'||c.id!==id)callError(409,'group_call_changed');return c;
 }
 export function startGroupCall(a:GroupCallAuthority,kind:unknown,mode:unknown,now=Date.now()) {
-  if(!isCallAdmin(a.actor))callError(403,'group_call_admin_required');
+  if(!a.actor||!a.activeDevices.has(a.actor.deviceId))callError(403,'group_call_member_required');
+  if(!isCallAdmin(a.actor)&&(!a.memberStart||mode!=='open'))callError(403,'group_call_admin_required');
   if(a.paused)callError(423,'group_paused');
   if(!['audio','video'].includes(String(kind))||!['open','approval'].includes(String(mode)))callError(400,'invalid_group_call');
   if(a.call?.phase==='active')callError(409,'group_call_exists');

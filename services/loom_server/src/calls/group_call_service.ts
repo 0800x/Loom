@@ -4,7 +4,7 @@ import type { LoomNodeConfig } from '../config/config.ts';
 import type { SessionInfo } from '../storage/sqlite_store.ts';
 import { GroupStore } from '../groups/group_store.ts';
 import { LiveKitGroupCallMedia, type GroupCallMedia } from './group_call_media.ts';
-import {callError,callMember,callPermission,controlGroupCall,heartbeatGroupCall,joinGroupCall,leaveGroupCall,publicGroupCall,refreshCallAuthority,requireActiveCall,startGroupCall,type GroupCallAuthority} from './group_call_policy.ts';
+import {isCallAdmin,callError,callMember,callPermission,controlGroupCall,heartbeatGroupCall,joinGroupCall,leaveGroupCall,publicGroupCall,refreshCallAuthority,requireActiveCall,startGroupCall,type GroupCallAuthority} from './group_call_policy.ts';
 export type GroupCallAdmission={groupId:string;callId:string;participantId:string;room:string;upstreamToken:string};
 export class GroupCallService {
   readonly enabled:boolean;readonly media?:GroupCallMedia;
@@ -36,7 +36,15 @@ export class GroupCallService {
   private available(){if(!this.media||this.stopped)callError(503,'group_calls_not_configured');}
   async view(session:SessionInfo,id:string){
     if(!this.enabled){await this.groups.get(session,id);return {available:false,call:null};}
-    return this.serial(id,async()=>{await this.reconcile(id).catch(()=>{});const a=await this.authority(id,session);return {available:true,video:this.config.videoCallsEnabled!==false,maximum:this.config.groupCalls!.maxParticipants,call:publicGroupCall(a,this.clock())};});
+    return this.serial(id,async()=>{await this.reconcile(id).catch(()=>{});const a=await this.authority(id,session);return {available:true,memberStart:a.memberStart===true,video:this.config.videoCallsEnabled!==false,maximum:this.config.groupCalls!.maxParticipants,call:publicGroupCall(a,this.clock())};});
+  }
+  async preferences(session:SessionInfo,id:string,body:Record<string,unknown>){
+    return this.groups.withGroupCall(id,session,a=>{
+      if(!isCallAdmin(a.actor))callError(403,'group_call_admin_required');
+      if(typeof body.memberStart!=='boolean')callError(400,'invalid_group_call');
+      a.memberStart=body.memberStart;
+      return {memberStart:a.memberStart};
+    });
   }
   async start(session:SessionInfo,id:string,body:Record<string,unknown>){
     this.available();if(body.kind==='video'&&this.config.videoCallsEnabled===false)callError(403,'video_calls_disabled');

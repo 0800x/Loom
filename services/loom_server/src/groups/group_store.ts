@@ -79,6 +79,7 @@ export class GroupStore {
       for (const sql of [
         `CREATE TABLE IF NOT EXISTS mls_credentials(device_id TEXT PRIMARY KEY,account_id TEXT NOT NULL,identity_id TEXT NOT NULL,signature_key TEXT NOT NULL,payload_json TEXT NOT NULL)`,
         `CREATE TABLE IF NOT EXISTS mls_groups(id TEXT PRIMARY KEY, state_json TEXT NOT NULL)`,
+        `CREATE TABLE IF NOT EXISTS mls_call_preferences(group_id TEXT PRIMARY KEY,member_start INTEGER NOT NULL DEFAULT 0)`,
         `CREATE TABLE IF NOT EXISTS mls_group_calls(group_id TEXT PRIMARY KEY,room_name TEXT UNIQUE NOT NULL,phase TEXT NOT NULL,record_json TEXT NOT NULL)`,
         `CREATE TABLE IF NOT EXISTS mls_group_policy(group_id TEXT PRIMARY KEY, paused INTEGER NOT NULL, revision BIGINT NOT NULL)`,
         `CREATE TABLE IF NOT EXISTS mls_group_invites(token_hash TEXT PRIMARY KEY, group_id TEXT NOT NULL, mode TEXT NOT NULL, expires_at TEXT NOT NULL, revoked INTEGER NOT NULL DEFAULT 0)`,
@@ -107,8 +108,11 @@ export class GroupStore {
       const rows=yield q(`SELECT id,account_id FROM devices WHERE revoked_at IS NULL AND id IN (${group.members.map((_,i)=>'$'+(i+1)).join(',')})`,group.members.map(m=>m.deviceId));
       const activeDevices=new Set(rows.filter(r=>group.members.some(m=>m.deviceId===r.id&&m.accountId===r.account_id)).map(r=>String(r.id)));
       const calls=yield q(`SELECT record_json FROM mls_group_calls WHERE group_id=$1`,[groupId]);
-      const a:GroupCallAuthority={group,actor,paused:policy.paused,activeDevices,call:calls[0]?JSON.parse(String(calls[0].record_json)) as GroupCallRecord:null};
+      const prefs=yield q('SELECT member_start FROM mls_call_preferences WHERE group_id=$1',[groupId]);
+      const memberStart=Number(prefs[0]?.member_start)===1;
+      const a:GroupCallAuthority={memberStart,group,actor,paused:policy.paused,activeDevices,call:calls[0]?JSON.parse(String(calls[0].record_json)) as GroupCallRecord:null};
       const result=action(a);if(result instanceof Promise)throw new Error('Room transactions must be synchronous');
+      if(a.memberStart!==memberStart)yield q('INSERT INTO mls_call_preferences(group_id,member_start) VALUES($1,$2) ON CONFLICT(group_id) DO UPDATE SET member_start=excluded.member_start',[groupId,a.memberStart?1:0]);
       if(a.call)yield q(`INSERT INTO mls_group_calls VALUES($1,$2,$3,$4) ON CONFLICT(group_id) DO UPDATE SET room_name=excluded.room_name,phase=excluded.phase,record_json=excluded.record_json`,[groupId,a.call.room,a.call.phase==='ended'&&!a.call.transportClosed?'closing':a.call.phase,JSON.stringify(a.call)]);
       return result;
     });

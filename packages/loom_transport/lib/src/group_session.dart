@@ -641,23 +641,47 @@ class LoomGroupSession {
 
   Future<void> sync() => _serialized(() async {
         await _drain();
-        for (final groupId in await client.list()) await _syncGroup(groupId);
+        Object? first;
+        StackTrace? trace;
+        for (final groupId in await client.list()) {
+          _guard();
+          try {
+            await _syncGroup(groupId);
+          } catch (e, s) {
+            _guard();
+            first ??= e;
+            trace ??= s;
+          }
+        }
+        if (first != null) Error.throwWithStackTrace(first, trace!);
+      });
+  Future<void> syncGroup(String groupId) => _serialized(() async {
+        await _drain();
+        await _syncGroup(groupId);
       });
   Future<void> _syncGroup(String groupId) async {
     var more = true;
     while (more) {
       final page = await client.inbox(groupId, store.cursor(groupId));
+      String? verified;
       for (final raw in page['events'] as List) {
         final event = Map<String, Object?>.from(raw as Map);
         try {
-          await _apply(groupId, event);
+          await _apply(groupId, event, (state) async {
+            final snapshot = jsonEncode(state.toJson());
+            if (verified == snapshot) return;
+            await _verifyRoster(state);
+            verified = snapshot;
+          });
         } on Object catch (error) {
           // A single malformed or undecryptable member message must not
           // permanently break this group's sync: application messages never
           // change the epoch, so the event can be quarantined and later
           // events still apply. Structural problems (welcome/commit/sequence
           // gaps) keep failing loudly — they need a proper resync.
-          if (event['kind'] != 'message' ||
+          _guard();
+          if (error is! _BadGroupPayload ||
+              event['kind'] != 'message' ||
               !store.quarantine(groupId, event['sequence'] as int, '$error')) {
             rethrow;
           }
@@ -669,7 +693,8 @@ class LoomGroupSession {
     }
   }
 
-  Future<void> _apply(String groupId, Map<String, Object?> event) async {
+  Future<void> _apply(String groupId, Map<String, Object?> event,
+      Future<void> Function(LoomGroupState) verify) async {
     _guard();
     final sequence = event['sequence'] as int;
     if (event['groupId'] != groupId || sequence <= store.cursor(groupId))
@@ -698,7 +723,7 @@ class LoomGroupSession {
       return;
     }
     final kind = event['kind'] as String;
-    await _verifyRoster(state);
+    await verify(state);
     if (kind == 'welcome' && previous != null)
       throw StateError('Unexpected repeated Welcome');
     if (kind == 'commit' &&
@@ -709,19 +734,24 @@ class LoomGroupSession {
     if (kind == 'message' &&
         (previous == null || event['epoch'] != previous.epoch))
       throw StateError('Group message epoch gap');
-    final bytes = base64Decode(
-      event[kind == 'welcome'
-          ? 'welcome'
-          : kind == 'commit'
-              ? 'commit'
-              : 'ciphertext'] as String,
-    );
-    final version = store.version,
-        result = await _run(
-          kind == 'welcome' ? 'join' : 'receive',
-          groupId: groupId,
-          arguments: {'bytes': bytes.toList(), 'pins': state.nativePins},
-        );
+    final version = store.version;
+    late final ({LoomMlsSealedState state, Map<String, Object?> result}) result;
+    try {
+      final bytes = base64Decode(
+        event[kind == 'welcome'
+            ? 'welcome'
+            : kind == 'commit'
+                ? 'commit'
+                : 'ciphertext'] as String,
+      );
+      result = await _run(
+        kind == 'welcome' ? 'join' : 'receive',
+        groupId: groupId,
+        arguments: {'bytes': bytes.toList(), 'pins': state.nativePins},
+      );
+    } on FormatException {
+      throw const _BadGroupPayload();
+    }
     String? encrypted;
     if (kind == 'message') {
       final application = Map<String, Object?>.from(
@@ -781,4 +811,8 @@ class LoomGroupSession {
       encryptedPayload: encrypted,
     );
   }
+}
+
+class _BadGroupPayload implements Exception {
+  const _BadGroupPayload();
 }

@@ -237,6 +237,27 @@ class _GroupMiniCallBarState extends State<_GroupMiniCallBar> {
 }
 
 String groupCallError(BuildContext c, String code) => switch (code) {
+  'transport' => tr(
+    c,
+    'The server cannot reach LiveKit. Check group media in Node Manager.',
+    'سرور به LiveKit وصل نشد. سرویس تماس گروهی را در مدیریت سرور بررسی کنید.',
+  ),
+  'endpoint' => tr(
+    c,
+    'The media address does not match your home server.',
+    'آدرس تماس با سرور خانه مطابقت ندارد.',
+  ),
+  'media_unavailable' => tr(
+    c,
+    'Encrypted media is unavailable on this device.',
+    'تماس رمزگذاری‌شده روی این دستگاه در دسترس نیست.',
+  ),
+  'paused' => tr(c, 'This group is paused.', 'فعالیت گروه متوقف شده است.'),
+  'video_disabled' => tr(
+    c,
+    'Video calls are disabled on this server.',
+    'تماس تصویری روی سرور غیرفعال است.',
+  ),
   'not_configured' || 'server_update_required' => tr(
     c,
     'Update your home server and enable group calls.',
@@ -309,6 +330,54 @@ class _LoomGroupCallScreenState extends State<LoomGroupCallScreen> {
   bool _loading = false, _wasActive = false, _entering = false;
   String? _error;
   String _mode = 'open';
+  Timer? _timer;
+  bool _checking = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 8), (_) async {
+      if (_checking ||
+          _loading ||
+          _entering ||
+          _calls?.isActive != false ||
+          _error != null ||
+          _lobby?.available != true ||
+          ModalRoute.of(context)?.isCurrent != true ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed)
+        return;
+      _checking = true;
+      try {
+        final result = await _calls!.inspect(widget.groupId);
+        if (mounted && !_loading && !_entering) setState(() => _lobby = result);
+      } catch (_) {
+        /* Keep the last view during a transient outage. */
+      } finally {
+        _checking = false;
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _setMemberStart(bool value) async {
+    setState(() => _entering = true);
+    try {
+      await _calls!.groups.callRequest(widget.groupId, 'preferences', {
+        'memberStart': value,
+      });
+      if (mounted) await _refresh();
+    } catch (failure) {
+      if (mounted) setState(() => _error = _calls!.failureCode(failure));
+    } finally {
+      if (mounted) setState(() => _entering = false);
+    }
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -340,9 +409,9 @@ class _LoomGroupCallScreenState extends State<LoomGroupCallScreen> {
       if (mounted) {
         setState(() => _lobby = result);
       }
-    } catch (_) {
+    } catch (failure) {
       if (mounted) {
-        setState(() => _error = 'unavailable');
+        setState(() => _error = _calls!.failureCode(failure));
       }
     } finally {
       if (mounted) {
@@ -599,7 +668,19 @@ class _LoomGroupCallScreenState extends State<LoomGroupCallScreen> {
                       padding: const EdgeInsets.all(24),
                       children: [
                         const SizedBox(height: 32),
-                        const Icon(LoomIcons.groups_outlined, size: 64),
+                        Center(
+                          child: LoomGlassSurface(
+                            radius: LoomRadii.navigation,
+                            padding: const EdgeInsets.all(18),
+                            child: Icon(
+                              call?.kind == 'video'
+                                  ? LoomIcons.videocam_outlined
+                                  : LoomIcons.call_outlined,
+                              size: 40,
+                              color: context.loom.connectivity,
+                            ),
+                          ),
+                        ),
                         const SizedBox(height: 20),
                         Text(
                           tr(
@@ -626,11 +707,37 @@ class _LoomGroupCallScreenState extends State<LoomGroupCallScreen> {
                           LoomFeedbackSurface(
                             message: groupCallError(
                               context,
-                              calls.error ?? _error!,
+                              _error ?? calls.error!,
                             ),
                             actionLabel: tr(context, 'Retry', 'تلاش مجدد'),
                             onAction: _loading || _entering ? null : _refresh,
                           ),
+                        if (admin && _lobby?.memberStart != null) ...[
+                          LoomGlassSurface(
+                            radius: LoomRadii.navigation,
+                            child: SwitchListTile.adaptive(
+                              title: Text(
+                                tr(
+                                  context,
+                                  'Anyone can start calls',
+                                  'همه بتوانند تماس را شروع کنند',
+                                ),
+                              ),
+                              subtitle: Text(
+                                tr(
+                                  context,
+                                  'Only admins can moderate',
+                                  'مدیریت تماس فقط برای مدیران است',
+                                ),
+                              ),
+                              value: _lobby!.memberStart!,
+                              onChanged: _entering || _loading
+                                  ? null
+                                  : _setMemberStart,
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                        ],
                         if (!_loading && _lobby?.available == false)
                           Text(
                             tr(
@@ -659,36 +766,37 @@ class _LoomGroupCallScreenState extends State<LoomGroupCallScreen> {
                           ),
                         ] else if (!_loading &&
                             _lobby?.available == true &&
-                            admin) ...[
-                          DropdownButtonFormField<String>(
-                            initialValue: _mode,
-                            decoration: InputDecoration(
-                              labelText: tr(
-                                context,
-                                'Who can speak?',
-                                'چه کسی می‌تواند صحبت کند؟',
-                              ),
-                            ),
-                            items: [
-                              DropdownMenuItem(
-                                value: 'open',
-                                child: Text(tr(context, 'Everyone', 'همه')),
-                              ),
-                              DropdownMenuItem(
-                                value: 'approval',
-                                child: Text(
-                                  tr(
-                                    context,
-                                    'With admin approval',
-                                    'با اجازهٔ مدیر',
-                                  ),
+                            (admin || _lobby?.memberStart == true)) ...[
+                          if (admin)
+                            DropdownButtonFormField<String>(
+                              initialValue: _mode,
+                              decoration: InputDecoration(
+                                labelText: tr(
+                                  context,
+                                  'Who can speak?',
+                                  'چه کسی می‌تواند صحبت کند؟',
                                 ),
                               ),
-                            ],
-                            onChanged: _entering || calls.busy
-                                ? null
-                                : (v) => setState(() => _mode = v ?? 'open'),
-                          ),
+                              items: [
+                                DropdownMenuItem(
+                                  value: 'open',
+                                  child: Text(tr(context, 'Everyone', 'همه')),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'approval',
+                                  child: Text(
+                                    tr(
+                                      context,
+                                      'With admin approval',
+                                      'با اجازهٔ مدیر',
+                                    ),
+                                  ),
+                                ),
+                              ],
+                              onChanged: _entering || calls.busy
+                                  ? null
+                                  : (v) => setState(() => _mode = v ?? 'open'),
+                            ),
                           const SizedBox(height: 20),
                           FilledButton.icon(
                             onPressed: calls.isActive || calls.busy || _entering
@@ -1358,6 +1466,87 @@ class _GroupCallVerificationChip extends StatelessWidget {
             Text(emoji.join(' '), style: const TextStyle(fontSize: 13)),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class LoomActiveGroupCallBanner extends StatefulWidget {
+  const LoomActiveGroupCallBanner(this.id, {super.key});
+  final String id;
+  @override
+  State<LoomActiveGroupCallBanner> createState() => _ActiveCallBannerState();
+}
+
+class _ActiveCallBannerState extends State<LoomActiveGroupCallBanner> {
+  Timer? timer;
+  bool checking = false;
+  String? kind;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(check());
+    });
+    timer = Timer.periodic(
+      const Duration(seconds: 8),
+      (_) => unawaited(check()),
+    );
+  }
+
+  Future<void> check() async {
+    if (checking ||
+        LoomAppLock.instance.locked ||
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
+        ModalRoute.of(context)?.isCurrent != true)
+      return;
+    final calls = context
+        .getInheritedWidgetOfExactType<LoomGroupCallScope>()
+        ?.notifier;
+    if (calls == null || calls.isActive || !calls.groups.ready) return;
+    checking = true;
+    String? next;
+    try {
+      final call = (await calls.inspect(widget.id)).call;
+      if (call?.phase == 'active') next = call!.kind;
+    } catch (_) {
+      /* A failed status request is not an invitation. */
+    } finally {
+      checking = false;
+    }
+    if (mounted && next != kind) setState(() => kind = next);
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (kind == null || LoomGroupCallScope.maybeOf(context)?.isActive != false)
+      return const SizedBox.shrink();
+    final video = kind == 'video';
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: LoomGlassSurface(
+        radius: LoomRadii.navigation,
+        child: ListTile(
+          dense: true,
+          leading: Icon(
+            video ? LoomIcons.videocam_outlined : LoomIcons.call_outlined,
+            color: context.loom.connectivity,
+          ),
+          title: Text(
+            video
+                ? tr(context, 'Live video call', 'تماس تصویری در جریان است')
+                : tr(context, 'Live voice call', 'تماس صوتی در جریان است'),
+          ),
+          trailing: Text(tr(context, 'Join call', 'ورود به تماس')),
+          onTap: () => showLoomGroupCall(context, widget.id),
+        ),
       ),
     );
   }

@@ -714,10 +714,10 @@ export class LoomNodeServer {
         if(parts.length>=2&&parts[1]==='call'){
           if(parts.length===2&&method==='GET')return json(response,200,await this.groupCalls.view(session,parts[0]));
           const action=parts[2];
-          if(parts.length!==3||method!=='POST'||!['start','join','heartbeat','leave','control'].includes(action))return json(response,404,{error:'not_found'});
+          if(parts.length!==3||method!=='POST'||!['start','join','heartbeat','leave','control','preferences'].includes(action))return json(response,404,{error:'not_found'});
           this.limiter.consume('group-call:'+action,session.accountId,action==='heartbeat'?120:action==='join'?6:action==='start'?3:30);
           const body=await readJson(request,4096);
-          const result=action==='start'?await this.groupCalls.start(session,parts[0],body):action==='join'?await this.groupCalls.join(session,parts[0],body):action==='heartbeat'?await this.groupCalls.heartbeat(session,parts[0],body):action==='leave'?await this.groupCalls.leave(session,parts[0],body):await this.groupCalls.control(session,parts[0],body);
+          const result=action==='preferences'?await this.groupCalls.preferences(session,parts[0],body):action==='start'?await this.groupCalls.start(session,parts[0],body):action==='join'?await this.groupCalls.join(session,parts[0],body):action==='heartbeat'?await this.groupCalls.heartbeat(session,parts[0],body):action==='leave'?await this.groupCalls.leave(session,parts[0],body):await this.groupCalls.control(session,parts[0],body);
           return json(response,200,result);
         }
         if (method === 'GET' && parts.length === 0) return json(response, 200, await this.groups.list(session));

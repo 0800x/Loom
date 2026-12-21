@@ -111,15 +111,23 @@ class _GlassScopeState extends State<LoomGlassScope>
     }
     for (final frame in frames) {
       _frames++;
-      if (frame.rasterDuration.inMicroseconds > _budget * .85) _slow++;
+      if (frame.buildDuration.inMicroseconds > _budget ||
+          frame.rasterDuration.inMicroseconds > _budget * .85) _slow++;
     }
-    if (_frames < 60) return;
+    if (_frames < 30) return;
     var next = _quality;
     if (_slow / _frames > .20) {
-      next = LoomGlassQuality.reduced;
+      next = _quality == LoomGlassQuality.high
+          ? LoomGlassQuality.reduced
+          : LoomGlassQuality.disabled;
       _healthyWindows = 0;
     } else if (_slow == 0) {
-      if (++_healthyWindows >= 8) next = LoomGlassQuality.high;
+      if (++_healthyWindows >= 16) {
+        next = _quality == LoomGlassQuality.disabled
+            ? LoomGlassQuality.reduced
+            : LoomGlassQuality.high;
+        _healthyWindows = 0;
+      }
     } else {
       _healthyWindows = 0;
     }

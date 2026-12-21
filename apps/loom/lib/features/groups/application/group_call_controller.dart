@@ -14,7 +14,14 @@ import 'group_call_models.dart';
 import 'group_call_media.dart';
 
 class LoomGroupCallLobby {
-  const LoomGroupCallLobby(this.available, this.video, this.maximum, this.call);
+  const LoomGroupCallLobby(
+    this.available,
+    this.video,
+    this.maximum,
+    this.call, [
+    this.memberStart,
+  ]);
+  final bool? memberStart;
   final bool available, video;
   final int maximum;
   final LoomGroupCallSnapshot? call;
@@ -100,6 +107,7 @@ class LoomGroupCallController extends ChangeNotifier {
       r['video'] != false,
       r['maximum'] as int? ?? 16,
       await _decode(id, r['call']),
+      r['memberStart'] as bool?,
     );
   }
 
@@ -225,10 +233,30 @@ class LoomGroupCallController extends ChangeNotifier {
     }
   }
 
+  String failureCode(Object failure) => _safe(failure);
+
   String _safe(Object failure) {
+    if (failure is TimeoutException) return 'authorization_lost';
+    if (failure is StateError) {
+      switch (failure.message) {
+        case 'Group keys changed':
+        case 'Group call key unavailable':
+        case 'Group call membership unavailable':
+          return 'keys_changed';
+        case 'Unsafe media endpoint':
+          return 'endpoint';
+        case 'Encrypted media unavailable':
+          return 'media_unavailable';
+        case 'No active call':
+          return 'changed';
+      }
+    }
     if (failure is LoomGroupProtocolException) {
       return switch (failure.code) {
         'not_found' => 'server_update_required',
+        'group_call_transport_unavailable' => 'transport',
+        'group_paused' => 'paused',
+        'video_calls_disabled' => 'video_disabled',
         'group_calls_not_configured' => 'not_configured',
         'group_call_removed' => 'removed',
         'group_call_join_locked' => 'join_locked',

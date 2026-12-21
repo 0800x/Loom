@@ -155,6 +155,12 @@ class LoomGroupsController extends ChangeNotifier {
   }
 
   void _clearProfiles() {
+    _reloadFingerprint = null;
+    _historyCache.clear();
+    _packagesCheckedAt = null;
+    _activeTimer?.cancel();
+    _activeTimer = null;
+    _polling = null;
     for (final id in _photos.keys.toList()) {
       _clearPhoto(id);
     }
@@ -260,6 +266,17 @@ class LoomGroupsController extends ChangeNotifier {
         _guard(epoch);
         return true;
       } catch (e) {
+        if (!reloadRan &&
+            epoch == _epoch &&
+            !_disposed &&
+            !LoomAppLock.instance.locked &&
+            _store != null) {
+          try {
+            contentChanged = await _reload(epoch);
+          } catch (_) {
+            /* Preserve the original failure. */
+          }
+        }
         if (!quiet &&
             !_disposed &&
             epoch == _epoch &&
@@ -282,7 +299,7 @@ class LoomGroupsController extends ChangeNotifier {
           // presentation actually changed, or a spinner has to be cleared.
           // Without this gate the 5-second heartbeat rebuilds the shell and
           // re-decrypts every group history row twice per cycle.
-          if (!quiet || contentChanged || wasBusy || !reloadRan) {
+          if (!quiet || contentChanged || wasBusy) {
             notifyListeners();
           }
         }
@@ -308,10 +325,11 @@ class LoomGroupsController extends ChangeNotifier {
     final store = LoomGroupStore.openFile(path);
     _store = store;
     for (final group in store.groups) {
-      _lastNotified[group.id] =
-          store.history(group.id).lastOrNull?.sequence ?? 0;
+      _lastNotified[group.id] = store.historySummary(group.id).last;
     }
     try {
+      if (await _reload(epoch)) notifyListeners();
+      _guard(epoch);
       final key = await LoomMlsStateKeyVault().open(
         identityId: identity.identityId,
         deviceId: receipt.deviceId,
@@ -540,7 +558,11 @@ class LoomGroupsController extends ChangeNotifier {
           if (_store!.outbox.isNotEmpty) break;
         }
       }
-      joinRequests[group.id] = await _client!.joinRequests(group.id);
+      if (requests.any((r) => r['status'] == 'approved')) {
+        final updated = await _client!.joinRequests(group.id);
+        _guard(epoch);
+        joinRequests[group.id] = updated;
+      }
     }
   }
 
@@ -650,6 +672,7 @@ class LoomGroupsController extends ChangeNotifier {
       '',
       'start',
       'join',
+      'preferences',
       'heartbeat',
       'leave',
       'control',
@@ -666,16 +689,43 @@ class LoomGroupsController extends ChangeNotifier {
     return result;
   }
 
+  Timer? _activeTimer;
+  Future<bool>? _polling;
+
   Future<bool> synchronize() {
-    if (busy || LoomAppLock.instance.locked) return Future.value(false);
-    // The periodic heartbeat path is quiet: no spinner, no fan-out unless the
-    // decrypted group content actually changed.
-    return open(quiet: true);
+    if (busy || _disposed || LoomAppLock.instance.locked) {
+      return Future.value(false);
+    }
+    final pending = _polling;
+    if (pending != null) return pending;
+    final generation = _epoch;
+    return _polling = open(quiet: true).whenComplete(() {
+      if (generation == _epoch) _polling = null;
+    });
   }
 
   void setActiveGroup(String? id) {
+    if (activeGroupId == id) return;
+    _activeTimer?.cancel();
     activeGroupId = id;
-    if (id != null) markGroupRead(id);
+    if (id == null) return;
+    markGroupRead(id);
+    _activeTimer = Timer.periodic(const Duration(milliseconds: 1600), (_) {
+      if (_disposed ||
+          !ready ||
+          busy ||
+          _polling != null ||
+          LoomAppLock.instance.locked ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed)
+        return;
+      final generation = _epoch;
+      _polling =
+          _operation((epoch) async {
+            if (activeGroupId == id) await _session!.syncGroup(id);
+          }, quiet: true).whenComplete(() {
+            if (generation == _epoch) _polling = null;
+          });
+    });
   }
 
   /// Explicit Mark as read must not turn a closed chat into an active watcher.
@@ -696,7 +746,7 @@ class LoomGroupsController extends ChangeNotifier {
     if (store == null) return '';
     final buffer = StringBuffer();
     for (final group in store.groups) {
-      final history = store.history(group.id);
+      final history = store.historySummary(group.id);
       buffer
         ..write('#')
         ..write(group.id)
@@ -705,15 +755,19 @@ class LoomGroupsController extends ChangeNotifier {
         ..write(':')
         ..write(group.members.length)
         ..write(':')
-        ..write(history.length)
+        ..write(group.revision)
         ..write(':')
-        ..write(history.isEmpty ? 0 : history.first.sequence)
+        ..write(group.epoch)
         ..write(':')
-        ..write(history.isEmpty ? 0 : history.last.sequence)
+        ..write(history.count)
+        ..write(':')
+        ..write(history.first)
+        ..write(':')
+        ..write(history.last)
         ..write(':')
         ..write(store.readSequence(group.id))
         ..write(':')
-        ..write(joinRequests[group.id]?.length ?? 0);
+        ..write(jsonEncode(joinRequests[group.id]));
     }
     buffer
       ..write('~')
@@ -724,6 +778,8 @@ class LoomGroupsController extends ChangeNotifier {
   }
 
   String? _reloadFingerprint;
+  final _historyCache =
+      <String, ({int count, int last, List<LoomGroupMessage> rows})>{};
 
   Future<bool> _reload(int epoch) async {
     final identity = onboarding.committedIdentity;
@@ -739,9 +795,23 @@ class LoomGroupsController extends ChangeNotifier {
         next = <String, List<LoomGroupMessage>>{},
         profiles = <String, LoomGroupProfile>{},
         profileEpochs = <String, int>{};
+    final staged = {..._historyCache}..clear();
     for (final group in catalogue) {
-      final rows = <LoomGroupMessage>[];
-      for (final entry in _store!.history(group.id)) {
+      final summary = _store!.historySummary(group.id);
+      var cache = _historyCache[group.id];
+      var entries = _store!.history(group.id, after: cache?.last ?? -1);
+      if (cache != null &&
+          (cache.count + entries.length != summary.count ||
+              summary.last < cache.last)) {
+        cache = null;
+        entries = _store!.history(group.id);
+      }
+      if (cache != null && _profiles.containsKey(group.id)) {
+        profiles[group.id] = _profiles[group.id]!;
+        profileEpochs[group.id] = _profileEpochs[group.id]!;
+      }
+      final rows = <LoomGroupMessage>[...?cache?.rows];
+      for (final entry in entries) {
         final text = await historyCodec.decryptText(
           identityId: identity.identityId,
           conversationId: 'mls-history:${group.id}',
@@ -816,6 +886,7 @@ class LoomGroupsController extends ChangeNotifier {
           ),
         );
       }
+      staged[group.id] = (count: summary.count, last: summary.last, rows: rows);
       final projected = projectLoomLiveLocations<LoomGroupMessage>(
         rows,
         location: (m) => m.location,
@@ -874,6 +945,9 @@ class LoomGroupsController extends ChangeNotifier {
       ..addAll(profileEpochs);
     groups = List.unmodifiable(catalogue);
     messages = Map.unmodifiable(next);
+    _historyCache
+      ..clear()
+      ..addAll(staged);
     _reloadFingerprint = fingerprint;
     return true;
   }
@@ -976,7 +1050,7 @@ class LoomGroupsController extends ChangeNotifier {
         };
         await _initialize(epoch);
         final recoveringSame = await _pendingContentMatches(id, payload, epoch);
-        await _session!.sync();
+        await _session!.syncGroup(id);
         _guard(epoch);
         if (!recoveringSame) await _session!.send(id, payload);
         if (_drafts[id]?.trim() == content.text.trim()) _drafts.remove(id);

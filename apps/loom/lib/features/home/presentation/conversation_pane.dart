@@ -3052,6 +3052,12 @@ class _ConversationPaneState extends State<_ConversationPane>
                             ),
                           ),
                         ),
+                      if (conversation?.kind ==
+                          models.LoomConversationKind.group)
+                        LoomActiveGroupCallBanner(
+                          conversation!.id,
+                          key: ValueKey(conversation.id),
+                        ),
                       if (preview || conversation != null)
                         Padding(
                           padding: EdgeInsets.fromLTRB(
