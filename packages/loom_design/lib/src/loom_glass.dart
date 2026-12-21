@@ -112,7 +112,9 @@ class _GlassScopeState extends State<LoomGlassScope>
     for (final frame in frames) {
       _frames++;
       if (frame.buildDuration.inMicroseconds > _budget ||
-          frame.rasterDuration.inMicroseconds > _budget * .85) _slow++;
+          frame.rasterDuration.inMicroseconds > _budget * .85) {
+        _slow++;
+      }
     }
     if (_frames < 30) return;
     var next = _quality;
