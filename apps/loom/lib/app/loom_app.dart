@@ -890,6 +890,14 @@ class _LoomAppState extends State<LoomApp> with SingleTickerProviderStateMixin {
                                           : SystemUiOverlayStyle.dark)
                                       .copyWith(
                                         statusBarColor: Colors.transparent,
+                                        statusBarIconBrightness:
+                                            mode == LoomThemeMode.light
+                                            ? Brightness.dark
+                                            : Brightness.light,
+                                        statusBarBrightness:
+                                            mode == LoomThemeMode.light
+                                            ? Brightness.light
+                                            : Brightness.dark,
                                         systemNavigationBarColor:
                                             Colors.transparent,
                                         systemNavigationBarDividerColor:

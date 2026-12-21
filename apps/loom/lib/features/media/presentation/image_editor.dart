@@ -361,7 +361,7 @@ class _LoomImageEditorState extends State<_LoomImageEditor> {
           child: Text(
             label,
             maxLines: 2,
-            style: const TextStyle(fontSize: 12, color: Colors.white),
+            style: TextStyle(fontSize: 12, color: p.textSecondary),
           ),
         ),
         Expanded(
@@ -378,15 +378,16 @@ class _LoomImageEditorState extends State<_LoomImageEditor> {
     Widget choice(String label, bool active, VoidCallback on) => TextButton(
       onPressed: on,
       style: TextButton.styleFrom(
-        foregroundColor: active ? p.primary : Colors.white,
+        foregroundColor: active ? p.primaryStrong : p.textSecondary,
+        backgroundColor: active ? p.primaryContainer : Colors.transparent,
       ),
       child: Text(label),
     );
     return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
+      backgroundColor: p.background,
+      appBar: LoomGlassAppBar(
+        backgroundColor: p.background,
+        foregroundColor: p.textPrimary,
         leading: IconButton(
           tooltip: tr(context, 'Cancel', 'انصراف'),
           onPressed: saving ? null : () => Navigator.maybePop(context),
@@ -444,7 +445,7 @@ class _LoomImageEditorState extends State<_LoomImageEditor> {
                             'Use a still photo up to 24 MP',
                             'عکس ثابت تا ۲۴ مگاپیکسل انتخاب کن',
                           ),
-                          style: const TextStyle(color: Colors.white),
+                          style: TextStyle(color: p.textPrimary),
                         )
                       : const CircularProgressIndicator(),
                 )
@@ -579,7 +580,6 @@ class _LoomImageEditorState extends State<_LoomImageEditor> {
                                       tooltip: tr(context, 'Rotate', 'چرخش'),
                                       icon: const Icon(
                                         LoomIcons.rotate_right_rounded,
-                                        color: Colors.white,
                                       ),
                                       onPressed: () {
                                         remember();
@@ -593,10 +593,7 @@ class _LoomImageEditorState extends State<_LoomImageEditor> {
                                     ),
                                     IconButton(
                                       tooltip: tr(context, 'Flip', 'آینه'),
-                                      icon: const Icon(
-                                        LoomIcons.flip_rounded,
-                                        color: Colors.white,
-                                      ),
+                                      icon: const Icon(LoomIcons.flip_rounded),
                                       onPressed: () {
                                         remember();
                                         update(mirror: !state.mirror);
@@ -609,22 +606,27 @@ class _LoomImageEditorState extends State<_LoomImageEditor> {
                           ),
                         ),
                       ),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            for (final entry in [
-                              tr(context, 'Crop', 'برش'),
-                              tr(context, 'Adjust', 'تنظیم'),
-                              tr(context, 'Filters', 'فیلتر'),
-                              tr(context, 'Rotate', 'چرخش'),
-                            ].indexed)
-                              choice(
-                                entry.$2,
-                                entry.$1 == tool,
-                                () => setState(() => tool = entry.$1),
-                              ),
-                          ],
+                      LoomGlassSurface(
+                        radius: 28,
+                        liveBackdrop: true,
+                        padding: const EdgeInsets.all(4),
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              for (final entry in [
+                                tr(context, 'Crop', 'برش'),
+                                tr(context, 'Adjust', 'تنظیم'),
+                                tr(context, 'Filters', 'فیلتر'),
+                                tr(context, 'Rotate', 'چرخش'),
+                              ].indexed)
+                                choice(
+                                  entry.$2,
+                                  entry.$1 == tool,
+                                  () => setState(() => tool = entry.$1),
+                                ),
+                            ],
+                          ),
                         ),
                       ),
                     ],

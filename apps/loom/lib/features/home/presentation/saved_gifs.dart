@@ -265,18 +265,34 @@ Future<File?> _chooseGif(
         XTypeGroup(label: 'GIF', extensions: ['gif'], mimeTypes: ['image/gif']),
       ],
     );
-    if (x == null || LoomAppLock.instance.locked) return null;
+    if (x == null) return null;
+    if (await x.length() > 128 * 1024 * 1024)
+      throw const FormatException('GIF too large');
     final temp = await getTemporaryDirectory();
-    return File(
-      x.path,
-    ).copy('${temp.path}/loom-${DateTime.now().microsecondsSinceEpoch}.gif');
+    final dir = await Directory(
+      '${temp.path}/loom_media_keyboard',
+    ).create(recursive: true);
+    final file = File(
+      '${dir.path}/${DateTime.now().microsecondsSinceEpoch}.gif',
+    );
+    try {
+      await x.saveTo(file.path);
+      final meta = await LoomMediaPreparation.dimensions(file, 'image');
+      if (meta['animated'] != true)
+        throw const FormatException('Choose a GIF file');
+      return file;
+    } catch (_) {
+      if (await file.exists()) await file.delete();
+      rethrow;
+    }
   }
   final bytes = await store.load(pick);
-  if (bytes == null) return null;
+  if (bytes == null) throw StateError("Missing GIF");
   try {
     final temp = await getTemporaryDirectory();
+    await Directory('${temp.path}/loom_media_keyboard').create(recursive: true);
     return await File(
-      '${temp.path}/loom-${DateTime.now().microsecondsSinceEpoch}.gif',
+      '${temp.path}/loom_media_keyboard/loom-${DateTime.now().microsecondsSinceEpoch}.gif',
     ).writeAsBytes(bytes);
   } finally {
     bytes.fillRange(0, bytes.length, 0);
@@ -322,7 +338,15 @@ class _ExpressionsPanelState extends State<_ExpressionsPanel> {
     return SafeArea(
       top: false,
       child: SizedBox(
-        height: math.min(315.0, MediaQuery.sizeOf(context).height * .36),
+        height: math.min(
+          325.0,
+          math.max(
+            156.0,
+            (MediaQuery.sizeOf(context).height -
+                    MediaQuery.viewInsetsOf(context).bottom) *
+                .38,
+          ),
+        ),
         child: LoomGlassSurface(
           liveBackdrop: true,
           radius: 24,
@@ -340,23 +364,30 @@ class _ExpressionsPanelState extends State<_ExpressionsPanel> {
                             padding: const EdgeInsets.all(6),
                             gridDelegate:
                                 const SliverGridDelegateWithMaxCrossAxisExtent(
-                                  maxCrossAxisExtent: 135,
+                                  maxCrossAxisExtent: 140,
                                   mainAxisSpacing: 3,
                                   crossAxisSpacing: 3,
                                 ),
                             itemCount: ids.length + 1,
                             itemBuilder: (_, index) {
                               if (index == 0) {
-                                return IconButton(
-                                  onPressed: store == null
-                                      ? null
-                                      : () => widget.selectGif('import'),
-                                  tooltip: tr(
-                                    context,
-                                    'Import GIF',
-                                    'افزودن گیف',
+                                return Material(
+                                  color: context.loom.primaryContainer,
+                                  borderRadius: BorderRadius.circular(16),
+                                  child: IconButton(
+                                    onPressed: store == null
+                                        ? null
+                                        : () => widget.selectGif('import'),
+                                    tooltip: tr(
+                                      context,
+                                      'Import GIF',
+                                      'افزودن گیف',
+                                    ),
+                                    icon: const Icon(
+                                      LoomIcons.add_rounded,
+                                      size: 30,
+                                    ),
                                   ),
-                                  icon: const Icon(LoomIcons.add_rounded),
                                 );
                               }
                               final id = ids[index - 1];
@@ -428,7 +459,7 @@ class _ExpressionsPanelState extends State<_ExpressionsPanel> {
                               padding: const EdgeInsets.all(6),
                               gridDelegate:
                                   const SliverGridDelegateWithMaxCrossAxisExtent(
-                                    maxCrossAxisExtent: 54,
+                                    maxCrossAxisExtent: 48,
                                   ),
                               itemCount: symbols.length,
                               itemBuilder: (_, i) => InkWell(

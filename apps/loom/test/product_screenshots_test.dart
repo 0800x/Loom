@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:loom_next/features/media/presentation/compact_playback_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:photo_manager/photo_manager.dart';
@@ -21,6 +22,59 @@ import 'widget_smoke_test.dart' show host;
 // Real production widgets with explicit fictional fixtures. No account/network.
 void main() {
   setUpAll(loadUxFonts);
+  testWidgets('Compact header, now playing and emoji tray', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final playback = LoomPlaybackController.instance;
+    playback.sourcePath = '/fixture/synthetic-audio.wav';
+    playback.title = 'Evening Walk';
+    playback.subtitle = 'Iris Lane';
+    playback.music = true;
+    playback.duration = const Duration(minutes: 3);
+    playback.position = const Duration(seconds: 43);
+    loomMusicAtTop.value = true;
+    loomMusicCompact.value = true;
+    addTearDown(() {
+      playback.sourcePath = null;
+      playback.music = false;
+      playback.setExpanded(false);
+      loomMusicAtTop.value = false;
+      loomMusicCompact.value = false;
+    });
+    await tester.pumpWidget(
+      host(
+        const RepaintBoundary(
+          child: LoomGlassScope(
+            quality: LoomGlassQuality.reduced,
+            child: MessengerShell(preview: true),
+          ),
+        ),
+        theme: LoomTheme.light(fontFamily: 'Vazirmatn'),
+        locale: const Locale('en'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final bar = find.byKey(const ValueKey('compact-player-bar'));
+    expect(bar, findsOneWidget);
+    expect(tester.getSize(bar).height, lessThan(42));
+    expect(tester.getSize(bar).width, greaterThan(220));
+    await captureUxEvidence(tester, 'mobile-music-header-en');
+    await tester.tap(find.textContaining('Evening Walk').first);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('full-player-transport')), findsOneWidget);
+    await captureUxEvidence(tester, 'mobile-player-en');
+    await tester.tap(find.byTooltip('Close').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Maya Brooks').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Emoji and GIFs'));
+    await tester.pumpAndSettle();
+    await captureUxEvidence(tester, 'mobile-emoji-en');
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('Audio call screen', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);

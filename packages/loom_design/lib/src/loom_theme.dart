@@ -652,6 +652,10 @@ abstract final class LoomTheme {
                 : SystemUiOverlayStyle.dark)
             .copyWith(
           statusBarColor: Colors.transparent,
+          statusBarIconBrightness: base.brightness == Brightness.light
+              ? Brightness.dark
+              : Brightness.light,
+          statusBarBrightness: base.brightness,
           systemNavigationBarColor: Colors.transparent,
           systemNavigationBarDividerColor: Colors.transparent,
           systemStatusBarContrastEnforced: false,

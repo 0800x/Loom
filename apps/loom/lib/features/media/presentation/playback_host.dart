@@ -276,11 +276,11 @@ Future<void> showLoomPlaybackDetails(
     final size = MediaQuery.sizeOf(context);
     final start =
         origin ?? Rect.fromLTWH(12, size.height - 92, size.width - 24, 60);
-    final duration = _motionDuration(context, 340);
+    final duration = _motionDuration(context, 260);
     await Navigator.of(context, rootNavigator: true).push<void>(
       PageRouteBuilder<void>(
         transitionDuration: duration,
-        reverseTransitionDuration: _motionDuration(context, 270),
+        reverseTransitionDuration: _motionDuration(context, 220),
         pageBuilder: (_, _, _) => const _PlaybackDetails(),
         transitionsBuilder: (_, animation, _, child) {
           final anchor = Alignment(
@@ -292,14 +292,10 @@ Future<void> showLoomPlaybackDetails(
           );
           return SlideTransition(
             position: Tween<Offset>(
-              begin: Offset(0, anchor.y * .8),
+              begin: Offset(0, anchor.y),
               end: Offset.zero,
             ).animate(progress),
-            child: ScaleTransition(
-              alignment: anchor,
-              scale: Tween<double>(begin: .86, end: 1).animate(progress),
-              child: RepaintBoundary(child: child),
-            ),
+            child: RepaintBoundary(child: child),
           );
         },
       ),
@@ -1145,10 +1141,10 @@ class _PlaybackDetails extends StatelessWidget {
         onSave: () => _save(context, p),
       );
     }
-    return LoomPlaybackProgressBuilder(
-      controller: p,
-      builder: (context) => Scaffold(
-        backgroundColor: Colors.transparent,
+    return ListenableBuilder(
+      listenable: p,
+      builder: (context, _) => Scaffold(
+        backgroundColor: context.loom.background,
         // The surface route draws its own grabber dead-center at the top, so
         // the header keeps only edge actions: minimize (left) and queue
         // (right). No centered title competes with the pull-down handle.
@@ -1159,15 +1155,18 @@ class _PlaybackDetails extends StatelessWidget {
             // a Now-playing surface. Falls back to a soft tinted gradient
             // when the track has no embedded cover.
             if (p.artwork != null)
-              ImageFiltered(
-                imageFilter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-                child: Transform.scale(
-                  scale: 1.35,
-                  child: Image.file(
-                    p.artwork!,
-                    fit: BoxFit.cover,
-                    gaplessPlayback: true,
-                    cacheWidth: 160,
+              RepaintBoundary(
+                child: ImageFiltered(
+                  imageFilter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                  child: Transform.scale(
+                    scale: 1.35,
+                    child: Image.file(
+                      p.artwork!,
+                      fit: BoxFit.cover,
+                      gaplessPlayback: true,
+                      cacheWidth: 160,
+                      errorBuilder: (_, _, _) => const SizedBox.expand(),
+                    ),
                   ),
                 ),
               )
@@ -1190,8 +1189,8 @@ class _PlaybackDetails extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    context.loom.surface.withValues(alpha: .25),
-                    context.loom.surface.withValues(alpha: .82),
+                    context.loom.background.withValues(alpha: .58),
+                    context.loom.background.withValues(alpha: .98),
                   ],
                 ),
               ),
@@ -1202,7 +1201,7 @@ class _PlaybackDetails extends StatelessWidget {
                   child: ConstrainedBox(
                     constraints: BoxConstraints(minHeight: bounds.maxHeight),
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 56, 24, 16),
+                      padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -1213,7 +1212,17 @@ class _PlaybackDetails extends StatelessWidget {
                                 icon: LoomIcons.keyboard_arrow_down_rounded,
                                 onTap: () => Navigator.of(context).maybePop(),
                               ),
-                              const Spacer(),
+                              Expanded(
+                                child: Center(
+                                  child: Text(
+                                    tr(context, 'Now playing', 'در حال پخش'),
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.titleMedium,
+                                  ),
+                                ),
+                              ),
+
                               if (p.music)
                                 _HeaderAction(
                                   tooltip: tr(context, 'Queue', 'صف پخش'),
@@ -1225,9 +1234,12 @@ class _PlaybackDetails extends StatelessWidget {
                           const SizedBox(height: 8),
                           _Cover(
                             file: p.artwork,
-                            size: (bounds.maxHeight * .34)
-                                .clamp(140, 300)
-                                .toDouble(),
+                            size: math.min(
+                              bounds.maxWidth * .72,
+                              (bounds.maxHeight * .36)
+                                  .clamp(120.0, 340.0)
+                                  .toDouble(),
+                            ),
                             playing: p.playing,
                           ),
                           const SizedBox(height: 26),
@@ -1288,133 +1300,173 @@ class _PlaybackDetails extends StatelessWidget {
                             ),
                           ],
                           const SizedBox(height: 22),
-                          _PillSeekSlider(
-                            position: p.position,
-                            duration: p.duration,
-                            enabled: p.visible,
-                            onSeek: p.seek,
-                          ),
-                          const SizedBox(height: 6),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                mediaTime(p.position),
-                                textDirection: TextDirection.ltr,
-                                style: Theme.of(context).textTheme.labelSmall
-                                    ?.copyWith(
-                                      fontFeatures: [
-                                        const FontFeature.tabularFigures(),
-                                      ],
-                                    ),
-                              ),
-                              Text(
-                                mediaTime(p.duration),
-                                textDirection: TextDirection.ltr,
-                                style: Theme.of(context).textTheme.labelSmall
-                                    ?.copyWith(
-                                      fontFeatures: [
-                                        const FontFeature.tabularFigures(),
-                                      ],
-                                    ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                            children: [
-                              if (p.music)
-                                IconButton(
-                                  tooltip: tr(context, 'Shuffle', 'تصادفی'),
-                                  isSelected: p.shuffle,
-                                  iconSize: 22,
-                                  visualDensity: VisualDensity.compact,
-                                  onPressed: p.toggleShuffle,
-                                  icon: const Icon(LoomIcons.shuffle_rounded),
-                                ),
-                              IconButton(
-                                tooltip: tr(context, 'Previous', 'قبلی'),
-                                iconSize: 28,
-                                visualDensity: VisualDensity.compact,
-                                onPressed: p.music
-                                    ? p.previous
-                                    : () => p.seek(
-                                        p.position > const Duration(seconds: 10)
-                                            ? p.position -
-                                                  const Duration(seconds: 10)
-                                            : Duration.zero,
+                          LoomGlassSurface(
+                            radius: 28,
+                            liveBackdrop: true,
+                            padding: const EdgeInsets.fromLTRB(10, 12, 10, 6),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                ValueListenableBuilder<Duration>(
+                                  valueListenable: p.timeline,
+                                  builder: (context, position, _) => Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      _PillSeekSlider(
+                                        position: position,
+                                        duration: p.duration,
+                                        enabled: p.visible,
+                                        onSeek: p.seek,
                                       ),
-                                icon: Icon(
-                                  p.music
-                                      ? LoomIcons.skip_previous_rounded
-                                      : LoomIcons.replay_10_rounded,
-                                ),
-                              ),
-                              IconButton.filled(
-                                key: const ValueKey('full-player-transport'),
-                                iconSize: 34,
-                                style: IconButton.styleFrom(
-                                  minimumSize: const Size.square(68),
-                                  foregroundColor: context.loom.onPrimary,
-                                ),
-                                tooltip: tr(
-                                  context,
-                                  p.playing ? 'Pause' : 'Play',
-                                  p.playing ? 'مکث' : 'پخش',
-                                ),
-                                onPressed: p.visible && !p.loading
-                                    ? p.toggle
-                                    : null,
-                                icon: AnimatedSwitcher(
-                                  duration: _motionDuration(context, 180),
-                                  child: Icon(
-                                    p.playing
-                                        ? LoomIcons.pause_rounded
-                                        : LoomIcons.play_arrow_rounded,
-                                    key: ValueKey(p.playing),
+                                      const SizedBox(height: 6),
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text(
+                                            mediaTime(position),
+                                            textDirection: TextDirection.ltr,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .labelSmall
+                                                ?.copyWith(
+                                                  fontFeatures: [
+                                                    const FontFeature.tabularFigures(),
+                                                  ],
+                                                ),
+                                          ),
+                                          Text(
+                                            mediaTime(p.duration),
+                                            textDirection: TextDirection.ltr,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .labelSmall
+                                                ?.copyWith(
+                                                  fontFeatures: [
+                                                    const FontFeature.tabularFigures(),
+                                                  ],
+                                                ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
                                   ),
                                 ),
-                              ),
-                              IconButton(
-                                tooltip: tr(context, 'Next', 'بعدی'),
-                                iconSize: 28,
-                                visualDensity: VisualDensity.compact,
-                                onPressed: p.music
-                                    ? () => p.next()
-                                    : () => p.seek(
-                                        p.position +
-                                            const Duration(seconds: 10),
+                                const SizedBox(height: 10),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceEvenly,
+                                  children: [
+                                    if (p.music)
+                                      IconButton(
+                                        tooltip: tr(
+                                          context,
+                                          'Shuffle',
+                                          'تصادفی',
+                                        ),
+                                        isSelected: p.shuffle,
+                                        iconSize: 22,
+                                        visualDensity: VisualDensity.compact,
+                                        onPressed: p.toggleShuffle,
+                                        icon: const Icon(
+                                          LoomIcons.shuffle_rounded,
+                                        ),
                                       ),
-                                icon: Icon(
-                                  p.music
-                                      ? LoomIcons.skip_next_rounded
-                                      : LoomIcons.forward_10_rounded,
+                                    IconButton(
+                                      tooltip: tr(context, 'Previous', 'قبلی'),
+                                      iconSize: 28,
+                                      visualDensity: VisualDensity.compact,
+                                      onPressed: p.music
+                                          ? p.previous
+                                          : () => p.seek(
+                                              p.position >
+                                                      const Duration(
+                                                        seconds: 10,
+                                                      )
+                                                  ? p.position -
+                                                        const Duration(
+                                                          seconds: 10,
+                                                        )
+                                                  : Duration.zero,
+                                            ),
+                                      icon: Icon(
+                                        p.music
+                                            ? LoomIcons.skip_previous_rounded
+                                            : LoomIcons.replay_10_rounded,
+                                      ),
+                                    ),
+                                    IconButton.filled(
+                                      key: const ValueKey(
+                                        'full-player-transport',
+                                      ),
+                                      iconSize: 34,
+                                      style: IconButton.styleFrom(
+                                        minimumSize: const Size.square(60),
+                                        backgroundColor: context.loom.primary,
+                                        foregroundColor: context.loom.onPrimary,
+                                      ),
+                                      tooltip: tr(
+                                        context,
+                                        p.playing ? 'Pause' : 'Play',
+                                        p.playing ? 'مکث' : 'پخش',
+                                      ),
+                                      onPressed: p.visible && !p.loading
+                                          ? p.toggle
+                                          : null,
+                                      icon: AnimatedSwitcher(
+                                        duration: _motionDuration(context, 180),
+                                        child: Icon(
+                                          p.playing
+                                              ? LoomIcons.pause_rounded
+                                              : LoomIcons.play_arrow_rounded,
+                                          key: ValueKey(p.playing),
+                                        ),
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: tr(context, 'Next', 'بعدی'),
+                                      iconSize: 28,
+                                      visualDensity: VisualDensity.compact,
+                                      onPressed: p.music
+                                          ? () => p.next()
+                                          : () => p.seek(
+                                              p.position +
+                                                  const Duration(seconds: 10),
+                                            ),
+                                      icon: Icon(
+                                        p.music
+                                            ? LoomIcons.skip_next_rounded
+                                            : LoomIcons.forward_10_rounded,
+                                      ),
+                                    ),
+                                    if (p.music)
+                                      IconButton(
+                                        tooltip: tr(context, 'Repeat', 'تکرار'),
+                                        isSelected: p.repeat != 0,
+                                        iconSize: 22,
+                                        visualDensity: VisualDensity.compact,
+                                        onPressed: p.cycleRepeat,
+                                        icon: Icon(
+                                          p.repeat == 2
+                                              ? LoomIcons.repeat_one_rounded
+                                              : LoomIcons.repeat_rounded,
+                                        ),
+                                      )
+                                    else
+                                      TextButton(
+                                        onPressed: p.changeSpeed,
+                                        child: Text('${p.speed}×'),
+                                      ),
+                                  ],
                                 ),
-                              ),
-                              if (p.music)
-                                IconButton(
-                                  tooltip: tr(context, 'Repeat', 'تکرار'),
-                                  isSelected: p.repeat != 0,
-                                  iconSize: 22,
-                                  visualDensity: VisualDensity.compact,
-                                  onPressed: p.cycleRepeat,
-                                  icon: Icon(
-                                    p.repeat == 2
-                                        ? LoomIcons.repeat_one_rounded
-                                        : LoomIcons.repeat_rounded,
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 360,
                                   ),
-                                )
-                              else
-                                TextButton(
-                                  onPressed: p.changeSpeed,
-                                  child: Text('${p.speed}×'),
+                                  child: _PlaybackVolumeControl(playback: p),
                                 ),
-                            ],
-                          ),
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 360),
-                            child: _PlaybackVolumeControl(playback: p),
+                              ],
+                            ),
                           ),
                           const SizedBox(height: 8),
                           if (p.music)

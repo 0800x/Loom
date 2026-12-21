@@ -43,10 +43,10 @@ class ProfileQuickAction extends StatelessWidget {
         children: [
           LoomGlassSurface(
             liveBackdrop: true,
-            radius: 28,
-            tint: p.surface,
+            radius: 24,
+            tint: p.primaryContainer,
             child: InkWell(
-              customBorder: const CircleBorder(),
+              borderRadius: BorderRadius.circular(24),
               onTap: enabled ? onTap : null,
               child: SizedBox.square(
                 dimension: 52,
@@ -96,7 +96,12 @@ class ProfileSection extends StatelessWidget {
             ).textTheme.labelLarge?.copyWith(color: context.loom.textSecondary),
           ),
         ),
-        LoomSettingsGroup(children: children),
+        LoomGlassSurface(
+          radius: 26,
+          liveBackdrop: true,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          child: Column(mainAxisSize: MainAxisSize.min, children: children),
+        ),
       ],
     ),
   );

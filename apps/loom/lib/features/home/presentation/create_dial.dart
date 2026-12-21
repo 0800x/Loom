@@ -212,10 +212,11 @@ class _LoomCreateDialState extends State<LoomCreateDial> {
                       LoomGlassSurface(
                         liveBackdrop: true,
                         strength: LoomGlassStrength.strong,
-                        radius: 28,
+                        tint: context.loom.primaryContainer,
+                        radius: 22,
                         padding: EdgeInsets.zero,
                         child: SizedBox.square(
-                          dimension: 56,
+                          dimension: 58,
                           child: IconButton(
                             key: const ValueKey('create-dial-toggle'),
                             focusNode: _toggleFocus,
@@ -228,11 +229,13 @@ class _LoomCreateDialState extends State<LoomCreateDial> {
                               setState(() => _open = !_open);
                             },
                             icon: AnimatedRotation(
-                              turns: _open ? .125 : 0,
+                              turns: _open ? .25 : 0,
                               duration: duration,
                               child: Icon(
-                                LoomIcons.add_rounded,
-                                size: 29,
+                                _open
+                                    ? LoomIcons.close_rounded
+                                    : LoomIcons.edit_rounded,
+                                size: 25,
                                 color: context.loom.primary,
                               ),
                             ),

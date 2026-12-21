@@ -182,13 +182,13 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel> {
                             child: Padding(
                               padding: const EdgeInsets.all(8),
                               child: FractionallySizedBox(
-                                widthFactor: mini ? .66 : 1,
+                                widthFactor: 1,
                                 child: LoomGlassSurface(
                                   radius: mini ? 28 : 16,
                                   liveBackdrop: true,
-                                  padding: const EdgeInsets.symmetric(
+                                  padding: EdgeInsets.symmetric(
                                     horizontal: 10,
-                                    vertical: 8,
+                                    vertical: mini ? 3 : 12,
                                   ),
                                   child: Row(
                                     children: [

@@ -38,7 +38,10 @@ class _ConversationHeader extends StatelessWidget {
     blur: live,
     liveBackdrop: live,
     radius: 32,
-    child: child,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 52),
+      child: Center(widthFactor: 1, child: child),
+    ),
   );
 
   @override
@@ -101,7 +104,7 @@ class _ConversationHeader extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
-                    vertical: 7,
+                    vertical: 5,
                   ),
                   child: Row(
                     children: [
@@ -223,11 +226,15 @@ class _ConversationHeader extends StatelessWidget {
                         tooltip: canCall
                             ? tr(context, 'Audio call', 'تماس صوتی')
                             : tr(context, 'Search messages', 'جستجوی پیام‌ها'),
-                        icon: Icon(
-                          canCall
-                              ? LoomIcons.call_outlined
-                              : LoomIcons.search_rounded,
-                        ),
+                        icon: canCall
+                            ? const Icon(
+                                LoomIcons.call_outlined,
+                                key: ValueKey("header-audio-call"),
+                              )
+                            : const Icon(
+                                LoomIcons.search_rounded,
+                                key: ValueKey("header-search"),
+                              ),
                         constraints: const BoxConstraints(
                           minWidth: 44,
                           minHeight: 52,
@@ -373,7 +380,8 @@ class _LoomMenuButtonState extends State<_LoomMenuButton>
       menuChildren: [
         LoomGlassSurface(
           strength: LoomGlassStrength.strong,
-          radius: LoomRadii.control,
+          radius: 26,
+          padding: const EdgeInsets.all(6),
           liveBackdrop: true,
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -406,7 +414,17 @@ class _LoomMenuButtonState extends State<_LoomMenuButton>
                           Size(0, LoomSizing.minTouch),
                         ),
                       ),
-                      leadingIcon: Icon(item.$2, size: LoomIconSize.standard),
+                      leadingIcon: CircleAvatar(
+                        radius: 15,
+                        backgroundColor: context.loom.primary.withValues(
+                          alpha: .13,
+                        ),
+                        child: Icon(
+                          item.$2,
+                          size: 17,
+                          color: context.loom.primary,
+                        ),
+                      ),
                       child: Text(item.$3, softWrap: true),
                     ),
                   ),
@@ -424,9 +442,7 @@ class _LoomMenuButtonState extends State<_LoomMenuButton>
         ),
         maximumSize: WidgetStatePropertyAll(Size(maxWidth, maxHeight)),
         shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(LoomRadii.control),
-          ),
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
         ),
       ),
       builder: (context, controller, _) => IconButton(

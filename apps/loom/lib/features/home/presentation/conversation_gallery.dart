@@ -2149,15 +2149,23 @@ class _MusicLibraryState extends State<_MusicLibrary> {
             children: [
               Padding(
                 padding: const EdgeInsets.all(14),
-                child: TextField(
-                  onChanged: (value) =>
-                      setState(() => query = value.trim().toLowerCase()),
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(LoomIcons.search_rounded),
-                    hintText: tr(
-                      context,
-                      'Search on this device',
-                      'جست‌وجو در آهنگ‌های گوشی',
+                child: LoomGlassSurface(
+                  radius: 26,
+                  liveBackdrop: true,
+                  child: TextField(
+                    onChanged: (value) =>
+                        setState(() => query = value.trim().toLowerCase()),
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(LoomIcons.search_rounded),
+                      hintText: tr(
+                        context,
+                        'Search on this device',
+                        'جست‌وجو در آهنگ‌های گوشی',
+                      ),
+                      filled: false,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
                     ),
                   ),
                 ),
@@ -2215,27 +2223,43 @@ class _MusicLibraryState extends State<_MusicLibrary> {
                         ),
                       )
                     : ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
                         itemCount: matches.length,
                         itemBuilder: (context, index) {
                           final track = matches[index];
-                          return ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: context.loom.primaryContainer,
-                              child: Icon(
-                                LoomIcons.music_note_outlined,
-                                color: context.loom.primary,
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 3),
+                            child: LoomGlassSurface(
+                              radius: 22,
+                              liveBackdrop: true,
+                              child: ListTile(
+                                contentPadding:
+                                    const EdgeInsetsDirectional.fromSTEB(
+                                      10,
+                                      4,
+                                      14,
+                                      4,
+                                    ),
+                                leading: CircleAvatar(
+                                  backgroundColor:
+                                      context.loom.primaryContainer,
+                                  child: Icon(
+                                    LoomIcons.music_note_outlined,
+                                    color: context.loom.primary,
+                                  ),
+                                ),
+                                title: Text(
+                                  _title(track),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                trailing: Text(
+                                  mediaTime(Duration(seconds: track.duration)),
+                                  textDirection: TextDirection.ltr,
+                                ),
+                                onTap: opening ? null : () => _pick(track),
                               ),
                             ),
-                            title: Text(
-                              _title(track),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            trailing: Text(
-                              mediaTime(Duration(seconds: track.duration)),
-                              textDirection: TextDirection.ltr,
-                            ),
-                            onTap: opening ? null : () => _pick(track),
                           );
                         },
                       ),

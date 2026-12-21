@@ -301,9 +301,9 @@ class _MapOptions extends StatelessWidget {
   final LatLng point;
   final VoidCallback recenter;
   @override
-  Widget build(BuildContext context) => PopupMenuButton<String>(
-    tooltip: tr(context, 'Options', 'گزینه‌ها'),
-    icon: const Icon(LoomIcons.more_horiz_rounded),
+  Widget build(BuildContext context) => _LoomMenuButton(
+    heading: tr(context, 'Location', 'موقعیت'),
+    label: tr(context, 'Options', 'گزینه‌ها'),
     onSelected: (choice) {
       if (choice == 'map') {
         Navigator.pushNamed(context, '/settings/maps');
@@ -320,18 +320,21 @@ class _MapOptions extends StatelessWidget {
         );
       }
     },
-    itemBuilder: (_) => [
-      PopupMenuItem(
-        value: 'center',
-        child: Text(tr(context, 'Center on pin', 'نمایش نشانگر')),
+    items: [
+      (
+        'center',
+        LoomIcons.location_on_outlined,
+        tr(context, 'Center on pin', 'نمایش نشانگر'),
       ),
-      PopupMenuItem(
-        value: 'copy',
-        child: Text(tr(context, 'Copy coordinates', 'کپی مختصات')),
+      (
+        'copy',
+        LoomIcons.copy_outlined,
+        tr(context, 'Copy coordinates', 'کپی مختصات'),
       ),
-      PopupMenuItem(
-        value: 'map',
-        child: Text(tr(context, 'Map settings', 'تنظیمات نقشه')),
+      (
+        'map',
+        LoomIcons.map_outlined,
+        tr(context, 'Map settings', 'تنظیمات نقشه'),
       ),
     ],
   );
@@ -1248,54 +1251,114 @@ class _LocationViewerState extends State<_LocationViewer> {
     ),
     body: LoomAppLock.instance.locked
         ? const SizedBox.shrink()
-        : Padding(
-            padding: const EdgeInsets.all(8),
-            child: _LocationMap(key: ValueKey(revision), point: _point),
-          ),
-    bottomNavigationBar: LoomAppLock.instance.locked
-        ? null
-        : SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-              child: LoomGlassSurface(
-                radius: 26,
-                liveBackdrop: true,
-                padding: const EdgeInsets.all(6),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    FilledButton.icon(
-                      icon: const Icon(LoomIcons.map_outlined),
-                      label: Text(
-                        tr(context, 'Open with Maps', 'باز کردن با نقشه‌ها'),
-                      ),
-                      onPressed: () async {
-                        try {
-                          final point = _point;
-                          await openLoomMaps(
-                            context,
-                            point.latitude,
-                            point.longitude,
-                          );
-                        } catch (_) {
-                          if (context.mounted) {
-                            _showComingSoon(
-                              context,
-                              tr(
-                                context,
-                                'Could not open Maps.',
-                                'باز کردن نقشه ممکن نشد.',
+        : Stack(
+            fit: StackFit.expand,
+            children: [
+              _LocationMap(key: ValueKey(revision), point: _point),
+              Positioned(
+                left: 14,
+                right: 14,
+                bottom: 22,
+                child: SafeArea(
+                  top: false,
+                  child: LoomGlassSurface(
+                    liveBackdrop: true,
+                    radius: 28,
+                    strength: LoomGlassStrength.strong,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+                          child: Row(
+                            children: [
+                              CircleAvatar(
+                                backgroundColor: context.loom.primaryContainer,
+                                child: Icon(
+                                  LoomIcons.location_on_outlined,
+                                  color: context.loom.primary,
+                                ),
                               ),
-                            );
-                          }
-                        }
-                      },
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      widget
+                                                  .message
+                                                  .content
+                                                  .location?['session'] !=
+                                              null
+                                          ? tr(
+                                              context,
+                                              'Live location',
+                                              'موقعیت زنده',
+                                            )
+                                          : tr(
+                                              context,
+                                              'Shared location',
+                                              'موقعیت ارسالی',
+                                            ),
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.titleMedium,
+                                    ),
+                                    Text(
+                                      '${_point.latitude.toStringAsFixed(5)}, ${_point.longitude.toStringAsFixed(5)}',
+                                      textDirection: TextDirection.ltr,
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.bodySmall,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Divider(height: 1, color: context.loom.border),
+                        TextButton.icon(
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(0, 50),
+                          ),
+                          icon: const Icon(LoomIcons.map_outlined),
+                          label: Text(
+                            tr(
+                              context,
+                              'Open with Maps',
+                              'باز کردن با نقشه‌ها',
+                            ),
+                          ),
+                          onPressed: () async {
+                            try {
+                              final point = _point;
+                              await openLoomMaps(
+                                context,
+                                point.latitude,
+                                point.longitude,
+                              );
+                            } catch (_) {
+                              if (context.mounted) {
+                                _showComingSoon(
+                                  context,
+                                  tr(
+                                    context,
+                                    'Could not open Maps.',
+                                    'باز کردن نقشه ممکن نشد.',
+                                  ),
+                                );
+                              }
+                            }
+                          },
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
   );
 }

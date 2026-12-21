@@ -196,14 +196,7 @@ class _LoomAppLockGateState extends State<LoomAppLockGate>
       final pinMode = lock.initialized && lock.hasPin && _usingPin;
       return Material(
         color: p.background,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              center: const Alignment(0, -.52),
-              radius: .96,
-              colors: [p.primary.withValues(alpha: .19), p.background],
-            ),
-          ),
+        child: LoomSettingsBackdrop(
           child: SafeArea(
             child: Center(
               child: SingleChildScrollView(
@@ -215,6 +208,8 @@ class _LoomAppLockGateState extends State<LoomAppLockGate>
                     children: [
                       LoomGlassSurface(
                         radius: 48,
+                        liveBackdrop: true,
+                        tint: p.primaryContainer,
                         padding: EdgeInsets.all(pinMode ? 14 : 24),
                         child: Icon(
                           LoomIcons.lock_outline_rounded,
@@ -261,10 +256,15 @@ class _LoomAppLockGateState extends State<LoomAppLockGate>
                         SizedBox(
                           width: 240,
                           height: 56,
-                          child: FilledButton.icon(
-                            onPressed: lock.authenticating ? null : _unlock,
-                            icon: const Icon(LoomIcons.fingerprint_rounded),
-                            label: Text(tr(context, 'Unlock', 'بازکردن قفل')),
+                          child: LoomGlassSurface(
+                            radius: 28,
+                            liveBackdrop: true,
+                            tint: p.primaryContainer,
+                            child: TextButton.icon(
+                              onPressed: lock.authenticating ? null : _unlock,
+                              icon: const Icon(LoomIcons.fingerprint_rounded),
+                              label: Text(tr(context, 'Unlock', 'بازکردن قفل')),
+                            ),
                           ),
                         ),
                         if (lock.hasPin)
@@ -738,20 +738,23 @@ class _PinPadState extends State<_PinPad> with WidgetsBindingObserver {
 
   Widget _number(int n) => Expanded(
     child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: TextButton(
-        style: TextButton.styleFrom(
-          backgroundColor: context.loom.primary.withValues(alpha: .09),
-          shape: const CircleBorder(),
-          minimumSize: const Size.square(62),
+      padding: const EdgeInsets.all(4),
+      child: LoomGlassSurface(
+        radius: 32,
+        liveBackdrop: true,
+        child: TextButton(
+          style: TextButton.styleFrom(
+            shape: const StadiumBorder(),
+            minimumSize: const Size.square(62),
+          ),
+          onPressed: count == 6
+              ? null
+              : () => setState(() {
+                  mismatch = false;
+                  digits[count++] = n;
+                }),
+          child: Text('$n', style: Theme.of(context).textTheme.headlineSmall),
         ),
-        onPressed: count == 6
-            ? null
-            : () => setState(() {
-                mismatch = false;
-                digits[count++] = n;
-              }),
-        child: Text('$n', style: Theme.of(context).textTheme.headlineSmall),
       ),
     ),
   );

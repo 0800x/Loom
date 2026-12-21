@@ -883,10 +883,45 @@ class _ConversationPaneState extends State<_ConversationPane>
           selection: selectedGif,
         );
         if (file == null) return;
-        if (!mounted ||
-            LoomAppLock.instance.locked ||
-            widget.conversation?.id != conversation.id ||
-            identity != messaging.onboarding.committedIdentity?.identityId) {
+        final imported = selectedGif == null || selectedGif == 'import';
+        if (identity != messaging.onboarding.committedIdentity?.identityId ||
+            (mounted && widget.conversation?.id != conversation.id)) {
+          await file.delete();
+          return;
+        }
+        if (!imported && mounted && !LoomAppLock.instance.locked) {
+          // A saved animation has already been reviewed. Leave the text draft intact.
+          final reply = widget.drafts.replies[conversation.id];
+          setState(() => sending = true);
+          try {
+            _revealOutgoing();
+            final sent = await messaging.sendMedia(
+              conversation.id,
+              file,
+              'image',
+              reply: reply,
+            );
+            if (sent && widget.drafts.replies[conversation.id] == reply) {
+              widget.drafts.replies.remove(conversation.id);
+            }
+            if (!sent && mounted && !LoomAppLock.instance.locked) {
+              _showComingSoon(
+                context,
+                tr(
+                  context,
+                  'GIF was not sent. Tap it to retry.',
+                  'گیف ارسال نشد. برای تلاش دوباره روی گیف بزن.',
+                ),
+              );
+              setState(() => expressionsOpen = true);
+            }
+          } finally {
+            if (mounted) setState(() => sending = false);
+            if (await file.exists()) await file.delete();
+          }
+          return;
+        }
+        if (!imported) {
           await file.delete();
           return;
         }
@@ -897,7 +932,8 @@ class _ConversationPaneState extends State<_ConversationPane>
           kind: 'image',
           owned: true,
         );
-        await _previewPendingMedia();
+        if (mounted && !LoomAppLock.instance.locked)
+          await _previewPendingMedia();
         return;
       }
       if (choice == 'music') {

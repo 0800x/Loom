@@ -47,12 +47,13 @@ class LoomCompactPlaybackBar extends StatelessWidget {
     super.key,
     this.margin = EdgeInsets.zero,
     this.top = false,
+    this.inHeader = false,
   });
 
   /// Outer spacing applied only while the bar is visible, so the collapsed
   /// state occupies zero layout space.
   final EdgeInsetsGeometry margin;
-  final bool top;
+  final bool top, inHeader;
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +82,9 @@ class LoomCompactPlaybackBar extends StatelessWidget {
                   key: const ValueKey('compact-player-bar'),
                   padding: margin.add(
                     EdgeInsets.only(
-                      top: top ? MediaQuery.paddingOf(context).top : 0,
+                      top: top && !inHeader
+                          ? MediaQuery.paddingOf(context).top
+                          : 0,
                     ),
                   ),
                   child: Align(
@@ -116,44 +119,68 @@ class _CompactPlaybackBarBody extends StatelessWidget {
     if (loomMusicCompact.value) {
       return LoomGlassSurface(
         liveBackdrop: true,
-        radius: 28,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(width: 8),
-            InkWell(
-              onTap: () => unawaited(_expand(context)),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _Artwork(playback: playback),
-                  const SizedBox(width: 8),
-                  SizedBox(
-                    width: MediaQuery.sizeOf(context).width * .22,
-                    child: Text(
-                      playback.title,
-                      style: Theme.of(context).textTheme.labelMedium,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+        radius: 18,
+        child: SizedBox(
+          height: 36,
+          child: Row(
+            children: [
+              const SizedBox(width: 8),
+              Expanded(
+                child: InkWell(
+                  onTap: () => unawaited(_expand(context)),
+                  child: Row(
+                    children: [
+                      SizedBox.square(
+                        dimension: 24,
+                        child: FittedBox(child: _Artwork(playback: playback)),
+                      ),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Text(
+                          [
+                            playback.title,
+                            if (playback.subtitle.isNotEmpty) playback.subtitle,
+                          ].join(' · '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.labelLarge,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
-            IconButton(
-              onPressed: playback.loading ? null : playback.toggle,
-              tooltip: tr(
-                context,
-                playback.playing ? 'Pause' : 'Play',
-                playback.playing ? 'مکث' : 'پخش',
+              IconButton(
+                padding: EdgeInsets.zero,
+                iconSize: 20,
+                tooltip: tr(
+                  context,
+                  playback.playing ? 'Pause' : 'Play',
+                  playback.playing ? 'مکث' : 'پخش',
+                ),
+                onPressed: playback.loading ? null : playback.toggle,
+                icon: Icon(
+                  playback.playing
+                      ? LoomIcons.pause_rounded
+                      : LoomIcons.play_arrow_rounded,
+                ),
               ),
-              icon: Icon(
-                playback.playing
-                    ? LoomIcons.pause_rounded
-                    : LoomIcons.play_arrow_rounded,
+              IconButton(
+                padding: EdgeInsets.zero,
+                iconSize: 19,
+                tooltip: tr(context, 'Next track', 'آهنگ بعدی'),
+                onPressed: () => playback.next(),
+                icon: const Icon(LoomIcons.skip_next_rounded),
               ),
-            ),
-          ],
+              IconButton(
+                padding: EdgeInsets.zero,
+                iconSize: 18,
+                tooltip: tr(context, 'Close player', 'بستن پخش‌کننده'),
+                onPressed: playback.close,
+                icon: const Icon(LoomIcons.close_rounded),
+              ),
+            ],
+          ),
         ),
       );
     }

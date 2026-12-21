@@ -330,9 +330,10 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
                         Flexible(
                           child: Padding(
                             padding: const EdgeInsets.all(3),
-                            child: Material(
-                              color: p.primary.withValues(alpha: .09),
-                              borderRadius: BorderRadius.circular(22),
+                            child: LoomGlassSurface(
+                              radius: 22,
+                              liveBackdrop: true,
+                              tint: p.primaryContainer,
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(22),
                                 onTap: () => Navigator.pop(sheet, item.$1),
@@ -896,7 +897,7 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
                                         'گزینه‌های مخاطب',
                                       ),
                                       icon: const Icon(
-                                        LoomIcons.more_horiz_rounded,
+                                        LoomIcons.more_vert_rounded,
                                       ),
                                       onPressed: () =>
                                           _contactMenu(contacts[i]),
@@ -943,7 +944,7 @@ class _PersonRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: LoomGlassSurface(
-        radius: 25,
+        radius: 22,
         liveBackdrop: true,
         tint: context.loom.surfaceElevated.withValues(alpha: .43),
         child: LoomDetailTile(

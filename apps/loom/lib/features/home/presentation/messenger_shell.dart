@@ -441,6 +441,7 @@ class _CompactLayoutState extends State<_CompactLayout>
           top: false,
           bottom: false,
           child: _PlayerDockLayout(
+            header: widget.selected == 0 && !showConversation,
             child: Stack(
               key: _conversationStackKey,
               children: [
@@ -599,7 +600,8 @@ class _CompactLayoutState extends State<_CompactLayout>
 }
 
 class _PlayerDockLayout extends StatelessWidget {
-  const _PlayerDockLayout({required this.child});
+  const _PlayerDockLayout({required this.child, required this.header});
+  final bool header;
   final Widget child;
   @override
   Widget build(BuildContext context) {
@@ -609,16 +611,18 @@ class _PlayerDockLayout extends StatelessWidget {
       child: child,
       builder: (context, body) {
         final docked =
+            !header &&
             loomMusicAtTop.value &&
             playback.visible &&
             playback.music &&
             !playback.expanded;
         return Column(
           children: [
-            const LoomCompactPlaybackBar(
-              top: true,
-              margin: EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-            ),
+            if (!header)
+              const LoomCompactPlaybackBar(
+                top: true,
+                margin: EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              ),
             Expanded(
               child: MediaQuery.removePadding(
                 context: context,
@@ -673,6 +677,7 @@ class _WideLayout extends StatelessWidget {
         selected == 0 && selectedConversation != null && !preview;
     return Scaffold(
       body: _PlayerDockLayout(
+        header: selected == 0,
         child: Stack(
           children: [
             SafeArea(
@@ -1288,7 +1293,29 @@ class _ChatListState extends State<_ChatList> {
                                   key: const ValueKey('chat-title'),
                                   children: [
                                     Expanded(
-                                      child: _SyncTitle(messaging: messaging),
+                                      child: ListenableBuilder(
+                                        listenable: Listenable.merge([
+                                          LoomPlaybackController.instance,
+                                          loomMusicAtTop,
+                                          loomMusicCompact,
+                                        ]),
+                                        builder: (context, _) {
+                                          final playback =
+                                              LoomPlaybackController.instance;
+                                          if (loomMusicAtTop.value &&
+                                              playback.visible &&
+                                              playback.music &&
+                                              !playback.expanded) {
+                                            return const LoomCompactPlaybackBar(
+                                              top: true,
+                                              inHeader: true,
+                                            );
+                                          }
+                                          return _SyncTitle(
+                                            messaging: messaging,
+                                          );
+                                        },
+                                      ),
                                     ),
                                     Builder(
                                       builder: (anchor) => IconButton(
@@ -1501,14 +1528,21 @@ class _ChatListState extends State<_ChatList> {
         if (MediaQuery.viewInsetsOf(context).bottom == 0)
           Positioned.fill(
             child: AnimatedBuilder(
-              animation: LoomPlaybackController.instance,
+              animation: Listenable.merge([
+                LoomPlaybackController.instance,
+                loomMusicAtTop,
+                loomMusicCompact,
+              ]),
               builder: (context, _) {
                 final playback = LoomPlaybackController.instance;
                 final docked =
-                    playback.visible && playback.music && !playback.expanded;
+                    !loomMusicAtTop.value &&
+                    playback.visible &&
+                    playback.music &&
+                    !playback.expanded;
                 // Slide the create dial above the docked mini player with a
                 // 6px gap instead of letting the bar paint over the button.
-                const barFootprint = 58.0;
+                final barFootprint = loomMusicCompact.value ? 42.0 : 58.0;
                 return TweenAnimationBuilder<double>(
                   tween: Tween(end: docked ? barFootprint : 0),
                   duration: LoomMotion.base,
