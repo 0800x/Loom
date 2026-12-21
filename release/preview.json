@@ -1,10 +1,10 @@
 {
-  "version": "0.6.11",
-  "revision": "9c5b7e7956b0992e94ba54ec604108b673ca13ea",
-  "checks": 50676073086,
-  "packages": 50676073104,
-  "android": 50676073044,
-  "tag": "preview-0.6.11-9c5b7e7956b0",
+  "version": "0.6.12",
+  "revision": "dcd0d7dff92550fc62475a958964b07cbd7a41fc",
+  "checks": 50726835919,
+  "android": 50726835975,
+  "packages": 50726836003,
+  "tag": "preview-0.6.12-dcd0d7dff925",
   "upgradeArchives": [
     "Loom-Node-0.10.12-Manager-0.8.10-linux-amd64.zip",
     "Loom-Node-0.10.12-Manager-0.8.10-linux-arm64.zip"

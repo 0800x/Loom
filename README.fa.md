@@ -1,47 +1,61 @@
 <div align="center">
-<img src="assets/brand/loom-logo.png" width="82" alt="Loom" />
+<img src="assets/brand/loom-animated.svg" width="72" alt="Loom" />
 
 # لوم
 
-پیام‌رسان با سرور شخصی برای اندروید و دسکتاپ
+**پیام‌رسان اندروید و دسکتاپ با امکان راه‌اندازی سرور شخصی**
 
-[![0.6.11 Alpha](https://img.shields.io/badge/0.6.11-alpha-087F74?style=flat-square)](https://github.com/0800x/Loom/releases/tag/preview-0.6.11-9c5b7e7956b0)
-[![بررسی کد](https://img.shields.io/github/actions/workflow/status/0800x/Loom/checks.yml?branch=main&style=flat-square&label=checks)](https://github.com/0800x/Loom/actions/workflows/checks.yml)
-[![دانلود نسخه‌های عمومی](https://img.shields.io/github/downloads/0800x/Loom/total?style=flat-square&label=release%20downloads&color=087F74)](https://github.com/0800x/Loom/releases)
+[![0.6.12 Alpha](https://img.shields.io/badge/0.6.12-alpha-087F74)](https://github.com/0800x/Loom/releases/tag/preview-0.6.12-dcd0d7dff925)
+[![Checks](https://img.shields.io/github/actions/workflow/status/0800x/Loom/checks.yml?branch=main&label=checks)](https://github.com/0800x/Loom/actions/workflows/checks.yml)
+[![Downloads](https://img.shields.io/github/downloads/0800x/Loom/total?color=087F74&label=downloads)](https://github.com/0800x/Loom/releases)
+[![Stars](https://img.shields.io/github/stars/0800x/Loom?color=4462AA)](https://github.com/0800x/Loom/stargazers)
 
-[English](README.md) · [دریافت برنامه](https://github.com/0800x/Loom/releases) · [راه‌اندازی سرور](docs/node-setup.fa.md) · [تلگرام](https://t.me/LoomMessanger)
+[English](README.md)　·　[Android APK](https://github.com/0800x/Loom/releases/download/preview-0.6.12-dcd0d7dff925/Loom-0.6.12-arm64-v8a.apk)　·　[همهٔ نسخه‌ها](https://github.com/0800x/Loom/releases/tag/preview-0.6.12-dcd0d7dff925)　·　[نصب سرور](docs/node-setup.fa.md)　·　[تلگرام](https://t.me/LoomMessanger)
 
 </div>
 
-## آلفای ۰.۶.۱۱، ساخت ۴۸
-
-[اندروید ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.11-9c5b7e7956b0/Loom-0.6.11-arm64-v8a.apk) · [ویندوز](https://github.com/0800x/Loom/releases/download/preview-0.6.11-9c5b7e7956b0/Loom-0.6.11-windows-x64-installer.exe) · [مک Apple Silicon](https://github.com/0800x/Loom/releases/download/preview-0.6.11-9c5b7e7956b0/Loom-0.6.11-macos-arm64-adhoc.dmg) · [مک Intel](https://github.com/0800x/Loom/releases/download/preview-0.6.11-9c5b7e7956b0/Loom-0.6.11-macos-x64-adhoc.dmg) · [لینوکس](https://github.com/0800x/Loom/releases/download/preview-0.6.11-9c5b7e7956b0/Loom-0.6.11-linux-x64.tar.gz) · [همهٔ فایل‌ها](https://github.com/0800x/Loom/releases/tag/preview-0.6.11-9c5b7e7956b0)
-
-اگر ارتباط قطع شود، لوم پیام را در صف گوشی نگه می‌دارد. سرور می‌تواند پیام را تا زمان اتصال گیرنده نگه دارد. در اندروید، دستگاه‌های سازگار نزدیک شما هم می‌توانند بسته‌های رمزگذاری‌شده را منتقل کنند. علامت ساعت یعنی پیام هنوز منتظر ارسال است. پذیرش بسته توسط یک دستگاه واسط به معنی تحویل به مخاطب نیست.
-
 <p align="center">
-  <img src="docs/screenshots/0.6.11/mobile-light-chats-en.png" width="31%" alt="فهرست گفتگوها" />
-  <img src="docs/screenshots/0.6.11/mobile-dark-conversation-en.png" width="31%" alt="صفحهٔ گفتگو" />
-  <img src="docs/screenshots/0.6.11/mobile-gallery-en.png" width="31%" alt="گالری و نوار شناور پیوست" />
+  <img src="docs/screenshots/0.6.12/mobile-music-header-en.png" width="31%" alt="Music controls in Chats" />
+  <img src="docs/screenshots/0.6.12/mobile-dark-conversation-en.png" width="31%" alt="Conversation in dark mode" />
+  <img src="docs/screenshots/0.6.12/mobile-player-en.png" width="31%" alt="Expanded player" />
 </p>
 
-*پیش‌نمایش‌های تست فلاتر نسخهٔ ۰.۶.۱۱ · [گالری](docs/screenshots/0.6.11)*
+<p align="center"><sub>فهرست گفتگوها، صفحهٔ گفتگو و پخش‌کننده · پیش‌نمایش تست فلاتر · <a href="docs/screenshots/0.6.12">تصاویر بیشتر</a></sub></p>
 
-## شروع گفتگو
+وقتی ارتباط قطع می‌شود، پیام در صف گوشی می‌ماند. اگر سرور در دسترس باشد، می‌تواند پیام را تا زمان اتصال مخاطب نگه دارد. علامت ساعت یعنی پیام هنوز منتظر ارسال است. برای اطمینان از تحویل، رسید مقصد را بررسی کنید.
 
-۱. برای بیشتر گوشی‌های اندرویدی نسخهٔ ARM64 را نصب کنید. برای به‌روزرسانی، برنامهٔ قبلی و داده‌های آن را حذف نکنید.
+## دانلود آلفای ۰.۶.۱۲ · ساخت ۴۹
 
-۲. کد QR سرور مورداعتماد را اسکن کنید یا نشانی آن را بنویسید. اثر انگشت سرور را با مدیر آن تطبیق دهید و اطلاعات بازیابی را جای امنی نگه دارید.
+| پلتفرم | فایل نصب | امضا |
+| --- | --- | --- |
+| Android | [ARM64 · APK](https://github.com/0800x/Loom/releases/download/preview-0.6.12-dcd0d7dff925/Loom-0.6.12-arm64-v8a.apk) | امضای انتشار |
+| Windows | [x64 · EXE](https://github.com/0800x/Loom/releases/download/preview-0.6.12-dcd0d7dff925/Loom-0.6.12-windows-x64-installer.exe) | بدون امضا |
+| macOS | [Apple Silicon](https://github.com/0800x/Loom/releases/download/preview-0.6.12-dcd0d7dff925/Loom-0.6.12-macos-arm64-adhoc.dmg) · [Intel](https://github.com/0800x/Loom/releases/download/preview-0.6.12-dcd0d7dff925/Loom-0.6.12-macos-x64-adhoc.dmg) | امضای محلی، بدون تأیید اپل |
+| Linux | [x64 · tar.gz](https://github.com/0800x/Loom/releases/download/preview-0.6.12-dcd0d7dff925/Loom-0.6.12-linux-x64.tar.gz) | بدون امضا |
 
-۳. با کد QR یا نشانی کامل، مخاطب را اضافه کنید. یک پیام کوتاه بفرستید و دریافتش را از طرف مقابل بپرسید.
+[سایر معماری‌ها، نسخه‌های پرتابل و SHA256SUMS](https://github.com/0800x/Loom/releases/tag/preview-0.6.12-dcd0d7dff925)
 
-## چه چیزهایی را امتحان کنیم؟
+**قبل از ارتقا نسخهٔ پشتیبان بگیرید.** برنامه را روی نسخهٔ قبلی نصب کنید. عبارت بازیابی به‌تنهایی تاریخچهٔ گفتگو را برنمی‌گرداند.
 
-- کنار کادر پیام، روی شکلک بزنید و بین ایموجی و گیف‌های ذخیره‌شده جابه‌جا شوید. پیش‌نویس باید باقی بماند.
-- تماس صوتی کنار سه‌نقطه است. جستجو و تماس تصویری از منوی گفتگو در دسترس‌اند.
-- در تنظیمات ← ظاهر، رنگ، میزان محوشدگی و اندازه و جای پخش‌کننده را تغییر دهید. پیش‌نمایش با انتخاب شما تغییر می‌کند.
-- فهرست مخاطبین را با حرف اول نام فیلتر کنید. روی گوشی‌های عریض‌تر از همان ردیف تماس بگیرید.
-- آهنگی را که در فایلش تصویر جلد دارد پخش کنید. با لمس نوار، پخش‌کننده باز می‌شود.
+## اولین گفتگو
+
+۱. کد QR سروری را که به آن اعتماد دارید اسکن کنید یا نشانی آن را وارد کنید. اثر انگشت سرور را با مدیر آن تطبیق دهید.
+
+۲. اطلاعات بازیابی را در جای امنی نگه دارید. مخاطب را با کد QR یا نشانی کامل اضافه کنید.
+
+۳. یک پیام کوتاه بفرستید و دریافتش را روی دستگاه مقصد بررسی کنید.
+
+## در این نسخه امتحان کنید
+
+- **موسیقی** در تنظیمات ← ظاهر، جای پخش‌کننده را روی «بالا» بگذارید تا نام آهنگ در هدر گفتگوها دیده شود. حالت فشرده ارتفاع نوار را کم می‌کند و عرض را نگه می‌دارد.
+- **گیف و ایموجی** هنگام نوشتن پیام یک گیف ذخیره‌شده بفرستید. متن شما باید در کادر بماند. برای گیف جدید ابتدا پیش‌نمایش را بررسی کنید.
+- **گفتگو** از دکمهٔ تلفن برای تماس صوتی و منوی سه‌نقطه برای جستجو یا تماس تصویری استفاده کنید. انتخاب آهنگ، ویرایش عکس و باز کردن موقعیت در نقشه را هم امتحان کنید.
+
+<a id="architecture"></a>
+
+## مسیر پیام
+
+در اندروید، دستگاه‌های نزدیک و سازگار می‌توانند بسته‌های رمزگذاری‌شده را جابه‌جا کنند. پذیرش بسته توسط یک واسطه به معنی تحویل به مخاطب نیست. گفتگوی مستقیم بین دو سرور به تأیید مسیر از طرف هر دو مدیر نیاز دارد.
 
 ## محدودیت‌ها و گزارش مشکل
 
@@ -53,6 +67,8 @@
 
 ## راه‌اندازی سرور
 
-نسخهٔ Node همان 0.10.12 است. برای استفاده از دستور `loom update` ابتدا [راهنمای ارتقای دستی](release/node-upgrade.md) به Manager 0.8.10 را دنبال کنید. دریافت بسته‌های آزمایشی به انتخاب مدیر سرور فعال می‌شود.
+برای این نسخه نیازی به ارتقای سرور نیست. نسخهٔ Node همان 0.10.12 است. برای استفاده از دستور `loom update` ابتدا [راهنمای ارتقای دستی](release/node-upgrade.md) به Manager 0.8.10 را دنبال کنید. دریافت بسته‌های آزمایشی به انتخاب مدیر سرور فعال می‌شود.
 
 [نصب سرور، دامنه و به‌روزرسانی](docs/node-setup.fa.md) · [مستندات](docs/README.md) · [مجوز](LICENSE) · [حمایت از پروژه](https://nowpayments.io/donation/loom)
+
+[راهنمای مسیرهای ارسال](docs/messenger-guide.md) · [ساخت از سورس](README.md#build-from-source) · [آمار بازدید برای مدیران مخزن](https://github.com/0800x/Loom/graphs/traffic)
