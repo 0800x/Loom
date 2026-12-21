@@ -344,8 +344,9 @@ class _LoomGroupCallScreenState extends State<LoomGroupCallScreen> {
           _error != null ||
           _lobby?.available != true ||
           ModalRoute.of(context)?.isCurrent != true ||
-          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed)
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
         return;
+      }
       _checking = true;
       try {
         final result = await _calls!.inspect(widget.groupId);
@@ -1499,8 +1500,9 @@ class _ActiveCallBannerState extends State<LoomActiveGroupCallBanner> {
     if (checking ||
         LoomAppLock.instance.locked ||
         WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
-        ModalRoute.of(context)?.isCurrent != true)
+        ModalRoute.of(context)?.isCurrent != true) {
       return;
+    }
     final calls = context
         .getInheritedWidgetOfExactType<LoomGroupCallScope>()
         ?.notifier;
@@ -1526,8 +1528,10 @@ class _ActiveCallBannerState extends State<LoomActiveGroupCallBanner> {
 
   @override
   Widget build(BuildContext context) {
-    if (kind == null || LoomGroupCallScope.maybeOf(context)?.isActive != false)
+    if (kind == null ||
+        LoomGroupCallScope.maybeOf(context)?.isActive != false) {
       return const SizedBox.shrink();
+    }
     final video = kind == 'video';
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),

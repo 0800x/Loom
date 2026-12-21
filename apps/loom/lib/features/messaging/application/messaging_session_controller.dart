@@ -544,16 +544,17 @@ class LoomMessagingSessionController extends ChangeNotifier
       final rows = groups.messages[group.id] ?? const <LoomGroupMessage>[];
       final previous = _groupMessageSources[group.id];
       final sameHistory =
+          identical(previous, rows) ||
           previous != null &&
-          previous.length == rows.length &&
-          List.generate(rows.length, (i) => i).every(
-            (i) =>
-                previous[i].operationId == rows[i].operationId &&
-                previous[i].sequence == rows[i].sequence &&
-                previous[i].location?['at'] == rows[i].location?['at'] &&
-                previous[i].location?['stopped'] ==
-                    rows[i].location?['stopped'],
-          );
+              previous.length == rows.length &&
+              Iterable<int>.generate(rows.length).every(
+                (i) =>
+                    previous[i].operationId == rows[i].operationId &&
+                    previous[i].sequence == rows[i].sequence &&
+                    previous[i].location?['at'] == rows[i].location?['at'] &&
+                    previous[i].location?['stopped'] ==
+                        rows[i].location?['stopped'],
+              );
       if (!sameHistory) {
         _groupMessageSources[group.id] = rows;
         // Fold group control documents (reactions/edits/deletes/typing) the

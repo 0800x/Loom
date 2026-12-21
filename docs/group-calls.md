@@ -69,6 +69,11 @@ Calling policy and SFU environment overrides apply to existing JSON configs too.
 
 ## Call experience
 
+With Node 0.10.13 and client 0.6.15, admins can enable **Anyone can start calls**
+in an individual group's call lobby. The default is admins only. Members who
+start an open call receive no moderation privileges. The conversation banner
+opens the lobby and never joins or captures media automatically.
+
 Open the ordinary group chat and tap its call button. Owners/admins start a voice
 or video call, choose everyone-can-speak or approval-to-speak, lock admission and
 end the call for everyone. Members join an existing call and raise/lower a hand.

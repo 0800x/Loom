@@ -161,6 +161,7 @@ class LoomGroupsController extends ChangeNotifier {
     _activeTimer?.cancel();
     _activeTimer = null;
     _polling = null;
+    _checkingActive = false;
     for (final id in _photos.keys.toList()) {
       _clearPhoto(id);
     }
@@ -690,6 +691,7 @@ class LoomGroupsController extends ChangeNotifier {
   }
 
   Timer? _activeTimer;
+  bool _checkingActive = false;
   Future<bool>? _polling;
 
   Future<bool> synchronize() {
@@ -714,17 +716,21 @@ class LoomGroupsController extends ChangeNotifier {
       if (_disposed ||
           !ready ||
           busy ||
+          _checkingActive ||
           _polling != null ||
           LoomAppLock.instance.locked ||
-          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed)
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
         return;
+      }
       final generation = _epoch;
-      _polling =
-          _operation((epoch) async {
-            if (activeGroupId == id) await _session!.syncGroup(id);
-          }, quiet: true).whenComplete(() {
-            if (generation == _epoch) _polling = null;
-          });
+      _checkingActive = true;
+      unawaited(
+        _operation((epoch) async {
+          if (activeGroupId == id) await _session!.syncGroup(id);
+        }, quiet: true).whenComplete(() {
+          if (generation == _epoch) _checkingActive = false;
+        }),
+      );
     });
   }
 
@@ -795,7 +801,8 @@ class LoomGroupsController extends ChangeNotifier {
         next = <String, List<LoomGroupMessage>>{},
         profiles = <String, LoomGroupProfile>{},
         profileEpochs = <String, int>{};
-    final staged = {..._historyCache}..clear();
+    final staged =
+        <String, ({int count, int last, List<LoomGroupMessage> rows})>{};
     for (final group in catalogue) {
       final summary = _store!.historySummary(group.id);
       var cache = _historyCache[group.id];
@@ -809,6 +816,14 @@ class LoomGroupsController extends ChangeNotifier {
       if (cache != null && _profiles.containsKey(group.id)) {
         profiles[group.id] = _profiles[group.id]!;
         profileEpochs[group.id] = _profileEpochs[group.id]!;
+      }
+      if (cache != null &&
+          entries.isEmpty &&
+          messages.containsKey(group.id) &&
+          activeGroupId != group.id) {
+        staged[group.id] = cache;
+        next[group.id] = messages[group.id]!;
+        continue;
       }
       final rows = <LoomGroupMessage>[...?cache?.rows];
       for (final entry in entries) {

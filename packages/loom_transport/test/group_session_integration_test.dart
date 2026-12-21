@@ -119,6 +119,7 @@ void main() {
         return Map<String, Object?>.from(jsonDecode(utf8.decode(plain)) as Map);
       }
 
+      var verificationOffline = false;
       LoomGroupSession session(int i, LoomGroupStore store) {
         final native = LoomNativeMlsCore(libraryPath: library),
             receipt = fixtures[i]['receipt'] as Map;
@@ -129,8 +130,11 @@ void main() {
           client: clients[i],
           store: store,
           unlocked: () => true,
-          trustedDevice: (member) async =>
-              bundles.singleWhere((b) => b.deviceId == member.deviceId),
+          trustedDevice: (member) async {
+            if (verificationOffline)
+              throw const SocketException('temporary verification outage');
+            return bundles.singleWhere((b) => b.deviceId == member.deviceId);
+          },
           sealHistory: seal,
           crypto: ({
             required operation,
@@ -211,7 +215,14 @@ void main() {
       );
       await sessions[0].send(id, {'text': 'hello'});
       await sessions[0].sync();
-      await sessions[1].sync();
+      final beforeRetry = stores[1].cursor(id);
+      verificationOffline = true;
+      await expectLater(sessions[1].sync(), throwsA(isA<SocketException>()));
+      expect(stores[1].cursor(id), beforeRetry);
+      expect(stores[1].history(id), isEmpty);
+      verificationOffline = false;
+      await sessions[1].syncGroup(id);
+      expect(stores[1].historySummary(id).count, 1);
       expect(
         (await open(id, stores[1].history(id).single.payload))['content'],
         {'text': 'hello'},

@@ -73,7 +73,7 @@ class LoomGlassScope extends StatefulWidget {
 class _GlassScopeState extends State<LoomGlassScope>
     with WidgetsBindingObserver {
   LoomGlassQuality _quality = LoomGlassQuality.high;
-  int _frames = 0, _slow = 0, _healthyWindows = 0;
+  int _frames = 0, _slow = 0, _healthyFrames = 0;
   bool _active = true;
   double _budget = 16000;
   @override
@@ -88,7 +88,7 @@ class _GlassScopeState extends State<LoomGlassScope>
     super.didUpdateWidget(oldWidget);
     if (widget.quality != oldWidget.quality) {
       _quality = widget.quality;
-      _frames = _slow = _healthyWindows = 0;
+      _frames = _slow = _healthyFrames = 0;
     }
   }
 
@@ -102,7 +102,7 @@ class _GlassScopeState extends State<LoomGlassScope>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _active = state == AppLifecycleState.resumed;
-    _frames = _slow = _healthyWindows = 0;
+    _frames = _slow = _healthyFrames = 0;
   }
 
   void _timings(List<FrameTiming> frames) {
@@ -120,16 +120,17 @@ class _GlassScopeState extends State<LoomGlassScope>
       next = _quality == LoomGlassQuality.high
           ? LoomGlassQuality.reduced
           : LoomGlassQuality.disabled;
-      _healthyWindows = 0;
+      _healthyFrames = 0;
     } else if (_slow == 0) {
-      if (++_healthyWindows >= 16) {
+      _healthyFrames += _frames;
+      if (_healthyFrames >= 480) {
         next = _quality == LoomGlassQuality.disabled
             ? LoomGlassQuality.reduced
             : LoomGlassQuality.high;
-        _healthyWindows = 0;
+        _healthyFrames = 0;
       }
     } else {
-      _healthyWindows = 0;
+      _healthyFrames = 0;
     }
     _frames = _slow = 0;
     if (next != _quality) setState(() => _quality = next);

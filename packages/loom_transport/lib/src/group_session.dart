@@ -668,17 +668,18 @@ class LoomGroupSession {
         final event = Map<String, Object?>.from(raw as Map);
         try {
           await _apply(groupId, event, (state) async {
-            final snapshot = jsonEncode(state.toJson());
+            final snapshot = jsonEncode([
+              state.epoch,
+              state.revision,
+              state.members.map((m) => m.toJson()).toList()
+            ]);
             if (verified == snapshot) return;
             await _verifyRoster(state);
             verified = snapshot;
           });
         } on Object catch (error) {
-          // A single malformed or undecryptable member message must not
-          // permanently break this group's sync: application messages never
-          // change the epoch, so the event can be quarantined and later
-          // events still apply. Structural problems (welcome/commit/sequence
-          // gaps) keep failing loudly — they need a proper resync.
+          // Only skip definitively malformed payloads. Network, roster,
+          // key, storage and epoch failures must retain the retry cursor.
           _guard();
           if (error is! _BadGroupPayload ||
               event['kind'] != 'message' ||
@@ -763,10 +764,15 @@ class LoomGroupSession {
             (m) =>
                 m.deviceId == sender && m.accountId == event['senderAccountId'],
           )) throw StateError('MLS sender mismatch');
-      final content = Map<String, Object?>.from(
-        jsonDecode(utf8.decode((application['plaintext'] as List).cast<int>()))
-            as Map,
-      );
+      late final Map<String, Object?> content;
+      try {
+        final decoded = jsonDecode(
+            utf8.decode((application['plaintext'] as List).cast<int>()));
+        if (decoded is! Map<String, Object?>) throw const _BadGroupPayload();
+        content = decoded;
+      } on FormatException {
+        throw const _BadGroupPayload();
+      }
       final profileEvent = content.containsKey('groupProfile');
       if (profileEvent) {
         final actor =
