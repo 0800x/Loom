@@ -5,35 +5,35 @@
 
 **پیام‌رسان اندروید و دسکتاپ با امکان راه‌اندازی سرور شخصی**
 
-[![0.6.12 Alpha](https://img.shields.io/badge/0.6.12-alpha-087F74)](https://github.com/0800x/Loom/releases/tag/preview-0.6.12-dcd0d7dff925)
+[![0.6.13 Alpha](https://img.shields.io/badge/0.6.13-alpha-087F74)](https://github.com/0800x/Loom/releases/tag/preview-0.6.13-4e4582f92d4e)
 [![Checks](https://img.shields.io/github/actions/workflow/status/0800x/Loom/checks.yml?branch=main&label=checks)](https://github.com/0800x/Loom/actions/workflows/checks.yml)
 [![Downloads](https://img.shields.io/github/downloads/0800x/Loom/total?color=087F74&label=downloads)](https://github.com/0800x/Loom/releases)
 [![Stars](https://img.shields.io/github/stars/0800x/Loom?color=4462AA)](https://github.com/0800x/Loom/stargazers)
 
-[English](README.md)　·　[Android APK](https://github.com/0800x/Loom/releases/download/preview-0.6.12-dcd0d7dff925/Loom-0.6.12-arm64-v8a.apk)　·　[همهٔ نسخه‌ها](https://github.com/0800x/Loom/releases/tag/preview-0.6.12-dcd0d7dff925)　·　[نصب سرور](docs/node-setup.fa.md)　·　[تلگرام](https://t.me/LoomMessanger)
+[English](README.md)　·　[Android APK](https://github.com/0800x/Loom/releases/download/preview-0.6.13-4e4582f92d4e/Loom-0.6.13-arm64-v8a.apk)　·　[همهٔ نسخه‌ها](https://github.com/0800x/Loom/releases/tag/preview-0.6.13-4e4582f92d4e)　·　[نصب سرور](docs/node-setup.fa.md)　·　[تلگرام](https://t.me/LoomMessanger)
 
 </div>
 
 <p align="center">
-  <img src="docs/screenshots/0.6.12/mobile-music-header-en.png" width="31%" alt="Music controls in Chats" />
-  <img src="docs/screenshots/0.6.12/mobile-dark-conversation-en.png" width="31%" alt="Conversation in dark mode" />
-  <img src="docs/screenshots/0.6.12/mobile-player-en.png" width="31%" alt="Expanded player" />
+  <img src="docs/screenshots/0.6.13/mobile-music-header-en.png" width="31%" alt="Music controls in Chats" />
+  <img src="docs/screenshots/0.6.13/mobile-dark-conversation-en.png" width="31%" alt="Conversation in dark mode" />
+  <img src="docs/screenshots/0.6.13/mobile-player-en.png" width="31%" alt="Expanded player" />
 </p>
 
-<p align="center"><sub>فهرست گفتگوها، صفحهٔ گفتگو و پخش‌کننده · پیش‌نمایش تست فلاتر · <a href="docs/screenshots/0.6.12">تصاویر بیشتر</a></sub></p>
+<p align="center"><sub>فهرست گفتگوها، صفحهٔ گفتگو و پخش‌کننده · پیش‌نمایش تست فلاتر · <a href="docs/screenshots/0.6.13">تصاویر بیشتر</a></sub></p>
 
 وقتی ارتباط قطع می‌شود، پیام در صف گوشی می‌ماند. اگر سرور در دسترس باشد، می‌تواند پیام را تا زمان اتصال مخاطب نگه دارد. علامت ساعت یعنی پیام هنوز منتظر ارسال است. برای اطمینان از تحویل، رسید مقصد را بررسی کنید.
 
-## دانلود آلفای ۰.۶.۱۲ · ساخت ۴۹
+## دانلود آلفای ۰.۶.۱۳ · ساخت ۵۰
 
 | پلتفرم | فایل نصب | امضا |
 | --- | --- | --- |
-| Android | [ARM64 · APK](https://github.com/0800x/Loom/releases/download/preview-0.6.12-dcd0d7dff925/Loom-0.6.12-arm64-v8a.apk) | امضای انتشار |
-| Windows | [x64 · EXE](https://github.com/0800x/Loom/releases/download/preview-0.6.12-dcd0d7dff925/Loom-0.6.12-windows-x64-installer.exe) | بدون امضا |
-| macOS | [Apple Silicon](https://github.com/0800x/Loom/releases/download/preview-0.6.12-dcd0d7dff925/Loom-0.6.12-macos-arm64-adhoc.dmg) · [Intel](https://github.com/0800x/Loom/releases/download/preview-0.6.12-dcd0d7dff925/Loom-0.6.12-macos-x64-adhoc.dmg) | امضای محلی، بدون تأیید اپل |
-| Linux | [x64 · tar.gz](https://github.com/0800x/Loom/releases/download/preview-0.6.12-dcd0d7dff925/Loom-0.6.12-linux-x64.tar.gz) | بدون امضا |
+| Android | [ARM64 · APK](https://github.com/0800x/Loom/releases/download/preview-0.6.13-4e4582f92d4e/Loom-0.6.13-arm64-v8a.apk) | امضای انتشار |
+| Windows | [x64 · EXE](https://github.com/0800x/Loom/releases/download/preview-0.6.13-4e4582f92d4e/Loom-0.6.13-windows-x64-installer.exe) | بدون امضا |
+| macOS | [Apple Silicon](https://github.com/0800x/Loom/releases/download/preview-0.6.13-4e4582f92d4e/Loom-0.6.13-macos-arm64-adhoc.dmg) · [Intel](https://github.com/0800x/Loom/releases/download/preview-0.6.13-4e4582f92d4e/Loom-0.6.13-macos-x64-adhoc.dmg) | امضای محلی، بدون تأیید اپل |
+| Linux | [x64 · tar.gz](https://github.com/0800x/Loom/releases/download/preview-0.6.13-4e4582f92d4e/Loom-0.6.13-linux-x64.tar.gz) | بدون امضا |
 
-[سایر معماری‌ها، نسخه‌های پرتابل و SHA256SUMS](https://github.com/0800x/Loom/releases/tag/preview-0.6.12-dcd0d7dff925)
+[سایر معماری‌ها، نسخه‌های پرتابل و SHA256SUMS](https://github.com/0800x/Loom/releases/tag/preview-0.6.13-4e4582f92d4e)
 
 **قبل از ارتقا نسخهٔ پشتیبان بگیرید.** برنامه را روی نسخهٔ قبلی نصب کنید. عبارت بازیابی به‌تنهایی تاریخچهٔ گفتگو را برنمی‌گرداند.
 
@@ -47,7 +47,10 @@
 
 ## در این نسخه امتحان کنید
 
-- **موسیقی** در تنظیمات ← ظاهر، جای پخش‌کننده را روی «بالا» بگذارید تا نام آهنگ در هدر گفتگوها دیده شود. حالت فشرده ارتفاع نوار را کم می‌کند و عرض را نگه می‌دارد.
+[نمای پخش‌کننده و صف موسیقی دسکتاپ](docs/screenshots/0.6.13/desktop-light-music-player-en.png)
+
+- **موسیقی** در تنظیمات ← ظاهر، جای پخش‌کننده را روی «بالا» بگذارید. در صفحه‌های باریک، دکمهٔ آهنگ بعدی پنهان می‌شود تا عنوان آهنگ جا داشته باشد. در دسکتاپ پنجره را بازتر کنید تا صف پخش را ببینید.
+- **موقعیت و رسانه** کلید زنده را روی نقشه تغییر دهید. پیش‌نمایش عکس‌های جدید را قبل از دانلود فایل اصلی بررسی کنید.
 - **گیف و ایموجی** هنگام نوشتن پیام یک گیف ذخیره‌شده بفرستید. متن شما باید در کادر بماند. برای گیف جدید ابتدا پیش‌نمایش را بررسی کنید.
 - **گفتگو** از دکمهٔ تلفن برای تماس صوتی و منوی سه‌نقطه برای جستجو یا تماس تصویری استفاده کنید. انتخاب آهنگ، ویرایش عکس و باز کردن موقعیت در نقشه را هم امتحان کنید.
 

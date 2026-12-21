@@ -5,35 +5,35 @@
 
 **A messenger for Android and desktop with a server you can run yourself.**
 
-[![0.6.12 Alpha](https://img.shields.io/badge/0.6.12-alpha-087F74)](https://github.com/0800x/Loom/releases/tag/preview-0.6.12-dcd0d7dff925)
+[![0.6.13 Alpha](https://img.shields.io/badge/0.6.13-alpha-087F74)](https://github.com/0800x/Loom/releases/tag/preview-0.6.13-4e4582f92d4e)
 [![Checks](https://img.shields.io/github/actions/workflow/status/0800x/Loom/checks.yml?branch=main&label=checks)](https://github.com/0800x/Loom/actions/workflows/checks.yml)
 [![Downloads](https://img.shields.io/github/downloads/0800x/Loom/total?color=087F74&label=downloads)](https://github.com/0800x/Loom/releases)
 [![Stars](https://img.shields.io/github/stars/0800x/Loom?color=4462AA)](https://github.com/0800x/Loom/stargazers)
 
-[فارسی](README.fa.md)　·　[Android APK](https://github.com/0800x/Loom/releases/download/preview-0.6.12-dcd0d7dff925/Loom-0.6.12-arm64-v8a.apk)　·　[All platforms](https://github.com/0800x/Loom/releases/tag/preview-0.6.12-dcd0d7dff925)　·　[Host a Node](docs/node-setup.md)　·　[Community](https://t.me/LoomMessanger)
+[فارسی](README.fa.md)　·　[Android APK](https://github.com/0800x/Loom/releases/download/preview-0.6.13-4e4582f92d4e/Loom-0.6.13-arm64-v8a.apk)　·　[All platforms](https://github.com/0800x/Loom/releases/tag/preview-0.6.13-4e4582f92d4e)　·　[Host a Node](docs/node-setup.md)　·　[Community](https://t.me/LoomMessanger)
 
 </div>
 
 <p align="center">
-  <img src="docs/screenshots/0.6.12/mobile-music-header-en.png" width="31%" alt="Music controls in Chats" />
-  <img src="docs/screenshots/0.6.12/mobile-dark-conversation-en.png" width="31%" alt="Conversation in dark mode" />
-  <img src="docs/screenshots/0.6.12/mobile-player-en.png" width="31%" alt="Expanded player" />
+  <img src="docs/screenshots/0.6.13/mobile-music-header-en.png" width="31%" alt="Music controls in Chats" />
+  <img src="docs/screenshots/0.6.13/mobile-dark-conversation-en.png" width="31%" alt="Conversation in dark mode" />
+  <img src="docs/screenshots/0.6.13/mobile-player-en.png" width="31%" alt="Expanded player" />
 </p>
 
-<p align="center"><sub>Chats, conversation and player · Flutter test previews · <a href="docs/screenshots/0.6.12">Gallery</a></sub></p>
+<p align="center"><sub>Chats, conversation and player · Flutter test previews · <a href="docs/screenshots/0.6.13">Gallery</a></sub></p>
 
 When your connection drops, Loom keeps outgoing messages on your device. A reachable Home Node can hold them while your contact is offline. A clock marks a pending message. Look for a receipt from the destination to confirm delivery.
 
-## Download · 0.6.12 Alpha · Build 49
+## Download · 0.6.13 Alpha · Build 50
 
 | Device | Package | Signing |
 | --- | --- | --- |
-| Android | [ARM64 · APK](https://github.com/0800x/Loom/releases/download/preview-0.6.12-dcd0d7dff925/Loom-0.6.12-arm64-v8a.apk) | Release signed |
-| Windows | [x64 · EXE](https://github.com/0800x/Loom/releases/download/preview-0.6.12-dcd0d7dff925/Loom-0.6.12-windows-x64-installer.exe) | Unsigned |
-| macOS | [Apple Silicon](https://github.com/0800x/Loom/releases/download/preview-0.6.12-dcd0d7dff925/Loom-0.6.12-macos-arm64-adhoc.dmg) · [Intel](https://github.com/0800x/Loom/releases/download/preview-0.6.12-dcd0d7dff925/Loom-0.6.12-macos-x64-adhoc.dmg) | Ad hoc, unnotarized |
-| Linux | [x64 · tar.gz](https://github.com/0800x/Loom/releases/download/preview-0.6.12-dcd0d7dff925/Loom-0.6.12-linux-x64.tar.gz) | Unsigned |
+| Android | [ARM64 · APK](https://github.com/0800x/Loom/releases/download/preview-0.6.13-4e4582f92d4e/Loom-0.6.13-arm64-v8a.apk) | Release signed |
+| Windows | [x64 · EXE](https://github.com/0800x/Loom/releases/download/preview-0.6.13-4e4582f92d4e/Loom-0.6.13-windows-x64-installer.exe) | Unsigned |
+| macOS | [Apple Silicon](https://github.com/0800x/Loom/releases/download/preview-0.6.13-4e4582f92d4e/Loom-0.6.13-macos-arm64-adhoc.dmg) · [Intel](https://github.com/0800x/Loom/releases/download/preview-0.6.13-4e4582f92d4e/Loom-0.6.13-macos-x64-adhoc.dmg) | Ad hoc, unnotarized |
+| Linux | [x64 · tar.gz](https://github.com/0800x/Loom/releases/download/preview-0.6.13-4e4582f92d4e/Loom-0.6.13-linux-x64.tar.gz) | Unsigned |
 
-[Other architectures, portable clients and SHA256SUMS](https://github.com/0800x/Loom/releases/tag/preview-0.6.12-dcd0d7dff925)
+[Other architectures, portable clients and SHA256SUMS](https://github.com/0800x/Loom/releases/tag/preview-0.6.13-4e4582f92d4e)
 
 **Upgrading?** Back up first and install over your existing copy. Recovery words alone cannot restore conversations.
 
@@ -45,12 +45,14 @@ When your connection drops, Loom keeps outgoing messages on your device. A reach
 
 ## Try this build
 
+[Desktop player and queue](docs/screenshots/0.6.13/desktop-light-music-player-en.png)
+
 | While you… | Try… |
 | --- | --- |
-| Listen | Select **Settings → Appearance → Top** to put the track in the Chats header. Compact reduces the height while keeping the available width. Tap the title for the full player. |
+| Listen | Select **Settings → Appearance → Top**. On a narrow screen, the player makes room for the title by hiding Next. Open the desktop player and resize the window to reveal the queue. |
 | Write | Insert an emoji and delete it with one tap. Send a saved GIF with a draft in progress. Your draft should stay in place. Imported GIFs open in preview first. |
 | Talk | Start an audio call from the handset. Open the conversation menu for search and video calls. |
-| Share | Pick a local track, edit a photo or open a shared location in your maps app. |
+| Share | Switch live sharing on and off over the map. Send a photo with a caption and check its encrypted thumbnail before downloading the original. |
 
 ## Before testing
 
