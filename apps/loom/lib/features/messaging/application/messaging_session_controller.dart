@@ -2265,7 +2265,19 @@ class LoomMessagingSessionController extends ChangeNotifier
           throw const FormatException('Recording too short');
         }
       }
+      String? cover;
+      if (kind == 'video' || kind == 'video_note') {
+        cover = await LoomMediaPreparation.videoCover(source);
+      } else if (kind == 'audio' && music) {
+        try {
+          final art = (await LoomPlaybackController.inspectMusic(source)).$3;
+          if (art != null) cover = await LoomMediaPreparation.cover(art);
+        } catch (_) {
+          // Missing artwork must never block the transfer.
+        }
+      }
       clear = await source.readAsBytes();
+      if (kind == 'image') cover = await LoomMediaPreparation.cover(clear);
       final sealed = await LoomEncryptedMedia.encrypt(clear);
       clear.fillRange(0, clear.length, 0);
       clear = null;
@@ -2304,6 +2316,7 @@ class LoomMessagingSessionController extends ChangeNotifier
         'key': sealed.key,
         'bytes': length,
         ...metadata,
+        if (cover != null && caption.length < 26000) 'cover32': cover,
         if (kind == 'audio' || kind == 'file')
           'name': source.uri.pathSegments.last.substring(
             0,

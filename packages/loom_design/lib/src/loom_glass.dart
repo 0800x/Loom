@@ -158,6 +158,7 @@ class LoomGlassSurface extends StatelessWidget {
     this.padding = EdgeInsets.zero,
     this.blur = true,
     this.liveBackdrop = false,
+    this.shadow = true,
     this.tint,
     super.key,
   });
@@ -170,6 +171,7 @@ class LoomGlassSurface extends StatelessWidget {
 
   /// Chrome over moving content uses the compositor backdrop directly.
   final bool liveBackdrop;
+  final bool shadow;
 
   /// Optional material tint for surfaces such as accent-colored chat bubbles.
   final Color? tint;
@@ -206,13 +208,17 @@ class LoomGlassSurface extends StatelessWidget {
     };
     final surfaceColor = tint ??
         (strength == LoomGlassStrength.strong ? p.surfaceElevated : p.surface);
-    final shadowOpacity = switch (strength) {
-      LoomGlassStrength.weak => 0.0,
-      LoomGlassStrength.standard =>
-        dark ? LoomOpacity.chromeShadowDark : LoomOpacity.chromeShadowLight,
-      LoomGlassStrength.strong =>
-        dark ? LoomOpacity.floatingShadowDark : LoomOpacity.floatingShadowLight,
-    };
+    final shadowOpacity = !shadow
+        ? 0.0
+        : switch (strength) {
+            LoomGlassStrength.weak => 0.0,
+            LoomGlassStrength.standard => dark
+                ? LoomOpacity.chromeShadowDark
+                : LoomOpacity.chromeShadowLight,
+            LoomGlassStrength.strong => dark
+                ? LoomOpacity.floatingShadowDark
+                : LoomOpacity.floatingShadowLight,
+          };
     final borderColor = accessibility.highContrast ? p.borderStrong : p.border;
     final content = Padding(padding: padding, child: child);
     final showSheen = !accessibility.highContrast;
@@ -259,15 +265,19 @@ class LoomGlassSurface extends StatelessWidget {
       return DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(radius),
-          boxShadow: [
-            BoxShadow(
-              color: p.shadow.withAlphaFraction(
-                dark ? LoomOpacity.liveShadowDark : LoomOpacity.liveShadowLight,
-              ),
-              blurRadius: LoomElevation.liveBlur,
-              offset: const Offset(0, LoomElevation.liveOffset),
-            ),
-          ],
+          boxShadow: !shadow
+              ? null
+              : [
+                  BoxShadow(
+                    color: p.shadow.withAlphaFraction(
+                      dark
+                          ? LoomOpacity.liveShadowDark
+                          : LoomOpacity.liveShadowLight,
+                    ),
+                    blurRadius: LoomElevation.liveBlur,
+                    offset: const Offset(0, LoomElevation.liveOffset),
+                  ),
+                ],
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(radius),

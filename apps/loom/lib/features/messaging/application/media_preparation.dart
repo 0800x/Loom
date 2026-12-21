@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -153,6 +154,77 @@ class LoomMediaPreparation {
       descriptor?.dispose();
       buffer?.dispose();
       bytes.fillRange(0, bytes.length, 0);
+    }
+  }
+
+  // Store a fixed-size RGB565 raster inside the encrypted message. A peer
+  // cannot choose decoder dimensions or pass an untrusted compressed stream.
+  static Future<String?> cover(Uint8List bytes) async {
+    ui.Codec? codec;
+    ui.Image? frame;
+    try {
+      codec = await ui.instantiateImageCodec(
+        bytes,
+        targetWidth: 32,
+        targetHeight: 32,
+      );
+      frame = (await codec.getNextFrame()).image;
+      final data = await frame.toByteData(format: ui.ImageByteFormat.rawRgba);
+      if (data == null || data.lengthInBytes != 4096) return null;
+      final packed = ByteData(2048);
+      for (var i = 0; i < 1024; i++) {
+        final j = i * 4;
+        packed.setUint16(
+          i * 2,
+          ((data.getUint8(j) >> 3) << 11) |
+              ((data.getUint8(j + 1) >> 2) << 5) |
+              (data.getUint8(j + 2) >> 3),
+        );
+      }
+      return base64Encode(packed.buffer.asUint8List());
+    } catch (_) {
+      return null;
+    } finally {
+      frame?.dispose();
+      codec?.dispose();
+    }
+  }
+
+  static Uint8List? unpackCover(Object? value) {
+    if (value is! String || value.length != 2732) return null;
+    try {
+      final bytes = base64Decode(value);
+      if (bytes.length != 2048) return null;
+      final data = ByteData.sublistView(bytes);
+      final raster = image.Image(width: 32, height: 32);
+      for (var i = 0; i < 1024; i++) {
+        final pixel = data.getUint16(i * 2);
+        raster.setPixelRgb(
+          i % 32,
+          i ~/ 32,
+          (pixel >> 11) * 255 ~/ 31,
+          ((pixel >> 5) & 63) * 255 ~/ 63,
+          (pixel & 31) * 255 ~/ 31,
+        );
+      }
+      return image.encodePng(raster, level: 1);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  static Future<String?> videoCover(File source) async {
+    if (!(Platform.isAndroid || Platform.isIOS || Platform.isMacOS)) {
+      return null;
+    }
+    try {
+      final bytes = await VideoCompress.getByteThumbnail(
+        source.path,
+        quality: 65,
+      );
+      return bytes == null ? null : await cover(bytes);
+    } catch (_) {
+      return null;
     }
   }
 

@@ -993,9 +993,9 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
     );
   }
 
-  Widget _buildCaptionField({bool dark = false}) => _CaptionComposer(
+  Widget _buildCaptionField() => _CaptionComposer(
     controller: widget.draft.caption,
-    dark: dark,
+    dark: false,
     enabled: !batch.sending,
   );
 
@@ -1011,177 +1011,176 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
       curve: LoomMotion.standard,
       builder: (context, t, child) => Opacity(opacity: t, child: child),
       child: ColoredBox(
-        color: Colors.black,
-        child: SafeArea(
-          top: false,
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-                child: Row(
-                  children: [
-                    IconButton(
-                      tooltip: tr(context, 'Back', 'بازگشت'),
-                      onPressed: _closePreview,
-                      icon: const Icon(
-                        LoomIcons.arrow_back_rounded,
-                        color: Colors.white,
-                      ),
+        color: Theme.of(context).colorScheme.surface,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: tr(context, 'Back', 'بازگشت'),
+                    onPressed: _closePreview,
+                    icon: Icon(
+                      LoomIcons.arrow_back_rounded,
+                      color: context.loom.textPrimary,
                     ),
-                    Expanded(
-                      child: Text(
-                        tr(context, 'Preview', 'پیش‌نمایش'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    if (!isVideo)
-                      IconButton(
-                        tooltip: widget.draft.documents.contains(item.id)
-                            ? tr(context, 'Send as photo', 'ارسال به‌صورت عکس')
-                            : tr(
-                                context,
-                                'Send as original file',
-                                'ارسال فایل با کیفیت اصلی',
-                              ),
-                        onPressed: batch.sending
-                            ? null
-                            : () => setState(() {
-                                final docs = widget.draft.documents;
-                                if (!docs.remove(item.id)) docs.add(item.id);
-                              }),
-                        icon: Icon(
-                          LoomIcons.insert_drive_file_outlined,
-                          color: widget.draft.documents.contains(item.id)
-                              ? context.loom.primary
-                              : Colors.white,
-                        ),
-                      ),
-                    if (!isVideo)
-                      IconButton(
-                        tooltip: tr(context, 'Edit', 'ویرایش'),
-                        onPressed: batch.sending
-                            ? null
-                            : () => unawaited(_editPreview(item)),
-                        icon: const Icon(
-                          LoomIcons.tune_rounded,
-                          color: Colors.white,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 8,
                   ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        FutureBuilder<File?>(
-                          future: _previewFile,
-                          builder: (context, snapshot) {
-                            if (snapshot.connectionState !=
-                                ConnectionState.done) {
-                              return const Center(
-                                child: CircularProgressIndicator(),
-                              );
-                            }
-                            final file = snapshot.data;
-                            if (file == null || snapshot.hasError) {
-                              return Center(
-                                child: Text(
-                                  tr(
-                                    context,
-                                    'This item is unavailable.',
-                                    'این مورد در دسترس نیست.',
-                                  ),
-                                  style: const TextStyle(color: Colors.white70),
+                  Expanded(
+                    child: Text(
+                      tr(context, 'Preview', 'پیش‌نمایش'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: context.loom.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  if (!isVideo)
+                    IconButton(
+                      tooltip: widget.draft.documents.contains(item.id)
+                          ? tr(context, 'Send as photo', 'ارسال به‌صورت عکس')
+                          : tr(
+                              context,
+                              'Send as original file',
+                              'ارسال فایل با کیفیت اصلی',
+                            ),
+                      onPressed: batch.sending
+                          ? null
+                          : () => setState(() {
+                              final docs = widget.draft.documents;
+                              if (!docs.remove(item.id)) docs.add(item.id);
+                            }),
+                      icon: Icon(
+                        LoomIcons.insert_drive_file_outlined,
+                        color: widget.draft.documents.contains(item.id)
+                            ? context.loom.primary
+                            : context.loom.textPrimary,
+                      ),
+                    ),
+                  if (!isVideo)
+                    IconButton(
+                      tooltip: tr(context, 'Edit', 'ویرایش'),
+                      onPressed: batch.sending
+                          ? null
+                          : () => unawaited(_editPreview(item)),
+                      icon: Icon(
+                        LoomIcons.tune_rounded,
+                        color: context.loom.textPrimary,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      FutureBuilder<File?>(
+                        future: _previewFile,
+                        builder: (context, snapshot) {
+                          if (snapshot.connectionState !=
+                              ConnectionState.done) {
+                            return const Center(
+                              child: CircularProgressIndicator(),
+                            );
+                          }
+                          final file = snapshot.data;
+                          if (file == null || snapshot.hasError) {
+                            return Center(
+                              child: Text(
+                                tr(
+                                  context,
+                                  'This item is unavailable.',
+                                  'این مورد در دسترس نیست.',
                                 ),
-                              );
-                            }
-                            if (isVideo) {
-                              return Center(
-                                child: _LocalVideoPreview(
-                                  key: ValueKey(file.path),
-                                  file: file,
-                                  active: true,
-                                ),
-                              );
-                            }
-                            return InteractiveViewer(
-                              maxScale: 4,
-                              child: Center(
-                                child: Image.file(
-                                  file,
-                                  fit: BoxFit.contain,
-                                  cacheWidth: 1080,
-                                  errorBuilder: (_, _, _) => const Icon(
-                                    LoomIcons.broken_image_outlined,
-                                    color: Colors.white70,
-                                  ),
+                                style: TextStyle(
+                                  color: context.loom.textSecondary,
                                 ),
                               ),
                             );
-                          },
-                        ),
-                        if (isVideo && item.asset != null)
-                          PositionedDirectional(
-                            bottom: 8,
-                            end: 8,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
+                          }
+                          if (isVideo) {
+                            return Center(
+                              child: _LocalVideoPreview(
+                                key: ValueKey(file.path),
+                                file: file,
+                                active: true,
                               ),
-                              decoration: BoxDecoration(
-                                color: Colors.black54,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                mediaTime(
-                                  Duration(seconds: item.asset!.duration),
-                                ),
-                                textDirection: TextDirection.ltr,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 11,
+                            );
+                          }
+                          return InteractiveViewer(
+                            maxScale: 4,
+                            child: Center(
+                              child: Image.file(
+                                file,
+                                fit: BoxFit.contain,
+                                cacheWidth: 1080,
+                                errorBuilder: (_, _, _) => Icon(
+                                  LoomIcons.broken_image_outlined,
+                                  color: context.loom.textSecondary,
                                 ),
                               ),
                             ),
+                          );
+                        },
+                      ),
+                      if (isVideo && item.asset != null)
+                        PositionedDirectional(
+                          bottom: 8,
+                          end: 8,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black54,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              mediaTime(
+                                Duration(seconds: item.asset!.duration),
+                              ),
+                              textDirection: TextDirection.ltr,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                              ),
+                            ),
                           ),
-                      ],
-                    ),
+                        ),
+                    ],
                   ),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                child: Row(
-                  children: [
-                    Expanded(child: _buildCaptionField(dark: true)),
-                    const SizedBox(width: 8),
-                    _GallerySendFab(
-                      count:
-                          batch.pending.length +
-                          (batch.pending.containsKey(item.id) ? 0 : 1),
-                      busy: batch.sending,
-                      enabled: !batch.sending,
-                      onTap: () => unawaited(_sendFromPreview(item)),
-                    ),
-                  ],
-                ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: Row(
+                children: [
+                  Expanded(child: _buildCaptionField()),
+                  const SizedBox(width: 8),
+                  _GallerySendFab(
+                    count:
+                        batch.pending.length +
+                        (batch.pending.containsKey(item.id) ? 0 : 1),
+                    busy: batch.sending,
+                    enabled: !batch.sending,
+                    onTap: () => unawaited(_sendFromPreview(item)),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -1956,7 +1955,9 @@ class _CaptionComposer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = dark ? Colors.white : context.loom.primary;
-    return DecoratedBox(
+    return Container(
+      constraints: const BoxConstraints(minHeight: 50),
+      alignment: Alignment.center,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: dark ? Colors.white24 : context.loom.border),
@@ -1965,7 +1966,7 @@ class _CaptionComposer extends StatelessWidget {
             : context.loom.surfaceMuted.withValues(alpha: .76),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           PopupMenuButton<String>(
             enabled: enabled,
@@ -2019,7 +2020,7 @@ class _CaptionComposer extends StatelessWidget {
                   ),
                   isDense: true,
                   filled: false,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,

@@ -577,7 +577,7 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
           // Frosted dark backdrop: the chat stays visible but unreadable, so
           // overlay controls keep full contrast (Telegram recording style).
           Positioned.fill(
-            bottom: math.max(0, size.height - bottom),
+            // Cover the composer too. IgnorePointer keeps the active gesture alive.
             child: IgnorePointer(
               child: FadeTransition(
                 opacity: _previewMotion,

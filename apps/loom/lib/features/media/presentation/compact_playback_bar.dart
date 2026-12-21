@@ -93,7 +93,10 @@ class LoomCompactPlaybackBar extends StatelessWidget {
                     child: AnimatedSize(
                       duration: reduceMotion ? Duration.zero : LoomMotion.base,
                       curve: Curves.easeOutCubic,
-                      child: _CompactPlaybackBarBody(playback: playback),
+                      child: _CompactPlaybackBarBody(
+                        playback: playback,
+                        inHeader: inHeader,
+                      ),
                     ),
                   ),
                 ),
@@ -104,7 +107,11 @@ class LoomCompactPlaybackBar extends StatelessWidget {
 }
 
 class _CompactPlaybackBarBody extends StatelessWidget {
-  const _CompactPlaybackBarBody({required this.playback});
+  const _CompactPlaybackBarBody({
+    required this.playback,
+    required this.inHeader,
+  });
+  final bool inHeader;
 
   final LoomPlaybackController playback;
 
@@ -116,75 +123,90 @@ class _CompactPlaybackBarBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.loom;
     final reduceMotion = LoomAccessibility.fromContext(context).reduceMotion;
-    if (loomMusicCompact.value) {
+    if (inHeader || loomMusicCompact.value) {
       return LoomGlassSurface(
         liveBackdrop: true,
+        shadow: false,
         radius: 18,
         child: SizedBox(
-          height: 36,
+          height: inHeader ? 32 : 36,
           child: LayoutBuilder(
-            builder: (context, bounds) => Row(
-              children: [
-                const SizedBox(width: 8),
-                Expanded(
-                  child: InkWell(
-                    onTap: () => unawaited(_expand(context)),
-                    child: Row(
-                      children: [
-                        SizedBox.square(
-                          dimension: 24,
-                          child: FittedBox(child: _Artwork(playback: playback)),
+            builder: (context, bounds) {
+              final narrow = inHeader && bounds.maxWidth < 300;
+              return IconButtonTheme(
+                data: IconButtonThemeData(
+                  style: IconButton.styleFrom(
+                    minimumSize: Size(inHeader ? 36 : 42, inHeader ? 32 : 36),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    padding: EdgeInsets.zero,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: InkWell(
+                        onTap: () => unawaited(_expand(context)),
+                        child: Row(
+                          children: [
+                            SizedBox.square(
+                              dimension: inHeader ? 22 : 24,
+                              child: FittedBox(
+                                child: _Artwork(playback: playback),
+                              ),
+                            ),
+                            const SizedBox(width: 9),
+                            Expanded(
+                              child: Text(
+                                [
+                                  playback.title,
+                                  if (!inHeader && playback.subtitle.isNotEmpty)
+                                    playback.subtitle,
+                                ].join(' · '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.labelLarge,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 9),
-                        Expanded(
-                          child: Text(
-                            [
-                              playback.title,
-                              if (playback.subtitle.isNotEmpty)
-                                playback.subtitle,
-                            ].join(' · '),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.labelLarge,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
+                    IconButton(
+                      padding: EdgeInsets.zero,
+                      iconSize: 20,
+                      tooltip: tr(
+                        context,
+                        playback.playing ? 'Pause' : 'Play',
+                        playback.playing ? 'مکث' : 'پخش',
+                      ),
+                      onPressed: playback.loading ? null : playback.toggle,
+                      icon: Icon(
+                        playback.playing
+                            ? LoomIcons.pause_rounded
+                            : LoomIcons.play_arrow_rounded,
+                      ),
+                    ),
+                    if (bounds.maxWidth >= 254 && !narrow)
+                      IconButton(
+                        padding: EdgeInsets.zero,
+                        iconSize: 19,
+                        tooltip: tr(context, 'Next track', 'آهنگ بعدی'),
+                        onPressed: () => playback.next(),
+                        icon: const Icon(LoomIcons.skip_next_rounded),
+                      ),
+                    if (bounds.maxWidth >= 205)
+                      IconButton(
+                        padding: EdgeInsets.zero,
+                        iconSize: 18,
+                        tooltip: tr(context, 'Close player', 'بستن پخش‌کننده'),
+                        onPressed: playback.close,
+                        icon: const Icon(LoomIcons.close_rounded),
+                      ),
+                  ],
                 ),
-                IconButton(
-                  padding: EdgeInsets.zero,
-                  iconSize: 20,
-                  tooltip: tr(
-                    context,
-                    playback.playing ? 'Pause' : 'Play',
-                    playback.playing ? 'مکث' : 'پخش',
-                  ),
-                  onPressed: playback.loading ? null : playback.toggle,
-                  icon: Icon(
-                    playback.playing
-                        ? LoomIcons.pause_rounded
-                        : LoomIcons.play_arrow_rounded,
-                  ),
-                ),
-                if (bounds.maxWidth >= 254)
-                  IconButton(
-                    padding: EdgeInsets.zero,
-                    iconSize: 19,
-                    tooltip: tr(context, 'Next track', 'آهنگ بعدی'),
-                    onPressed: () => playback.next(),
-                    icon: const Icon(LoomIcons.skip_next_rounded),
-                  ),
-                if (bounds.maxWidth >= 205)
-                  IconButton(
-                    padding: EdgeInsets.zero,
-                    iconSize: 18,
-                    tooltip: tr(context, 'Close player', 'بستن پخش‌کننده'),
-                    onPressed: playback.close,
-                    icon: const Icon(LoomIcons.close_rounded),
-                  ),
-              ],
-            ),
+              );
+            },
           ),
         ),
       );

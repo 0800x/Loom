@@ -36,6 +36,7 @@ class _ConversationHeader extends StatelessWidget {
 
   Widget _glass(Widget child, {bool live = true}) => LoomGlassSurface(
     blur: live,
+    shadow: false,
     liveBackdrop: live,
     radius: 32,
     child: ConstrainedBox(

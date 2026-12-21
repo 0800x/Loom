@@ -86,209 +86,278 @@ class _LocationShareSheetState extends State<_LocationShareSheet> {
       body: LoomSettingsBackdrop(
         child: SafeArea(
           top: false,
-          child: Column(
-            children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      _LocationMap(
-                        key: ValueKey(recenterRevision),
-                        point: pin,
-                        showMarker: ready,
-                        onPick: live
-                            ? null
-                            : (value) {
-                                HapticFeedback.selectionClick();
-                                setState(() {
-                                  pin = value;
-                                  touched = true;
-                                });
-                              },
-                      ),
-                      Positioned(
-                        left: 12,
-                        right: 12,
-                        bottom: 24,
-                        child: LoomGlassSurface(
-                          radius: 27,
-                          liveBackdrop: true,
-                          strength: LoomGlassStrength.strong,
-                          child: TextButton.icon(
-                            style: TextButton.styleFrom(
-                              foregroundColor: context.loom.primaryStrong,
-                              minimumSize: const Size(0, 48),
-                            ),
-                            icon: Icon(
-                              live
-                                  ? LoomIcons.share_location_outlined
-                                  : LoomIcons.send_rounded,
-                            ),
-                            label: Text(
-                              live
-                                  ? tr(
-                                      context,
-                                      'Share for $minutes min',
-                                      'اشتراک برای $minutes دقیقه',
-                                    )
-                                  : touched
-                                  ? tr(
-                                      context,
-                                      'Send selected pin',
-                                      'ارسال نقطه انتخابی',
-                                    )
-                                  : tr(
-                                      context,
-                                      'Send current location',
-                                      'ارسال موقعیت فعلی',
-                                    ),
-                            ),
-                            onPressed: !ready || (busy && !touched)
-                                ? null
-                                : () => Navigator.pop(context, (
-                                    duration: Duration(
-                                      minutes: live ? minutes : 0,
-                                    ),
-                                    point: pin,
-                                    position: position,
-                                  )),
-                          ),
-                        ),
-                      ),
-                      PositionedDirectional(
-                        top: 12,
-                        end: 10,
-                        child: LoomGlassSurface(
-                          radius: 25,
-                          liveBackdrop: true,
-                          child: IconButton(
-                            tooltip: tr(
-                              context,
-                              'Current location',
-                              'موقعیت فعلی',
-                            ),
-                            onPressed: busy ? null : recenter,
-                            icon: const Icon(LoomIcons.location_on_outlined),
-                          ),
-                        ),
-                      ),
-                    ],
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+            child: LayoutBuilder(
+              builder: (context, bounds) => Stack(
+                fit: StackFit.expand,
+                children: [
+                  _LocationMap(
+                    key: ValueKey(recenterRevision),
+                    point: pin,
+                    showMarker: ready,
+                    onPick: live
+                        ? null
+                        : (value) {
+                            HapticFeedback.selectionClick();
+                            setState(() {
+                              pin = value;
+                              touched = true;
+                            });
+                          },
                   ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(8),
-                child: LoomGlassSurface(
-                  radius: 28,
-                  padding: const EdgeInsets.all(12),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxHeight: MediaQuery.sizeOf(context).height * .4,
+                  PositionedDirectional(
+                    top: 12,
+                    end: 10,
+                    child: LoomGlassSurface(
+                      radius: 25,
+                      liveBackdrop: true,
+                      child: IconButton(
+                        tooltip: tr(context, 'Current location', 'موقعیت فعلی'),
+                        onPressed: busy ? null : recenter,
+                        icon: busy
+                            ? const SizedBox.square(
+                                dimension: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(LoomIcons.location_on_outlined),
+                      ),
                     ),
-                    child: SingleChildScrollView(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          SegmentedButton<bool>(
-                            showSelectedIcon: false,
-                            segments: [
-                              ButtonSegment(
-                                value: false,
-                                icon: const Icon(
-                                  LoomIcons.location_on_outlined,
-                                ),
-                                label: Text(tr(context, 'Pin', 'نقطه')),
-                              ),
-                              ButtonSegment(
-                                value: true,
-                                icon: const Icon(
-                                  LoomIcons.share_location_outlined,
-                                ),
-                                label: Text(tr(context, 'Live', 'زنده')),
-                              ),
-                            ],
-                            selected: {live},
-                            onSelectionChanged: (v) {
-                              setState(() => live = v.single);
-                              if (live) recenter();
-                            },
-                          ),
-                          if (busy) const LinearProgressIndicator(),
-                          if (!ready && !busy) ...[
+                  ),
+                  PositionedDirectional(
+                    top: 12,
+                    start: 10,
+                    child: LoomGlassSurface(
+                      radius: 26,
+                      liveBackdrop: true,
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          start: 14,
+                          end: 6,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
                             Text(
-                              tr(
-                                context,
-                                'Allow location access or drop a pin on the map.',
-                                'دسترسی به موقعیت را فعال کن یا روی نقشه نقطه بگذار.',
-                              ),
-                              textAlign: TextAlign.center,
+                              tr(context, 'Live', 'زنده'),
+                              style: Theme.of(context).textTheme.labelLarge,
                             ),
-                            Wrap(
-                              alignment: WrapAlignment.center,
-                              children: [
-                                TextButton(
-                                  onPressed: _locate,
-                                  child: Text(
-                                    tr(context, 'Retry', 'تلاش دوباره'),
-                                  ),
-                                ),
-                                TextButton(
-                                  onPressed: geo.Geolocator.openAppSettings,
-                                  child: Text(
-                                    tr(context, 'Permissions', 'مجوزها'),
-                                  ),
-                                ),
-                              ],
+                            const SizedBox(width: 8),
+                            Switch.adaptive(
+                              key: const ValueKey('location-live-switch'),
+                              value: live,
+                              onChanged: (value) {
+                                setState(() => live = value);
+                                if (value) recenter();
+                              },
                             ),
                           ],
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            child: Text(
-                              live
-                                  ? tr(
-                                      context,
-                                      'Every 30 seconds. Stops when Loom locks or goes into the background.',
-                                      'هر ۳۰ ثانیه به‌روز می‌شود. با قفل شدن یا خروج از لوم اشتراک متوقف می‌شود.',
-                                    )
-                                  : touched
-                                  ? '${pin.latitude.toStringAsFixed(5)}, ${pin.longitude.toStringAsFixed(5)}'
-                                  : tr(
-                                      context,
-                                      'Tap the map to move the pin',
-                                      'برای جابه‌جایی نشانگر روی نقشه بزن',
-                                    ),
-                              textAlign: TextAlign.center,
-                              textDirection: touched && !live
-                                  ? TextDirection.ltr
-                                  : null,
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ),
-                          if (live)
-                            SegmentedButton<int>(
-                              showSelectedIcon: false,
-                              segments: [
-                                for (final n in [15, 30, 60])
-                                  ButtonSegment(
-                                    value: n,
-                                    label: Text(
-                                      tr(context, '$n min', '$n دقیقه'),
-                                    ),
-                                  ),
-                              ],
-                              selected: {minutes},
-                              onSelectionChanged: (v) =>
-                                  setState(() => minutes = v.single),
-                            ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                ),
+                  Positioned(
+                    left: 12,
+                    right: 12,
+                    bottom: 16,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: bounds.maxHeight * .64,
+                      ),
+                      child: SingleChildScrollView(
+                        reverse: true,
+                        clipBehavior: Clip.none,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (!ready && !busy) ...[
+                              LoomGlassSurface(
+                                radius: 22,
+                                liveBackdrop: true,
+                                padding: const EdgeInsets.all(8),
+                                child: Column(
+                                  children: [
+                                    Text(
+                                      live
+                                          ? tr(
+                                              context,
+                                              'Location access is required for live sharing.',
+                                              'برای اشتراک زنده دسترسی به موقعیت لازم است.',
+                                            )
+                                          : tr(
+                                              context,
+                                              'Allow location access or drop a pin on the map.',
+                                              'دسترسی به موقعیت را فعال کن یا روی نقشه نقطه بگذار.',
+                                            ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                    Wrap(
+                                      children: [
+                                        TextButton(
+                                          onPressed: _locate,
+                                          child: Text(
+                                            tr(context, 'Retry', 'تلاش دوباره'),
+                                          ),
+                                        ),
+                                        TextButton(
+                                          onPressed:
+                                              geo.Geolocator.openAppSettings,
+                                          child: Text(
+                                            tr(
+                                              context,
+                                              'Permissions',
+                                              'مجوزها',
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                            ],
+                            if (live && ready) ...[
+                              LoomGlassSurface(
+                                radius: 24,
+                                liveBackdrop: true,
+                                padding: const EdgeInsets.all(6),
+                                child: Column(
+                                  children: [
+                                    Row(
+                                      children: [
+                                        for (final n in [15, 30, 60])
+                                          Expanded(
+                                            child: TextButton(
+                                              style: TextButton.styleFrom(
+                                                backgroundColor: minutes == n
+                                                    ? context.loom.primary
+                                                    : Colors.transparent,
+                                                foregroundColor: minutes == n
+                                                    ? context.loom.onPrimary
+                                                    : context.loom.textPrimary,
+                                                padding: EdgeInsets.zero,
+                                              ),
+                                              onPressed: () =>
+                                                  setState(() => minutes = n),
+                                              child: Text(
+                                                tr(
+                                                  context,
+                                                  '$n min',
+                                                  '$n دقیقه',
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        8,
+                                        0,
+                                        8,
+                                        5,
+                                      ),
+                                      child: Text(
+                                        tr(
+                                          context,
+                                          'Updates every 30 s until locked or in the background.',
+                                          'هر ۳۰ ثانیه تا زمان قفل یا خروج از لوم به‌روز می‌شود.',
+                                        ),
+                                        textAlign: TextAlign.center,
+                                        style: Theme.of(
+                                          context,
+                                        ).textTheme.bodySmall,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                            ],
+                            if (!live && ready) ...[
+                              Center(
+                                child: LoomGlassSurface(
+                                  radius: 20,
+                                  liveBackdrop: true,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 7,
+                                  ),
+                                  child: Text(
+                                    touched
+                                        ? '${pin.latitude.toStringAsFixed(5)}, ${pin.longitude.toStringAsFixed(5)}'
+                                        : tr(
+                                            context,
+                                            'Tap the map to move the pin',
+                                            'برای جابه‌جایی نشانگر روی نقشه بزن',
+                                          ),
+                                    textDirection: touched
+                                        ? TextDirection.ltr
+                                        : null,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodySmall,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                            ],
+                            LoomGlassSurface(
+                              radius: 27,
+                              liveBackdrop: true,
+                              strength: LoomGlassStrength.strong,
+                              child: TextButton.icon(
+                                style: TextButton.styleFrom(
+                                  alignment: Alignment.center,
+                                  foregroundColor: context.loom.primaryStrong,
+                                  minimumSize: const Size(0, 48),
+                                ),
+                                icon: Icon(
+                                  live
+                                      ? LoomIcons.share_location_outlined
+                                      : LoomIcons.send_rounded,
+                                ),
+                                label: Text(
+                                  live
+                                      ? tr(
+                                          context,
+                                          'Share for $minutes min',
+                                          'اشتراک برای $minutes دقیقه',
+                                        )
+                                      : touched
+                                      ? tr(
+                                          context,
+                                          'Send selected pin',
+                                          'ارسال نقطه انتخابی',
+                                        )
+                                      : tr(
+                                          context,
+                                          'Send current location',
+                                          'ارسال موقعیت فعلی',
+                                        ),
+                                ),
+                                onPressed: !ready || (busy && !touched)
+                                    ? null
+                                    : () => Navigator.pop(context, (
+                                        duration: Duration(
+                                          minutes: live ? minutes : 0,
+                                        ),
+                                        point: pin,
+                                        position: position,
+                                      )),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -557,7 +626,7 @@ class _RichMessageContent extends StatefulWidget {
 }
 
 class _RichMessageContentState extends State<_RichMessageContent> {
-  Uint8List? _bytes;
+  Uint8List? _bytes, _cover;
   bool _busy = false, _preparing = false, _failed = false;
   bool _viewerOpen = false;
   double? _progress;
@@ -607,6 +676,11 @@ class _RichMessageContentState extends State<_RichMessageContent> {
     _busy = false;
     _preparing = false;
     _progress = null;
+    if (_cover != null) {
+      unawaited(MemoryImage(_cover!).evict().then((_) {}));
+      _cover!.fillRange(0, _cover!.length, 0);
+    }
+    _cover = null;
     final bytes = _bytes;
     _bytes = null;
     if (bytes != null) {
@@ -662,12 +736,56 @@ class _RichMessageContentState extends State<_RichMessageContent> {
     final media = widget.message.content.attachment;
     if (media == null ||
         media['kind'] == 'file' ||
-        (media['bytes'] as int) > 4 * 1024 * 1024 ||
         _busy ||
         LoomAppLock.instance.locked) {
       return;
     }
+    _cover = LoomMediaPreparation.unpackCover(media['cover32']);
     final epoch = _epoch;
+    if ((media['bytes'] as int) > 4 * 1024 * 1024) {
+      if (_cover == null && media['kind'] != 'audio') {
+        // Limit concurrent legacy reads. Never fetch the original just for a cover.
+        _thumbnailQueue = _thumbnailQueue
+            .catchError((Object _) {})
+            .then((_) async {
+              if (!_valid(epoch) || _busy || _bytes != null) return;
+              Uint8List? cached;
+              Directory? temp;
+              try {
+                cached = await LoomEncryptedMedia.readCached(media, _home);
+                if (cached == null || !_valid(epoch)) return;
+                String? encoded;
+                if (media['kind'] == 'image') {
+                  encoded = await LoomMediaPreparation.cover(cached);
+                } else if (Platform.isAndroid ||
+                    Platform.isIOS ||
+                    Platform.isMacOS) {
+                  temp = await (await getTemporaryDirectory()).createTemp(
+                    'loom_thumb_',
+                  );
+                  final file = await File(
+                    '${temp.path}/video.mp4',
+                  ).writeAsBytes(cached);
+                  if (_valid(epoch)) {
+                    encoded = await LoomMediaPreparation.videoCover(file);
+                  }
+                }
+                if (encoded != null && _valid(epoch) && _bytes == null) {
+                  setState(
+                    () => _cover = LoomMediaPreparation.unpackCover(encoded),
+                  );
+                }
+              } catch (_) {
+                // The download button remains available when the cache was evicted.
+              } finally {
+                cached?.fillRange(0, cached.length, 0);
+                if (temp != null) await temp.delete(recursive: true);
+              }
+            })
+            .catchError((Object _) {});
+      }
+      return;
+    }
     _busy = true;
     _preparing = true;
     try {
@@ -683,7 +801,9 @@ class _RichMessageContentState extends State<_RichMessageContent> {
       });
       // Photos are real previews, including older received messages. Video/audio
       // transfers remain explicit; no audible playback starts from this path.
-      if (bytes == null && media['kind'] == 'image') await _download();
+      if (bytes == null && _cover == null && media['kind'] == 'image') {
+        await _download();
+      }
     } catch (_) {
       if (_valid(epoch)) {
         setState(() {
@@ -1009,7 +1129,28 @@ class _RichMessageContentState extends State<_RichMessageContent> {
           constraints: const BoxConstraints(minHeight: LoomSizing.audioRowMin),
           child: Row(
             children: [
-              action,
+              if (_cover != null)
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.memory(
+                        _cover!,
+                        width: 48,
+                        height: 48,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                    Material(
+                      color: context.loom.surface.withValues(alpha: .70),
+                      shape: const CircleBorder(),
+                      child: action,
+                    ),
+                  ],
+                )
+              else
+                action,
               const SizedBox(width: 6),
               Expanded(
                 child: Column(
@@ -1046,6 +1187,62 @@ class _RichMessageContentState extends State<_RichMessageContent> {
             ],
           ),
         );
+      }
+      final cover = _cover;
+      if (cover != null) {
+        final preview = AspectRatio(
+          aspectRatio: media['kind'] == 'video_note' ? 1 : ratio,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.memory(
+                cover,
+                fit: BoxFit.fill,
+                filterQuality: FilterQuality.medium,
+              ),
+              Center(
+                child: LoomGlassSurface(
+                  radius: 25,
+                  liveBackdrop: true,
+                  child: action,
+                ),
+              ),
+              if (media['kind'] != 'video_note')
+                PositionedDirectional(
+                  bottom: 5,
+                  end: 6,
+                  start: 6,
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Colors.black54,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        child: Text(
+                          details,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+        return media['kind'] == 'video_note'
+            ? ClipOval(child: preview)
+            : preview;
       }
       final placeholder = AspectRatio(
         aspectRatio: media['kind'] == 'video_note' ? 1 : ratio,
