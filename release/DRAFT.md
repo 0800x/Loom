@@ -1,18 +1,16 @@
-# Loom 0.6.13 Alpha · Build 50
+# Loom 0.6.14 Alpha · Build 51
 
-[Android ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.13-4e4582f92d4e/Loom-0.6.13-arm64-v8a.apk) · [All packages and checksums](https://github.com/0800x/Loom/releases/tag/preview-0.6.13-4e4582f92d4e) · [فارسی](https://github.com/0800x/Loom/blob/main/README.fa.md)
+[Android](https://github.com/0800x/Loom/releases/download/preview-0.6.14-694f9429eb42/Loom-0.6.14-arm64-v8a.apk) · [Windows](https://github.com/0800x/Loom/releases/download/preview-0.6.14-694f9429eb42/Loom-0.6.14-windows-x64-installer.exe) · [Mac Apple Silicon](https://github.com/0800x/Loom/releases/download/preview-0.6.14-694f9429eb42/Loom-0.6.14-macos-arm64-adhoc.dmg) · [Mac Intel](https://github.com/0800x/Loom/releases/download/preview-0.6.14-694f9429eb42/Loom-0.6.14-macos-x64-adhoc.dmg) · [Linux](https://github.com/0800x/Loom/releases/download/preview-0.6.14-694f9429eb42/Loom-0.6.14-linux-x64.tar.gz)
 
-## What changed
+- Return to a conversation to play a downloaded song from the local library or encrypted cache. Evicted files still need a download. Loom remains visible beside the mini player.
+- Long-press a GIF or select one message and choose **Save as GIF**. Android offers both the gallery and a file picker. Saved GIFs have an 8 MiB limit each.
+- Search saved contacts by name or address. Tap the person-plus icon to find a new contact or scan their QR code on supported devices.
+- The live duration selector uses neutral tones. Shared media categories use underlined tabs. Chat opening keeps the expanding shape with less clipping work.
 
-- **Location** · Switch between a pin and live sharing directly on the map. Choose 15, 30 or 60 minutes and confirm with the floating button. Locking Loom or moving it to the background ends live sharing.
-- **Media** · New photos and supported video clips carry a small encrypted preview. Songs can include embedded artwork. The original stays available on demand. Older media needs a local copy or a download if it arrived without a cover.
-- **Camera and chat** · The recording backdrop extends over the composer. Chat controls have clean edges. The photo preview follows your theme and aligns the caption with Send.
-- **Music** · The Chats header prioritizes the track title and playback controls in a shorter bar. The desktop player pairs a responsive artwork panel with a queue on wide windows.
+Back up before updating. Install over the previous client. Windows and Linux builds are unsigned. macOS packages use ad hoc signatures without notarization.
 
-Back up before installing over the existing app. Recovery words alone cannot restore conversations. No server update is required. Node 0.10.12 and Manager 0.8.10 remain compatible. Windows and Linux builds are unsigned. The macOS packages use ad hoc signatures without notarization.
+No server migration is required. Existing Linux installations can follow the [Node update guide](https://github.com/0800x/Loom/blob/preview-0.6.14-694f9429eb42/release/node-upgrade.md). Preview updates are optional.
 
 ## فارسی
 
-در نسخهٔ ۰.۶.۱۳، کلید اشتراک زنده و انتخاب مدت روی نقشه قرار گرفته‌اند. پیش‌نمایش کوچک عکس و ویدیوهای پشتیبانی‌شده در پیام رمزگذاری‌شده می‌آید. برای فایل‌های قدیمی که کاور و نسخهٔ محلی ندارند هنوز دانلود لازم است. نوار پخش گفتگوها کوتاه‌تر شده و پخش‌کنندهٔ دسکتاپ در پنجره‌های عریض صف پخش را کنار جلد آهنگ نشان می‌دهد.
-
-قبل از نصب روی نسخهٔ فعلی، پشتیبان بگیرید. نیازی به ارتقای سرور نیست.
+در این نسخه آهنگ دانلودشده در صورت وجود نسخهٔ محلی از حافظه پخش می‌شود. برای ذخیرهٔ گیف، روی پیام نگه دارید و «ذخیره به‌عنوان گیف» را بزنید. جستجوی مخاطب، افزودن با نشانی، نمایش مدت موقعیت زنده و تب‌های پروفایل هم تغییر کرده‌اند. برای نصب این نسخه نیازی به ارتقای سرور ندارید.

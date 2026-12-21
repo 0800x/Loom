@@ -5,35 +5,51 @@
 
 **پیام‌رسان اندروید و دسکتاپ با امکان راه‌اندازی سرور شخصی**
 
-[![0.6.13 Alpha](https://img.shields.io/badge/0.6.13-alpha-087F74)](https://github.com/0800x/Loom/releases/tag/preview-0.6.13-4e4582f92d4e)
+[![0.6.14 Alpha](https://img.shields.io/badge/0.6.14-alpha-087F74)](https://github.com/0800x/Loom/releases/tag/preview-0.6.14-694f9429eb42)
 [![Checks](https://img.shields.io/github/actions/workflow/status/0800x/Loom/checks.yml?branch=main&label=checks)](https://github.com/0800x/Loom/actions/workflows/checks.yml)
 [![Downloads](https://img.shields.io/github/downloads/0800x/Loom/total?color=087F74&label=downloads)](https://github.com/0800x/Loom/releases)
 [![Stars](https://img.shields.io/github/stars/0800x/Loom?color=4462AA)](https://github.com/0800x/Loom/stargazers)
 
-[English](README.md)　·　[Android APK](https://github.com/0800x/Loom/releases/download/preview-0.6.13-4e4582f92d4e/Loom-0.6.13-arm64-v8a.apk)　·　[همهٔ نسخه‌ها](https://github.com/0800x/Loom/releases/tag/preview-0.6.13-4e4582f92d4e)　·　[نصب سرور](docs/node-setup.fa.md)　·　[تلگرام](https://t.me/LoomMessanger)
+[English](README.md)　·　[Android](https://github.com/0800x/Loom/releases/download/preview-0.6.14-694f9429eb42/Loom-0.6.14-arm64-v8a.apk)　·　[Windows](https://github.com/0800x/Loom/releases/download/preview-0.6.14-694f9429eb42/Loom-0.6.14-windows-x64-installer.exe)　·　[macOS](https://github.com/0800x/Loom/releases/tag/preview-0.6.14-694f9429eb42)　·　[Linux](https://github.com/0800x/Loom/releases/download/preview-0.6.14-694f9429eb42/Loom-0.6.14-linux-x64.tar.gz)　·　[Node](docs/node-setup.fa.md)　·　[تلگرام](https://t.me/LoomMessanger)
 
 </div>
 
 <p align="center">
-  <img src="docs/screenshots/0.6.13/mobile-music-header-en.png" width="31%" alt="Music controls in Chats" />
-  <img src="docs/screenshots/0.6.13/mobile-dark-conversation-en.png" width="31%" alt="Conversation in dark mode" />
-  <img src="docs/screenshots/0.6.13/mobile-player-en.png" width="31%" alt="Expanded player" />
+  <a href="docs/screenshots/0.6.14/music-header.png"><img src="docs/screenshots/0.6.14/music-header.png" width="32%" alt="Music in Chats" /></a>
+  <a href="docs/screenshots/0.6.14/dark-conversation.png"><img src="docs/screenshots/0.6.14/dark-conversation.png" width="32%" alt="Conversation" /></a>
+  <a href="docs/screenshots/0.6.14/contacts.png"><img src="docs/screenshots/0.6.14/contacts.png" width="32%" alt="Search contacts" /></a>
+  <br/>
+  <a href="docs/screenshots/0.6.14/live-location.png"><img src="docs/screenshots/0.6.14/live-location.png" width="32%" alt="Live duration selector" /></a>
+  <a href="docs/screenshots/0.6.14/gallery.png"><img src="docs/screenshots/0.6.14/gallery.png" width="32%" alt="Gallery picker" /></a>
+  <a href="docs/screenshots/0.6.14/oled-settings.png"><img src="docs/screenshots/0.6.14/oled-settings.png" width="32%" alt="OLED settings" /></a>
 </p>
 
-<p align="center"><sub>فهرست گفتگوها، صفحهٔ گفتگو و پخش‌کننده · پیش‌نمایش تست فلاتر · <a href="docs/screenshots/0.6.13">تصاویر بیشتر</a></sub></p>
+پیش‌نمایش‌های فلاتر با حساب‌های ساختگی و نقشهٔ نمونه.
 
 وقتی ارتباط قطع می‌شود، پیام در صف گوشی می‌ماند. اگر سرور در دسترس باشد، می‌تواند پیام را تا زمان اتصال مخاطب نگه دارد. علامت ساعت یعنی پیام هنوز منتظر ارسال است. برای اطمینان از تحویل، رسید مقصد را بررسی کنید.
 
-## دانلود آلفای ۰.۶.۱۳ · ساخت ۵۰
+## دانلود آلفای ۰.۶.۱۴ · ساخت ۵۱
 
 | پلتفرم | فایل نصب | امضا |
 | --- | --- | --- |
-| Android | [ARM64 · APK](https://github.com/0800x/Loom/releases/download/preview-0.6.13-4e4582f92d4e/Loom-0.6.13-arm64-v8a.apk) | امضای انتشار |
-| Windows | [x64 · EXE](https://github.com/0800x/Loom/releases/download/preview-0.6.13-4e4582f92d4e/Loom-0.6.13-windows-x64-installer.exe) | بدون امضا |
-| macOS | [Apple Silicon](https://github.com/0800x/Loom/releases/download/preview-0.6.13-4e4582f92d4e/Loom-0.6.13-macos-arm64-adhoc.dmg) · [Intel](https://github.com/0800x/Loom/releases/download/preview-0.6.13-4e4582f92d4e/Loom-0.6.13-macos-x64-adhoc.dmg) | امضای محلی، بدون تأیید اپل |
-| Linux | [x64 · tar.gz](https://github.com/0800x/Loom/releases/download/preview-0.6.13-4e4582f92d4e/Loom-0.6.13-linux-x64.tar.gz) | بدون امضا |
+| Android | [ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.14-694f9429eb42/Loom-0.6.14-arm64-v8a.apk) · [ARMv7](https://github.com/0800x/Loom/releases/download/preview-0.6.14-694f9429eb42/Loom-0.6.14-armeabi-v7a.apk) · [x86_64](https://github.com/0800x/Loom/releases/download/preview-0.6.14-694f9429eb42/Loom-0.6.14-x86_64.apk) | امضای انتشار |
+| Windows | [x64 · EXE](https://github.com/0800x/Loom/releases/download/preview-0.6.14-694f9429eb42/Loom-0.6.14-windows-x64-installer.exe) · [Portable ZIP](https://github.com/0800x/Loom/releases/download/preview-0.6.14-694f9429eb42/Loom-0.6.14-windows-x64-portable.zip) | بدون امضا |
+| macOS | [Apple Silicon](https://github.com/0800x/Loom/releases/download/preview-0.6.14-694f9429eb42/Loom-0.6.14-macos-arm64-adhoc.dmg) · [Intel](https://github.com/0800x/Loom/releases/download/preview-0.6.14-694f9429eb42/Loom-0.6.14-macos-x64-adhoc.dmg) | امضای محلی، بدون تأیید اپل |
+| Linux | [x64 · tar.gz](https://github.com/0800x/Loom/releases/download/preview-0.6.14-694f9429eb42/Loom-0.6.14-linux-x64.tar.gz) | بدون امضا |
 
-[سایر معماری‌ها، نسخه‌های پرتابل و SHA256SUMS](https://github.com/0800x/Loom/releases/tag/preview-0.6.13-4e4582f92d4e)
+[سایر معماری‌ها، نسخه‌های پرتابل و SHA256SUMS](https://github.com/0800x/Loom/releases/tag/preview-0.6.14-694f9429eb42)
+
+### اجزای مخزن
+
+| بخش | سورس و بیلدها |
+| --- | --- |
+| [Messenger](apps/loom) | [Android](https://github.com/0800x/Loom/actions/workflows/android.yml) · [Windows / macOS / Linux](https://github.com/0800x/Loom/actions/workflows/packages.yml) |
+| [Home Node](services/loom_server) · 0.10.12 | [Linux x64](https://github.com/0800x/Loom/releases/download/preview-0.6.14-694f9429eb42/Loom-0.6.14-node-linux-amd64-source-bundle.tar.gz) · [ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.14-694f9429eb42/Loom-0.6.14-node-linux-arm64-source-bundle.tar.gz) · [Windows](https://github.com/0800x/Loom/releases/download/preview-0.6.14-694f9429eb42/Loom-0.6.14-node-windows-amd64-source-bundle.zip) |
+| [Manager](tools/loom_node_manager) · 0.8.10 | [Linux x64](https://github.com/0800x/Loom/releases/download/preview-0.6.14-694f9429eb42/Loom-0.6.14-manager-linux-amd64) · [ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.14-694f9429eb42/Loom-0.6.14-manager-linux-arm64) · [Windows](https://github.com/0800x/Loom/releases/download/preview-0.6.14-694f9429eb42/Loom-0.6.14-manager-windows-amd64.exe) |
+| [Node UI](apps/loom_node_ui) | سورس فلاتر |
+| [Shared packages](packages) | [CI](https://github.com/0800x/Loom/actions/workflows/checks.yml) · [Docs](docs/README.md) |
+
+**[ارتقای سرور لینوکسی موجود](release/node-upgrade.fa.md)** · [amd64](https://github.com/0800x/Loom/releases/download/preview-0.6.14-694f9429eb42/Loom-Node-0.10.12-Manager-0.8.10-linux-amd64.zip) · [arm64](https://github.com/0800x/Loom/releases/download/preview-0.6.14-694f9429eb42/Loom-Node-0.10.12-Manager-0.8.10-linux-arm64.zip)
 
 **قبل از ارتقا نسخهٔ پشتیبان بگیرید.** برنامه را روی نسخهٔ قبلی نصب کنید. عبارت بازیابی به‌تنهایی تاریخچهٔ گفتگو را برنمی‌گرداند.
 
@@ -47,11 +63,11 @@
 
 ## در این نسخه امتحان کنید
 
-[نمای پخش‌کننده و صف موسیقی دسکتاپ](docs/screenshots/0.6.13/desktop-light-music-player-en.png)
+[نمای پخش‌کننده و صف موسیقی دسکتاپ](docs/screenshots/0.6.14/desktop-light-music-player-en.png)
 
-- **موسیقی** در تنظیمات ← ظاهر، جای پخش‌کننده را روی «بالا» بگذارید. در صفحه‌های باریک، دکمهٔ آهنگ بعدی پنهان می‌شود تا عنوان آهنگ جا داشته باشد. در دسکتاپ پنجره را بازتر کنید تا صف پخش را ببینید.
+- **موسیقی** در تنظیمات ← ظاهر، جای پخش‌کننده را روی «بالا» بگذارید. نام لوم کنار آهنگ می‌ماند. آهنگ دانلودشده در صورت وجود نسخهٔ محلی از حافظه پخش می‌شود. در دسکتاپ پنجره را بازتر کنید تا صف پخش را ببینید.
 - **موقعیت و رسانه** کلید زنده را روی نقشه تغییر دهید. پیش‌نمایش عکس‌های جدید را قبل از دانلود فایل اصلی بررسی کنید.
-- **گیف و ایموجی** هنگام نوشتن پیام یک گیف ذخیره‌شده بفرستید. متن شما باید در کادر بماند. برای گیف جدید ابتدا پیش‌نمایش را بررسی کنید.
+- **گیف و ایموجی** روی یک گیف نگه دارید و «ذخیره به‌عنوان گیف» را بزنید. متن شما باید در کادر بماند. برای گیف جدید ابتدا پیش‌نمایش را بررسی کنید.
 - **گفتگو** از دکمهٔ تلفن برای تماس صوتی و منوی سه‌نقطه برای جستجو یا تماس تصویری استفاده کنید. انتخاب آهنگ، ویرایش عکس و باز کردن موقعیت در نقشه را هم امتحان کنید.
 
 <a id="architecture"></a>
@@ -70,7 +86,7 @@
 
 ## راه‌اندازی سرور
 
-برای این نسخه نیازی به ارتقای سرور نیست. نسخهٔ Node همان 0.10.12 است. برای استفاده از دستور `loom update` ابتدا [راهنمای ارتقای دستی](release/node-upgrade.md) به Manager 0.8.10 را دنبال کنید. دریافت بسته‌های آزمایشی به انتخاب مدیر سرور فعال می‌شود.
+برای این نسخه نیازی به ارتقای سرور نیست. نسخهٔ Node همان 0.10.12 است. برای استفاده از دستور `loom update` ابتدا [راهنمای ارتقای دستی](release/node-upgrade.fa.md) به Manager 0.8.10 را دنبال کنید. دریافت بسته‌های آزمایشی به انتخاب مدیر سرور فعال می‌شود.
 
 [نصب سرور، دامنه و به‌روزرسانی](docs/node-setup.fa.md) · [مستندات](docs/README.md) · [مجوز](LICENSE) · [حمایت از پروژه](https://nowpayments.io/donation/loom)
 

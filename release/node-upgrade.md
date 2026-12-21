@@ -1,6 +1,6 @@
 # Linux Node updates
 
-Loom 0.6.11 ships Manager 0.8.10. The Node runtime remains 0.10.12. Existing clients can keep using the same server.
+Loom 0.6.14 bundles Manager 0.8.10. [راهنمای فارسی](node-upgrade.fa.md) The Node runtime remains 0.10.12. Existing clients can keep using the same server.
 
 The older CLI has no update command. The publisher channel selects dedicated Node releases. It deliberately ignores client preview tags. An existing preview image also used to prevent the next ZIP upgrade from finding the image line in Compose.
 
