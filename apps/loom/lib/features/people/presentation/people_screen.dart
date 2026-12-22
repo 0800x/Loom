@@ -1204,7 +1204,7 @@ class _AlphabetRail extends StatefulWidget {
 
 class _AlphabetRailState extends State<_AlphabetRail> {
   Timer? _rest;
-  String? _active;
+  String? _active, _current;
   bool _dragging = false;
   @override
   void initState() {
@@ -1220,6 +1220,7 @@ class _AlphabetRailState extends State<_AlphabetRail> {
   }
 
   void _show(String letter) {
+    _current = letter;
     if (_active != letter) {
       setState(() => _active = letter);
     }
@@ -1288,6 +1289,11 @@ class _AlphabetRailState extends State<_AlphabetRail> {
         }
 
         final index = letters.indexOf(_active ?? '');
+        final selected = letters
+            .indexOf(_current ?? '')
+            .clamp(0, letters.length - 1);
+        final up = letters[(selected + 1).clamp(0, letters.length - 1)];
+        final down = letters[(selected - 1).clamp(0, letters.length - 1)];
         return Center(
           child: SizedBox(
             width: 36,
@@ -1298,13 +1304,11 @@ class _AlphabetRailState extends State<_AlphabetRail> {
                 Positioned.fill(
                   child: Semantics(
                     label: tr(context, 'Contact initials', 'حروف مخاطبین'),
-                    value: _active ?? letters.first,
-                    onIncrease: () => _select(
-                      letters[(index + 1).clamp(0, letters.length - 1)],
-                    ),
-                    onDecrease: () => _select(
-                      letters[(index - 1).clamp(0, letters.length - 1)],
-                    ),
+                    value: letters[selected],
+                    increasedValue: up,
+                    decreasedValue: down,
+                    onIncrease: () => _select(up),
+                    onDecrease: () => _select(down),
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       key: const ValueKey('people-initials'),
