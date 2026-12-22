@@ -61,6 +61,8 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
 
   @override
   void dispose() {
+    _scroll.dispose();
+    _hideAdd.dispose();
     search.dispose();
     searchFocus.dispose();
     if (_ownsPeople) {
@@ -427,7 +429,8 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
     }
   }
 
-  String? _letter;
+  final _scroll = ScrollController();
+  final _hideAdd = ValueNotifier(false);
 
   Future<void> _newContact() async {
     final value = await showModalBottomSheet<String>(
@@ -509,7 +512,8 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
       return;
     }
     search.text = value;
-    setState(() => _letter = null);
+    _hideAdd.value = false;
+    setState(() {});
     await _runSearch();
   }
 
@@ -538,12 +542,28 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
                 ),
               );
         final alphabet = matches.map((c) => _initial(c.displayName)).toSet();
-        final filter = query.isEmpty && alphabet.contains(_letter)
-            ? _letter
-            : null;
-        final contacts = filter == null
-            ? matches
-            : matches.where((c) => _initial(c.displayName) == filter).toList();
+        final contacts = matches;
+        final indexed =
+            query.isEmpty &&
+            alphabet.length > 1 &&
+            people.results.isEmpty &&
+            people.state != LoomPeopleState.error &&
+            people.state != LoomPeopleState.empty;
+        final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+        final rowHeight = 88.0 + 44 * (scale - 1).clamp(0.0, 4.0);
+        final sectionHeight = 36.0 + 20 * (scale - 1).clamp(0.0, 4.0);
+        final bottom =
+            (widget.embedded ? 106.0 : 16.0) +
+            MediaQuery.paddingOf(context).bottom;
+        final starts = <String, double>{};
+        if (indexed) {
+          for (var i = 0; i < contacts.length; i++) {
+            final letter = _initial(contacts[i].displayName);
+            if (!starts.containsKey(letter)) {
+              starts[letter] = i * rowHeight + starts.length * sectionHeight;
+            }
+          }
+        }
         final p = context.loom;
         final title = widget.selectForCall
             ? tr(context, 'New call', 'تماس جدید')
@@ -595,23 +615,7 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
                                 ),
                               ),
                             ),
-                            LoomGlassSurface(
-                              radius: 26,
-                              liveBackdrop: true,
-                              shadow: false,
-                              child: IconButton(
-                                tooltip: tr(
-                                  context,
-                                  'Add contact',
-                                  'افزودن مخاطب',
-                                ),
-                                onPressed: _newContact,
-                                icon: Icon(
-                                  LoomIcons.person_add_alt_rounded,
-                                  color: p.primary,
-                                ),
-                              ),
-                            ),
+                            const SizedBox(width: 48),
                           ],
                         ),
                       ),
@@ -629,6 +633,10 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
                             textInputAction: TextInputAction.search,
                             onChanged: (_) {
                               people.clearSearch();
+                              _hideAdd.value = false;
+                              if (_scroll.hasClients) {
+                                _scroll.jumpTo(0);
+                              }
                               setState(() {});
                             },
                             onSubmitted: (_) => _runSearch(),
@@ -661,320 +669,429 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
                           ),
                         ),
                       ),
-                      if (query.isEmpty && alphabet.length > 1)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-                          child: LoomGlassSurface(
-                            radius: 25,
-                            liveBackdrop: true,
-                            child: SizedBox(
-                              height: 48,
+                      Expanded(
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            NotificationListener<ScrollUpdateNotification>(
+                              onNotification: (notice) {
+                                if (notice.depth == 0) {
+                                  final delta = notice.scrollDelta ?? 0;
+                                  if (notice.metrics.pixels <= 4 ||
+                                      delta < -1 ||
+                                      notice.metrics.extentAfter < 2) {
+                                    _hideAdd.value = false;
+                                  } else if (delta > 1) {
+                                    _hideAdd.value = true;
+                                  }
+                                }
+                                return false;
+                              },
                               child: ListView(
-                                scrollDirection: Axis.horizontal,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
+                                controller: _scroll,
+                                keyboardDismissBehavior:
+                                    ScrollViewKeyboardDismissBehavior.onDrag,
+                                padding: EdgeInsets.fromLTRB(
+                                  12,
+                                  12,
+                                  indexed ? 36 : 12,
+                                  bottom + 72,
                                 ),
                                 children: [
-                                  for (final initial in <String?>[
-                                    null,
-                                    ...alphabet,
-                                  ])
-                                    TextButton(
-                                      style: TextButton.styleFrom(
-                                        minimumSize: const Size(44, 44),
-                                        backgroundColor: initial == filter
-                                            ? p.primary.withValues(alpha: .2)
-                                            : Colors.transparent,
+                                  if (query.isNotEmpty &&
+                                      matches.isEmpty &&
+                                      people.results.isEmpty) ...[
+                                    LoomDetailTile(
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(18),
                                       ),
-                                      onPressed: () =>
-                                          setState(() => _letter = initial),
-                                      child: Text(
-                                        initial ?? tr(context, 'All', 'همه'),
+                                      tileColor: p.primary.withAlphaFraction(
+                                        .07,
+                                      ),
+                                      leading:
+                                          people.state ==
+                                              LoomPeopleState.loading
+                                          ? const SizedBox.square(
+                                              dimension: 24,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                              ),
+                                            )
+                                          : Icon(
+                                              LoomIcons.person_search_outlined,
+                                              color: p.primary,
+                                            ),
+                                      title: Text(
+                                        tr(
+                                          context,
+                                          'Find this username',
+                                          'پیدا کردن این نام کاربری',
+                                        ),
+                                      ),
+                                      subtitle: Text(
+                                        search.text.trim(),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        textDirection: TextDirection.ltr,
+                                      ),
+                                      onTap:
+                                          people.state ==
+                                              LoomPeopleState.loading
+                                          ? null
+                                          : _runSearch,
+                                    ),
+                                    const SizedBox(height: 8),
+                                  ],
+                                  if (people.state == LoomPeopleState.empty)
+                                    _Notice(
+                                      text: tr(
+                                        context,
+                                        'No account found. Check the username and server.',
+                                        'حسابی پیدا نشد. نام کاربری و سرور را بررسی کنید.',
                                       ),
                                     ),
+                                  if (people.state == LoomPeopleState.error)
+                                    _Notice(
+                                      text:
+                                          people.errorMessage ??
+                                          tr(
+                                            context,
+                                            'Could not load contacts.',
+                                            'مخاطبین بارگذاری نشدند.',
+                                          ),
+                                      error: true,
+                                    ),
+                                  for (final person in people.results) ...[
+                                    _PersonRow(
+                                      name: person.displayName,
+                                      identityId: person.identityId,
+                                      address: person.canonicalAddress,
+                                      changed:
+                                          person.securityState ==
+                                          LoomContactSecurityState.changed,
+                                      busy:
+                                          _startingAddress ==
+                                          person.canonicalAddress,
+                                      onTap: person.canMessage
+                                          ? () => widget.selectForCall
+                                                ? _call(person.canonicalAddress)
+                                                : _message(
+                                                    person.canonicalAddress,
+                                                  )
+                                          : () => _profile(
+                                              person.canonicalAddress,
+                                              person.displayName,
+                                              person.identityId,
+                                            ),
+                                      trailing: IconButton(
+                                        tooltip:
+                                            people.isContact(
+                                              person.canonicalAddress,
+                                            )
+                                            ? tr(
+                                                context,
+                                                'Contact saved',
+                                                'مخاطب ذخیره شده',
+                                              )
+                                            : tr(
+                                                context,
+                                                'Add contact',
+                                                'افزودن مخاطب',
+                                              ),
+                                        onPressed:
+                                            people.isContact(
+                                                  person.canonicalAddress,
+                                                ) ||
+                                                person.securityState ==
+                                                    LoomContactSecurityState
+                                                        .changed
+                                            ? null
+                                            : () => _addContact(person),
+                                        icon: Icon(
+                                          people.isContact(
+                                                person.canonicalAddress,
+                                              )
+                                              ? LoomIcons.check_rounded
+                                              : LoomIcons
+                                                    .person_add_alt_rounded,
+                                        ),
+                                      ),
+                                    ),
+                                    if (!person.canMessage)
+                                      _Notice(
+                                        text:
+                                            person.securityState ==
+                                                LoomContactSecurityState.changed
+                                            ? tr(
+                                                context,
+                                                'Identity changed. Verify this person in their profile before messaging.',
+                                                'هویت تغییر کرده است. پیش از ارسال پیام، پروفایل مخاطب را بررسی کنید.',
+                                              )
+                                            : tr(
+                                                context,
+                                                'This person has no active device yet.',
+                                                'این مخاطب هنوز دستگاه فعالی ندارد.',
+                                              ),
+                                      ),
+                                  ],
+                                  if (!indexed)
+                                    Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        16,
+                                        20,
+                                        16,
+                                        8,
+                                      ),
+                                      child: Text(
+                                        tr(
+                                          context,
+                                          'Saved contacts · ${contacts.length}',
+                                          'مخاطبین ذخیره‌شده · ${contacts.length}',
+                                        ),
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelMedium
+                                            ?.copyWith(
+                                              color: p.textMuted,
+                                              letterSpacing: .8,
+                                            ),
+                                      ),
+                                    ),
+                                  if (contacts.isEmpty)
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 36,
+                                        horizontal: 24,
+                                      ),
+                                      child: Column(
+                                        children: [
+                                          Icon(
+                                            LoomIcons.people_outline_rounded,
+                                            size: 40,
+                                            color: p.primary.withAlphaFraction(
+                                              .65,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 12),
+                                          Text(
+                                            query.isEmpty
+                                                ? tr(
+                                                    context,
+                                                    'Your people, one tap away',
+                                                    'مخاطبینت، در یک لمس',
+                                                  )
+                                                : tr(
+                                                    context,
+                                                    'No matching saved contacts',
+                                                    'مخاطب ذخیره‌شده‌ای پیدا نشد',
+                                                  ),
+                                            textAlign: TextAlign.center,
+                                            style: Theme.of(
+                                              context,
+                                            ).textTheme.titleMedium,
+                                          ),
+                                          const SizedBox(height: 6),
+                                          Text(
+                                            tr(
+                                              context,
+                                              LoomMediaCapabilities
+                                                      .cameraCapture
+                                                  ? 'Find a username or scan their QR code.'
+                                                  : 'Find a username or enter their address.',
+                                              LoomMediaCapabilities
+                                                      .cameraCapture
+                                                  ? 'نام کاربری را جستجو کن یا QR مخاطب را اسکن کن.'
+                                                  : 'نام کاربری یا نشانی مخاطب را وارد کن.',
+                                            ),
+                                            textAlign: TextAlign.center,
+                                            style: Theme.of(
+                                              context,
+                                            ).textTheme.bodySmall,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  for (var i = 0; i < contacts.length; i++) ...[
+                                    if (i == 0 ||
+                                        _initial(contacts[i].displayName) !=
+                                            _initial(
+                                              contacts[i - 1].displayName,
+                                            ))
+                                      SizedBox(
+                                        height: indexed ? sectionHeight : null,
+                                        child: Padding(
+                                          padding:
+                                              const EdgeInsetsDirectional.fromSTEB(
+                                                14,
+                                                8,
+                                                8,
+                                                4,
+                                              ),
+                                          child: Text(
+                                            _initial(contacts[i].displayName),
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .labelLarge
+                                                ?.copyWith(color: p.primary),
+                                          ),
+                                        ),
+                                      ),
+                                    SizedBox(
+                                      height: indexed ? rowHeight : null,
+                                      child: _PersonRow(
+                                        name: contacts[i].displayName,
+                                        identityId: contacts[i].identityId,
+                                        address: contacts[i].canonicalAddress,
+                                        changed:
+                                            contacts[i].securityState ==
+                                            LoomContactSecurityState.changed,
+                                        busy:
+                                            _startingAddress ==
+                                            contacts[i].canonicalAddress,
+                                        onTap: () {
+                                          final contact = contacts[i];
+                                          if (contact.securityState ==
+                                              LoomContactSecurityState
+                                                  .changed) {
+                                            _profile(
+                                              contact.canonicalAddress,
+                                              contact.displayName,
+                                              contact.identityId,
+                                            );
+                                          } else if (widget.selectForCall) {
+                                            unawaited(
+                                              _call(contact.canonicalAddress),
+                                            );
+                                          } else {
+                                            unawaited(
+                                              _message(
+                                                contact.canonicalAddress,
+                                              ),
+                                            );
+                                          }
+                                        },
+                                        trailing: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            if (!widget.selectForChat &&
+                                                !widget.selectForCall &&
+                                                MediaQuery.sizeOf(
+                                                      context,
+                                                    ).width >=
+                                                    360 &&
+                                                contacts[i].securityState !=
+                                                    LoomContactSecurityState
+                                                        .changed)
+                                              IconButton(
+                                                tooltip: tr(
+                                                  context,
+                                                  'Call',
+                                                  'تماس',
+                                                ),
+                                                onPressed: () => _call(
+                                                  contacts[i].canonicalAddress,
+                                                ),
+                                                icon: Icon(
+                                                  LoomIcons.call_outlined,
+                                                  color: p.primary,
+                                                ),
+                                              ),
+                                            IconButton(
+                                              tooltip: tr(
+                                                context,
+                                                'Contact options',
+                                                'گزینه‌های مخاطب',
+                                              ),
+                                              icon: const Icon(
+                                                LoomIcons.more_vert_rounded,
+                                              ),
+                                              onPressed: () =>
+                                                  _contactMenu(contacts[i]),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ],
                               ),
                             ),
-                          ),
-                        ),
-                      Expanded(
-                        child: ListView(
-                          key: ValueKey(filter),
-                          keyboardDismissBehavior:
-                              ScrollViewKeyboardDismissBehavior.onDrag,
-                          padding: EdgeInsets.fromLTRB(
-                            12,
-                            12,
-                            12,
-                            widget.embedded ? 112 : 32,
-                          ),
-                          children: [
-                            if (query.isNotEmpty &&
-                                matches.isEmpty &&
-                                people.results.isEmpty) ...[
-                              LoomDetailTile(
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(18),
-                                ),
-                                tileColor: p.primary.withAlphaFraction(.07),
-                                leading: people.state == LoomPeopleState.loading
-                                    ? const SizedBox.square(
-                                        dimension: 24,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    : Icon(
-                                        LoomIcons.person_search_outlined,
-                                        color: p.primary,
-                                      ),
-                                title: Text(
-                                  tr(
-                                    context,
-                                    'Find this username',
-                                    'پیدا کردن این نام کاربری',
-                                  ),
-                                ),
-                                subtitle: Text(
-                                  search.text.trim(),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  textDirection: TextDirection.ltr,
-                                ),
-                                onTap: people.state == LoomPeopleState.loading
-                                    ? null
-                                    : _runSearch,
-                              ),
-                              const SizedBox(height: 8),
-                            ],
-                            if (people.state == LoomPeopleState.empty)
-                              _Notice(
-                                text: tr(
-                                  context,
-                                  'No account found. Check the username and server.',
-                                  'حسابی پیدا نشد. نام کاربری و سرور را بررسی کنید.',
+                            if (indexed)
+                              Positioned(
+                                right: 0,
+                                top: 6,
+                                bottom: bottom + 60,
+                                child: _AlphabetRail(
+                                  starts: starts,
+                                  controller: _scroll,
                                 ),
                               ),
-                            if (people.state == LoomPeopleState.error)
-                              _Notice(
-                                text:
-                                    people.errorMessage ??
-                                    tr(
-                                      context,
-                                      'Could not load contacts.',
-                                      'مخاطبین بارگذاری نشدند.',
-                                    ),
-                                error: true,
-                              ),
-                            for (final person in people.results) ...[
-                              _PersonRow(
-                                name: person.displayName,
-                                identityId: person.identityId,
-                                address: person.canonicalAddress,
-                                changed:
-                                    person.securityState ==
-                                    LoomContactSecurityState.changed,
-                                busy:
-                                    _startingAddress == person.canonicalAddress,
-                                onTap: person.canMessage
-                                    ? () => widget.selectForCall
-                                          ? _call(person.canonicalAddress)
-                                          : _message(person.canonicalAddress)
-                                    : () => _profile(
-                                        person.canonicalAddress,
-                                        person.displayName,
-                                        person.identityId,
-                                      ),
-                                trailing: IconButton(
-                                  tooltip:
-                                      people.isContact(person.canonicalAddress)
-                                      ? tr(
-                                          context,
-                                          'Contact saved',
-                                          'مخاطب ذخیره شده',
-                                        )
-                                      : tr(
-                                          context,
-                                          'Add contact',
-                                          'افزودن مخاطب',
-                                        ),
-                                  onPressed:
-                                      people.isContact(
-                                            person.canonicalAddress,
-                                          ) ||
-                                          person.securityState ==
-                                              LoomContactSecurityState.changed
-                                      ? null
-                                      : () => _addContact(person),
-                                  icon: Icon(
-                                    people.isContact(person.canonicalAddress)
-                                        ? LoomIcons.check_rounded
-                                        : LoomIcons.person_add_alt_rounded,
-                                  ),
-                                ),
-                              ),
-                              if (!person.canMessage)
-                                _Notice(
-                                  text:
-                                      person.securityState ==
-                                          LoomContactSecurityState.changed
-                                      ? tr(
-                                          context,
-                                          'Identity changed. Verify this person in their profile before messaging.',
-                                          'هویت تغییر کرده است. پیش از ارسال پیام، پروفایل مخاطب را بررسی کنید.',
-                                        )
-                                      : tr(
-                                          context,
-                                          'This person has no active device yet.',
-                                          'این مخاطب هنوز دستگاه فعالی ندارد.',
-                                        ),
-                                ),
-                            ],
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
-                              child: Text(
-                                tr(
-                                  context,
-                                  'Saved contacts · ${contacts.length}',
-                                  'مخاطبین ذخیره‌شده · ${contacts.length}',
-                                ),
-                                style: Theme.of(context).textTheme.labelMedium
-                                    ?.copyWith(
-                                      color: p.textMuted,
-                                      letterSpacing: .8,
-                                    ),
-                              ),
-                            ),
-                            if (contacts.isEmpty)
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 36,
-                                  horizontal: 24,
-                                ),
-                                child: Column(
-                                  children: [
-                                    Icon(
-                                      LoomIcons.people_outline_rounded,
-                                      size: 40,
-                                      color: p.primary.withAlphaFraction(.65),
-                                    ),
-                                    const SizedBox(height: 12),
-                                    Text(
-                                      query.isEmpty
-                                          ? tr(
-                                              context,
-                                              'Your people, one tap away',
-                                              'مخاطبینت، در یک لمس',
-                                            )
-                                          : tr(
-                                              context,
-                                              'No matching saved contacts',
-                                              'مخاطب ذخیره‌شده‌ای پیدا نشد',
+                            if (query.isEmpty)
+                              Positioned(
+                                right: 16,
+                                bottom: bottom,
+                                child: ValueListenableBuilder<bool>(
+                                  valueListenable: _hideAdd,
+                                  builder: (context, hidden, child) {
+                                    final duration =
+                                        MediaQuery.disableAnimationsOf(context)
+                                        ? Duration.zero
+                                        : const Duration(milliseconds: 260);
+                                    return IgnorePointer(
+                                      ignoring: hidden,
+                                      child: ExcludeSemantics(
+                                        excluding: hidden,
+                                        child: AnimatedSlide(
+                                          duration: duration,
+                                          curve: Curves.easeOutCubic,
+                                          offset: hidden
+                                              ? const Offset(0, 2)
+                                              : Offset.zero,
+                                          child: AnimatedScale(
+                                            duration: duration,
+                                            scale: hidden ? 0.1 : 1,
+                                            curve: Curves.easeOutCubic,
+                                            child: AnimatedContainer(
+                                              duration: duration,
+                                              curve: Curves.easeOutCubic,
+                                              width: hidden ? 26 : 58,
+                                              height: 58,
+                                              clipBehavior: Clip.antiAlias,
+                                              decoration: BoxDecoration(
+                                                borderRadius:
+                                                    BorderRadius.circular(
+                                                      hidden ? 12 : 29,
+                                                    ),
+                                              ),
+                                              child: child,
                                             ),
-                                      textAlign: TextAlign.center,
-                                      style: Theme.of(
-                                        context,
-                                      ).textTheme.titleMedium,
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      tr(
-                                        context,
-                                        LoomMediaCapabilities.cameraCapture
-                                            ? 'Find a username or scan their QR code.'
-                                            : 'Find a username or enter their address.',
-                                        LoomMediaCapabilities.cameraCapture
-                                            ? 'نام کاربری را جستجو کن یا QR مخاطب را اسکن کن.'
-                                            : 'نام کاربری یا نشانی مخاطب را وارد کن.',
-                                      ),
-                                      textAlign: TextAlign.center,
-                                      style: Theme.of(
-                                        context,
-                                      ).textTheme.bodySmall,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            for (var i = 0; i < contacts.length; i++) ...[
-                              if (i == 0 ||
-                                  _initial(contacts[i].displayName) !=
-                                      _initial(contacts[i - 1].displayName))
-                                Padding(
-                                  padding: const EdgeInsetsDirectional.fromSTEB(
-                                    18,
-                                    14,
-                                    18,
-                                    4,
-                                  ),
-                                  child: Text(
-                                    _initial(contacts[i].displayName),
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelLarge
-                                        ?.copyWith(color: p.primary),
-                                  ),
-                                ),
-                              _PersonRow(
-                                name: contacts[i].displayName,
-                                identityId: contacts[i].identityId,
-                                address: contacts[i].canonicalAddress,
-                                changed:
-                                    contacts[i].securityState ==
-                                    LoomContactSecurityState.changed,
-                                busy:
-                                    _startingAddress ==
-                                    contacts[i].canonicalAddress,
-                                onTap: () {
-                                  final contact = contacts[i];
-                                  if (contact.securityState ==
-                                      LoomContactSecurityState.changed) {
-                                    _profile(
-                                      contact.canonicalAddress,
-                                      contact.displayName,
-                                      contact.identityId,
-                                    );
-                                  } else if (widget.selectForCall) {
-                                    unawaited(_call(contact.canonicalAddress));
-                                  } else {
-                                    unawaited(
-                                      _message(contact.canonicalAddress),
-                                    );
-                                  }
-                                },
-                                trailing: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    if (!widget.selectForChat &&
-                                        !widget.selectForCall &&
-                                        MediaQuery.sizeOf(context).width >=
-                                            360 &&
-                                        contacts[i].securityState !=
-                                            LoomContactSecurityState.changed)
-                                      IconButton(
-                                        tooltip: tr(context, 'Call', 'تماس'),
-                                        onPressed: () =>
-                                            _call(contacts[i].canonicalAddress),
-                                        icon: Icon(
-                                          LoomIcons.call_outlined,
-                                          color: p.primary,
+                                          ),
                                         ),
                                       ),
-                                    IconButton(
+                                    );
+                                  },
+                                  child: LoomGlassSurface(
+                                    radius: 29,
+                                    liveBackdrop: true,
+                                    shadow: false,
+                                    tint: p.primary.withValues(alpha: .18),
+                                    child: IconButton(
+                                      key: const ValueKey('people-add'),
                                       tooltip: tr(
                                         context,
-                                        'Contact options',
-                                        'گزینه‌های مخاطب',
+                                        'Add contact',
+                                        'افزودن مخاطب',
                                       ),
-                                      icon: const Icon(
-                                        LoomIcons.more_vert_rounded,
+                                      onPressed: _newContact,
+                                      icon: Icon(
+                                        LoomIcons.person_add_alt_rounded,
+                                        size: 26,
+                                        color: p.primary,
                                       ),
-                                      onPressed: () =>
-                                          _contactMenu(contacts[i]),
                                     ),
-                                  ],
+                                  ),
                                 ),
                               ),
-                            ],
                           ],
                         ),
                       ),
@@ -1075,4 +1192,202 @@ class _Notice extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _AlphabetRail extends StatefulWidget {
+  const _AlphabetRail({required this.starts, required this.controller});
+  final Map<String, double> starts;
+  final ScrollController controller;
+  @override
+  State<_AlphabetRail> createState() => _AlphabetRailState();
+}
+
+class _AlphabetRailState extends State<_AlphabetRail> {
+  Timer? _rest;
+  String? _active;
+  bool _dragging = false;
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_follow);
+  }
+
+  @override
+  void dispose() {
+    _rest?.cancel();
+    widget.controller.removeListener(_follow);
+    super.dispose();
+  }
+
+  void _show(String letter) {
+    if (_active != letter) {
+      setState(() => _active = letter);
+    }
+    _rest?.cancel();
+    if (!_dragging) {
+      _rest = Timer(const Duration(milliseconds: 600), () {
+        if (mounted) {
+          setState(() => _active = null);
+        }
+      });
+    }
+  }
+
+  void _follow() {
+    if (_dragging || !widget.controller.hasClients) {
+      return;
+    }
+    var letter = widget.starts.keys.first;
+    for (final entry in widget.starts.entries) {
+      if (entry.value > widget.controller.offset + 12) {
+        break;
+      }
+      letter = entry.key;
+    }
+    _show(letter);
+  }
+
+  void _select(String letter) {
+    _show(letter);
+    if (widget.controller.hasClients) {
+      widget.controller.jumpTo(
+        widget.starts[letter]!
+            .clamp(0.0, widget.controller.position.maxScrollExtent)
+            .toDouble(),
+      );
+    }
+  }
+
+  void _end() {
+    _dragging = false;
+    if (_active != null) {
+      _show(_active!);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final letters = widget.starts.keys.toList();
+    final ink = context.loom;
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 140);
+    return LayoutBuilder(
+      builder: (context, box) {
+        if (box.maxHeight < 44) {
+          return const SizedBox.shrink();
+        }
+        final height = (letters.length * 18.0)
+            .clamp(36.0, box.maxHeight)
+            .toDouble();
+        final step = height / letters.length;
+        final stride = (14 / step).ceil();
+        void pick(double y) {
+          _dragging = true;
+          _select(letters[(y / step).floor().clamp(0, letters.length - 1)]);
+        }
+
+        final index = letters.indexOf(_active ?? '');
+        return Center(
+          child: SizedBox(
+            width: 36,
+            height: height,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned.fill(
+                  child: Semantics(
+                    label: tr(context, 'Contact initials', 'حروف مخاطبین'),
+                    value: _active ?? letters.first,
+                    onIncrease: () => _select(
+                      letters[(index + 1).clamp(0, letters.length - 1)],
+                    ),
+                    onDecrease: () => _select(
+                      letters[(index - 1).clamp(0, letters.length - 1)],
+                    ),
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      key: const ValueKey('people-initials'),
+                      onTapDown: (d) => pick(d.localPosition.dy),
+                      onTapUp: (_) => _end(),
+                      onTapCancel: _end,
+                      onVerticalDragStart: (d) => pick(d.localPosition.dy),
+                      onVerticalDragUpdate: (d) => pick(d.localPosition.dy),
+                      onVerticalDragEnd: (_) => _end(),
+                      onVerticalDragCancel: _end,
+                      child: ExcludeSemantics(
+                        child: Stack(
+                          children: [
+                            for (var i = 0; i < letters.length; i += stride)
+                              Positioned(
+                                left: 0,
+                                right: 0,
+                                top: (i * step + step / 2 - 8)
+                                    .clamp(0.0, height - 16)
+                                    .toDouble(),
+                                height: 16,
+                                child: AnimatedScale(
+                                  scale: index == i ? 1.3 : 1,
+                                  duration: duration,
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      letters[i],
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: index == i
+                                            ? ink.primary
+                                            : ink.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                AnimatedPositioned(
+                  right: 40,
+                  top: ((index + .5) * step - 23)
+                      .clamp(-5.0, height - 30)
+                      .toDouble(),
+                  duration: duration,
+                  curve: Curves.easeOutCubic,
+                  child: IgnorePointer(
+                    child: AnimatedScale(
+                      scale: index >= 0 ? 1 : 0,
+                      duration: duration,
+                      child: Container(
+                        width: 46,
+                        height: 46,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: ink.primary,
+                          shape: BoxShape.circle,
+                        ),
+                        child: FittedBox(
+                          child: Text(
+                            _active ?? '',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 23,
+                              color: Theme.of(context).colorScheme.onPrimary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 }

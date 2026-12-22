@@ -159,12 +159,14 @@ class _LoomActiveCallScreenState extends State<LoomActiveCallScreen> {
               body: SafeArea(
                 child: LayoutBuilder(
                   builder: (context, constraints) {
-                    final wrapped = video && constraints.maxWidth < 390;
+                    final wrapped = video && constraints.maxWidth < 296;
                     final textScale =
                         MediaQuery.textScalerOf(context).scale(11) / 11;
                     final controlsHeight = terminal
                         ? 90.0
-                        : (wrapped ? 2 : 1) * (66 + 26 * textScale) + 24;
+                        : video
+                        ? (wrapped ? 152.0 : 88.0)
+                        : (66 + 26 * textScale) + 24;
                     final enlarge =
                         _largePreview &&
                         constraints.maxHeight > controlsHeight + 320 &&
@@ -179,7 +181,7 @@ class _LoomActiveCallScreenState extends State<LoomActiveCallScreen> {
                         : constraints.maxHeight < 450
                         ? 84.0
                         : 144.0;
-                    const minY = 80.0;
+                    const minY = 98.0;
                     final maxY =
                         (constraints.maxHeight -
                                 controlsHeight -
@@ -190,7 +192,7 @@ class _LoomActiveCallScreenState extends State<LoomActiveCallScreen> {
                     final maxX = (constraints.maxWidth - previewWidth - 12)
                         .clamp(12.0, double.infinity)
                         .toDouble();
-                    final position = _previewPosition ?? Offset(maxX, minY);
+                    final position = _previewPosition ?? Offset(maxX, maxY);
                     final x = position.dx.clamp(12.0, maxX).toDouble();
                     final y = position.dy.clamp(minY, maxY).toDouble();
                     return GestureDetector(
@@ -229,7 +231,7 @@ class _LoomActiveCallScreenState extends State<LoomActiveCallScreen> {
                                     ),
                             ),
                           ),
-                          if (showRemote)
+                          if (showRemote && visible)
                             const Positioned(
                               top: 0,
                               left: 0,
@@ -417,6 +419,76 @@ class _TopChrome extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = LoomTheme.darkPalette;
+    if (state.kind == LoomCallKind.video) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 15),
+        child: Row(
+          children: [
+            LoomGlassSurface(
+              radius: 26,
+              liveBackdrop: true,
+              shadow: false,
+              child: IconButton(
+                tooltip: tr(context, 'Back to chats', 'بازگشت به گفتگوها'),
+                onPressed: onBack,
+                icon: const Icon(
+                  LoomIcons.keyboard_arrow_down_rounded,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Center(
+                child: LoomGlassSurface(
+                  radius: 28,
+                  liveBackdrop: true,
+                  shadow: false,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 7,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        peerLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        state.answeredAt != null && state.active
+                            ? _duration(state.duration)
+                            : _statusText(context, state),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            if (state.quality != LoomCallQuality.unknown)
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 92),
+                child: _QualityBadge(quality: state.quality),
+              )
+            else
+              const SizedBox(width: 48),
+          ],
+        ),
+      );
+    }
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -715,6 +787,7 @@ class _LiveControls extends StatelessWidget {
     final video = state.kind == LoomCallKind.video;
     final controls = [
       _Action(
+        compact: video,
         key: const ValueKey('mute'),
         icon: state.muted ? LoomIcons.mic_off_rounded : LoomIcons.mic_rounded,
         label: state.muted
@@ -725,6 +798,7 @@ class _LiveControls extends StatelessWidget {
       ),
       if (video)
         _Action(
+          compact: video,
           key: const ValueKey('camera'),
           icon: state.cameraEnabled
               ? LoomIcons.videocam_rounded
@@ -737,12 +811,14 @@ class _LiveControls extends StatelessWidget {
         ),
       if (video)
         _Action(
+          compact: video,
           key: const ValueKey('switch'),
           icon: LoomIcons.cameraswitch_rounded,
           label: tr(context, 'Flip', 'چرخش'),
           onTap: state.cameraEnabled ? engine.switchCamera : null,
         ),
       _Action(
+        compact: video,
         key: const ValueKey('speaker'),
         icon: state.speakerEnabled
             ? LoomIcons.volume_up_rounded
@@ -754,6 +830,7 @@ class _LiveControls extends StatelessWidget {
         onTap: () => engine.setSpeakerEnabled(!state.speakerEnabled),
       ),
       _Action(
+        compact: video,
         key: const ValueKey('end'),
         icon: LoomIcons.call_end_rounded,
         label: tr(context, 'End call', 'پایان تماس'),
@@ -761,25 +838,36 @@ class _LiveControls extends StatelessWidget {
         onTap: engine.hangUp,
       ),
     ];
-    return LoomGlassSurface(
-      strength: LoomGlassStrength.strong,
-      radius: 32,
-      liveBackdrop: true,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final count = wrapped ? 3 : controls.length;
-          final width = (constraints.maxWidth - 8 * (count - 1)) / count;
-          return Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 8,
-            runSpacing: 12,
-            children: [
-              for (final control in controls)
-                SizedBox(width: width, child: control),
-            ],
-          );
-        },
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: video ? 382 : 330),
+        child: LoomGlassSurface(
+          strength: LoomGlassStrength.strong,
+          radius: video ? 38 : 32,
+          liveBackdrop: true,
+          shadow: false,
+          padding: EdgeInsets.symmetric(
+            horizontal: video ? 6 : 8,
+            vertical: video ? 8 : 12,
+          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final count = wrapped ? 3 : controls.length;
+              final space = video ? 3.0 : 8.0;
+              final width =
+                  (constraints.maxWidth - space * (count - 1)) / count;
+              return Wrap(
+                alignment: WrapAlignment.center,
+                spacing: space,
+                runSpacing: 8,
+                children: [
+                  for (final control in controls)
+                    SizedBox(width: width, child: control),
+                ],
+              );
+            },
+          ),
+        ),
       ),
     );
   }
@@ -806,6 +894,7 @@ class _Action extends StatefulWidget {
     required this.icon,
     required this.label,
     this.onTap,
+    this.compact = false,
     this.destructive = false,
     this.selected = false,
     super.key,
@@ -813,6 +902,7 @@ class _Action extends StatefulWidget {
   final IconData icon;
   final String label;
   final Future<void> Function()? onTap;
+  final bool compact;
   final bool destructive;
   final bool selected;
 
@@ -868,7 +958,7 @@ class _ActionState extends State<_Action> {
                   ? const LoomBusyIndicator(color: Colors.white)
                   : Icon(widget.icon),
               style: IconButton.styleFrom(
-                minimumSize: const Size.square(52),
+                minimumSize: Size.square(widget.compact ? 48 : 52),
                 shape: const CircleBorder(),
                 backgroundColor: widget.destructive
                     ? LoomTheme.darkPalette.critical
@@ -884,16 +974,17 @@ class _ActionState extends State<_Action> {
             ),
           ),
         ),
-        const SizedBox(height: 4),
-        ExcludeSemantics(
-          child: Text(
-            widget.label,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: Colors.white70, fontSize: 11),
+        if (!widget.compact) const SizedBox(height: 4),
+        if (!widget.compact)
+          ExcludeSemantics(
+            child: Text(
+              widget.label,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Colors.white70, fontSize: 11),
+            ),
           ),
-        ),
       ],
     );
   }

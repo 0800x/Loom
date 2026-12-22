@@ -40,6 +40,11 @@ void main() {
       report(40000);
       await tester.pump();
       expect(observed, LoomGlassQuality.reduced);
+      for (var i = 0; i < 4; i++) {
+        report(40000);
+        await tester.pump();
+        expect(observed, LoomGlassQuality.reduced);
+      }
       for (var i = 0; i < 7; i++) {
         report(1000);
         await tester.pump();

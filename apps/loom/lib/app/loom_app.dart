@@ -592,9 +592,9 @@ class _LoomAppState extends State<LoomApp> with SingleTickerProviderStateMixin {
           LoomAppLock.instance.locked) {
         return;
       }
-      await calls.open();
-      await messaging.open();
-      await groups?.open();
+      // Local MLS history must not wait for signaling or the first inbox fetch.
+      unawaited(groups?.open());
+      await Future.wait<void>([messaging.open(), calls.open()]);
       await _drainNotification();
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => unawaited(_drainGroupLink()),
@@ -834,12 +834,12 @@ class _LoomAppState extends State<LoomApp> with SingleTickerProviderStateMixin {
       if (!restored || !mounted || LoomAppLock.instance.locked) {
         return;
       }
+      unawaited(groups?.open());
       await messaging.refreshLocalMessages();
       if (!mounted || LoomAppLock.instance.locked) {
         return;
       }
       await calls.resumeAfterUnlock();
-      unawaited(groups?.open());
       await _drainNotification();
       unawaited(_drainGroupLink());
       _drainQuickReplies();
@@ -868,11 +868,12 @@ class _LoomAppState extends State<LoomApp> with SingleTickerProviderStateMixin {
                   child: LoomMessagingSyncHeartbeat(
                     shouldSync: _shouldBackgroundSync,
                     synchronize: () async {
-                      await Future.wait<void>([
-                        messaging.synchronize(),
-                        if (!LoomAppLock.instance.locked && groups != null)
-                          groups!.synchronize().then<void>((_) {}),
-                      ]);
+                      // Each controller coalesces its own requests. A slow group
+                      // inbox must not postpone the direct-message heartbeat.
+                      if (!LoomAppLock.instance.locked) {
+                        unawaited(groups?.synchronize());
+                        unawaited(messaging.synchronize());
+                      }
                     },
                     child: LoomGlassScope(
                       quality: glassQuality,

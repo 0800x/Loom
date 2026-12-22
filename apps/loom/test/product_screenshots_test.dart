@@ -79,6 +79,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Aria Kim'), findsOneWidget);
     await captureUxEvidence(tester, 'mobile-contacts-en');
+    final rail = find.byKey(const ValueKey('people-initials'));
+    expect(rail, findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('people-add')).hitTestable(),
+      findsOneWidget,
+    );
+    await tester.tapAt(tester.getBottomRight(rail) - const Offset(12, 5));
+    await tester.pumpAndSettle();
+    expect(find.text('Noah Hart'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
     await tester.enterText(find.byType(TextField).first, 'Aria');
     await tester.pumpAndSettle();
     expect(find.text('Amelia Reid'), findsNothing);

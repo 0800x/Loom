@@ -342,7 +342,7 @@ class LoomMessagingSessionController extends ChangeNotifier
   final _peerPresence = <String, LoomPeerPresence>{};
   Future<void>? _receiptFuture;
   Future<void>? _maintenanceFuture;
-  Future<void>? _catalogueFuture;
+  final syncActivity = ValueNotifier<bool>(false);
   DateTime? _lastDirectoryRefresh;
 
   LoomPeerPresence? presenceFor(String conversationId) =>
@@ -878,12 +878,7 @@ class LoomMessagingSessionController extends ChangeNotifier
       ownAddress,
       readable.map((m) => m.record.clientId),
     );
-    conversations = _store!
-        .listConversations()
-        .map(_decorateConversation)
-        .toList(growable: false);
-    localConversationStates = _store!.localConversationStates();
-    notifyListeners();
+    _refreshConversationPreferences();
     _scheduleSendDrain();
   }
 
@@ -1369,12 +1364,20 @@ class LoomMessagingSessionController extends ChangeNotifier
     if (_disposed || _engine == null) {
       return Future<void>.value();
     }
-    return _syncFuture ??= Future<void>.microtask(_synchronize).whenComplete(
-      () {
-        _syncFuture = null;
-        notifyIfPresentationChanged();
-      },
-    );
+    final pending = _syncFuture;
+    if (pending != null) {
+      return pending;
+    }
+    final attempt = _syncFuture = Future<void>.microtask(_synchronize)
+        .whenComplete(() {
+          _syncFuture = null;
+          if (!_disposed) {
+            syncActivity.value = false;
+          }
+          notifyIfPresentationChanged();
+        });
+    syncActivity.value = true;
+    return attempt;
   }
 
   Future<void> _synchronize() async {
@@ -1427,9 +1430,7 @@ class LoomMessagingSessionController extends ChangeNotifier
       _receiptFuture ??= _acknowledgeReadableMessages().whenComplete(
         () => _receiptFuture = null,
       );
-      _catalogueFuture ??= _refreshConversationCatalogue().whenComplete(
-        () => _catalogueFuture = null,
-      );
+
       _maintenanceFuture ??= _maintainInbox().whenComplete(
         () => _maintenanceFuture = null,
       );
@@ -1439,7 +1440,8 @@ class LoomMessagingSessionController extends ChangeNotifier
       }
       LoomDiagnostics.count(LoomFault.sync);
       final last = _lastServiceEvidence;
-      if (last == null ||
+      if (status == LoomMessagingSessionStatus.syncing ||
+          last == null ||
           DateTime.now().toUtc().difference(last) >
               const Duration(seconds: 15)) {
         status = LoomMessagingSessionStatus.offline;
@@ -1459,17 +1461,16 @@ class LoomMessagingSessionController extends ChangeNotifier
     try {
       final api = _api;
       if (api != null) {
-        final remote = await api.fetchConversations();
+        final remote = await api.fetchConversations().timeout(
+          const Duration(seconds: 8),
+        );
         if (_disposed) {
           return;
         }
         for (final conversation in remote) {
           _store?.upsertConversation(_decorateConversation(conversation));
         }
-        await _refreshLocal();
-        if (!_disposed) {
-          notifyIfPresentationChanged();
-        }
+        // Both callers publish one consistent snapshot after applying events.
       }
     } catch (_) {
       // The durable event stream remains usable during a catalogue outage.
@@ -3170,7 +3171,7 @@ class LoomMessagingSessionController extends ChangeNotifier
     _rememberStoredConversationTitles();
     _blockedSenders = _store?.blockedAddresses() ?? const {};
     localConversationStates = _store?.localConversationStates() ?? const {};
-    conversations = (_store?.listConversations() ?? const [])
+    final directSnapshot = (_store?.listConversations() ?? const [])
         .map(_decorateConversation)
         .toList(growable: false);
     final identity = onboarding.committedIdentity;
@@ -3189,7 +3190,7 @@ class LoomMessagingSessionController extends ChangeNotifier
     List<LoomDeviceKeyBundle>? freshOwnDevices;
     final next = <String, List<LoomVisibleMessage>>{};
     final nextFolds = <String, Map<String, LoomMessageFold>>{};
-    for (final conversation in conversations) {
+    for (final conversation in directSnapshot) {
       if (_disposed) {
         return;
       }
@@ -3425,7 +3426,10 @@ class LoomMessagingSessionController extends ChangeNotifier
     if (_disposed) {
       return;
     }
-    final decorated = conversations
+    if (readableEpoch != _readableEpoch || LoomAppLock.instance.locked) {
+      return;
+    }
+    final decorated = directSnapshot
         .map(_decorateConversation)
         .toList(growable: false);
     for (final conversation in decorated) {
@@ -3619,6 +3623,7 @@ class LoomMessagingSessionController extends ChangeNotifier
         _rememberConversationTitle(conversation);
       }
       conversations = updated;
+      _mergeGroups();
       if (!_disposed) {
         notifyListeners();
       }
@@ -3752,6 +3757,7 @@ class LoomMessagingSessionController extends ChangeNotifier
     _groupViews.clear();
     _groupMessageSources.clear();
     _disposed = true;
+    syncActivity.dispose();
     _engine?.dispose();
     ++_realtimeEpoch;
     _sendRetry?.cancel();
@@ -3867,8 +3873,9 @@ final class _LoomSendFallbackMessagingApi implements LoomMessagingApi {
   }
 
   @override
-  Future<LoomSyncPage> sync({String? cursor, int limit = 200}) =>
-      primary.sync(cursor: cursor, limit: limit);
+  Future<LoomSyncPage> sync({String? cursor, int limit = 200}) => primary
+      .sync(cursor: cursor, limit: limit)
+      .timeout(const Duration(seconds: 18));
 
   @override
   Future<void> markRead({

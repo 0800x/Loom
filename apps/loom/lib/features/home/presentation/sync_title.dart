@@ -21,13 +21,32 @@ class _SyncTitleState extends State<_SyncTitle> {
   @override
   void initState() {
     super.initState();
+    widget.messaging?.syncActivity.addListener(_activityChanged);
     _observe();
   }
 
   @override
   void didUpdateWidget(covariant _SyncTitle oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.messaging, widget.messaging)) {
+      oldWidget.messaging?.syncActivity.removeListener(_activityChanged);
+      widget.messaging?.syncActivity.addListener(_activityChanged);
+      _delay?.cancel();
+      _delay = null;
+      _showProgress = false;
+    }
     _observe();
+  }
+
+  void _activityChanged() {
+    if (!mounted) {
+      return;
+    }
+    final shown = _showProgress;
+    _observe();
+    if (shown != _showProgress) {
+      setState(() {});
+    }
   }
 
   void _observe() {
@@ -36,7 +55,8 @@ class _SyncTitleState extends State<_SyncTitle> {
       _delay = null;
       _showProgress = false;
     } else if (!_showProgress && _delay == null) {
-      _delay = Timer(const Duration(milliseconds: 450), () {
+      _delay = Timer(const Duration(milliseconds: 1200), () {
+        _delay = null;
         if (mounted && _busy) setState(() => _showProgress = true);
       });
     }
@@ -44,6 +64,7 @@ class _SyncTitleState extends State<_SyncTitle> {
 
   @override
   void dispose() {
+    widget.messaging?.syncActivity.removeListener(_activityChanged);
     _delay?.cancel();
     super.dispose();
   }

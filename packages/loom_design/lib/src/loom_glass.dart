@@ -119,16 +119,13 @@ class _GlassScopeState extends State<LoomGlassScope>
     if (_frames < 30) return;
     var next = _quality;
     if (_slow / _frames > .20) {
-      next = _quality == LoomGlassQuality.high
-          ? LoomGlassQuality.reduced
-          : LoomGlassQuality.disabled;
+      // Drop costly refraction, never the user's backdrop blur.
+      next = LoomGlassQuality.reduced;
       _healthyFrames = 0;
     } else if (_slow == 0) {
       _healthyFrames += _frames;
       if (_healthyFrames >= 480) {
-        next = _quality == LoomGlassQuality.disabled
-            ? LoomGlassQuality.reduced
-            : LoomGlassQuality.high;
+        next = LoomGlassQuality.high;
         _healthyFrames = 0;
       }
     } else {

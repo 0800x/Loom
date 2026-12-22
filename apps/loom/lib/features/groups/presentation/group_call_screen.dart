@@ -952,17 +952,26 @@ class LoomGroupCallSurface extends StatelessWidget {
                             // when the roster re-sorts between heartbeats.
                             SizedBox(
                               key: ValueKey('tile-${p.id}'),
-                              width: box.maxWidth > 600
-                                  ? (box.maxWidth -
-                                            (box.maxWidth > 900 ? 16 : 8)) /
-                                        (box.maxWidth > 900 ? 3 : 2)
-                                  : box.maxWidth,
-                              height: 220,
+                              width:
+                                  call.participants.length < 2 ||
+                                      box.maxWidth < 300
+                                  ? box.maxWidth
+                                  : box.maxWidth > 900
+                                  ? (box.maxWidth - 16) / 3
+                                  : (box.maxWidth - 8) / 2,
+                              height: call.participants.length == 1
+                                  ? 280
+                                  : box.maxWidth < 600
+                                  ? 186
+                                  : 230,
                               child: ClipRRect(
                                 borderRadius: BorderRadius.circular(20),
                                 child: Stack(
                                   fit: StackFit.expand,
                                   children: [
+                                    ColoredBox(
+                                      color: context.loom.surfaceElevated,
+                                    ),
                                     video(p.id) ??
                                         Center(
                                           child: LoomAvatar(
@@ -970,6 +979,21 @@ class LoomGroupCallSurface extends StatelessWidget {
                                             size: LoomSizing.largeAvatar,
                                           ),
                                         ),
+                                    const IgnorePointer(
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [
+                                              Colors.transparent,
+                                              Colors.black54,
+                                            ],
+                                            stops: [.57, 1],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
                                     if (speakers.contains(p.id))
                                       // Glow ring marks the active speaker.
                                       Positioned.fill(
