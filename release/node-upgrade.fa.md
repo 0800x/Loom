@@ -17,19 +17,19 @@
   set -euo pipefail
   umask 077
   case "$(uname -m)" in
-    x86_64) arch=amd64; pin=9984a586b45146eea9bd0f616e5fe894039df7df8a3fd8ee5b2e8dee0ecf9322 ;;
-    aarch64) arch=arm64; pin=5c8e0381ebd09b8c716e6e6db9045dc0bfb40c231ff6e32ce7bad785cf5f8978 ;;
+    x86_64) arch=amd64; pin=bdbbd7f56e698f252b842ba589cd67ae9044ef54c4e6d4042237176d1ddf74e0 ;;
+    aarch64) arch=arm64; pin=420f070f9256122e4ccee879fd18c55b69be0b3c1f1c00c8985fe4c1623e0bab ;;
     *) echo "Unsupported CPU" >&2; exit 1 ;;
   esac
-  work=$(mktemp -d /root/loom-0.6.15.XXXXXXXX)
+  work=$(mktemp -d /root/loom-0.6.16.XXXXXXXX)
   cd "$work"
   zip="Loom-Node-0.10.13-Manager-0.8.10-linux-${arch}.zip"
-  curl -fL --retry 2 -o "$zip" "https://github.com/0800x/Loom/releases/download/preview-0.6.15-1e0cf997c23f/$zip"
+  curl -fL --retry 2 -o "$zip" "https://github.com/0800x/Loom/releases/download/preview-0.6.16-9c54e21be7a4/$zip"
   printf '%s  %s\n' "$pin" "$zip" | sha256sum -c -
   unzip -q "$zip" -d package
   cd package
-  test "$(cat revision.txt)" = 1e0cf997c23f52c7934a9651a1f39ad8ee6ff830
-  test "$(cat version.txt)" = 0.6.15
+  test "$(cat revision.txt)" = 9c54e21be7a45f1ab05846d5ee67814732b8bea1
+  test "$(cat version.txt)" = 0.6.16
   bash node-candidate.sh --check
   printf 'cd %q\n' "$PWD"
 )
@@ -56,4 +56,4 @@ loom update --check
 - اگر خطای وجود بکاپ همان نسخه را دیدید، پوشهٔ بکاپ را پاک نکنید. وضعیت نسخهٔ فعلی و نصب قبلی را بررسی کنید.
 - برای بازگشت پس از نصب، در همان پوشهٔ بستهٔ تأییدشده `bash node-candidate.sh --rollback` را اجرا کنید. بازگشت تنظیمات و ایمیج، دیتابیس را بازیابی نمی‌کند.
 
-[راهنمای انگلیسی](node-upgrade.md) · [هش فایل‌ها](0.6.15-SHA256SUMS.txt)
+[راهنمای انگلیسی](node-upgrade.md) · [هش فایل‌ها](0.6.16-SHA256SUMS.txt)

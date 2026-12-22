@@ -5,12 +5,12 @@
 
 **پیام‌رسان اندروید و دسکتاپ با امکان راه‌اندازی سرور شخصی**
 
-[![0.6.15 Alpha](https://img.shields.io/badge/0.6.15-alpha-087F74)](https://github.com/0800x/Loom/releases/tag/preview-0.6.15-1e0cf997c23f)
+[![0.6.16 Alpha](https://img.shields.io/badge/0.6.16-alpha-087F74)](https://github.com/0800x/Loom/releases/tag/preview-0.6.16-9c54e21be7a4)
 [![Checks](https://img.shields.io/github/actions/workflow/status/0800x/Loom/checks.yml?branch=main&label=checks)](https://github.com/0800x/Loom/actions/workflows/checks.yml)
 [![Downloads](https://img.shields.io/github/downloads/0800x/Loom/total?color=087F74&label=downloads)](https://github.com/0800x/Loom/releases)
 [![Stars](https://img.shields.io/github/stars/0800x/Loom?color=4462AA)](https://github.com/0800x/Loom/stargazers)
 
-[English](README.md)　·　[Android](https://github.com/0800x/Loom/releases/download/preview-0.6.15-1e0cf997c23f/Loom-0.6.15-arm64-v8a.apk)　·　[Windows](https://github.com/0800x/Loom/releases/download/preview-0.6.15-1e0cf997c23f/Loom-0.6.15-windows-x64-installer.exe)　·　[macOS](https://github.com/0800x/Loom/releases/tag/preview-0.6.15-1e0cf997c23f)　·　[Linux](https://github.com/0800x/Loom/releases/download/preview-0.6.15-1e0cf997c23f/Loom-0.6.15-linux-x64.tar.gz)　·　[Node](docs/node-setup.fa.md)　·　[تلگرام](https://t.me/LoomMessanger)
+[English](README.md)　·　[Android](https://github.com/0800x/Loom/releases/download/preview-0.6.16-9c54e21be7a4/Loom-0.6.16-arm64-v8a.apk)　·　[Windows](https://github.com/0800x/Loom/releases/download/preview-0.6.16-9c54e21be7a4/Loom-0.6.16-windows-x64-installer.exe)　·　[macOS](https://github.com/0800x/Loom/releases/tag/preview-0.6.16-9c54e21be7a4)　·　[Linux](https://github.com/0800x/Loom/releases/download/preview-0.6.16-9c54e21be7a4/Loom-0.6.16-linux-x64.tar.gz)　·　[Node](docs/node-setup.fa.md)　·　[تلگرام](https://t.me/LoomMessanger)
 
 </div>
 
@@ -28,28 +28,28 @@
 
 وقتی ارتباط قطع می‌شود، پیام در صف گوشی می‌ماند. اگر سرور در دسترس باشد، می‌تواند پیام را تا زمان اتصال مخاطب نگه دارد. علامت ساعت یعنی پیام هنوز منتظر ارسال است. برای اطمینان از تحویل، رسید مقصد را بررسی کنید.
 
-## دانلود آلفای ۰.۶.۱۵ · ساخت ۵۲
+## دانلود آلفای ۰.۶.۱۶ · ساخت ۵۳
 
 | پلتفرم | فایل نصب | امضا |
 | --- | --- | --- |
-| Android | [ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.15-1e0cf997c23f/Loom-0.6.15-arm64-v8a.apk) · [ARMv7](https://github.com/0800x/Loom/releases/download/preview-0.6.15-1e0cf997c23f/Loom-0.6.15-armeabi-v7a.apk) · [x86_64](https://github.com/0800x/Loom/releases/download/preview-0.6.15-1e0cf997c23f/Loom-0.6.15-x86_64.apk) | امضای انتشار |
-| Windows | [x64 · EXE](https://github.com/0800x/Loom/releases/download/preview-0.6.15-1e0cf997c23f/Loom-0.6.15-windows-x64-installer.exe) · [Portable ZIP](https://github.com/0800x/Loom/releases/download/preview-0.6.15-1e0cf997c23f/Loom-0.6.15-windows-x64-portable.zip) | بدون امضا |
-| macOS | [Apple Silicon](https://github.com/0800x/Loom/releases/download/preview-0.6.15-1e0cf997c23f/Loom-0.6.15-macos-arm64-adhoc.dmg) · [Intel](https://github.com/0800x/Loom/releases/download/preview-0.6.15-1e0cf997c23f/Loom-0.6.15-macos-x64-adhoc.dmg) | امضای محلی، بدون تأیید اپل |
-| Linux | [x64 · tar.gz](https://github.com/0800x/Loom/releases/download/preview-0.6.15-1e0cf997c23f/Loom-0.6.15-linux-x64.tar.gz) | بدون امضا |
+| Android | [ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.16-9c54e21be7a4/Loom-0.6.16-arm64-v8a.apk) · [ARMv7](https://github.com/0800x/Loom/releases/download/preview-0.6.16-9c54e21be7a4/Loom-0.6.16-armeabi-v7a.apk) · [x86_64](https://github.com/0800x/Loom/releases/download/preview-0.6.16-9c54e21be7a4/Loom-0.6.16-x86_64.apk) | امضای انتشار |
+| Windows | [x64 · EXE](https://github.com/0800x/Loom/releases/download/preview-0.6.16-9c54e21be7a4/Loom-0.6.16-windows-x64-installer.exe) · [Portable ZIP](https://github.com/0800x/Loom/releases/download/preview-0.6.16-9c54e21be7a4/Loom-0.6.16-windows-x64-portable.zip) | بدون امضا |
+| macOS | [Apple Silicon](https://github.com/0800x/Loom/releases/download/preview-0.6.16-9c54e21be7a4/Loom-0.6.16-macos-arm64-adhoc.dmg) · [Intel](https://github.com/0800x/Loom/releases/download/preview-0.6.16-9c54e21be7a4/Loom-0.6.16-macos-x64-adhoc.dmg) | امضای محلی، بدون تأیید اپل |
+| Linux | [x64 · tar.gz](https://github.com/0800x/Loom/releases/download/preview-0.6.16-9c54e21be7a4/Loom-0.6.16-linux-x64.tar.gz) | بدون امضا |
 
-[سایر معماری‌ها، نسخه‌های پرتابل و SHA256SUMS](https://github.com/0800x/Loom/releases/tag/preview-0.6.15-1e0cf997c23f)
+[سایر معماری‌ها، نسخه‌های پرتابل و SHA256SUMS](https://github.com/0800x/Loom/releases/tag/preview-0.6.16-9c54e21be7a4)
 
 ### اجزای مخزن
 
 | بخش | سورس و بیلدها |
 | --- | --- |
 | [Messenger](apps/loom) | [Android](https://github.com/0800x/Loom/actions/workflows/android.yml) · [Windows / macOS / Linux](https://github.com/0800x/Loom/actions/workflows/packages.yml) |
-| [Home Node](services/loom_server) · 0.10.13 | [Linux x64](https://github.com/0800x/Loom/releases/download/preview-0.6.15-1e0cf997c23f/Loom-0.6.15-node-linux-amd64-source-bundle.tar.gz) · [ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.15-1e0cf997c23f/Loom-0.6.15-node-linux-arm64-source-bundle.tar.gz) · [Windows](https://github.com/0800x/Loom/releases/download/preview-0.6.15-1e0cf997c23f/Loom-0.6.15-node-windows-amd64-source-bundle.zip) |
-| [Manager](tools/loom_node_manager) · 0.8.10 | [Linux x64](https://github.com/0800x/Loom/releases/download/preview-0.6.15-1e0cf997c23f/Loom-0.6.15-manager-linux-amd64) · [ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.15-1e0cf997c23f/Loom-0.6.15-manager-linux-arm64) · [Windows](https://github.com/0800x/Loom/releases/download/preview-0.6.15-1e0cf997c23f/Loom-0.6.15-manager-windows-amd64.exe) |
+| [Home Node](services/loom_server) · 0.10.13 | [Linux x64](https://github.com/0800x/Loom/releases/download/preview-0.6.16-9c54e21be7a4/Loom-0.6.16-node-linux-amd64-source-bundle.tar.gz) · [ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.16-9c54e21be7a4/Loom-0.6.16-node-linux-arm64-source-bundle.tar.gz) · [Windows](https://github.com/0800x/Loom/releases/download/preview-0.6.16-9c54e21be7a4/Loom-0.6.16-node-windows-amd64-source-bundle.zip) |
+| [Manager](tools/loom_node_manager) · 0.8.10 | [Linux x64](https://github.com/0800x/Loom/releases/download/preview-0.6.16-9c54e21be7a4/Loom-0.6.16-manager-linux-amd64) · [ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.16-9c54e21be7a4/Loom-0.6.16-manager-linux-arm64) · [Windows](https://github.com/0800x/Loom/releases/download/preview-0.6.16-9c54e21be7a4/Loom-0.6.16-manager-windows-amd64.exe) |
 | [Node UI](apps/loom_node_ui) | سورس فلاتر |
 | [Shared packages](packages) | [CI](https://github.com/0800x/Loom/actions/workflows/checks.yml) · [Docs](docs/README.md) |
 
-**[ارتقای سرور لینوکسی موجود](release/node-upgrade.fa.md)** · [amd64](https://github.com/0800x/Loom/releases/download/preview-0.6.15-1e0cf997c23f/Loom-Node-0.10.13-Manager-0.8.10-linux-amd64.zip) · [arm64](https://github.com/0800x/Loom/releases/download/preview-0.6.15-1e0cf997c23f/Loom-Node-0.10.13-Manager-0.8.10-linux-arm64.zip)
+**[ارتقای سرور لینوکسی موجود](release/node-upgrade.fa.md)** · [amd64](https://github.com/0800x/Loom/releases/download/preview-0.6.16-9c54e21be7a4/Loom-Node-0.10.13-Manager-0.8.10-linux-amd64.zip) · [arm64](https://github.com/0800x/Loom/releases/download/preview-0.6.16-9c54e21be7a4/Loom-Node-0.10.13-Manager-0.8.10-linux-arm64.zip)
 
 **قبل از ارتقا نسخهٔ پشتیبان بگیرید.** برنامه را روی نسخهٔ قبلی نصب کنید. عبارت بازیابی به‌تنهایی تاریخچهٔ گفتگو را برنمی‌گرداند.
 
@@ -63,6 +63,7 @@
 
 ## در این نسخه امتحان کنید
 
+- **مخاطبین** انگشتتان را روی حروف سمت راست بکشید یا نام و نشانی را جستجو کنید. با پیمایش به بالا دکمهٔ افزودن برمی‌گردد.
 - **گروه‌ها** در گروه روی گوشی تلفن بزنید. مدیر می‌تواند شروع تماس را برای همه فعال کند. ورود اختیاری است و میکروفن و دوربین در ابتدا خاموش‌اند.
 
 [نمای پخش‌کننده و صف موسیقی دسکتاپ](docs/screenshots/0.6.14/desktop-light-music-player-en.png)
@@ -88,7 +89,7 @@
 
 ## راه‌اندازی سرور
 
-برای واگذاری شروع تماس به اعضا، سرور را به Node 0.10.13 ارتقا دهید. [سرویس تماس گروهی](docs/group-calls.md) جداگانه فعال می‌شود. برای استفاده از دستور `loom update` ابتدا [راهنمای ارتقای دستی](release/node-upgrade.fa.md) به Manager 0.8.10 را دنبال کنید. دریافت بسته‌های آزمایشی به انتخاب مدیر سرور فعال می‌شود.
+اگر سرور نسخهٔ 0.10.13 دارد، ارتقا لازم نیست. برای تنظیم مجوز شروع تماس به همین نسخه یا جدیدتر نیاز دارید. [سرویس تماس گروهی](docs/group-calls.md) جداگانه فعال می‌شود. برای استفاده از دستور `loom update` ابتدا [راهنمای ارتقای دستی](release/node-upgrade.fa.md) به Manager 0.8.10 را دنبال کنید. دریافت بسته‌های آزمایشی به انتخاب مدیر سرور فعال می‌شود.
 
 [نصب سرور، دامنه و به‌روزرسانی](docs/node-setup.fa.md) · [مستندات](docs/README.md) · [مجوز](LICENSE) · [حمایت از پروژه](https://nowpayments.io/donation/loom)
 
