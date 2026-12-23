@@ -1,23 +1,14 @@
-# Loom 0.6.16 Alpha · Build 53
+## Loom 0.6.17 · Alpha 54
 
-[Android](https://github.com/0800x/Loom/releases/download/preview-0.6.16-9c54e21be7a4/Loom-0.6.16-arm64-v8a.apk) · [Windows](https://github.com/0800x/Loom/releases/download/preview-0.6.16-9c54e21be7a4/Loom-0.6.16-windows-x64-installer.exe) · [Mac Apple Silicon](https://github.com/0800x/Loom/releases/download/preview-0.6.16-9c54e21be7a4/Loom-0.6.16-macos-arm64-adhoc.dmg) · [Mac Intel](https://github.com/0800x/Loom/releases/download/preview-0.6.16-9c54e21be7a4/Loom-0.6.16-macos-x64-adhoc.dmg) · [Linux](https://github.com/0800x/Loom/releases/download/preview-0.6.16-9c54e21be7a4/Loom-0.6.16-linux-x64.tar.gz)
+[Windows x64 Home Node setup](https://github.com/0800x/Loom/releases/download/preview-0.6.17-d1efba57a1f9/Loom-0.6.17-node-windows-x64-setup.exe) · [Linux x64](https://github.com/0800x/Loom/releases/download/preview-0.6.17-d1efba57a1f9/Loom-0.6.17-node-linux-amd64-easy.tar.gz) · [Linux ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.17-d1efba57a1f9/Loom-0.6.17-node-linux-arm64-easy.tar.gz) · [Install and update](https://github.com/0800x/Loom/blob/preview-0.6.17-d1efba57a1f9/README.md#host-a-home-node)
 
-## Chats and groups
-
-Loom starts loading group history alongside direct chats. Opening a direct chat or resolving a contact name keeps the group list intact. A slow group request no longer holds up the next direct inbox check. Sync progress now clears even when the inbox has no new messages.
-
-## Contacts and calls
-
-- Drag on the slim alphabet rail to jump to an initial. The letter expands while you scroll. Search by name or address and scroll up to reveal the floating add button.
-- Video calls have a glass header, a compact control dock and a draggable camera preview. Group calls fit multiple video tiles across phone screens.
-- Automatic effects keep backdrop blur during slow frames. You can still switch glass off in Appearance.
-
-No Node update is required from 0.10.13. Back up before installing over the previous client. Windows and Linux packages are unsigned. macOS uses ad hoc signatures without notarization.
+- Run a private LAN node with SQLite, registration approval and HTTPS on a private IPv4 address. Compare the certificate fingerprint on each client. Calls and federation require a full deployment.
+- Manager 0.8.11 distinguishes opted-in Linux previews from production updates. Back up before upgrading.
+- Resize and reset the desktop chat list, try eight colour themes and preview folder tabs. Contact actions have updated spacing.
+- Android APKs are release signed. Windows packages are unsigned. macOS builds are ad hoc. Check SHA256SUMS.
 
 ## فارسی
 
-گروه‌ها هم‌زمان با گفتگوهای خصوصی بارگذاری می‌شوند. باز کردن گفتگوی خصوصی و به‌روزرسانی نام مخاطب دیگر گروه‌ها را از فهرست حذف نمی‌کند. نمایش همگام‌سازی با پایان درخواست پاک می‌شود.
+[نصب و ارتقا](https://github.com/0800x/Loom/blob/preview-0.6.17-d1efba57a1f9/README.fa.md) · سرور سبک شبکهٔ داخلی در ویندوز و لینوکس بدون دامنه اجرا می‌شود. اثر انگشت گواهی را پیش از تأیید بررسی کنید. برای تماس و فدراسیون نصب کامل لازم است. از داده‌ها پیش از ارتقا پشتیبان بگیرید.
 
-با کشیدن انگشت روی حروف سمت راست به بخش دلخواه مخاطبین بروید. با پیمایش به بالا دکمهٔ افزودن دوباره ظاهر می‌شود. هدر و کنترل‌های تماس تصویری و چیدمان تماس گروهی تغییر کرده‌اند. هنگام افت فریم، بلور پس‌زمینه روشن می‌ماند.
-
-اگر نود شما نسخهٔ 0.10.13 است نیازی به ارتقا ندارید. قبل از نصب روی نسخهٔ قبلی پشتیبان بگیرید.
+این نسخه هشت تم رنگی، پیش‌نمایش پوشه‌ها، اصلاح دکمه‌های مخاطبین و میانبرهای تازهٔ دسکتاپ را دارد.

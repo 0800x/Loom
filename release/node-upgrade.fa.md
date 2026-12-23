@@ -1,12 +1,12 @@
 # ارتقای سرور لینوکسی لوم
 
-برای اینکه مدیر گروه بتواند اجازهٔ شروع تماس را به اعضا بدهد، نود را به‌روز کنید. اگر سرویس تماس فعال نیست، پس از ارتقا در مدیر سرور از بخش **Calls → Set up group calls** آن را [راه‌اندازی کنید](../docs/group-calls.md). این راهنما برای نصب موجود و سالم در `/opt/loom-node` با Docker Compose v2 است. نسخهٔ نود 0.10.13 و نسخهٔ مدیر 0.8.10 است. سرور ویندوز مسیر دیگری دارد.
+برای اینکه مدیر گروه بتواند اجازهٔ شروع تماس را به اعضا بدهد، نود را به‌روز کنید. اگر سرویس تماس فعال نیست، پس از ارتقا در مدیر سرور از بخش **Calls → Set up group calls** آن را [راه‌اندازی کنید](../docs/group-calls.md). این راهنما برای نصب موجود و سالم در `/opt/loom-node` با Docker Compose v2 است. نسخهٔ نود 0.10.14 و نسخهٔ مدیر 0.8.11 است. سرور ویندوز مسیر دیگری دارد.
 
 ## قبل از شروع
 
 اگر قبلاً دریافت نسخه‌های آزمایشی را فعال کرده‌اید، ابتدا فقط `sudo loom update --check` را اجرا کنید. در صورت نمایش بستهٔ جدید، بعد از پشتیبان‌گیری و در زمان مناسب با `sudo loom update` نصب کنید. اگر پیغام نبود نسخهٔ جدید را گرفتید، همان بسته را دستی نصب نکنید.
 
-در نسخه‌های قدیمی مدیر، دستور آپدیت وجود ندارد. خطای `invalid publisher metadata` یعنی کانال انتشار نتوانسته اطلاعات ناشر را تأیید کند. وضعیت به‌روزرسانی در داشبورد مدیر مربوط به کانال اصلی است و لزوماً بسته‌های آلفای کلاینت را نشان نمی‌دهد.
+در نسخه‌های قدیمی مدیر، دستور آپدیت وجود ندارد. خطای `invalid publisher metadata` یعنی کانال انتشار نتوانسته اطلاعات ناشر را تأیید کند. در مدیر 0.8.11 در صورت فعال بودن دریافت آلفا، وضعیت همین کانال در داشبورد نمایش داده می‌شود.
 
 ## دریافت و بررسی بستهٔ آلفا
 
@@ -17,19 +17,19 @@
   set -euo pipefail
   umask 077
   case "$(uname -m)" in
-    x86_64) arch=amd64; pin=bdbbd7f56e698f252b842ba589cd67ae9044ef54c4e6d4042237176d1ddf74e0 ;;
-    aarch64) arch=arm64; pin=420f070f9256122e4ccee879fd18c55b69be0b3c1f1c00c8985fe4c1623e0bab ;;
+    x86_64) arch=amd64; pin=4d63195bb52c94fda25272df25230ccd16ed180961cc8112bbfa54b5b289326a ;;
+    aarch64) arch=arm64; pin=9c7951cefd2d6bcd5e398e20f2f2a8edc08a356436913a0967204903d4cdae6d ;;
     *) echo "Unsupported CPU" >&2; exit 1 ;;
   esac
-  work=$(mktemp -d /root/loom-0.6.16.XXXXXXXX)
+  work=$(mktemp -d /root/loom-0.6.17.XXXXXXXX)
   cd "$work"
-  zip="Loom-Node-0.10.13-Manager-0.8.10-linux-${arch}.zip"
-  curl -fL --retry 2 -o "$zip" "https://github.com/0800x/Loom/releases/download/preview-0.6.16-9c54e21be7a4/$zip"
+  zip="Loom-Node-0.10.14-Manager-0.8.11-linux-${arch}.zip"
+  curl -fL --retry 2 -o "$zip" "https://github.com/0800x/Loom/releases/download/preview-0.6.17-d1efba57a1f9/$zip"
   printf '%s  %s\n' "$pin" "$zip" | sha256sum -c -
   unzip -q "$zip" -d package
   cd package
-  test "$(cat revision.txt)" = 9c54e21be7a45f1ab05846d5ee67814732b8bea1
-  test "$(cat version.txt)" = 0.6.16
+  test "$(cat revision.txt)" = d1efba57a1f9b8c3fa4afa068cc5ccdf0281fa3f
+  test "$(cat version.txt)" = 0.6.17
   bash node-candidate.sh --check
   printf 'cd %q\n' "$PWD"
 )
@@ -56,4 +56,4 @@ loom update --check
 - اگر خطای وجود بکاپ همان نسخه را دیدید، پوشهٔ بکاپ را پاک نکنید. وضعیت نسخهٔ فعلی و نصب قبلی را بررسی کنید.
 - برای بازگشت پس از نصب، در همان پوشهٔ بستهٔ تأییدشده `bash node-candidate.sh --rollback` را اجرا کنید. بازگشت تنظیمات و ایمیج، دیتابیس را بازیابی نمی‌کند.
 
-[راهنمای انگلیسی](node-upgrade.md) · [هش فایل‌ها](0.6.16-SHA256SUMS.txt)
+[راهنمای انگلیسی](node-upgrade.md) · [هش فایل‌ها](0.6.17-SHA256SUMS.txt)

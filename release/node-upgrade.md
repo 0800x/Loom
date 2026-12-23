@@ -1,6 +1,6 @@
 # Linux Node updates
 
-Loom 0.6.16 bundles Manager 0.8.10. [راهنمای فارسی](node-upgrade.fa.md) Node 0.10.13 adds the per-group setting for members to start calls. After upgrading, check **Calls → Set up group calls** in the Manager. [LiveKit setup](../docs/group-calls.md) is separate.
+Loom 0.6.17 bundles Manager 0.8.11. [راهنمای فارسی](node-upgrade.fa.md) Node 0.10.14 includes local HTTPS support for standalone installations. After upgrading, check **Calls → Set up group calls** in the Manager. [LiveKit setup](../docs/group-calls.md) is separate.
 
 The older CLI has no update command. The publisher channel selects dedicated Node releases. It deliberately ignores client preview tags. An existing preview image also used to prevent the next ZIP upgrade from finding the image line in Compose.
 
@@ -31,4 +31,4 @@ From then on, run `loom update` to install a newer preview. The CLI uses the fix
 
 Keep the matching ZIP and run `bash node-candidate.sh --rollback` as root from its verified extraction directory. This restores the previous Compose file, Manager and any saved CLI state. It does not restore database contents.
 
-A production installation with the new CLI and Manager and no preview opt-in uses the protected Node channel for `loom update --check` and `loom update`. The Manager dashboard also checks the production channel. Do not remove the approval ledger or replace the policy to work around an update error.
+A production installation with the new CLI and Manager and no preview opt-in uses the protected Node channel for `loom update --check` and `loom update`. The dashboard checks the selected channel. The preview installer runs only through the CLI. Do not remove the approval ledger or replace the policy to work around an update error.

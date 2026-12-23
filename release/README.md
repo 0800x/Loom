@@ -19,11 +19,11 @@ manifests include the product version, platform, architecture and signing mode.
 
 ## What's included
 
-See [the 0.6.17 release notes](DRAFT.md) for conversation, media and calling changes. The signed Android workflow produces three ABI-specific APKs plus SHA256SUMS. The packaging workflow builds desktop clients and Node bundles on version changes or manual dispatch. The separate preview workflow checks the three main runs in [preview.json](preview.json) before publishing a GitHub prerelease.
+See [the 0.6.17 release notes](DRAFT.md) for LAN setup, Manager, desktop and appearance changes. The signed Android workflow produces three ABI-specific APKs plus SHA256SUMS. The packaging workflow builds desktop clients and Node bundles on version changes or manual dispatch. The separate preview workflow checks the three main runs in [preview.json](preview.json) before publishing a GitHub prerelease.
 
 ## Compatibility and release status
 
-Application ID: `app.loom.messenger`; Node home: `/opt/loom-node`.
+Application ID: `app.loom.messenger`; Docker Node home: `/opt/loom-node`. See [standalone data paths](../README.md#host-a-home-node).
 The alpha uses the Loom protocol, discovery and recovery namespaces. It does not
 silently import, delete or replace another application's identity or data.
 Keep recovery exports; see [compatibility](../docs/compatibility.md).
