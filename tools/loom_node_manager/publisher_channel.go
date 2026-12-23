@@ -77,7 +77,7 @@ func parsePublisherRelease(body []byte) (publisherRelease, error) {
 	decoder := json.NewDecoder(bytes.NewReader(body))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&release); err != nil {
-		return release, fmt.Errorf("invalid publisher metadata")
+		return release, fmt.Errorf("invalid publisher metadata: check the Node release channel and manager version")
 	}
 	if decoder.Decode(&struct{}{}) != io.EOF || release.Schema != 1 || release.Repository != defaultUpdateRepository || release.Branch != defaultUpdateBranch || !regexp.MustCompile(`^[a-f0-9]{40}$`).MatchString(release.Revision) || !regexp.MustCompile(`^[a-f0-9]{64}$`).MatchString(release.SHA256) || release.Sequence == 0 {
 		return release, fmt.Errorf("publisher metadata does not identify an approved Loom source")

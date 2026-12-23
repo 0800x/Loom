@@ -145,6 +145,64 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel> {
       _section(context, tr(context, 'Theme', 'تم'), _themeCards(context)),
       _section(
         context,
+        tr(context, 'Colour themes', 'تم‌های رنگی'),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final preset in [
+                (tr(context, 'Iris', 'زنبق'), LoomThemeMode.light, 0xFF7351C9),
+                (tr(context, 'Tide', 'موج'), LoomThemeMode.dark, 0xFF46D7CB),
+                (
+                  tr(context, 'Cherry', 'گیلاس'),
+                  LoomThemeMode.light,
+                  0xFFB32A58,
+                ),
+                (tr(context, 'Ember', 'اخگر'), LoomThemeMode.oled, 0xFFFFA369),
+                (tr(context, 'Moss', 'خزه'), LoomThemeMode.light, 0xFF367A48),
+                (tr(context, 'Polar', 'قطبی'), LoomThemeMode.oled, 0xFF82BAFF),
+                (tr(context, 'Plum', 'آلو'), LoomThemeMode.dark, 0xFFE6A5FF),
+                (tr(context, 'Honey', 'عسل'), LoomThemeMode.dark, 0xFFEAC064),
+              ])
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 10),
+                  child: ChoiceChip(
+                    showCheckmark: false,
+                    label: Text(preset.$1),
+                    avatar: CircleAvatar(
+                      backgroundColor: Color(preset.$3),
+                      child: Icon(
+                        preset.$2 == LoomThemeMode.light
+                            ? LoomIcons.light_mode_outlined
+                            : LoomIcons.dark_mode_outlined,
+                        size: 14,
+                        color: preset.$2 == LoomThemeMode.light
+                            ? Colors.white
+                            : Colors.black,
+                      ),
+                    ),
+                    selected:
+                        widget.mode == preset.$2 &&
+                        appearance?.accent == preset.$3,
+                    onSelected: appearance?.onAccentChanged == null
+                        ? null
+                        : (_) {
+                            widget.onThemeChanged(preset.$2);
+                            appearance!.onAccentChanged!(preset.$3);
+                          },
+                  ),
+                ),
+            ],
+          ),
+        ),
+        detail: tr(
+          context,
+          'Sets the display mode and accent. Keeps your wallpaper.',
+          'حالت نمایش و رنگ اصلی عوض می‌شوند و پس‌زمینه حفظ می‌شود.',
+        ),
+      ),
+      _section(
+        context,
         tr(context, 'Music player', 'پخش‌کنندهٔ موسیقی'),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

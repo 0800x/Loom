@@ -12,7 +12,7 @@ permissions:
 env:
   FLUTTER_VERSION: '3.47.0'
   XCODE_VERSION: '26.3'
-  LOOM_VERSION: '0.6.16'
+  LOOM_VERSION: '0.6.17'
 jobs:
   preflight:
     runs-on: ubuntu-24.04
@@ -266,6 +266,30 @@ jobs:
           if (-not $compiler) { throw 'Installer compiler not found' }
           & $compiler.FullName "/DReleaseVersion=$env:LOOM_VERSION" release/windows-installer.iss
           if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed' }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        if: matrix.platform == 'windows'
+        with:
+          node-version: '24'
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        if: matrix.platform == 'windows'
+        with:
+          go-version: '1.27.2'
+          cache: false
+      - name: Install and probe standalone Windows Node
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          python scripts/easy-node/bundle.py
+          if ($LASTEXITCODE -ne 0) { throw 'Server bundle failed' }
+          $compiler = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup *\ISCC.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $compiler) { throw 'Installer compiler not found' }
+          & $compiler.FullName "/DReleaseVersion=$env:LOOM_VERSION" "/DBundleDir=$env:RUNNER_TEMP\LoomEasy" release/windows-node.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed' }
+          $setup = "dist\Loom-$env:LOOM_VERSION-node-windows-x64-setup.exe"
+          $check = Start-Process $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$env:RUNNER_TEMP\installed" -Wait -PassThru
+          if ($check.ExitCode -ne 0) { throw 'Setup failed' }
+          & "$env:RUNNER_TEMP\installed\node.exe" --experimental-strip-types "$env:RUNNER_TEMP\installed\easy.mjs" --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Installed HTTPS probe failed' }
       - name: Package full unsigned macOS .app
         if: matrix.platform == 'macos'
         shell: bash
@@ -309,7 +333,7 @@ jobs:
           if-no-files-found: ignore
   node:
     needs: preflight
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     strategy:
       fail-fast: false
       matrix:
@@ -334,6 +358,15 @@ jobs:
           GOARCH: ${{ matrix.arch }}
           CGO_ENABLED: '0'
         run: python scripts/package-node.py '${{ matrix.os }}' '${{ matrix.arch }}'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        if: matrix.os == 'linux'
+        with:
+          node-version: '24'
+      - name: Bundle and probe Linux Home Node
+        if: matrix.os == 'linux'
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: python scripts/easy-node/bundle.py
       - run: |
           python scripts/audit-artifact.py dist
           python scripts/release.py manifest --directory dist --platform 'node-${{ matrix.os }}' --arch '${{ matrix.arch }}' --signing unsigned-engineering --toolchain 'go=go version'

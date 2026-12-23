@@ -783,7 +783,9 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
                                               person.displayName,
                                               person.identityId,
                                             ),
-                                      trailing: IconButton(
+                                      trailing: IconButton.filledTonal(
+                                        padding: EdgeInsets.zero,
+                                        alignment: Alignment.center,
                                         tooltip:
                                             people.isContact(
                                               person.canonicalAddress,
@@ -983,6 +985,8 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
                                                     LoomContactSecurityState
                                                         .changed)
                                               IconButton(
+                                                padding: EdgeInsets.zero,
+                                                alignment: Alignment.center,
                                                 tooltip: tr(
                                                   context,
                                                   'Call',
@@ -1054,13 +1058,13 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
                                             child: AnimatedContainer(
                                               duration: duration,
                                               curve: Curves.easeOutCubic,
-                                              width: hidden ? 26 : 58,
-                                              height: 58,
+                                              width: hidden ? 26 : 56,
+                                              height: 56,
                                               clipBehavior: Clip.antiAlias,
                                               decoration: BoxDecoration(
                                                 borderRadius:
                                                     BorderRadius.circular(
-                                                      hidden ? 12 : 29,
+                                                      hidden ? 12 : 22,
                                                     ),
                                               ),
                                               child: child,
@@ -1071,12 +1075,23 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
                                     );
                                   },
                                   child: LoomGlassSurface(
-                                    radius: 29,
+                                    radius: 22,
                                     liveBackdrop: true,
                                     shadow: false,
                                     tint: p.primary.withValues(alpha: .18),
                                     child: IconButton(
                                       key: const ValueKey('people-add'),
+                                      padding: EdgeInsets.zero,
+                                      alignment: Alignment.center,
+                                      style: IconButton.styleFrom(
+                                        backgroundColor: p.primary,
+                                        foregroundColor: p.onPrimary,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            22,
+                                          ),
+                                        ),
+                                      ),
                                       tooltip: tr(
                                         context,
                                         'Add contact',
@@ -1085,8 +1100,8 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
                                       onPressed: _newContact,
                                       icon: Icon(
                                         LoomIcons.person_add_alt_rounded,
-                                        size: 26,
-                                        color: p.primary,
+                                        size: 24,
+                                        color: p.onPrimary,
                                       ),
                                     ),
                                   ),

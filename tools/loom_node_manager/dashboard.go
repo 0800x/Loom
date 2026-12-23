@@ -31,7 +31,7 @@ type dashboardModel struct {
 }
 
 func initialDashboardModel(mgr manager) dashboardModel { return dashboardModel{inner: initialModel(mgr), updateBusy: true, refreshBusy: true, tlsBusy: true, statsBusy: true, updateStage: "Checking for updates"} }
-func checkUpdateCmd(mgr manager) tea.Cmd { return func() tea.Msg { return updateCheckMsg{status: checkNodeUpdate(mgr)} } }
+func checkUpdateCmd(mgr manager) tea.Cmd { return func() tea.Msg { return updateCheckMsg{status: checkDashboardUpdate(mgr)} } }
 func waitUpdateEventCmd(events <-chan tea.Msg) tea.Cmd { return func() tea.Msg { if events == nil { return nil }; msg, ok := <-events; if !ok { return nil }; return msg } }
 func updateLabel(status updateStatus) string { if status.AvailableVersion != "" { return status.AvailableVersion + " • " + shortCommit(status.AvailableCommit) }; return shortCommit(status.AvailableCommit) }
 func updateCheckTickCmd() tea.Cmd { return tea.Tick(updateCheckInterval, func(time.Time) tea.Msg { return updateCheckTickMsg{} }) }
@@ -136,7 +136,7 @@ func (m dashboardModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		switch msg.status.State {
 		case "update_available":
 			m.inner.message = "Selected revision: " + updateLabel(msg.status) + ". Open Updates to install it manually or repair a mismatched Node."
-		case "approval_required", "preview":
+		case "approval_required", "preview", "preview_current", "preview_available", "preview_failed":
 			m.inner.message = msg.status.Detail
 		case "up_to_date":
 			if pages[m.inner.page] == "Updates" {

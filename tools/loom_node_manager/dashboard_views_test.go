@@ -178,3 +178,16 @@ func TestInstallActionUsesSelectionBeforeUpdatingUIState(t *testing.T) {
 		t.Fatalf("the reviewed selection was replaced by UI state: %+v", message)
 	}
 }
+
+func TestPreviewCheckSeparateFromProductionInstaller(t *testing.T) {
+	for line, state := range map[string]string{
+		"No newer Linux preview available": "preview_current",
+		"Available preview-0.6.17-123456789abc • Loom-Node-0.10.14-Manager-0.8.11-linux-amd64.zip": "preview_available",
+		"unexpected\noutput": "preview_failed",
+	} {
+		got := previewResult(updateStatus{}, line)
+		if got.State != state || got.AvailableCommit != "" {
+			t.Fatal(got)
+		}
+	}
+}

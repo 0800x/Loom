@@ -1,0 +1,41 @@
+"""Bundle the host runtime and locked production dependencies, then probe TLS."""
+from pathlib import Path
+import os
+import shutil
+import subprocess
+import tarfile
+
+root = Path(__file__).resolve().parents[2]
+src = root / 'services/loom_server'
+out = Path(os.environ['RUNNER_TEMP']) / 'LoomEasy'
+win = os.name == 'nt'
+suffix = '.exe' if win else ''
+node = Path(shutil.which('node')).resolve()
+out.mkdir()
+shutil.copytree(src / 'src', out / 'src')
+for path in [src / 'package.json', src / 'package-lock.json', root / 'LICENSE',
+             root / 'COPYRIGHT', root / 'scripts/easy-node/easy.mjs']:
+    shutil.copy2(path, out)
+(out / '.loom-build-commit').write_text(os.environ['GITHUB_SHA'])
+shutil.copy2(node, out / node.name)
+license_file = next((p / 'LICENSE' for p in (node.parent, node.parent.parent)
+                    if (p / 'LICENSE').is_file()), None)
+if license_file:
+    shutil.copy2(license_file, out / 'NODE-LICENSE.txt')
+else:
+    import urllib.request
+    version = subprocess.check_output([node, '-v'], text=True).strip()
+    with urllib.request.urlopen(f'https://raw.githubusercontent.com/nodejs/node/{version}/LICENSE',timeout=30) as f:
+        (out/'NODE-LICENSE.txt').write_bytes(f.read())
+subprocess.run(['go', 'build', '-trimpath', '-o', out / ('issue'+suffix),
+                root / 'scripts/easy-node/certificate.go'], check=True, env={**os.environ,'CGO_ENABLED':'0'})
+subprocess.run([shutil.which('npm'), 'ci', '--ignore-scripts', '--omit=dev',
+                '--no-audit', '--no-fund'], cwd=out, check=True)
+shutil.rmtree(out/'node_modules/.bin', ignore_errors=True)
+subprocess.run([out/node.name, '--experimental-strip-types', out/'easy.mjs','--self-test'],
+               cwd=out, timeout=60, check=True)
+if not win:
+    name = f"Loom-{os.environ['LOOM_VERSION']}-node-linux-{os.environ['ARCH']}-easy.tar.gz"
+    with tarfile.open(root/'dist'/name,'w:gz') as archive:
+        for path in out.iterdir():
+            archive.add(path,arcname=path.name)

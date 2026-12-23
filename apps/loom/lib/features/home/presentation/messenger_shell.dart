@@ -159,7 +159,7 @@ class _MessengerShellState extends State<MessengerShell> {
   int selected = 0;
   bool compactConversationVisible = false;
   bool detailsVisible = true;
-  double _listWidth = 320;
+  double _listWidth = 348;
   bool _opened = false;
   String? _selectedConversationId;
   final _drafts = _ConversationDrafts();
@@ -253,6 +253,13 @@ class _MessengerShellState extends State<MessengerShell> {
 
     return CallbackShortcuts(
       bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyN, meta: true): () =>
+            unawaited(_newChat()),
+        const SingleActivator(LogicalKeyboardKey.comma, meta: true): () =>
+            _selectDestination(3),
+        const SingleActivator(LogicalKeyboardKey.comma, control: true): () =>
+            _selectDestination(3),
+
         const SingleActivator(LogicalKeyboardKey.keyN, control: true): () =>
             unawaited(_newChat()),
         const SingleActivator(LogicalKeyboardKey.digit1, control: true): () =>
@@ -296,7 +303,7 @@ class _MessengerShellState extends State<MessengerShell> {
         expanded: (_) => _WideLayout(
           listWidth: _listWidth,
           onResizeList: (delta) =>
-              setState(() => _listWidth = (_listWidth + delta).clamp(260, 420)),
+              setState(() => _listWidth = (_listWidth + delta).clamp(280, 480)),
           preview: preview,
           drafts: _drafts,
           messaging: messaging,
@@ -311,7 +318,7 @@ class _MessengerShellState extends State<MessengerShell> {
         ultraWide: (_) => _WideLayout(
           listWidth: _listWidth,
           onResizeList: (delta) =>
-              setState(() => _listWidth = (_listWidth + delta).clamp(260, 420)),
+              setState(() => _listWidth = (_listWidth + delta).clamp(280, 480)),
           preview: preview,
           drafts: _drafts,
           messaging: messaging,
@@ -722,13 +729,21 @@ class _WideLayout extends StatelessWidget {
                       cursor: SystemMouseCursors.resizeColumn,
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
+                        onDoubleTap: () => onResizeList?.call(348 - listWidth),
                         onHorizontalDragUpdate: (event) => onResizeList?.call(
                           event.delta.dx *
                               (Directionality.of(context) == TextDirection.rtl
                                   ? -1
                                   : 1),
                         ),
-                        child: _ListResizeHandle(color: palette.border),
+                        child: Tooltip(
+                          message: tr(
+                            context,
+                            'Drag to resize · Double-click to reset',
+                            'برای تنظیم عرض بکشید · با دوبار کلیک بازنشانی کنید',
+                          ),
+                          child: _ListResizeHandle(color: palette.border),
+                        ),
                       ),
                     ),
                     Expanded(
@@ -840,11 +855,14 @@ class _DesktopNavigation extends StatelessWidget {
         const LoomRouteMark(size: 42),
         const SizedBox(height: LoomSpacing.lg),
         for (var index = 0; index < items.length; index++) ...[
-          _DesktopDestination(
-            icon: items[index].$1,
-            label: items[index].$2,
-            selected: selected == index,
-            onTap: () => onSelected(index),
+          Tooltip(
+            message: "${items[index].$2}  ·  Ctrl + ${index + 1}",
+            child: _DesktopDestination(
+              icon: items[index].$1,
+              label: items[index].$2,
+              selected: selected == index,
+              onTap: () => onSelected(index),
+            ),
           ),
           if (index == 2) const Spacer(),
         ],

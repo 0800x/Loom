@@ -7,6 +7,7 @@ import { serveEncryptedAttachment } from '../attachments/download.ts';
 import { LoomTileCacheService, countryBounds, parseTilePath, supportedCountries } from '../maps/tile_cache.ts';
 import { LocalRoutingWorker } from '../messaging/local_routing_worker.ts';
 import { validateProfileUpdate } from '../profile/profile.ts';
+import { createServer as createHttpsServer } from 'node:https';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { timingSafeEqual } from 'node:crypto';
@@ -191,6 +192,7 @@ export class LoomNodeServer {
   private readonly webSockets: WebSocketServer;
   private readonly accountRealtime: LoomAccountRealtimeService;
   private readonly server: Server;
+  private readonly consoleOnly: boolean;
   private readonly lanDiscovery: LoomLanDiscoveryResponder;
   private readonly tileCache: LoomTileCacheService;
   private readonly localRouting: LocalRoutingWorker;
@@ -205,8 +207,10 @@ export class LoomNodeServer {
     federationNodes?: FederationNodeRegistry,
     federationRouting?: FederationRoutingStore,
     deviceBundles?: DeviceBundleStore,
+    localTLS?: {cert:Buffer;key:Buffer},
   ) {
     this.config = config;
+    this.consoleOnly = !!localTLS;
     if (config.mode === 'production' && (!store || !attachments || !approvalStore || !federationPeers || !federationNodes || !federationRouting || !deviceBundles)) {
       throw new Error('Use LoomNodeServer.create() for production mode');
     }
@@ -234,12 +238,16 @@ export class LoomNodeServer {
     this.accountRealtime = new LoomAccountRealtimeService(async (accountId, cursor, limit) => this.store.sync(accountId, cursor, limit));
     this.localRouting = new LocalRoutingWorker(this.store, this.federationService, this.config.publicDomain, () => this.accountRealtime.notifyCommitted());
     this.webSockets = new WebSocketServer({ noServer: true, maxPayload: 768 * 1024, perMessageDeflate: false });
-    this.server = createServer((req, res) => {
+    if (localTLS && config.mode !== 'easy') throw new Error('Local TLS is only available for Easy nodes');
+    const handle = (req:IncomingMessage,res:ServerResponse) => {
       if (req.method !== 'GET' && req.method !== 'HEAD') {
         res.once('finish', () => this.accountRealtime.notifyCommitted());
       }
       void this.admitHttp(req, res);
-    });
+    };
+    this.server = localTLS
+      ? createHttpsServer({cert:localTLS.cert,key:localTLS.key,minVersion:'TLSv1.2'},handle)
+      : createServer(handle);
     this.server.on('upgrade', (request, socket, head) => void this.handleUpgrade(request, socket, head));
     this.lanDiscovery = new LoomLanDiscoveryResponder(config, this.identity);
     // Optional OSM-compatible tile cache for the in-app maps. Off unless an
@@ -351,6 +359,7 @@ export class LoomNodeServer {
   }
 
   private adminAuthorized(request: IncomingMessage): boolean {
+    if(this.consoleOnly) return false;
     const token = bearerToken(request);
     return Boolean(token && safeEqualUtf8(token, this.config.adminToken));
   }

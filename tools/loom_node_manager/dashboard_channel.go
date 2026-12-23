@@ -1,0 +1,52 @@
+package main
+
+import (
+	"context"
+	"os"
+	"os/exec"
+	"regexp"
+	"runtime"
+	"strings"
+	"time"
+)
+
+var previewLine = regexp.MustCompile("^Available (preview-[0-9]+[.][0-9]+[.][0-9]+-[0-9a-f]{12}) • Loom-Node-[0-9.]+-Manager-[0-9.]+-linux-(amd64|arm64)[.]zip$")
+
+func previewResult(status updateStatus, line string) updateStatus {
+	status.State = "preview_failed"
+	status.Detail = "Check access to GitHub and publisher policy with sudo loom update --check"
+	if line == "No newer Linux preview available" {
+		status.State = "preview_current"
+		status.Detail = "No newer Linux preview available."
+	} else if parts := previewLine.FindStringSubmatch(line); parts != nil {
+		status.State = "preview_available"
+		status.Detail = parts[1] + " ready. Back up the node, then run sudo loom update."
+	}
+	return status
+}
+
+// Preview upgrades have their own digest and policy checks. Never pass a
+// preview tag to the manager's production installer.
+func checkDashboardUpdate(mgr manager) updateStatus {
+	const track = "/etc/loom/preview-updates"
+	if runtime.GOOS != "linux" || mgr.home != "/opt/loom-node" {
+		return checkNodeUpdate(mgr)
+	}
+	if _, err := os.Lstat(track); os.IsNotExist(err) {
+		return checkNodeUpdate(mgr)
+	}
+	status := updateStatus{InstalledVersion: version, InstalledCommit: knownBuildCommit()}
+	if !trustedPreviewChecker() {
+		return previewResult(status, "")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 35*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "/usr/bin/python3", "-I", "/opt/loom-node/bin/preview-update.py", "check")
+	cmd.Env = []string{"PATH=/usr/sbin:/usr/bin:/sbin:/bin", "HOME=/root"}
+	cmd.Dir = "/"
+	out, err := cmd.Output()
+	if err != nil {
+		return previewResult(status, "")
+	}
+	return previewResult(status, strings.TrimSpace(string(out)))
+}

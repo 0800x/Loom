@@ -64,6 +64,9 @@ class _LoomChatFoldersSettingsScreenState
                     _ErrorNotice(message: folders.errorMessage!),
                   ],
                   FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 50),
+                    ),
                     onPressed: folders.folders.length >= 10
                         ? null
                         : () => _editFolder(context, folders, null),
@@ -78,7 +81,8 @@ class _LoomChatFoldersSettingsScreenState
                   if (activeFolders.isEmpty)
                     LoomGlassSurface(
                       radius: 24,
-                      blur: false,
+                      liveBackdrop: true,
+                      shadow: false,
                       padding: const EdgeInsets.all(LoomSpacing.md),
                       child: Text(
                         tr(
@@ -95,7 +99,8 @@ class _LoomChatFoldersSettingsScreenState
                   else
                     LoomGlassSurface(
                       radius: 24,
-                      blur: false,
+                      liveBackdrop: true,
+                      shadow: false,
                       padding: EdgeInsets.zero,
                       child: ReorderableListView.builder(
                         shrinkWrap: true,
@@ -176,7 +181,8 @@ class _LoomChatFoldersSettingsScreenState
                     const SizedBox(height: LoomSpacing.xs),
                     LoomGlassSurface(
                       radius: 24,
-                      blur: false,
+                      liveBackdrop: true,
+                      shadow: false,
                       padding: EdgeInsets.zero,
                       child: Column(
                         children: [
@@ -419,13 +425,14 @@ class _IntroCard extends StatelessWidget {
       child: LoomGlassSurface(
         radius: 26,
         liveBackdrop: true,
+        shadow: false,
+        tint: p.primary.withValues(alpha: .06),
         padding: const EdgeInsets.all(16),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
-                Icon(LoomIcons.folder_outlined, color: p.primary),
-                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     tr(context, 'Chat tabs', 'زبانه‌های گفتگو'),
@@ -438,30 +445,105 @@ class _IntroCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 14),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final name in [
-                    tr(context, 'All Chats', 'همهٔ گفتگوها'),
-                    for (final folder in folders)
-                      loomChatFolderLongDisplayName(context, folder),
-                  ])
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      child: Text(
-                        name,
-                        style: TextStyle(
-                          color: p.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: ColoredBox(
+                color: p.surface,
+                child: Column(
+                  children: [
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          for (final name in [
+                            tr(context, 'All Chats', 'همهٔ گفتگوها'),
+                            for (final folder in folders)
+                              loomChatFolderLongDisplayName(context, folder),
+                          ])
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                              ),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 10,
+                                ),
+                                decoration: BoxDecoration(
+                                  border: Border(
+                                    bottom: BorderSide(
+                                      width: 3,
+                                      color:
+                                          name ==
+                                              tr(
+                                                context,
+                                                'All Chats',
+                                                'همهٔ گفتگوها',
+                                              )
+                                          ? p.primary
+                                          : Colors.transparent,
+                                    ),
+                                  ),
+                                ),
+                                child: Text(
+                                  name,
+                                  style: TextStyle(
+                                    color:
+                                        name ==
+                                            tr(
+                                              context,
+                                              'All Chats',
+                                              'همهٔ گفتگوها',
+                                            )
+                                        ? p.primary
+                                        : p.textSecondary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                ],
+                    const Divider(height: 1),
+                    for (final length in [0.68, 0.42])
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 7,
+                        ),
+                        child: Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 12,
+                              backgroundColor: p.primary.withValues(
+                                alpha: length * .28,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: FractionallySizedBox(
+                                alignment: AlignmentDirectional.centerStart,
+                                widthFactor: length,
+                                child: Container(
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    color: p.textSecondary.withValues(
+                                      alpha: .22,
+                                    ),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
-            const Divider(height: 24),
+            const SizedBox(height: 12),
             Text(
               tr(
                 context,
@@ -510,7 +592,7 @@ class _RecommendationRow extends StatelessWidget {
           child: Text(tr(context, 'Add', 'افزودن')),
         ),
       ),
-      if (showDivider) const Divider(height: 1),
+      if (showDivider) const Divider(height: 1, indent: 64, endIndent: 16),
     ],
   );
 }
@@ -537,14 +619,23 @@ class _ActiveFolderRow extends StatelessWidget {
       ListTile(
         leading: ReorderableDragStartListener(
           index: index,
-          child: const Padding(
-            padding: EdgeInsets.all(8),
-            child: Icon(LoomIcons.folder_outlined),
+          child: CircleAvatar(
+            radius: 18,
+            backgroundColor: context.loom.primaryContainer,
+            child: Icon(
+              LoomIcons.folder_outlined,
+              color: context.loom.primary,
+              size: 19,
+            ),
           ),
         ),
         title: Text(loomChatFolderLongDisplayName(context, folder)),
         subtitle: Text(loomChatFolderDescription(context, folder)),
+        onTap: onEdit,
         trailing: PopupMenuButton<String>(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
           icon: const Icon(LoomIcons.more_horiz_rounded),
           onSelected: (value) {
             if (value == 'edit') onEdit?.call();
@@ -563,7 +654,7 @@ class _ActiveFolderRow extends StatelessWidget {
           ],
         ),
       ),
-      if (showDivider) const Divider(height: 1),
+      if (showDivider) const Divider(height: 1, indent: 64, endIndent: 16),
     ],
   );
 }
@@ -589,7 +680,8 @@ class _ErrorNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LoomGlassSurface(
     radius: 24,
-    blur: false,
+    liveBackdrop: true,
+    shadow: false,
     padding: const EdgeInsets.all(LoomSpacing.sm),
     child: Row(
       children: [
