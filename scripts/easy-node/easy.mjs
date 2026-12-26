@@ -56,7 +56,10 @@ async function run(){
  const data=resolve(root,'data');
  // Do not pick up a production store or secrets from the parent terminal.
  for(const k of Object.keys(process.env))if(k.startsWith('LOOM_'))delete process.env[k];
- const config={...createDefaultConfig(),publicDomain:domain,publicBaseUrl:'https://'+domain,listenHost:host,listenPort:port,dataDirectory:data,attachmentsDirectory:join(data,'attachments')};
+ const limitFile=join(root,'upload-mib.txt');
+ const limit=existsSync(limitFile)?Number(readFileSync(limitFile,'utf8').trim()):100;
+ if(!Number.isInteger(limit)||limit<1||limit>2048)throw Error('Set upload-mib.txt to 1 through 2048');
+ const config={...createDefaultConfig(),maxAttachmentBytes:limit*1048576,publicDomain:domain,publicBaseUrl:'https://'+domain,listenHost:host,listenPort:port,dataDirectory:data,attachmentsDirectory:join(data,'attachments')};
  validateConfig(config);
  mkdirSync(data,{recursive:true,mode:0o700});
  const approvals=RegistrationApprovalStore.sqliteStore(data);
@@ -66,6 +69,7 @@ async function run(){
  const info=()=>console.log('\n  Online   '+config.publicBaseUrl+'\n  Data     '+root+'\n  Share    '+join(tlsPath,'Loom-public.pem')+'\n  SHA256   '+leaf.fingerprint256+'\n  Expires  '+leaf.validTo+'\n\n  Import ONLY Loom-public.pem in Loom. Verify the fingerprint separately.');
  info();
  if(test){
+  if((await node.federationRouting.listUsers()).length!==0)throw Error("Non-empty test store");
   await new Promise((ok,fail)=>get(config.publicBaseUrl+'/healthz',{ca:cert,timeout:5000},r=>{
    let text='';r.on('data',d=>text+=d);r.on('end',()=>r.statusCode===200&&text.trim()==='ok'?ok():fail(Error('Health check failed')));
   }).on('timeout',()=>fail(Error('Timeout'))).on('error',fail));
@@ -75,12 +79,27 @@ async function run(){
  async function close(){if(closing)return;closing=true;cli.close();await node.close();process.exit(0);}
  cli.on('SIGINT',()=>void close());
  process.on('SIGTERM',()=>void close());
- console.log('\n  P  Pending registrations    I  Connection info    Q  Stop server\n');
+ console.log('\n  P  Pending    U  Users and uploads    L  Limit    I  Info    Q  Stop\n');
  for(;;){
   const cmd=(await ask('loom > ')).toLowerCase();
   if(cmd==='q'){await close();return;}
   if(cmd==='i'){info();continue;}
-  if(cmd!=='p'){console.log('P   Pending     I   Info     Q   Stop');continue;}
+  if(cmd==='u'){
+   const users=await node.federationRouting.listUsers(500);
+   console.table(users.map(u=>({user:'@'+u.username,devices:u.deviceCount,files:u.uploadedFiles,uploadedMiB:(u.uploadedBytes/1048576).toFixed(2)})));
+   console.log('Latest 500 accounts. Uploads since upgrade, not disk usage.');
+   continue;
+  }
+  if(cmd==='l'){
+   const input=await ask('Active limit '+limit+' MiB. New limit 1–2048 MiB, Enter to cancel: ');
+   if(!input)continue;
+   if(!/^[1-9][0-9]{0,3}$/.test(input)||Number(input)>2048){console.log('Invalid limit.');continue;}
+   writeFileSync(limitFile+'.tmp',input+'\n',{mode:0o600});
+   renameSync(limitFile+'.tmp',limitFile);
+   console.log('Saved. Stop with Q and restart to apply.');
+   continue;
+  }
+  if(cmd!=='p'){console.log('P   Pending     U   Users     L   Upload limit     I   Info     Q   Stop');continue;}
   const rows=await approvals.list();
   if(!rows.length){console.log('No pending registrations.');continue;}
   rows.forEach((r,i)=>console.log((i+1)+'   @'+r.username+'   '+r.identityFingerprint));

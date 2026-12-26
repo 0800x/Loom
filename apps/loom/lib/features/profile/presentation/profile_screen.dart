@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:photo_manager/photo_manager.dart' hide LatLng;
+import '../../media/application/media_capabilities.dart';
 
 import 'package:loom_design/loom_design.dart';
 import 'package:file_selector/file_selector.dart';
@@ -96,20 +98,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _choosePhoto() => _save((avatar) async {
-    final photo = await openFile(
-      acceptedTypeGroups: const [
-        XTypeGroup(
-          label: 'Photos',
-          extensions: ['jpg', 'jpeg', 'png', 'webp'],
-          mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
-          uniformTypeIdentifiers: [
-            'public.jpeg',
-            'public.png',
-            'org.webmproject.webp',
-          ],
-        ),
-      ],
-    );
+    final photo = LoomMediaCapabilities.photoLibrary
+        ? await showModalBottomSheet<XFile>(
+            context: context,
+            isScrollControlled: true,
+            useSafeArea: true,
+            builder: (_) => const _ProfileLibrary(),
+          )
+        : await openFile(
+            acceptedTypeGroups: const [
+              XTypeGroup(
+                label: 'Photos',
+                extensions: ['jpg', 'jpeg', 'png', 'webp'],
+                mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
+                uniformTypeIdentifiers: [
+                  'public.jpeg',
+                  'public.png',
+                  'org.webmproject.webp',
+                ],
+              ),
+            ],
+          );
     if (photo == null || !mounted || !identical(avatar, _avatar)) {
       return;
     }
@@ -541,5 +550,251 @@ class _DisplayNameDialogState extends State<_DisplayNameDialog> {
         child: Text(tr(context, 'Save', 'ذخیره')),
       ),
     ],
+  );
+}
+
+class _ProfileLibrary extends StatefulWidget {
+  const _ProfileLibrary();
+  @override
+  State<_ProfileLibrary> createState() => _ProfileLibraryState();
+}
+
+class _ProfileLibraryState extends State<_ProfileLibrary> {
+  List<AssetPathEntity> albums = [];
+  AssetPathEntity? album;
+  final images = <AssetEntity>[];
+  bool busy = false, more = true, denied = false, failed = false;
+  AssetEntity? preview;
+  int page = 0;
+  @override
+  void initState() {
+    super.initState();
+    unawaited(load(reset: true));
+  }
+
+  Future<void> load({bool reset = false}) async {
+    if (busy) return;
+    setState(() {
+      busy = true;
+      failed = false;
+    });
+    try {
+      if (reset) {
+        final access = await PhotoManager.requestPermissionExtend();
+        if (!mounted) return;
+        denied = !access.hasAccess;
+        if (denied) {
+          images.clear();
+          albums = [];
+          album = null;
+          return;
+        }
+        albums = await PhotoManager.getAssetPathList(type: RequestType.image);
+        if (!mounted) return;
+        album = albums.where((a) => a.isAll).firstOrNull ?? albums.firstOrNull;
+        page = 0;
+        images.clear();
+      }
+      if (album == null) {
+        more = false;
+        return;
+      }
+      final result = await album!.getAssetListPaged(page: page, size: 60);
+      if (!mounted) return;
+      images.addAll(result);
+      page++;
+      more = result.length == 60;
+    } catch (_) {
+      failed = true;
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> choose() async {
+    if (busy || preview == null) return;
+    setState(() => busy = true);
+    try {
+      final file = await preview!.file;
+      if (file == null) throw StateError('unavailable');
+      if (mounted) Navigator.pop(context, XFile(file.path));
+    } catch (_) {
+      if (mounted)
+        setState(() {
+          busy = false;
+          preview = null;
+          failed = true;
+        });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final item = preview;
+    return FractionallySizedBox(
+      heightFactor: .84,
+      child: SafeArea(
+        child: Column(
+          children: [
+            Row(
+              children: [
+                IconButton(
+                  onPressed: busy
+                      ? null
+                      : () {
+                          if (item == null) {
+                            Navigator.pop(context);
+                          } else {
+                            setState(() => preview = null);
+                          }
+                        },
+                  icon: Icon(
+                    item == null
+                        ? LoomIcons.close_rounded
+                        : LoomIcons.arrow_back_rounded,
+                  ),
+                ),
+                Expanded(
+                  child: item == null && album != null
+                      ? DropdownButtonHideUnderline(
+                          child: DropdownButton<AssetPathEntity>(
+                            value: album,
+                            isExpanded: true,
+                            items: [
+                              for (final a in albums)
+                                DropdownMenuItem(
+                                  value: a,
+                                  child: Text(
+                                    a.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                            ],
+                            onChanged: busy
+                                ? null
+                                : (a) {
+                                    if (a == null || a == album) return;
+                                    album = a;
+                                    images.clear();
+                                    page = 0;
+                                    unawaited(load());
+                                  },
+                          ),
+                        )
+                      : Text(tr(context, 'Profile photo', 'عکس پروفایل')),
+                ),
+                if (item != null)
+                  TextButton(
+                    onPressed: busy ? null : choose,
+                    child: Text(tr(context, 'Use photo', 'انتخاب عکس')),
+                  ),
+                const SizedBox(width: 12),
+              ],
+            ),
+            if (busy) const LinearProgressIndicator(),
+            if (item != null)
+              Expanded(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: AspectRatio(
+                      aspectRatio: 1,
+                      child: ClipOval(child: _PhotoThumbnail(item, size: 768)),
+                    ),
+                  ),
+                ),
+              )
+            else if (denied || failed || (!busy && images.isEmpty))
+              Expanded(
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        denied
+                            ? tr(
+                                context,
+                                'Allow photo access',
+                                'دسترسی به عکس‌ها را فعال کنید',
+                              )
+                            : failed
+                            ? tr(
+                                context,
+                                'Could not load photo',
+                                'عکس بارگیری نشد',
+                              )
+                            : tr(context, 'No photos', 'عکسی نیست'),
+                      ),
+                      if (denied)
+                        TextButton(
+                          onPressed: () => PhotoManager.openSetting(),
+                          child: Text(tr(context, 'Settings', 'تنظیمات')),
+                        ),
+                      TextButton(
+                        onPressed: () => load(reset: true),
+                        child: Text(tr(context, 'Retry', 'تلاش دوباره')),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else
+              Expanded(
+                child: GridView.builder(
+                  key: ValueKey(album?.id),
+                  padding: const EdgeInsets.all(4),
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 160,
+                    mainAxisSpacing: 3,
+                    crossAxisSpacing: 3,
+                  ),
+                  itemCount: images.length + (more && !busy ? 1 : 0),
+                  itemBuilder: (context, index) {
+                    if (index == images.length)
+                      return TextButton(
+                        onPressed: load,
+                        child: Text(tr(context, 'More', 'بیشتر')),
+                      );
+                    final image = images[index];
+                    return InkWell(
+                      onTap: busy
+                          ? null
+                          : () => setState(() => preview = image),
+                      child: _PhotoThumbnail(image, key: ValueKey(image.id)),
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PhotoThumbnail extends StatefulWidget {
+  const _PhotoThumbnail(this.image, {this.size = 256, super.key});
+  final AssetEntity image;
+  final int size;
+  @override
+  State<_PhotoThumbnail> createState() => _PhotoThumbnailState();
+}
+
+class _PhotoThumbnailState extends State<_PhotoThumbnail> {
+  late final Future<Uint8List?> data = widget.image.thumbnailDataWithSize(
+    ThumbnailSize(widget.size, widget.size),
+  );
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Uint8List?>(
+    future: data,
+    builder: (context, snapshot) => snapshot.hasData
+        ? Image.memory(snapshot.data!, fit: BoxFit.cover)
+        : ColoredBox(
+            color: context.loom.primaryContainer,
+            child: snapshot.hasError
+                ? const Icon(LoomIcons.photo_library_outlined)
+                : null,
+          ),
   );
 }

@@ -330,3 +330,31 @@ test('federation queue rejects oversized payload before persistence',async()=>{
  try {await assert.rejects(routing.enqueue(envelope({conversationId:'c',messageId:'m',clientId:'a'}),'https://loom-b.test'),/rate_limited/);assert.equal((await routing.dueDeliveries(10,[])).length,0);}
  finally{await routing.close();accounts.close();rmSync(dir,{recursive:true,force:true});}
 });
+
+test('upload counters start empty and aggregate successful encrypted bytes',async()=>{
+  const dir = mkdtempSync(join(tmpdir(), 'loom-federation-routing-'));
+  const accounts = new SqliteStore(dir);
+  const routing = FederationRoutingStore.sqliteStore(dir);
+  try {
+    const bob = await accounts.register({
+      username: 'bob',
+      displayName: 'Bob',
+      password: 'correct horse battery staple',
+      deviceName: 'Bob test device',
+      identity: identityMaterial(),
+      protocolVersion: 'Loom-Identity-v1',
+    }, 'loom-b.test');
+
+    assert.equal((await routing.listUsers())[0].uploadedFiles,0);
+    await routing.countUpload(bob.accountId, 512);
+    await routing.countUpload(bob.accountId, 1024);
+    await assert.rejects(routing.countUpload(bob.accountId,-100));
+    const [user]=await routing.listUsers();
+    assert.equal(user.uploadedBytes,1536);
+    assert.equal(user.uploadedFiles,2);
+  }finally{
+    await routing.close();
+    accounts.close();
+    rmSync(dir,{recursive:true,force:true});
+  }
+});

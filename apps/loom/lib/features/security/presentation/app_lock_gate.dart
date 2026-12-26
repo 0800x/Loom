@@ -149,13 +149,18 @@ class _LoomAppLockGateState extends State<LoomAppLockGate>
   }
 
   bool _usingPin = false;
+  bool _submitting = false;
   Future<void> _pinUnlock(Uint8List? pin) async {
-    setState(() => _usingPin = false);
-    if (pin == null) return;
+    if (pin == null) {
+      setState(() => _usingPin = false);
+      return;
+    }
+    setState(() => _submitting = true);
     try {
       if (mounted && lock.locked) await _unlock(pin: pin);
     } finally {
       pin.fillRange(0, pin.length, 0);
+      if (mounted) setState(() => _submitting = false);
     }
   }
 
@@ -250,6 +255,8 @@ class _LoomAppLockGateState extends State<LoomAppLockGate>
                           onPressed: _initialize,
                           child: Text(tr(context, 'Retry', 'تلاش دوباره')),
                         )
+                      else if (_submitting)
+                        const CircularProgressIndicator()
                       else if (pinMode)
                         _PinPad(setup: false, submit: _pinUnlock)
                       else ...[
@@ -738,22 +745,32 @@ class _PinPadState extends State<_PinPad> with WidgetsBindingObserver {
 
   Widget _number(int n) => Expanded(
     child: Padding(
-      padding: const EdgeInsets.all(4),
-      child: LoomGlassSurface(
-        radius: 32,
-        liveBackdrop: true,
-        child: TextButton(
-          style: TextButton.styleFrom(
-            shape: const StadiumBorder(),
-            minimumSize: const Size.square(62),
+      padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 4),
+      child: Center(
+        child: SizedBox.square(
+          dimension: 62,
+          child: TextButton(
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              shape: const CircleBorder(),
+              backgroundColor: context.loom.primary.withValues(alpha: .09),
+              foregroundColor: context.loom.textPrimary,
+            ),
+            onPressed: count == 6
+                ? null
+                : () => setState(() {
+                    mismatch = false;
+                    digits[count++] = n;
+                  }),
+            child: Text(
+              '$n',
+              style: const TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w500,
+                height: 1.15,
+              ),
+            ),
           ),
-          onPressed: count == 6
-              ? null
-              : () => setState(() {
-                  mismatch = false;
-                  digits[count++] = n;
-                }),
-          child: Text('$n', style: Theme.of(context).textTheme.headlineSmall),
         ),
       ),
     ),
@@ -761,10 +778,10 @@ class _PinPadState extends State<_PinPad> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) => SafeArea(
     child: SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 340),
+          constraints: const BoxConstraints(maxWidth: 294),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -850,6 +867,7 @@ class _PinPadState extends State<_PinPad> with WidgetsBindingObserver {
               ),
               FilledButton(
                 onPressed: count == 4 || count == 6 ? _accept : null,
+                style: FilledButton.styleFrom(minimumSize: const Size(220, 48)),
                 child: Text(MaterialLocalizations.of(context).okButtonLabel),
               ),
             ],

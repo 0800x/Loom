@@ -23,3 +23,10 @@ func TestPublicNodeURL(t *testing.T) {
   if publicNodeURL(raw) != "" { t.Fatalf("unsafe URL accepted: %s",raw) }
  }
 }
+
+func TestToggleRequiresConfirmationAndInvertsState(t *testing.T) {
+ for current, next := range map[string]string{"true":"false","false":"true"} {
+  a:=toggleSetting("Video","LOOM_VIDEO_CALLS_ENABLED",current)
+  if !a.dangerous || a.disabled || a.args[1]!=next { t.Fatal(a) }
+ }
+}

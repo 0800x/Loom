@@ -1295,101 +1295,89 @@ class _GalleryThumbState extends State<_GalleryThumb> {
     final selected = widget.number > 0;
     final reduceMotion = LoomAccessibility.fromContext(context).reduceMotion;
     return RepaintBoundary(
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: 1),
-        duration: reduceMotion ? Duration.zero : LoomMotion.fast,
-        curve: LoomMotion.standard,
-        builder: (context, t, child) => Opacity(
-          opacity: t,
-          child: Transform.scale(scale: .97 + .03 * t, child: child),
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(11),
-          child: InkWell(
-            onTap: widget.enabled
-                ? (widget.multiSelect ? widget.onTap : widget.onLongPress)
-                : null,
-            onLongPress: widget.enabled
-                ? (widget.multiSelect ? widget.onLongPress : widget.onTap)
-                : null,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                ColoredBox(
-                  color: p.primary.withValues(alpha: .2),
-                  child: AnimatedScale(
-                    scale: selected ? .92 : 1,
-                    duration: reduceMotion ? Duration.zero : LoomMotion.fast,
-                    child: _buildMedia(p),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(11),
+        child: InkWell(
+          onTap: widget.enabled
+              ? (widget.multiSelect ? widget.onTap : widget.onLongPress)
+              : null,
+          onLongPress: widget.enabled
+              ? (widget.multiSelect ? widget.onLongPress : widget.onTap)
+              : null,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ColoredBox(
+                color: p.primary.withValues(alpha: .2),
+                child: AnimatedScale(
+                  scale: selected ? .92 : 1,
+                  duration: reduceMotion ? Duration.zero : LoomMotion.fast,
+                  child: _buildMedia(p),
+                ),
+              ),
+              PositionedDirectional(
+                top: 0,
+                end: 0,
+                child: Semantics(
+                  button: true,
+                  selected: selected,
+                  label: tr(context, 'Select media', 'انتخاب رسانه'),
+                  child: GestureDetector(
+                    key: ValueKey('select-${widget.asset.id}'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: widget.enabled ? widget.onTap : null,
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: AnimatedContainer(
+                        duration: reduceMotion
+                            ? Duration.zero
+                            : LoomMotion.fast,
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: selected ? p.primary : Colors.black38,
+                          border: Border.all(color: Colors.white, width: 2),
+                        ),
+                        alignment: Alignment.center,
+                        child: selected
+                            ? Text(
+                                '${widget.number}',
+                                style: TextStyle(
+                                  color: p.onPrimary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              )
+                            : widget.multiSelect
+                            ? null
+                            : const SizedBox.shrink(),
+                      ),
+                    ),
                   ),
                 ),
+              ),
+              if (widget.asset.type == AssetType.video)
                 PositionedDirectional(
-                  top: 0,
-                  end: 0,
-                  child: Semantics(
-                    button: true,
-                    selected: selected,
-                    label: tr(context, 'Select media', 'انتخاب رسانه'),
-                    child: GestureDetector(
-                      key: ValueKey('select-${widget.asset.id}'),
-                      behavior: HitTestBehavior.opaque,
-                      onTap: widget.enabled ? widget.onTap : null,
-                      child: Padding(
-                        padding: const EdgeInsets.all(10),
-                        child: AnimatedContainer(
-                          duration: reduceMotion
-                              ? Duration.zero
-                              : LoomMotion.fast,
-                          width: 24,
-                          height: 24,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: selected ? p.primary : Colors.black38,
-                            border: Border.all(color: Colors.white, width: 2),
-                          ),
-                          alignment: Alignment.center,
-                          child: selected
-                              ? Text(
-                                  '${widget.number}',
-                                  style: TextStyle(
-                                    color: p.onPrimary,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                )
-                              : widget.multiSelect
-                              ? null
-                              : const SizedBox.shrink(),
-                        ),
-                      ),
+                  bottom: 4,
+                  end: 4,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black54,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      mediaTime(Duration(seconds: widget.asset.duration)),
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(color: Colors.white, fontSize: 11),
                     ),
                   ),
                 ),
-                if (widget.asset.type == AssetType.video)
-                  PositionedDirectional(
-                    bottom: 4,
-                    end: 4,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.black54,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        mediaTime(Duration(seconds: widget.asset.duration)),
-                        textDirection: TextDirection.ltr,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+            ],
           ),
         ),
       ),

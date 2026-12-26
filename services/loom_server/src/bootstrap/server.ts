@@ -830,6 +830,7 @@ export class LoomNodeServer {
         const stored = await this.attachments.store(request);
         const declaredHash = String(request.headers['x-loom-content-sha256'] ?? '').toLowerCase();
         if (!declaredHash || stored.sha256.toLowerCase() !== declaredHash) throw new Error('device_request_body_hash_mismatch');
+        await this.federationRouting.countUpload(session.accountId, stored.bytes);
         const encryptedContentType = String(request.headers['x-loom-encrypted-content-type'] ?? 'application/octet-stream').slice(0, 128);
         return json(response, 201, { attachmentId: stored.id, sizeBytes: stored.bytes, contentType: encryptedContentType, sha256: stored.sha256 });
       }

@@ -134,6 +134,7 @@ class LoomGroupCallController extends ChangeNotifier {
   Future<bool> join(
     String id, {
     String? startKind,
+    String? expectedCallId,
     String mode = 'open',
   }) async {
     if (_disposed ||
@@ -162,7 +163,9 @@ class LoomGroupCallController extends ChangeNotifier {
       _guard(generation);
       final selected = await _decode(id, r['call']);
       _guard(generation);
-      if (selected == null || selected.phase != 'active') {
+      if (selected == null ||
+          selected.phase != 'active' ||
+          (expectedCallId != null && expectedCallId != selected.id)) {
         throw StateError('No active call');
       }
       call = selected;
@@ -207,7 +210,15 @@ class LoomGroupCallController extends ChangeNotifier {
           unawaited(leave(reason: 'authorization_lost'));
         }
       });
-      await next.connect(uri, token, key);
+      try {
+        await next
+            .connect(uri, token, key)
+            .timeout(const Duration(seconds: 26));
+      } on StateError {
+        rethrow;
+      } catch (_) {
+        throw StateError('Media connection failed');
+      }
       _guard(generation);
       key.fillRange(0, key.length, 0);
       _connectingKey = null;
@@ -243,6 +254,8 @@ class LoomGroupCallController extends ChangeNotifier {
         case 'Group call key unavailable':
         case 'Group call membership unavailable':
           return 'keys_changed';
+        case 'Media connection failed':
+          return 'media_connect';
         case 'Unsafe media endpoint':
           return 'endpoint';
         case 'Encrypted media unavailable':
@@ -307,7 +320,7 @@ class LoomGroupCallController extends ChangeNotifier {
       }
       if (_admissionDeadline != null &&
           DateTime.now().isAfter(_admissionDeadline!)) {
-        await leave(reason: 'unavailable');
+        await leave(reason: 'admission_timeout');
         return;
       }
       await media?.applyPolicy(next, ownParticipantId!);
@@ -495,12 +508,17 @@ class LoomGroupCallController extends ChangeNotifier {
         /* clear local state anyway */
       }
       _nativeActivity = null;
-      if (id != null && callId != null) {
-        unawaited(
-          groups
-              .callRequest(id, 'leave', {'callId': callId})
-              .catchError((Object _) => <String, Object?>{}),
-        );
+      if (id != null && callId != null && ownParticipantId != null) {
+        try {
+          await groups
+              .callRequest(id, 'leave', {
+                'callId': callId,
+                'participantId': ownParticipantId,
+              })
+              .timeout(const Duration(seconds: 3));
+        } catch (_) {
+          /* The server lease expires if the network disappeared. */
+        }
       }
       call = null;
       activeGroupId = null;

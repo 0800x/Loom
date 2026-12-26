@@ -9,13 +9,16 @@ import '../application/group_call_controller.dart';
 import '../application/group_call_models.dart';
 
 const loomGroupCallRoute = '/group-call';
-Future<void> showLoomGroupCall(BuildContext context, String id) =>
-    Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: loomGroupCallRoute),
-        builder: (_) => LoomGroupCallScreen(groupId: id),
-      ),
-    );
+Future<void> showLoomGroupCall(
+  BuildContext context,
+  String id, {
+  String? joinId,
+}) => Navigator.of(context).push<void>(
+  MaterialPageRoute(
+    settings: const RouteSettings(name: loomGroupCallRoute),
+    builder: (_) => LoomGroupCallScreen(groupId: id, joinId: joinId),
+  ),
+);
 
 class LoomGroupCallRouteObserver extends NavigatorObserver {
   final visible = ValueNotifier<bool>(false);
@@ -237,6 +240,16 @@ class _GroupMiniCallBarState extends State<_GroupMiniCallBar> {
 }
 
 String groupCallError(BuildContext c, String code) => switch (code) {
+  'media_connect' => tr(
+    c,
+    'Media connection failed. Check /conference WebSocket forwarding and the media ports.',
+    'اتصال رسانه برقرار نشد. مسیر وب‌سوکت /conference و پورت‌های رسانه را بررسی کنید.',
+  ),
+  'admission_timeout' => tr(
+    c,
+    'The server did not confirm your entry. Check LiveKit in Node Manager.',
+    'ورود به تماس تأیید نشد. سرویس LiveKit را در مدیریت سرور بررسی کنید.',
+  ),
   'transport' => tr(
     c,
     'The server cannot reach LiveKit. Check group media in Node Manager.',
@@ -318,7 +331,8 @@ String groupCallError(BuildContext c, String code) => switch (code) {
 };
 
 class LoomGroupCallScreen extends StatefulWidget {
-  const LoomGroupCallScreen({required this.groupId, super.key});
+  const LoomGroupCallScreen({required this.groupId, this.joinId, super.key});
+  final String? joinId;
   final String groupId;
   @override
   State<LoomGroupCallScreen> createState() => _LoomGroupCallScreenState();
@@ -393,7 +407,17 @@ class _LoomGroupCallScreenState extends State<LoomGroupCallScreen> {
     _wasActive = calls.isActive && calls.activeGroupId == widget.groupId;
     if (_calls != calls) {
       _calls = calls;
-      unawaited(_refresh());
+      if (widget.joinId != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted &&
+              ModalRoute.of(context)?.isCurrent == true &&
+              !calls.isActive) {
+            unawaited(_enter(expected: widget.joinId));
+          }
+        });
+      } else {
+        unawaited(_refresh());
+      }
     }
   }
 
@@ -421,11 +445,20 @@ class _LoomGroupCallScreenState extends State<LoomGroupCallScreen> {
     }
   }
 
-  Future<void> _enter({String? kind}) async {
+  Future<void> _enter({String? kind, String? expected}) async {
     if (_entering || _loading || _calls!.busy || _calls!.isActive) return;
     setState(() => _entering = true);
     try {
-      await _calls!.join(widget.groupId, startKind: kind, mode: _mode);
+      final joined = await _calls!.join(
+        widget.groupId,
+        startKind: kind,
+        mode: _mode,
+        expectedCallId: kind == null ? expected ?? _lobby?.call?.id : null,
+      );
+      if (!joined && mounted && _calls!.error == null && !_calls!.isActive) {
+        setState(() => _error = 'unavailable');
+        return;
+      }
       if (mounted && !_calls!.isActive) await _refresh();
     } finally {
       if (mounted) setState(() => _entering = false);
@@ -711,7 +744,11 @@ class _LoomGroupCallScreenState extends State<LoomGroupCallScreen> {
                               _error ?? calls.error!,
                             ),
                             actionLabel: tr(context, 'Retry', 'تلاش مجدد'),
-                            onAction: _loading || _entering ? null : _refresh,
+                            onAction: _loading || _entering
+                                ? null
+                                : call?.phase == 'active' && !calls.isActive
+                                ? () => unawaited(_enter())
+                                : _refresh,
                           ),
                         if (admin && _lobby?.memberStart != null) ...[
                           LoomGlassSurface(
@@ -1506,7 +1543,7 @@ class LoomActiveGroupCallBanner extends StatefulWidget {
 class _ActiveCallBannerState extends State<LoomActiveGroupCallBanner> {
   Timer? timer;
   bool checking = false;
-  String? kind;
+  String? kind, joinId;
 
   @override
   void initState() {
@@ -1535,9 +1572,12 @@ class _ActiveCallBannerState extends State<LoomActiveGroupCallBanner> {
     String? next;
     try {
       final call = (await calls.inspect(widget.id)).call;
-      if (call?.phase == 'active') next = call!.kind;
+      if (call?.phase == 'active') {
+        next = call!.kind;
+        joinId = call.id;
+      }
     } catch (_) {
-      /* A failed status request is not an invitation. */
+      return;
     } finally {
       checking = false;
     }
@@ -1573,7 +1613,7 @@ class _ActiveCallBannerState extends State<LoomActiveGroupCallBanner> {
                 : tr(context, 'Live voice call', 'تماس صوتی در جریان است'),
           ),
           trailing: Text(tr(context, 'Join call', 'ورود به تماس')),
-          onTap: () => showLoomGroupCall(context, widget.id),
+          onTap: () => showLoomGroupCall(context, widget.id, joinId: joinId),
         ),
       ),
     );

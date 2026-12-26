@@ -66,7 +66,7 @@ export class GroupCallService {
   }
   async heartbeat(session:SessionInfo,id:string,body:Record<string,unknown>){this.available();return this.groups.withGroupCall(id,session,a=>{refreshCallAuthority(a,this.clock());heartbeatGroupCall(a,body.callId,this.clock());return {call:publicGroupCall(a,this.clock())};});}
   async leave(session:SessionInfo,id:string,body:Record<string,unknown>){
-    this.available();return this.serial(id,async()=>{const a=await this.groups.withGroupCall(id,session,a=>{refreshCallAuthority(a,this.clock());leaveGroupCall(a,body.callId);return a;});await this.reconcile(id).catch(()=>{});return {call:publicGroupCall(a,this.clock())};});
+    this.available();return this.serial(id,async()=>{const a=await this.groups.withGroupCall(id,session,a=>{refreshCallAuthority(a,this.clock());if(body.participantId===undefined||a.call?.participants.some(p=>p.deviceId===session.deviceId&&p.id===body.participantId))leaveGroupCall(a,body.callId);return a;});await this.reconcile(id).catch(()=>{});return {call:publicGroupCall(a,this.clock())};});
   }
   async control(session:SessionInfo,id:string,body:Record<string,unknown>){
     this.available();return this.serial(id,async()=>{const a=await this.groups.withGroupCall(id,session,a=>{refreshCallAuthority(a,this.clock());controlGroupCall(a,body,this.clock());return a;});try{await this.reconcile(id);}catch(_){callError(503,'group_call_transport_unavailable');}return {call:publicGroupCall(a,this.clock())};});
@@ -123,8 +123,32 @@ export class GroupCallService {
     // A concurrent MLS commit must not be undone by a delayed SFU response.
     const fresh=await this.authority(id);if(fresh.call?.id!==c.id||fresh.call.phase!=='active'){this.onRevoke?.(c.room);await this.media.close(c.room);}
   }
+  // A missed participant_joined webhook must not strand a verified member
+  // with zero grants. The authenticated SFU confirms presence only. Membership,
+  // device, lease and epoch are rechecked under the group lock after the RPC.
+  async refreshAdmissions(id:string){
+    if (!this.media?.activePeers || this.stopped) return;
+    const before=(await this.authority(id)).call;
+    if(before?.phase!=='active'||!before.participants.some(p=>p.state==='joining'))return;
+    const active=await this.media.activePeers(before.room);
+    if(!active.size||this.stopped)return;
+    await this.serial(id,async()=>{
+      await this.groups.withGroupCall(id,undefined,a=>{
+        const now=this.clock();
+        refreshCallAuthority(a,now);
+        const c=a.call;
+        if(!c||c.id!==before.id||c.phase!=='active')return;
+        for(const p of c.participants){
+          const sid=active.get(p.id);
+          if(!sid||p.state!=='joining'||!callMember(a,p)||p.leaseUntil<=now)continue;
+          p.state='connected';p.sid=sid;p.leaseUntil=now+15000;c.revision++;
+        }
+      });
+      await this.reconcile(id);
+    });
+  }
   private async tick(){
     if(this.ticking||this.stopped)return;this.ticking=true;
-    try{const ids=await this.groups.activeGroupCallIds();let next=0;const worker=async()=>{while(!this.stopped&&next<ids.length){const id=ids[next++];await this.serial(id,()=>this.reconcile(id)).catch(()=>{});}};await Promise.all(Array.from({length:4},worker));}catch(_){/* gateway and client watchdog fail closed */}finally{this.ticking=false;}
+    try{const ids=await this.groups.activeGroupCallIds();let next=0;const worker=async()=>{while(!this.stopped&&next<ids.length){const id=ids[next++];await this.serial(id,()=>this.reconcile(id)).catch(()=>{});await this.refreshAdmissions(id).catch(()=>{});}};await Promise.all(Array.from({length:4},worker));}catch(_){/* gateway and client watchdog fail closed */}finally{this.ticking=false;}
   }
 }

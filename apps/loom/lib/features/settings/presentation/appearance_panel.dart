@@ -25,6 +25,16 @@ class LoomAppearancePanel extends StatefulWidget {
 }
 
 class _LoomAppearancePanelState extends State<LoomAppearancePanel> {
+  Widget _category(BuildContext context, String title) => Padding(
+    padding: const EdgeInsetsDirectional.only(start: 12, top: 6),
+    child: Text(
+      title,
+      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+        color: context.loom.primary,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
   Widget _section(
     BuildContext context,
     String title,
@@ -420,7 +430,22 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel> {
       ),
     ];
     final preview = sections.first;
-    final groups = sections.sublist(1);
+    final groups = <Widget>[
+      sections[1],
+      sections[2],
+      sections[4],
+      _category(
+        context,
+        tr(context, 'Chats & backgrounds', 'گفتگو و پس‌زمینه'),
+      ),
+      sections[5],
+      sections[6],
+      _category(context, tr(context, 'Motion & transparency', 'حرکت و شفافیت')),
+      sections[7],
+      sections[8],
+      _category(context, tr(context, 'Media & playback', 'رسانه و پخش')),
+      sections[3],
+    ];
     final compact = MediaQuery.sizeOf(context).height < 680;
     final controls = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

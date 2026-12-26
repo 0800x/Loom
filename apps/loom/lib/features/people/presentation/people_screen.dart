@@ -1030,7 +1030,7 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
                                   controller: _scroll,
                                 ),
                               ),
-                            if (query.isEmpty)
+                            if (query.isEmpty && people.results.isEmpty)
                               Positioned(
                                 right: 16,
                                 bottom: bottom,
@@ -1074,35 +1074,27 @@ class _LoomPeopleScreenState extends State<LoomPeopleScreen> {
                                       ),
                                     );
                                   },
-                                  child: LoomGlassSurface(
-                                    radius: 22,
-                                    liveBackdrop: true,
-                                    shadow: false,
-                                    tint: p.primary.withValues(alpha: .18),
-                                    child: IconButton(
-                                      key: const ValueKey('people-add'),
-                                      padding: EdgeInsets.zero,
-                                      alignment: Alignment.center,
-                                      style: IconButton.styleFrom(
-                                        backgroundColor: p.primary,
-                                        foregroundColor: p.onPrimary,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            22,
-                                          ),
-                                        ),
+                                  child: IconButton(
+                                    key: const ValueKey('people-add'),
+                                    padding: EdgeInsets.zero,
+                                    alignment: Alignment.center,
+                                    style: IconButton.styleFrom(
+                                      backgroundColor: p.primary,
+                                      foregroundColor: p.onPrimary,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(22),
                                       ),
-                                      tooltip: tr(
-                                        context,
-                                        'Add contact',
-                                        'افزودن مخاطب',
-                                      ),
-                                      onPressed: _newContact,
-                                      icon: Icon(
-                                        LoomIcons.person_add_alt_rounded,
-                                        size: 24,
-                                        color: p.onPrimary,
-                                      ),
+                                    ),
+                                    tooltip: tr(
+                                      context,
+                                      'Add contact',
+                                      'افزودن مخاطب',
+                                    ),
+                                    onPressed: _newContact,
+                                    icon: Icon(
+                                      LoomIcons.person_add_alt_rounded,
+                                      size: 24,
+                                      color: p.onPrimary,
                                     ),
                                   ),
                                 ),
@@ -1148,6 +1140,7 @@ class _PersonRow extends StatelessWidget {
         radius: 22,
         shadow: false,
         liveBackdrop: false,
+        blur: false,
         tint: context.loom.surfaceElevated.withValues(alpha: .43),
         child: LoomDetailTile(
           tileColor: Colors.transparent,
