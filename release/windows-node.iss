@@ -14,7 +14,8 @@ UninstallDisplayName=Loom Home Node
 [Files]
 Source: "{#BundleDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 [Icons]
+Name: "{userprograms}\Loom Home Node\Loom Manager"; Filename: "{app}\LoomManager.exe"; WorkingDir: "{app}"
 Name: "{userprograms}\Loom Home Node\Start server"; Filename: "{app}\node.exe"; Parameters: "--experimental-strip-types ""{app}\easy.mjs"""; WorkingDir: "{app}"
 Name: "{userprograms}\Loom Home Node\Renew certificate"; Filename: "{app}\node.exe"; Parameters: "--experimental-strip-types ""{app}\easy.mjs"" --renew"; WorkingDir: "{app}"
 [Run]
-Filename: "{app}\node.exe"; Parameters: "--experimental-strip-types ""{app}\easy.mjs"""; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\LoomManager.exe"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent

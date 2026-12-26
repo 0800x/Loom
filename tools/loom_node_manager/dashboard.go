@@ -179,18 +179,25 @@ func (m dashboardModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
         if m.inner.confirm != nil || m.inner.help { break }
 		m.clampScroll()
 		switch msg.String() {
-		case "ctrl+left", "ctrl+right":
+		case "left", "right":
+            if msg.String()=="left" {
+                if m.inner.focus==focusSidebar {m.inner.movePage(-1)} else {m.inner.cycleFocus(-1)}
+            } else if m.inner.focus==focusActions {m.inner.focus=focusSidebar} else {m.inner.cycleFocus(1)}
+            m.revealSelection()
+            m.clampScroll()
+            return m,nil
+        case "ctrl+left", "ctrl+right":
 			step := 1
 			if msg.String() == "ctrl+left" { step = -1 }
 			m.inner.movePage(step)
 			m.scroll = 0
 			return m, nil
 		case "pgup", "ctrl+u", "shift+up", "[":
-			m.scroll -= 8
+			m.scroll -= m.pageStep()
 			if m.scroll < 0 { m.scroll = 0 }
 			return m, nil
 		case "pgdown", "ctrl+d", "shift+down", "]":
-			m.scroll += 8
+			m.scroll += m.pageStep()
 			m.clampScroll()
 			return m, nil
 		case "home", "g":
@@ -213,6 +220,11 @@ func (m dashboardModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 	m.clampScroll()
 	return m, cmd
+}
+
+func (m dashboardModel) pageStep() int {
+    _, _, _, _, rows := m.dimensions()
+    return max(1,rows-1)
 }
 
 func (m dashboardModel) View() tea.View { return m.dashboardView() }

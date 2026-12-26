@@ -112,7 +112,7 @@ class LoomMessageContent {
     if (media != null) {
       return switch (media['kind']) {
         'image' => 'Photo',
-        'video' => 'Video',
+        'video' => media['loopVideo'] == true ? 'GIF' : 'Video',
         'video_note' => 'Video message',
         'audio' =>
           media['music'] == true

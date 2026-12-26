@@ -27,12 +27,27 @@ class LoomAppearancePanel extends StatefulWidget {
 class _LoomAppearancePanelState extends State<LoomAppearancePanel> {
   Widget _category(BuildContext context, String title) => Padding(
     padding: const EdgeInsetsDirectional.only(start: 12, top: 6),
-    child: Text(
-      title,
-      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-        color: context.loom.primary,
-        fontWeight: FontWeight.w700,
-      ),
+    child: Row(
+      children: [
+        Container(
+          width: 4,
+          height: 18,
+          decoration: BoxDecoration(
+            color: context.loom.primary,
+            borderRadius: BorderRadius.circular(4),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            title,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              color: context.loom.primary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
     ),
   );
   Widget _section(
@@ -68,7 +83,7 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel> {
   Widget _previewColumn(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const _PreviewCard(),
+      const RepaintBoundary(child: _PreviewCard()),
       const SizedBox(height: LoomSpacing.xs),
       Text(
         tr(
@@ -156,9 +171,11 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel> {
       _section(
         context,
         tr(context, 'Colour themes', 'تم‌های رنگی'),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 6,
             children: [
               for (final preset in [
                 (tr(context, 'Iris', 'زنبق'), LoomThemeMode.light, 0xFF7351C9),
@@ -175,9 +192,20 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel> {
                 (tr(context, 'Honey', 'عسل'), LoomThemeMode.dark, 0xFFEAC064),
               ])
                 Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 10),
+                  padding: EdgeInsets.zero,
                   child: ChoiceChip(
                     showCheckmark: false,
+                    selectedColor: Color(preset.$3).withValues(alpha: .18),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    side: BorderSide(
+                      color:
+                          appearance?.accent == preset.$3 &&
+                              widget.mode == preset.$2
+                          ? Color(preset.$3)
+                          : context.loom.border,
+                    ),
                     label: Text(preset.$1),
                     avatar: CircleAvatar(
                       backgroundColor: Color(preset.$3),
@@ -432,6 +460,7 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel> {
     final preview = sections.first;
     final groups = <Widget>[
       sections[1],
+      _category(context, tr(context, "Colours", "رنگ‌ها")),
       sections[2],
       sections[4],
       _category(

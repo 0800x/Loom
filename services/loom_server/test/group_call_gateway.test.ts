@@ -13,6 +13,8 @@ test('gateway retains immediate JoinResponse, strips client JWT and closes revok
  const gateway=new GroupCallGateway(config,calls),http=createServer((r,s)=>{void gateway.validate(r,s).catch(()=>{s.writeHead(403);s.end();});});http.on('upgrade',(r,s,h)=>void gateway.upgrade(r,s,h));http.listen(0,'127.0.0.1');await once(http,'listening');
  const port=(http.address() as {port:number}).port,ws=new WebSocket(`ws://127.0.0.1:${port}/conference/rtc?sdk=flutter&auto_subscribe=0`,{headers:{authorization:"Bearer old"}}),frames:string[]=[];ws.on('message',d=>frames.push(d.toString()));ws.on('error',()=>{});
  try{await once(ws,'open');await new Promise(r=>setTimeout(r,60));assert.deepEqual(frames,['JOIN']);assert.equal(auth,'Bearer fresh');ws.send('HELLO');await new Promise(r=>setTimeout(r,50));assert.deepEqual(frames,['JOIN','HELLO']);
+  const alternate=new WebSocket(`ws://127.0.0.1:${port}/realtime/v1/conference/rtc?sdk=flutter`,{headers:{authorization:'Bearer old'}});
+  const [welcome]=await once(alternate,'message');assert.equal(welcome.toString(),'JOIN');alternate.close();
   const probe=new WebSocket(`ws://127.0.0.1:${port}/conference/rtc?sdk=flutter`);probe.on("error",()=>{});const [,rejection]=await once(probe,"unexpected-response");assert.equal(rejection.statusCode,401);rejection.destroy();probe.terminate();
   const validation=await fetch(`http://127.0.0.1:${port}/conference/rtc/validate?access_token=old`);assert.equal(await validation.text(),'validated');
   const closed=once(ws,'close');valid=false;calls.onRevoke!('room','p');await closed;

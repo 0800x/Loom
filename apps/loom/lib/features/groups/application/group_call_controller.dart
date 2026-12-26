@@ -51,6 +51,7 @@ class LoomGroupCallController extends ChangeNotifier {
   LoomGroupCallSnapshot? call;
   LoomGroupCallMedia? media;
   String? activeGroupId, ownParticipantId, error;
+  String? _retryGroup;
   bool busy = false, speakerEnabled = true, _disposed = false, _polling = false;
   int _generation = 0;
   Timer? _heartbeat, _watchdog;
@@ -196,7 +197,14 @@ class LoomGroupCallController extends ChangeNotifier {
       if (token is! String || token.isEmpty || token.length > 8192) {
         throw StateError('Invalid call token');
       }
-      final uri = _uri(joined['url']), next = _factory();
+      final primary = _uri(joined['url']);
+      final alternate =
+          _retryGroup == id && joined['realtimeConference'] == true;
+      _retryGroup = null;
+      final uri = alternate
+          ? primary.replace(path: '/realtime/v1/conference')
+          : primary;
+      final next = _factory();
       if (next is LoomLiveKitGroupCallMedia) {
         next.configureRelay(joined['relay']);
       }
@@ -236,6 +244,9 @@ class LoomGroupCallController extends ChangeNotifier {
     } catch (failure) {
       if (!_disposed && generation == _generation) {
         error = _safe(failure);
+        if (error == 'media_signal' || error == 'media_connect') {
+          _retryGroup = id;
+        }
         await leave();
       }
       return false;
@@ -257,6 +268,8 @@ class LoomGroupCallController extends ChangeNotifier {
         case 'Group call key unavailable':
         case 'Group call membership unavailable':
           return 'keys_changed';
+        case 'Media access rejected':
+          return 'media_denied';
         case 'Media signaling failed':
           return 'media_signal';
         case 'Media transport failed':

@@ -22,7 +22,11 @@ const cli=createInterface({input:process.stdin,output:process.stdout});
 const privateIP=ip=>/^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(ip);
 const candidates=Object.values(networkInterfaces()).flat().filter(a=>a.family==='IPv4'&&privateIP(a.address)).map(a=>a.address);
 const file=name=>readFileSync(join(tlsPath,name));
-const ask=async label=>(await cli.question(label)).trim();
+const windowed=win && process.argv[2]==='--window';
+const ask=async (label,mode='input')=>{
+ if(windowed)console.log('@loom:'+mode+':'+label.trim());
+ return (await cli.question(windowed?'':label)).trim();
+};
 
 async function run(){
  process.umask(0o077);
@@ -32,9 +36,12 @@ async function run(){
   if(readdirSync(root).length)throw Error('Address missing. Restore your saved address.txt before starting.');
   if(!test && !candidates.length)throw Error('Connect to a private IPv4 LAN, then reopen Loom Node.');
   candidates.forEach((ip,i)=>console.log('  '+(i+1)+'   '+ip));
-  const index=test?0:Number(await ask('\nChoose a stable LAN address [1]  ')||1)-1;
-  const ip=test?'127.0.0.1':candidates[index];
-  if(!ip)throw Error('Unknown network address.');
+  let ip=test?'127.0.0.1':undefined;
+  while(!ip){
+  const index=Number(await ask('\nChoose a stable LAN address [1]  ','address')||1)-1;
+  ip=candidates[index];
+  if(!ip)console.log('Choose a number from 1 to '+candidates.length);
+  }
   writeFileSync(settings,ip+'\n',{flag:'wx',mode:0o600});
  }
  const host=readFileSync(settings,'utf8').trim();
@@ -78,10 +85,12 @@ async function run(){
  let closing=false;
  async function close(){if(closing)return;closing=true;cli.close();await node.close();process.exit(0);}
  cli.on('SIGINT',()=>void close());
+ if(windowed)cli.once('close',()=>void close());
  process.on('SIGTERM',()=>void close());
  console.log('\n  P  Pending    U  Users and uploads    L  Limit    I  Info    Q  Stop\n');
  for(;;){
-  const cmd=(await ask('loom > ')).toLowerCase();
+  const cmd=(await ask(windowed?'Choose an action above.':'[I] Overview   [P] Requests   [U] Users   [L] Limit   [Q] Stop  > ','menu')).toLowerCase();
+  if(!cmd)continue;
   if(cmd==='q'){await close();return;}
   if(cmd==='i'){info();continue;}
   if(cmd==='u'){
@@ -105,9 +114,9 @@ async function run(){
   rows.forEach((r,i)=>console.log((i+1)+'   @'+r.username+'   '+r.identityFingerprint));
   const choice=await ask('Approve or reject by number (a 1 / r 1), Enter to cancel  ');
   const match=/^([ar]) ([1-9][0-9]*)$/.exec(choice);
-  if(!match)continue;
+  if(!match){if(choice)console.log('Use a 1 to approve or r 1 to reject.');continue;}
   const row=rows[Number(match[2])-1];
-  if(!row)continue;
+  if(!row){console.log('No request at that number. Refresh the list.');continue;}
   try{
    if(match[1]==='a')await approvals.approve(row.requestId,domain);
    else await approvals.reject(row.requestId);

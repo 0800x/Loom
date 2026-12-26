@@ -13,6 +13,7 @@ import 'search_preferences.dart';
 import '../../groups/application/groups_controller.dart';
 import 'encrypted_media.dart';
 import 'media_preparation.dart';
+import 'silent_video.dart';
 import '../../media/application/playback_controller.dart';
 
 import '../../profile/application/local_avatar_store.dart';
@@ -2260,7 +2261,7 @@ class LoomMessagingSessionController extends ChangeNotifier
       }
       final metadata = kind == 'file'
           ? <String, Object?>{}
-          : await LoomMediaPreparation.dimensions(source, kind);
+          : {...await LoomMediaPreparation.dimensions(source, kind)};
       if (kind == 'audio') {
         duration = await LoomPlaybackController.inspectDuration(source);
         if (!music && duration < const Duration(milliseconds: 700)) {
@@ -2279,6 +2280,9 @@ class LoomMessagingSessionController extends ChangeNotifier
         }
       }
       clear = await source.readAsBytes();
+      if (kind == 'video' && isSilentVideo(clear)) {
+        metadata['loopVideo'] = true;
+      }
       if (kind == 'image') cover = await LoomMediaPreparation.cover(clear);
       final sealed = await LoomEncryptedMedia.encrypt(clear);
       clear.fillRange(0, clear.length, 0);

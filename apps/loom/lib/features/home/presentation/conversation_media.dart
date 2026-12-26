@@ -969,6 +969,7 @@ class _RichMessageContentState extends State<_RichMessageContent> {
         bytes: copy,
         heroTag: image ? _hero : null,
         video: !image,
+        loop: widget.message.content.attachment!['loopVideo'] == true,
       );
       if (image) {
         final route = MaterialPageRoute<void>(builder: (_) => viewer);
@@ -1156,6 +1157,7 @@ class _RichMessageContentState extends State<_RichMessageContent> {
               bytes: _bytes!,
               onOpen: _openMedia,
               round: false,
+              loop: media['loopVideo'] == true,
               aspectRatio: ratio,
             );
         }
@@ -1202,7 +1204,8 @@ class _RichMessageContentState extends State<_RichMessageContent> {
               ? tr(context, 'Music', 'موسیقی')
               : tr(context, 'Voice message', 'پیام صوتی'),
         'video_note' => tr(context, 'Video message', 'پیام ویدیویی'),
-        'video' => tr(context, 'Video', 'ویدیو'),
+        'video' =>
+          media['loopVideo'] == true ? 'GIF' : tr(context, 'Video', 'ویدیو'),
         _ =>
           media['sticker'] == true
               ? tr(context, 'Sticker', 'استیکر')

@@ -184,6 +184,10 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
       if (error is lk.MediaConnectException) {
         throw StateError('Media transport failed');
       }
+      if (error is lk.ConnectException &&
+          (error.statusCode == 401 || error.statusCode == 403)) {
+        throw StateError('Media access rejected');
+      }
       if (error is lk.ConnectException) {
         throw StateError('Media signaling failed');
       }

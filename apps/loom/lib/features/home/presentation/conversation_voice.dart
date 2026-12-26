@@ -158,11 +158,12 @@ class _RoundVideoMessage extends StatefulWidget {
     required this.bytes,
     this.onOpen,
     this.round = true,
+    this.loop = false,
     this.aspectRatio = 1.3,
   });
   final Uint8List bytes;
   final VoidCallback? onOpen;
-  final bool round;
+  final bool round, loop;
   final double aspectRatio;
   @override
   State<_RoundVideoMessage> createState() => _RoundVideoMessageState();
@@ -172,7 +173,7 @@ class _RoundVideoMessageState extends State<_RoundVideoMessage>
     with WidgetsBindingObserver {
   VideoPlayerController? _player;
   Directory? _folder;
-  bool _ready = false, _failed = false;
+  bool _ready = false, _failed = false, _pausedByUser = false, _visible = false;
   ScrollPosition? _scrollPosition;
   Future<void> _pauseVideo() async {
     await _player?.pause();
@@ -194,8 +195,21 @@ class _RoundVideoMessageState extends State<_RoundVideoMessage>
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.hasSize) return;
     final rect = box.localToGlobal(Offset.zero) & box.size;
-    if (!rect.overlaps(Offset.zero & MediaQuery.sizeOf(context))) {
+    final visible =
+        rect.overlaps(Offset.zero & MediaQuery.sizeOf(context)) &&
+        TickerMode.valuesOf(context).enabled;
+    if (visible == _visible) return;
+    _visible = visible;
+    if (!visible) {
       unawaited(_pauseVideo());
+    } else if (widget.loop &&
+        _ready &&
+        !_pausedByUser &&
+        !MediaQuery.disableAnimationsOf(context) &&
+        !LoomAppLock.instance.locked &&
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
+        ModalRoute.of(context)?.isCurrent == true) {
+      unawaited(_player?.play());
     }
   }
 
@@ -245,7 +259,16 @@ class _RoundVideoMessageState extends State<_RoundVideoMessage>
         await _cleanup();
         return;
       }
+      if (widget.loop) {
+        await player.setVolume(0);
+        await player.setLooping(true);
+        if (!mounted || LoomAppLock.instance.locked) return;
+      }
       setState(() => _ready = true);
+      _visible = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _checkVisibility();
+      });
     } catch (_) {
       await _cleanup();
       if (mounted) {
@@ -284,12 +307,15 @@ class _RoundVideoMessageState extends State<_RoundVideoMessage>
     }
     try {
       if (player.value.isPlaying) {
+        _pausedByUser = true;
         await player.pause();
       } else {
         if (player.value.position >= player.value.duration) {
           await player.seekTo(Duration.zero);
         }
-        if (!await LoomPlaybackController.instance.claimVideo(_pauseVideo)) {
+        _pausedByUser = false;
+        if (!widget.loop &&
+            !await LoomPlaybackController.instance.claimVideo(_pauseVideo)) {
           return;
         }
         if (!mounted || LoomAppLock.instance.locked) return;
@@ -376,6 +402,33 @@ class _RoundVideoMessageState extends State<_RoundVideoMessage>
                             child: VideoPlayer(player),
                           ),
                         ),
+                        if (widget.loop)
+                          const PositionedDirectional(
+                            top: 8,
+                            start: 8,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: Colors.black54,
+                                borderRadius: BorderRadius.all(
+                                  Radius.circular(9),
+                                ),
+                              ),
+                              child: Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 3,
+                                ),
+                                child: Text(
+                                  'GIF',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                         if (!value.isPlaying)
                           const Center(
                             child: Icon(

@@ -170,6 +170,7 @@ class _LoomGlassComposerState extends State<LoomGlassComposer> {
   @override
   void initState() {
     super.initState();
+    _rendered = null;
     _controller.addListener(_changed);
   }
 
@@ -178,6 +179,7 @@ class _LoomGlassComposerState extends State<LoomGlassComposer> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
       (oldWidget.controller ?? _ownedController).removeListener(_changed);
+      _rendered = null;
       _controller.addListener(_changed);
     }
   }
@@ -185,7 +187,26 @@ class _LoomGlassComposerState extends State<LoomGlassComposer> {
   bool get _voiceMode =>
       _controller.text.trim().isEmpty && widget.onVoice != null;
   bool get _canVoice => widget.enabled && !widget.sending && _voiceMode;
-  void _changed() => setState(() {});
+  static final _letter = RegExp(
+      r'[A-Za-z\u00c0-\u052f\u05d0-\u05ea\u0620-\u064a\u066e-\u066f\u0671-\u06d3\u06fa-\u06fc\u0900-\u1fff\u3040-\u9fff]');
+  TextDirection? get _writingDirection {
+    final first = _letter.firstMatch(_controller.text)?.group(0)?.codeUnitAt(0);
+    if (first == null) return null;
+    return first >= 0x0590 && first <= 0x06ff
+        ? TextDirection.rtl
+        : TextDirection.ltr;
+  }
+
+  (bool, TextDirection?)? _rendered;
+  void _changed() {
+    final state = (_controller.text.trim().isEmpty, _writingDirection);
+    if (_rendered != state) {
+      setState(() {
+        _rendered = state;
+      });
+    }
+  }
+
   void _submit() {
     if (_canSend) {
       widget.onSend!();
@@ -232,6 +253,8 @@ class _LoomGlassComposerState extends State<LoomGlassComposer> {
                           widget.onSend != null,
                       onSend: _submit,
                       child: TextField(
+                        textDirection: _writingDirection,
+                        textAlign: TextAlign.start,
                         contentInsertionConfiguration:
                             widget.onContentInserted == null
                                 ? null

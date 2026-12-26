@@ -40,21 +40,12 @@ jobs:
             exit 1
           fi
           gh release create "$tag" preview-assets/* --prerelease --target "$GITHUB_SHA" --title "Loom $version · Beta" --notes-file release/DRAFT.md
-          if [[ "$version" == 0.7.0 ]]; then
-            repo="repos/$GITHUB_REPOSITORY"
-            test "$(gh api "$repo/commits/archive/pre-beta-0.6.18" --jq .sha)" = "e58817d3f3d5ce15d887690b57751725ebd84d71"
-            gh api "$repo/releases/tags/$tag" > "$RUNNER_TEMP/beta.json"
-            jq -e '.prerelease and (.draft|not) and (.assets|length >= 37) and all(.assets[]; .state=="uploaded" and .size>0)' "$RUNNER_TEMP/beta.json"
-            for file in preview-assets/*; do
-              jq -e --arg name "${file##*/}" --arg digest "sha256:$(sha256sum "$file" | cut -d' ' -f1)" 'any(.assets[]; .name==$name and .digest==$digest)' "$RUNNER_TEMP/beta.json"
-            done
-            gh api -X POST "$repo/git/refs" -f ref=refs/tags/v0.7.0-beta.1 -f sha="$GITHUB_SHA" --silent
-            test "$(gh api "$repo/branches/main" --jq .commit.sha)" = "$GITHUB_SHA"
-            # Retire only pre-beta downloads. Preserve source tags and the active Manager feed.
-            gh api "$repo/releases?per_page=100" --jq '.[] | select(.id <= 498129183 and (.draft|not)) | [.id,.tag_name] | @tsv' > "$RUNNER_TEMP/previous.tsv"
-            while read -r id name; do
-              if [[ "$name" =~ ^preview-0[.]6[.][0-9]+-[0-9a-f]{12}$ || "$name" == node-manager-0.6.0-7d604d498045 ]]; then
-                gh api --method DELETE "$repo/releases/$id" --silent
-              fi
-            done < "$RUNNER_TEMP/previous.tsv"
-          fi
+          repo="repos/$GITHUB_REPOSITORY"
+          test "$(gh api "$repo/commits/archive/pre-beta-0.6.18" --jq .sha)" = "e58817d3f3d5ce15d887690b57751725ebd84d71"
+          gh api "$repo/releases/tags/$tag" > "$RUNNER_TEMP/beta.json"
+          jq -e '.prerelease and (.draft|not) and (.assets|length >= 37) and all(.assets[]; .state=="uploaded" and .size>0)' "$RUNNER_TEMP/beta.json"
+          for file in preview-assets/*; do
+            jq -e --arg name "${file##*/}" --arg digest "sha256:$(sha256sum "$file" | cut -d' ' -f1)" 'any(.assets[]; .name==$name and .digest==$digest)' "$RUNNER_TEMP/beta.json"
+          done
+          gh api -X POST "$repo/git/refs" -f ref=refs/tags/v0.7.1-beta.1 -f sha="$GITHUB_SHA" --silent
+          test "$(gh api "$repo/branches/main" --jq .commit.sha)" = "$GITHUB_SHA"

@@ -143,7 +143,7 @@ func TestEndThenScrollUpMovesImmediately(t *testing.T) {
 	}
 	updated, _ = m.Update(tea.KeyPressMsg{Code: '[', Text: "["})
 	m = updated.(dashboardModel)
-	if m.scroll != max(0, end-8) {
+	if m.scroll != max(0, end-m.pageStep()) {
 		t.Fatalf("scroll up after End is stuck: %d -> %d", end, m.scroll)
 	}
 }

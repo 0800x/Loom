@@ -1,10 +1,15 @@
 part of 'messenger_shell.dart';
 
 class _MediaViewer extends StatefulWidget {
-  const _MediaViewer({required this.bytes, required this.video, this.heroTag});
+  const _MediaViewer({
+    required this.bytes,
+    required this.video,
+    this.loop = false,
+    this.heroTag,
+  });
   final String? heroTag;
   final Uint8List bytes;
-  final bool video;
+  final bool video, loop;
   @override
   State<_MediaViewer> createState() => _MediaViewerState();
 }
@@ -147,6 +152,10 @@ class _MediaViewerState extends State<_MediaViewer>
       final player = VideoPlayerController.file(file);
       _player = player;
       await player.initialize();
+      if (widget.loop && mounted && epoch == _mediaEpoch) {
+        await player.setVolume(0);
+        await player.setLooping(true);
+      }
       if (!mounted || epoch != _mediaEpoch || LoomAppLock.instance.locked) {
         return;
       }

@@ -327,7 +327,7 @@ export class LoomNodeServer {
   private async handleUpgrade(request: IncomingMessage, socket: Duplex, head: Buffer): Promise<void> {
     const url = new URL(request.url ?? '/', 'http://localhost');
     const accountStream = url.searchParams.get('stream') === 'messages';
-    if (url.pathname.startsWith('/conference/')) return this.groupCallGateway.upgrade(request,socket,head);
+    if (url.pathname.startsWith('/conference/') || url.pathname === '/realtime/v1/conference/rtc') return this.groupCallGateway.upgrade(request,socket,head);
     if (url.pathname !== '/realtime/v1' || (!accountStream && !this.config.callsEnabled)) {
       socket.write('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n');
       socket.destroy();
@@ -485,7 +485,7 @@ export class LoomNodeServer {
     const method = request.method ?? 'GET';
     try {
       const url = new URL(request.url ?? '/', 'http://localhost');
-      if(url.pathname.startsWith('/conference/'))return await this.groupCallGateway.validate(request,response);
+      if(url.pathname.startsWith('/conference/') || url.pathname === '/realtime/v1/conference/rtc/validate')return await this.groupCallGateway.validate(request,response);
       if(url.pathname==='/api/v1/group-calls/webhook'){
         if(method!=='POST')return json(response,405,{error:'method_not_allowed'});
         const parts:Buffer[]=[];let size=0;

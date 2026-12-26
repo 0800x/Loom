@@ -852,7 +852,15 @@ class _ConversationPaneState extends State<_ConversationPane>
           final ok = await messaging.sendMedia(
             conversation.id,
             File(selected.path),
-            'file',
+            selected.mimeType?.startsWith('video/') == true ||
+                    RegExp(
+                      r'\.(mp4|mov|mkv|webm|m4v|avi|3gp|mpeg|mpg)$',
+                      caseSensitive: false,
+                    ).hasMatch(selected.name)
+                ? 'video'
+                : selected.name.toLowerCase().endsWith('.gif')
+                ? 'image'
+                : 'file',
             caption: submitted.text,
             reply: widget.drafts.replies[conversation.id],
           );

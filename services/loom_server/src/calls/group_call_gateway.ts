@@ -14,7 +14,7 @@ export class GroupCallGateway {
   private token(request:IncomingMessage,url:URL){const h=request.headers.authorization,t=h?.startsWith('Bearer ')?h.slice(7):url.searchParams.get('access_token');if(!t||t.length>8192)throw new GroupError(401,'invalid_group_call_token');return t;}
   private upstream(url:URL,ws:boolean){const target=new URL(url.pathname.endsWith('/validate')?'/rtc/validate':'/rtc',this.config.groupCalls!.apiUrl);if(ws)target.protocol=target.protocol==='https:'?'wss:':'ws:';target.search=url.search;target.searchParams.delete('access_token');return target;}
   async validate(request:IncomingMessage,response:ServerResponse){
-    const url=new URL(request.url??'/','http://localhost');if(request.method!=='GET'||url.pathname!=='/conference/rtc/validate'){response.writeHead(404);response.end();return;}
+    const url=new URL(request.url??'/','http://localhost');if(request.method!=='GET'||!['/conference/rtc/validate','/realtime/v1/conference/rtc/validate'].includes(url.pathname)){response.writeHead(404);response.end();return;}
     if(url.search.length>16384)throw new GroupError(400,'invalid_group_call_token');
     const admission=await this.calls.authorize(this.token(request,url));
     const result=await fetch(this.upstream(url,false),{method:'GET',redirect:'error',headers:{authorization:'Bearer '+admission.upstreamToken},signal:AbortSignal.timeout(5000)});
@@ -27,9 +27,9 @@ export class GroupCallGateway {
     let counted=false;
     try{
       const url=new URL(request.url??'/','http://localhost');
-      if(this.stopped||!this.calls.enabled||url.pathname!=='/conference/rtc'||url.search.length>16384||this.pending>=64||this.connections.size>=512)throw new GroupError(503,'group_call_transport_unavailable');
+      if(this.stopped||!this.calls.enabled||!['/conference/rtc','/realtime/v1/conference/rtc'].includes(url.pathname)||url.search.length>16384||this.pending>=64||this.connections.size>=512)throw new GroupError(503,'group_call_transport_unavailable');
       this.pending++;counted=true;const admission=await this.calls.authorize(this.token(request,url));if(socket.destroyed)return;
-      const upstream=new WebSocket(this.upstream(url,true),{headers:{authorization:'Bearer '+admission.upstreamToken},handshakeTimeout:5000,maxPayload:512*1024,perMessageDeflate:false});
+      const upstream=new WebSocket(this.upstream(url,true),{headers:{authorization:'Bearer '+admission.upstreamToken},handshakeTimeout:9000,maxPayload:512*1024,perMessageDeflate:false});
       let connection:Connection|undefined;const frames:{data:Buffer;binary:boolean}[]=[];let queued=0;
       const send=(target:WebSocket,data:Buffer|ArrayBuffer|Buffer[],binary:boolean)=>{
         if(target.readyState!==WebSocket.OPEN||target.bufferedAmount>1024*1024){if(connection)this.finish(connection);return;}

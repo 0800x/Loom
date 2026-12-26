@@ -2726,7 +2726,7 @@ class _SettingsPane extends StatelessWidget {
                     Expanded(
                       child: _SettingsShortcut(
                         icon: LoomIcons.qr_code_rounded,
-                        color: palette.primary,
+                        color: const Color(0xff236ab3),
                         label: tr(context, 'My QR', 'کد من'),
                         onTap: receipt == null
                             ? null
@@ -2737,7 +2737,7 @@ class _SettingsPane extends StatelessWidget {
                     Expanded(
                       child: _SettingsShortcut(
                         icon: LoomIcons.people_outline_rounded,
-                        color: palette.secondary,
+                        color: const Color(0xff087969),
                         label: tr(context, 'Accounts', 'حساب‌ها'),
                         onTap: () =>
                             Navigator.pushNamed(context, '/settings/accounts'),
@@ -2747,7 +2747,7 @@ class _SettingsPane extends StatelessWidget {
                     Expanded(
                       child: _SettingsShortcut(
                         icon: LoomIcons.palette_outlined,
-                        color: palette.info,
+                        color: const Color(0xff7850bf),
                         label: tr(context, 'Appearance', 'ظاهر'),
                         onTap: () => Navigator.pushNamed(
                           context,
@@ -2801,7 +2801,6 @@ class _SettingsPane extends StatelessWidget {
                       LoomSettingsRow(
                         icon: groups[groupIndex][index].$1,
                         iconColor: _settingsTileTint(
-                          palette,
                           groups[groupIndex][index].$3,
                         ),
                         title: groups[groupIndex][index].$2,
@@ -2848,20 +2847,19 @@ class _SettingsPane extends StatelessWidget {
   }
 
   /// Distinct, stable tint per settings tile so sections scan quickly.
-  static Color? _settingsTileTint(LoomPalette palette, String? route) =>
-      switch (route) {
-        '/settings/notifications' => palette.connectivity,
-        '/settings/privacy' => palette.primary,
-        '/settings/storage' => palette.warning,
-        '/settings/chat-folders' => palette.secondary,
-        '/settings/appearance' => palette.info,
-        '/settings/nearby' => palette.connectivity,
-        '/security' => palette.primary,
-        '/settings/language' => palette.info,
-        '/settings/about' => palette.primary,
-        '/nodes' => palette.textSecondary,
-        _ => null,
-      };
+  static Color? _settingsTileTint(String? route) => switch (route) {
+    '/settings/notifications' => const Color(0xffcc4357),
+    '/settings/privacy' => const Color(0xff2464ae),
+    '/settings/storage' => const Color(0xffb35920),
+    '/settings/chat-folders' => const Color(0xff167c71),
+    '/settings/appearance' => const Color(0xff7951bd),
+    '/settings/nearby' => const Color(0xff117c97),
+    '/security' => const Color(0xff4163ad),
+    '/settings/language' => const Color(0xff5262b6),
+    '/settings/about' => const Color(0xff57657c),
+    '/nodes' => const Color(0xff257578),
+    _ => null,
+  };
 
   static Future<void> _confirmLogout(
     BuildContext context,

@@ -5,7 +5,7 @@
 AppId={{6637C8B7-4B84-4A4D-AE9D-C7E1D617916C}
 AppName=Loom
 AppVersion={#ReleaseVersion}
-VersionInfoVersion={#ReleaseVersion}.56
+VersionInfoVersion={#ReleaseVersion}.57
 AppPublisher=Loom contributors
 DefaultDirName={localappdata}\Programs\Loom
 DefaultGroupName=Loom

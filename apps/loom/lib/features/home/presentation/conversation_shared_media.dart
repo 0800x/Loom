@@ -204,8 +204,11 @@ class _SharedMediaThumbnailState extends State<_SharedMediaThumbnail> {
         origin: origin,
         identity: ('shared-media', widget.message.record.id),
         fullscreen: true,
-        builder: (_) =>
-            _MediaViewer(bytes: clear!, video: media['kind'] != 'image'),
+        builder: (_) => _MediaViewer(
+          bytes: clear!,
+          loop: media['loopVideo'] == true,
+          video: media['kind'] != 'image',
+        ),
       );
     } catch (_) {
       if (mounted) setState(() => _failed = true);

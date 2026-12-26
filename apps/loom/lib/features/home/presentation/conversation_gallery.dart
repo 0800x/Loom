@@ -241,6 +241,11 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
                 'mp4',
                 'mov',
                 'mkv',
+                'avi',
+                'm4v',
+                '3gp',
+                'mpeg',
+                'mpg',
                 'webm',
               ],
             ),
@@ -250,7 +255,7 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
       if (!mounted || !widget.authorized()) return;
       for (final file in files) {
         final video = RegExp(
-          r'\.(mp4|mov|mkv|webm|m4v)$',
+          r'\.(mp4|mov|mkv|webm|m4v|avi|3gp|mpeg|mpg)$',
           caseSensitive: false,
         ).hasMatch(file.path);
         final item = _GalleryItem(
@@ -1217,7 +1222,20 @@ class _GalleryActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.loom;
-    final color = active ? p.primary : p.textPrimary;
+    final color = p.textPrimary;
+    final tint =
+        <IconData, Color>{
+          LoomIcons.photo_library_outlined: const Color(0xff7857ce),
+          LoomIcons.attach_file_rounded: const Color(0xff3976d4),
+          LoomIcons.location_on_outlined: const Color(0xff11845c),
+          LoomIcons.music_note_outlined: const Color(0xffc33e76),
+          LoomIcons.share_location_outlined: const Color(0xff00828e),
+          LoomIcons.camera_alt_outlined: const Color(0xffb35422),
+          LoomIcons.videocam_outlined: const Color(0xffcc4251),
+          LoomIcons.gif_box_outlined: const Color(0xff8e47b8),
+          LoomIcons.person_outline: const Color(0xff3262b8),
+        }[icon] ??
+        p.primary;
     Widget tile = Semantics(
       selected: active,
       button: true,
@@ -1230,7 +1248,13 @@ class _GalleryActionTile extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 22, color: color),
+              DecoratedBox(
+                decoration: BoxDecoration(color: tint, shape: BoxShape.circle),
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: Icon(icon, size: 18, color: Colors.white),
+                ),
+              ),
               const SizedBox(height: 3),
               Flexible(
                 child: Padding(

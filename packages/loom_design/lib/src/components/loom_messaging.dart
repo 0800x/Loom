@@ -491,28 +491,19 @@ class LoomMessageBubble extends StatelessWidget {
           final radius = BorderRadius.only(
               topLeft: grouped && !mine ? join : outer,
               topRight: grouped && mine ? join : outer,
-              bottomLeft: mine
-                  ? outer
-                  : continues
-                      ? join
-                      : const Radius.circular(9),
-              bottomRight: !mine
-                  ? outer
-                  : continues
-                      ? join
-                      : const Radius.circular(9));
+              bottomLeft: !mine && continues ? join : outer,
+              bottomRight: mine && continues ? join : outer);
           final bubbleFill = round || sticker
               ? null
               : mine
                   ? p.bubbleOutgoing
                   : p.bubbleIncoming;
-          final reduceMotion =
-              LoomAccessibility.fromContext(context).reduceMotion;
+
           final metadata = Wrap(
             alignment: WrapAlignment.end,
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 4,
-            runSpacing: 2,
+            runSpacing: 0,
             children: [
               if (routeKind != null)
                 Tooltip(
@@ -641,14 +632,12 @@ class LoomMessageBubble extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (banner != null) banner!,
-                if (quote != null)
-                  Padding(
-                      padding: const EdgeInsets.only(bottom: 5), child: quote),
+                if (quote != null) quote,
                 Wrap(
                   alignment: WrapAlignment.end,
                   crossAxisAlignment: WrapCrossAlignment.end,
                   spacing: 8,
-                  runSpacing: 2,
+                  runSpacing: 0,
                   children: [
                     if (text.isNotEmpty) messageText,
                     metadata,
@@ -749,15 +738,10 @@ class LoomMessageBubble extends StatelessWidget {
                         onSecondaryTap: onActions,
                         child: LoomPressable(
                           emphasis: highlighted,
-                          child: AnimatedContainer(
-                            duration: reduceMotion
-                                ? Duration.zero
-                                : LoomMotion.component,
-                            curve: LoomMotion.standard,
+                          child: Container(
                             constraints: BoxConstraints(
                               maxWidth: maxWidth,
-                              minHeight:
-                                  onActions != null || onReply != null ? 48 : 0,
+                              minHeight: content == null ? 0 : 48,
                             ),
                             margin: EdgeInsets.only(
                               top: grouped
@@ -770,7 +754,7 @@ class LoomMessageBubble extends StatelessWidget {
                             padding: content == null
                                 ? EdgeInsets.symmetric(
                                     horizontal: compact ? 10 : 12,
-                                    vertical: compact ? 5 : 7,
+                                    vertical: compact ? 4 : 5,
                                   )
                                 : presentation == LoomMessagePresentation.voice
                                     ? const EdgeInsets.fromLTRB(10, 6, 6, 0)

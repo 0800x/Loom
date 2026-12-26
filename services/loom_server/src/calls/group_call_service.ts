@@ -65,7 +65,7 @@ export class GroupCallService {
       // Offer the same short-lived relay credentials as direct calls to admitted devices only.
       const relay = rtcReady(this.config) && this.config.rtcTurnUrls?.length && this.config.rtcTurnSharedSecret
         ? buildRtcConfiguration(this.config,session,this.clock()).iceServers.filter(server => server.credential) : [];
-      return {participantId:joined.participant.id,...(relay.length ? {relay} : {}),token,url:this.config.publicBaseUrl.replace(/^http/,'ws').replace(/\/$/,'')+'/conference',call:publicGroupCall(a,this.clock())};
+      return {realtimeConference:true,participantId:joined.participant.id,...(relay.length ? {relay} : {}),token,url:this.config.publicBaseUrl.replace(/^http/,'ws').replace(/\/$/,'')+'/conference',call:publicGroupCall(a,this.clock())};
     });
   }
   async heartbeat(session:SessionInfo,id:string,body:Record<string,unknown>){this.available();return this.groups.withGroupCall(id,session,a=>{refreshCallAuthority(a,this.clock());heartbeatGroupCall(a,body.callId,this.clock());return {call:publicGroupCall(a,this.clock())};});}

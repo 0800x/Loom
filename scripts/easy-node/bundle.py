@@ -12,6 +12,11 @@ win = os.name == 'nt'
 suffix = '.exe' if win else ''
 node = Path(shutil.which('node')).resolve()
 out.mkdir()
+if win:
+    compiler = Path(os.environ['WINDIR']) / 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+    subprocess.run([compiler, '/nologo', '/target:winexe', '/platform:x64', '/codepage:65001',
+                    '/reference:System.Windows.Forms.dll', '/reference:System.Drawing.dll',
+                    '/out:' + str(out / 'LoomManager.exe'), root / 'scripts/easy-node/Manager.cs'], check=True)
 shutil.copytree(src / 'src', out / 'src')
 for path in [src / 'package.json', src / 'package-lock.json', root / 'LICENSE',
              root / 'COPYRIGHT', root / 'scripts/easy-node/easy.mjs']:

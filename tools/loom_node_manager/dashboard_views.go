@@ -270,7 +270,9 @@ func (m *dashboardModel) revealSelection() {
 		if strings.HasPrefix(strings.TrimSpace(terminalColorPattern.ReplaceAllString(line, "")), "> ") {
 			target += index
 			if target < m.scroll { m.scroll = target }
-			if target >= m.scroll+rows { m.scroll = target-rows+1 }
+			end := target
+            if m.inner.focus == focusActions && rows > 1 {end++}
+            if end >= m.scroll+rows { m.scroll = end-rows+1 }
 			return
 		}
 	}
@@ -317,6 +319,15 @@ func (m dashboardModel) dashboardView() tea.View {
 	if m.inner.focus == focusActions { footer = "↑/↓ choose action  Enter run  Tab focus  ? help  q quit" }
  if m.inner.focus == focusTable { footer = "↑/↓ select row  Tab actions  r refresh  ? help  q quit" }
  if m.inner.confirm != nil { footer = "y confirm  •  Esc cancel" }
+ if width < 72 {
+        header = titleStyle.Render(pages[m.inner.page]) + dimStyle.Render("  /  "+focus)
+        footer = "↑↓ move  Tab focus  Enter  ?  q"
+        if m.inner.confirm != nil {footer = "y confirm  Esc cancel"}
+        if m.inner.help {footer = "Esc close help"}
+        if m.inner.groupCallsForm != nil {footer = "Tab next  Enter  Esc cancel"}
+    } else if m.inner.confirm == nil && !m.inner.help && m.inner.groupCallsForm == nil {
+        footer = "↑↓ Move   ← → Focus   Enter Select   Esc Back   R Refresh   ? Help   Q Quit"
+    }
  line := func(s string) string { return lipgloss.NewStyle().MaxWidth(width).MaxHeight(1).Render(s) }
 	content := strings.Join([]string{line(header), line(subtitle), body, line(dimStyle.Render(position)), line(dimStyle.Render(freshness)), line(dimStyle.Render(footer))}, "\n")
 	v := tea.NewView(lipgloss.NewStyle().MaxWidth(width).MaxHeight(height).Render(content))
