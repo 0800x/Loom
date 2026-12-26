@@ -35,15 +35,19 @@ Use **↑/↓** (or **j/k**) to select, **Tab / Shift+Tab** to change focus and
 | --- | --- |
 | Overview | Manager, installed and running Node revisions; readiness; resource use |
 | Services | Container health and deliberate service operations |
-| Users / Registrations | Account list and pending registration approvals |
+| Users / Registrations | Select a user for uploaded bytes and file count. Review pending registrations separately. |
 | Federation | Verified discovery, identity fingerprints, trust and health |
 | Federation Queue | Pending, retrying, failed and delivered federation work |
 | Calls / Groups | Calling configuration and group administration |
 | Public page | Published connection information and optional operator support links |
 | Network & TLS | Public endpoint, DNS, certificate expiry and reachability |
-| Database / Storage / Logs | Persistence, attachments and diagnostics |
+| Database / Storage / Logs | Storage shows the active encrypted upload ceiling. Choose 10–2048 MiB and confirm the restart. |
 | Security / Backup / Maintenance | Identity/configuration checks and backup operations |
-| Updates | Selected repository/branch, exact revisions and update progress |
+| Updates | Active channel and revision. Preview upgrades use sudo loom update. |
+
+**Switches** show the current value for voice, video, calls and public process metrics. Select a switch and review the confirmation before applying. Active calls can drop during a Node restart.
+
+**Usage** is cumulative from Node 0.10.15 onward. The counters cover successful encrypted uploads, including repeat uploads. They exclude downloads and historical files. For actual disk space check the host storage separately. In the standalone console use U for upload totals, L for the file limit and Q before restarting.
 
 An unavailable probe is not a healthy result. Diagnose the reported service,
 certificate or identity failure before changing trust or retrying delivery.

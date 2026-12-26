@@ -1,14 +1,14 @@
-## Loom 0.6.17 · Alpha 54
+## Loom 0.6.18 · Alpha 55
 
-[Windows x64 Home Node setup](https://github.com/0800x/Loom/releases/download/preview-0.6.17-d1efba57a1f9/Loom-0.6.17-node-windows-x64-setup.exe) · [Linux x64](https://github.com/0800x/Loom/releases/download/preview-0.6.17-d1efba57a1f9/Loom-0.6.17-node-linux-amd64-easy.tar.gz) · [Linux ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.17-d1efba57a1f9/Loom-0.6.17-node-linux-arm64-easy.tar.gz) · [Install and update](https://github.com/0800x/Loom/blob/preview-0.6.17-d1efba57a1f9/README.md#host-a-home-node)
+[Windows x64 offline server setup](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-node-windows-x64-setup.exe) · [Server installation](https://github.com/0800x/Loom/blob/preview-0.6.18-9db5b8d0ebce/README.md#host-a-home-node) · [راهنمای فارسی](https://github.com/0800x/Loom/blob/preview-0.6.18-9db5b8d0ebce/README.fa.md)
 
-- Run a private LAN node with SQLite, registration approval and HTTPS on a private IPv4 address. Compare the certificate fingerprint on each client. Calls and federation require a full deployment.
-- Manager 0.8.11 distinguishes opted-in Linux previews from production updates. Back up before upgrading.
-- Resize and reset the desktop chat list, try eight colour themes and preview folder tabs. Contact actions have updated spacing.
-- Android APKs are release signed. Windows packages are unsigned. macOS builds are ad hoc. Check SHA256SUMS.
+- Join a specific active group call directly from its banner. Node 0.10.15 checks the private media service if a join notification goes missing and ignores delayed departures from a previous seat.
+- Browse albums and preview avatars in the mobile client. Contact actions, thumbnail animations, appearance categories and PIN entry have changed.
+- Manager 0.8.12 moves upload limits to Storage and shows per-account uploaded files and bytes since upgrade. Use U and L in the offline server console.
+- Back up before upgrading. The standalone private network server does not include LiveKit or federation. Windows packages are unsigned, macOS builds are ad hoc and APKs use the release certificate.
 
 ## فارسی
 
-[نصب و ارتقا](https://github.com/0800x/Loom/blob/preview-0.6.17-d1efba57a1f9/README.fa.md) · سرور سبک شبکهٔ داخلی در ویندوز و لینوکس بدون دامنه اجرا می‌شود. اثر انگشت گواهی را پیش از تأیید بررسی کنید. برای تماس و فدراسیون نصب کامل لازم است. از داده‌ها پیش از ارتقا پشتیبان بگیرید.
+برای اصلاح ورود به تماس گروهی، کلاینت و نود را با هم به‌روز کنید و سرویس رسانه را در بخش Calls بررسی کنید. نسخهٔ سبک برای شبکهٔ داخلی است و تماس ندارد.
 
-این نسخه هشت تم رنگی، پیش‌نمایش پوشه‌ها، اصلاح دکمه‌های مخاطبین و میانبرهای تازهٔ دسکتاپ را دارد.
+گالری عکس پروفایل، صفحهٔ رمز، دکمه‌های مخاطبین و دسته‌بندی ظاهر تغییر کردند. حجم آپلود هر حساب از زمان ارتقا ثبت می‌شود. پیش از نصب از داده‌ها پشتیبان بگیرید.
