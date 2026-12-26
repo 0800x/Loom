@@ -486,8 +486,8 @@ class LoomMessageBubble extends StatelessWidget {
               )
               .toDouble();
           // Tight corners join messages on the same side of a run.
-          final join = Radius.circular(LoomRadii.bubbleTail);
-          final outer = Radius.circular(LoomRadii.bubble);
+          const join = Radius.circular(LoomRadii.bubbleTail);
+          const outer = Radius.circular(LoomRadii.bubble);
           final radius = BorderRadius.only(
               topLeft: grouped && !mine ? join : outer,
               topRight: grouped && mine ? join : outer,
