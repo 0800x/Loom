@@ -50,8 +50,9 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
               RegExp(
                 r'^turns?:[a-zA-Z0-9.\-\[\]:]+(\?transport=(tcp|udp))?$',
               ).hasMatch(u),
-        ))
+        )) {
       return;
+    }
     _rtc = lk.RTCConfiguration(
       iceServers: [
         lk.RTCIceServer(
@@ -180,12 +181,15 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
     } catch (error) {
       await close();
       await _destroyKeys();
-      if (error is lk.MediaConnectException)
+      if (error is lk.MediaConnectException) {
         throw StateError('Media transport failed');
-      if (error is lk.ConnectException)
+      }
+      if (error is lk.ConnectException) {
         throw StateError('Media signaling failed');
-      if (error is lk.LiveKitE2EEException)
+      }
+      if (error is lk.LiveKitE2EEException) {
         throw StateError('Encrypted media unavailable');
+      }
       rethrow;
     }
   }

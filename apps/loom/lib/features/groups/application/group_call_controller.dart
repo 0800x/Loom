@@ -197,8 +197,9 @@ class LoomGroupCallController extends ChangeNotifier {
         throw StateError('Invalid call token');
       }
       final uri = _uri(joined['url']), next = _factory();
-      if (next is LoomLiveKitGroupCallMedia)
+      if (next is LoomLiveKitGroupCallMedia) {
         next.configureRelay(joined['relay']);
+      }
       media = next;
       next.addListener(_mediaChanged);
       _lastAuthorized = DateTime.now();

@@ -137,12 +137,16 @@ func groupCallsConfig(original string, values map[string]string, s groupCallsSet
 type mediaCommand func(args ...string) error
 
 func (m manager) mediaCommand(args ...string) error {
-	if len(args) == 1 && args[0] == "verify-group-calls" {
+	if len(args) == 1 && (args[0] == "verify-group-calls" || args[0] == "probe-group-route") {
 		d, err := m.readDiagnostics()
 		if err != nil || d == nil || d.Calls == nil || !d.Calls.GroupCallsEnabled {
 			return fmt.Errorf("Running Node did not enable group calls; update Node before setup")
 		}
-		args = []string{"exec", "-T", "loom-node", "node", "--input-type=module", "-e", groupMediaProbe}
+		probe := groupMediaProbe
+		if args[0] == "probe-group-route" {
+			probe += publicSignalProbe
+		}
+		args = []string{"exec", "-T", "loom-node", "node", "--input-type=module", "-e", probe}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()

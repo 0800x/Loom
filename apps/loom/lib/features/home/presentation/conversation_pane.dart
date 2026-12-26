@@ -3300,8 +3300,9 @@ class _ConversationPaneState extends State<_ConversationPane>
                             ? null
                             : () {
                                 final item = _selectedGif;
-                                if (item != null)
+                                if (item != null) {
                                   unawaited(_saveGifMessage(item));
+                                }
                               },
                         onCopy: () => unawaited(_copySelectedMessages()),
                         onForward: () => unawaited(_forwardSelectedMessages()),

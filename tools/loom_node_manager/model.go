@@ -179,7 +179,7 @@ func (m model) actions() []action {
 		return []action{
 			{label:"Set up group calls", hint:"automatic media service, private keys and settings; review before applying", kind:"configure-group-calls"},
             {label:"Disable group calls", hint:"end group calls and stop media service; keep configuration for next time", kind:"disable-group-calls", dangerous:true, disabled:groupCallsEnv(m.mgr.envPath)["LOOM_GROUP_CALLS_ENABLED"]!="true"},
-            {label:"Check group media service",hint:"verify Node policy and authenticated private media API; no settings changed",kind:"check-group-calls"},
+            {label:"Check group media service",hint:"check private API and public WebSocket rejection; no settings changed",kind:"check-group-calls"},
             {label:"Group media logs",hint:"open recent media service logs",kind:"service-logs",args:[]string{"livekit"}},
             {label:"Set up TURN automatically", hint:"install local relay, generate or preserve its secret, configure and test authentication", kind:"automatic-turn", dangerous:true},
             {label:"Configure TURN", hint:"guided calling setup; secret entry is hidden; confirmation before applying", kind:"configure-calls"},
@@ -276,7 +276,7 @@ func (m model) execute(a action) (tea.Model, tea.Cmd) {
 	case "maps-purge":
 		m.busy = true
 		return m, mapsPurgeCmd(m.mgr)
-	case "check-group-calls": m.busy=true;return m,func()tea.Msg{err:=m.mgr.mediaCommand("verify-group-calls");out:="";if err==nil{out="Private media API reachable. Test calls between two networks to verify media ports."};return actionMsg{"Group media check",out,err}}
+	case "check-group-calls": m.busy=true;return m,func()tea.Msg{err:=m.mgr.mediaCommand("probe-group-route");out:="";if err==nil{out="Private API reachable. Public WebSocket returned 401 as expected. Test media across two networks."};return actionMsg{"Group media check",out,err}}
     case "configure-group-calls": return m.openGroupCallsForm(),nil
     case "disable-group-calls": values:=groupCallsEnv(m.mgr.envPath);limit,_:=strconv.Atoi(values["LOOM_GROUP_CALLS_MAX_PARTICIPANTS"]);m.busy=true;return m,groupCallsApplyCmd(m.mgr,groupCallsSetup{values["LOOM_GROUP_CALLS_PUBLIC_IP"],limit,values["LOOM_VIDEO_CALLS_ENABLED"]=="true"},false)
 	case "automatic-turn": return m, automaticTURNCmd(m.mgr)

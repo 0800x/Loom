@@ -41,6 +41,8 @@ if (!e.LOOM_GROUP_CALLS_API_URL || !e.LOOM_GROUP_CALLS_API_KEY || !e.LOOM_GROUP_
 
 func groupMediaFailure(output []byte) string {
 	messages := map[string]string{
+		"PUBLIC": "Private API OK. Public WSS unreachable from Node. Check DNS, TLS or NAT loopback from another network.",
+		"ROUTE": "Private API OK. Unexpected /conference/rtc response. Check WebSocket Upgrade forwarding and proxy access rules.",
 		"CONFIG":      "Media configuration is incomplete or invalid",
 		"SDK":         "Node image is missing its media SDK; rebuild Node",
 		"AUTH":        "Media credentials rejected; check matching Node and media configuration",
@@ -55,3 +57,28 @@ func groupMediaFailure(output []byte) string {
 	}
 	return "Media verification command failed; check Node and media service status"
 }
+
+// Run only on an explicit connectivity check. A host without hairpin routing
+// must still be able to install the media service. Never send a real token.
+const publicSignalProbe = `
+if (!process.exitCode) {
+  try {
+    const {WebSocket} = await import('ws');
+    const base = new URL(e.LOOM_PUBLIC_BASE_URL || 'https://' + e.LOOM_PUBLIC_DOMAIN);
+    if (base.protocol !== 'https:' || base.username || base.password) throw Error();
+    const url = new URL('/conference/rtc?sdk=flutter', base);
+    url.protocol = 'wss:';
+    const status = await new Promise(resolve => {
+      const ws = new WebSocket(url, {handshakeTimeout: 6000, followRedirects:false});
+      ws.on('error', () => resolve(0));
+      ws.once('unexpected-response', (request, response) => {
+        resolve(response.statusCode);
+        response.destroy();
+        ws.terminate();
+      });
+      ws.once('open', () => { resolve(101); ws.terminate(); });
+    });
+    if (status !== 401) report(status ? 'ROUTE' : 'PUBLIC');
+  } catch (_) { report('PUBLIC'); }
+}
+`
