@@ -52,10 +52,14 @@ jobs:
           for file in preview-assets/*; do
             jq -e --arg name "${file##*/}" --arg digest "sha256:$(sha256sum "$file" | cut -d' ' -f1)" 'any(.assets[]; .name==$name and .digest==$digest)' "$RUNNER_TEMP/beta.json"
           done
+          # Tag the verified publisher commit. The preview tag keeps its
+          # original upload commit and the package manifest pins the build.
           beta="v$version-beta.1"
           if git rev-parse --verify -q "refs/tags/$beta"; then
-            test "$(git rev-parse "refs/tags/$beta^{commit}")" = "$target"
+            existing=$(git rev-parse "refs/tags/$beta^{commit}")
+            git merge-base --is-ancestor "$target" "$existing"
+            git merge-base --is-ancestor "$existing" "$GITHUB_SHA"
           else
-            gh api -X POST "$repo/git/refs" -f ref="refs/tags/$beta" -f sha="$target" --silent
+            gh api -X POST "$repo/git/refs" -f ref="refs/tags/$beta" -f sha="$GITHUB_SHA" --silent
           fi
           test "$(gh api "$repo/branches/main" --jq .commit.sha)" = "$GITHUB_SHA"

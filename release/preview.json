@@ -5,7 +5,6 @@
   "checks": 51944138093,
   "packages": 51944138035,
   "tag": "preview-0.7.1-dc9f555e381a",
-
   "upgradeArchives": [
     "Loom-Node-0.10.17-Manager-0.8.14-linux-amd64.zip",
     "Loom-Node-0.10.17-Manager-0.8.14-linux-arm64.zip"
