@@ -619,12 +619,13 @@ class _ProfileLibraryState extends State<_ProfileLibrary> {
       if (file == null) throw StateError('unavailable');
       if (mounted) Navigator.pop(context, XFile(file.path));
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           busy = false;
           preview = null;
           failed = true;
         });
+      }
     }
   }
 
@@ -751,11 +752,12 @@ class _ProfileLibraryState extends State<_ProfileLibrary> {
                   ),
                   itemCount: images.length + (more && !busy ? 1 : 0),
                   itemBuilder: (context, index) {
-                    if (index == images.length)
+                    if (index == images.length) {
                       return TextButton(
                         onPressed: load,
                         child: Text(tr(context, 'More', 'بیشتر')),
                       );
+                    }
                     final image = images[index];
                     return InkWell(
                       onTap: busy
