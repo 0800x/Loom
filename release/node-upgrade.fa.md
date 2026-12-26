@@ -1,14 +1,14 @@
 # ارتقای سرور لینوکسی لوم
 
-برای اینکه مدیر گروه بتواند اجازهٔ شروع تماس را به اعضا بدهد، نود را به‌روز کنید. اگر سرویس تماس فعال نیست، پس از ارتقا در مدیر سرور از بخش **Calls → Set up group calls** آن را [راه‌اندازی کنید](../docs/group-calls.md). این راهنما برای نصب موجود و سالم در `/opt/loom-node` با Docker Compose v2 است. نسخهٔ نود 0.10.15 و نسخهٔ مدیر 0.8.12 است. سرور ویندوز مسیر دیگری دارد.
+برای اینکه مدیر گروه بتواند اجازهٔ شروع تماس را به اعضا بدهد، نود را به‌روز کنید. اگر سرویس تماس فعال نیست، پس از ارتقا در مدیر سرور از بخش **Calls → Set up group calls** آن را [راه‌اندازی کنید](../docs/group-calls.md). این راهنما برای نصب موجود و سالم در `/opt/loom-node` با Docker Compose v2 است. نسخهٔ نود 0.10.16 و نسخهٔ مدیر 0.8.13 است. سرور ویندوز مسیر دیگری دارد.
 
 ## قبل از شروع
 
 اگر قبلاً دریافت نسخه‌های آزمایشی را فعال کرده‌اید، ابتدا فقط `sudo loom update --check` را اجرا کنید. در صورت نمایش بستهٔ جدید، بعد از پشتیبان‌گیری و در زمان مناسب با `sudo loom update` نصب کنید. اگر پیغام نبود نسخهٔ جدید را گرفتید، همان بسته را دستی نصب نکنید.
 
-در نسخه‌های قدیمی مدیر، دستور آپدیت وجود ندارد. خطای `invalid publisher metadata` یعنی کانال انتشار نتوانسته اطلاعات ناشر را تأیید کند. در مدیر 0.8.12 در صورت فعال بودن دریافت آلفا، وضعیت همین کانال در داشبورد نمایش داده می‌شود.
+در نسخه‌های قدیمی مدیر، دستور آپدیت وجود ندارد. خطای `invalid publisher metadata` یعنی کانال انتشار نتوانسته اطلاعات ناشر را تأیید کند. در مدیر 0.8.13 در صورت فعال بودن دریافت بتا، وضعیت همین کانال در داشبورد نمایش داده می‌شود.
 
-## دریافت و بررسی بستهٔ آلفا
+## دریافت و بررسی بستهٔ بتا
 
 از داده‌ها و تنظیمات بکاپ قابل بازیابی بگیرید. مدیر را ببندید و ایمیج‌های قبلی را برای بازگشت نگه دارید. برای بررسی بسته به Bash، curl، unzip و sha256sum نیاز دارید. در ترمینال سرور با `sudo -i` وارد محیط ریشه شوید، سپس بلوک زیر را اجرا کنید. این مرحله فقط دانلود، بررسی هش و کنترل وضعیت نصب را انجام می‌دهد.
 
@@ -17,19 +17,19 @@
   set -euo pipefail
   umask 077
   case "$(uname -m)" in
-    x86_64) arch=amd64; pin=78da25fe06e281f9cfe3c352905ac0a83ae06c5d56a2097f628bcb8ca30ba72b ;;
-    aarch64) arch=arm64; pin=c7d7afd690c864d8375c728ec5ef4be2332a5b130ad1abe71c01744fd0697b92 ;;
+    x86_64) arch=amd64; pin=bed269cefc1b94fd448a965bb3d867843aed3b67a81293f7855a3ebf7b461f67 ;;
+    aarch64) arch=arm64; pin=e411524473b47f65eeba2c513d2dbaf9b173297e2a50908b5fcfbc06f673c7ee ;;
     *) echo "Unsupported CPU" >&2; exit 1 ;;
   esac
-  work=$(mktemp -d /root/loom-0.6.18.XXXXXXXX)
+  work=$(mktemp -d /root/loom-0.7.0.XXXXXXXX)
   cd "$work"
-  zip="Loom-Node-0.10.15-Manager-0.8.12-linux-${arch}.zip"
-  curl -fL --retry 2 -o "$zip" "https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/$zip"
+  zip="Loom-Node-0.10.16-Manager-0.8.13-linux-${arch}.zip"
+  curl -fL --retry 2 -o "$zip" "https://github.com/0800x/Loom/releases/download/preview-0.7.0-3896fdc74cf2/$zip"
   printf '%s  %s\n' "$pin" "$zip" | sha256sum -c -
   unzip -q "$zip" -d package
   cd package
-  test "$(cat revision.txt)" = 9db5b8d0ebce72b5fcfb18047e36940acd3840b6
-  test "$(cat version.txt)" = 0.6.18
+  test "$(cat revision.txt)" = 3896fdc74cf2868772abe1af0bd1d52e00ff7dbc
+  test "$(cat version.txt)" = 0.7.0
   bash node-candidate.sh --check
   printf 'cd %q\n' "$PWD"
 )
@@ -41,7 +41,7 @@
 bash node-candidate.sh --install
 ```
 
-پس از نصب، سلامت سرویس و ارسال و دریافت یک پیام را بررسی کنید. اگر سیاست فعلی `publisher` است و می‌خواهید در آینده آلفاها را با دستور آپدیت دریافت کنید، در همان پوشه اجرا کنید.
+پس از نصب، سلامت سرویس و ارسال و دریافت یک پیام را بررسی کنید. اگر سیاست فعلی `publisher` است و می‌خواهید در آینده بتاها را با دستور آپدیت دریافت کنید، در همان پوشه اجرا کنید.
 
 ```bash
 bash node-candidate.sh --enable-preview-updates
@@ -56,4 +56,4 @@ loom update --check
 - اگر خطای وجود بکاپ همان نسخه را دیدید، پوشهٔ بکاپ را پاک نکنید. وضعیت نسخهٔ فعلی و نصب قبلی را بررسی کنید.
 - برای بازگشت پس از نصب، در همان پوشهٔ بستهٔ تأییدشده `bash node-candidate.sh --rollback` را اجرا کنید. بازگشت تنظیمات و ایمیج، دیتابیس را بازیابی نمی‌کند.
 
-[راهنمای انگلیسی](node-upgrade.md) · [هش فایل‌ها](0.6.18-SHA256SUMS.txt)
+[راهنمای انگلیسی](node-upgrade.md) · [هش فایل‌ها](0.7.0-SHA256SUMS.txt)

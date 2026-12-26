@@ -28,7 +28,7 @@ The beta uses the Loom protocol, discovery and recovery namespaces. It does not
 silently import, delete or replace another application's identity or data.
 Keep recovery exports; see [compatibility](../docs/compatibility.md).
 
-This is an beta engineering preview, not a stable release or an independent
+This is a beta engineering preview, not a stable release or an independent
 security audit. `release/version.json` remains `published: false` until the
 separate publisher-signing, provenance and verification requirements are met.
 Android release builds use the existing protected production keystore through

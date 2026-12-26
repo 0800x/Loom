@@ -5,14 +5,20 @@
 
 **پیام‌رسان اندروید و دسکتاپ با امکان راه‌اندازی سرور شخصی**
 
-[![0.6.18 Alpha](https://img.shields.io/badge/0.6.18-alpha-087F74)](https://github.com/0800x/Loom/releases/tag/preview-0.6.18-9db5b8d0ebce)
+[![0.7.0 Beta](https://img.shields.io/badge/0.7.0-beta-087F74)](https://github.com/0800x/Loom/releases/tag/preview-0.7.0-3896fdc74cf2)
 [![Checks](https://img.shields.io/github/actions/workflow/status/0800x/Loom/checks.yml?branch=main&label=checks)](https://github.com/0800x/Loom/actions/workflows/checks.yml)
 [![Downloads](https://img.shields.io/github/downloads/0800x/Loom/total?color=087F74&label=downloads)](https://github.com/0800x/Loom/releases)
 [![Stars](https://img.shields.io/github/stars/0800x/Loom?color=4462AA)](https://github.com/0800x/Loom/stargazers)
 
-[English](README.md)　·　[Android](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-arm64-v8a.apk)　·　[Windows](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-windows-x64-installer.exe)　·　[macOS](https://github.com/0800x/Loom/releases/tag/preview-0.6.18-9db5b8d0ebce)　·　[Linux](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-linux-x64.tar.gz)　·　[Node](docs/node-setup.fa.md)　·　[تلگرام](https://t.me/LoomMessanger)
+[English](README.md)　·　[Android](https://github.com/0800x/Loom/releases/download/preview-0.7.0-3896fdc74cf2/Loom-0.7.0-arm64-v8a.apk)　·　[Windows](https://github.com/0800x/Loom/releases/download/preview-0.7.0-3896fdc74cf2/Loom-0.7.0-windows-x64-installer.exe)　·　[macOS](https://github.com/0800x/Loom/releases/tag/preview-0.7.0-3896fdc74cf2)　·　[Linux](https://github.com/0800x/Loom/releases/download/preview-0.7.0-3896fdc74cf2/Loom-0.7.0-linux-x64.tar.gz)　·　[Node](docs/node-setup.fa.md)　·　[تلگرام](https://t.me/LoomMessanger)
 
 </div>
+
+**نصب پیام‌رسان** · [دانلود برنامه](#download) و [شروع گفتگو](#اولین-گفتگو)
+
+**راه‌اندازی سرور جدید** · [شبکهٔ داخلی یا سرور عمومی](docs/node-setup.fa.md) و [تماس گروهی](docs/group-calls.md)
+
+**ارتقای سرور فعلی** · [به‌روزرسانی و بازگشت به نسخهٔ قبلی در لینوکس](release/node-upgrade.fa.md)
 
 <p align="center">
   <a href="docs/screenshots/0.6.14/music-header.png"><img src="docs/screenshots/0.6.14/music-header.png" width="32%" alt="Music in Chats" /></a>
@@ -28,30 +34,32 @@
 
 وقتی ارتباط قطع می‌شود، پیام در صف گوشی می‌ماند. اگر سرور در دسترس باشد، می‌تواند پیام را تا زمان اتصال مخاطب نگه دارد. علامت ساعت یعنی پیام هنوز منتظر ارسال است. برای اطمینان از تحویل، رسید مقصد را بررسی کنید.
 
-## دانلود آلفای ۰.۶.۱۸ · ساخت ۵۵
+<a id="download"></a>
+
+## دانلود بتای ۰.۷.۰ · ساخت ۵۶
 
 | پلتفرم | فایل نصب | امضا |
 | --- | --- | --- |
-| Android | [ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-arm64-v8a.apk) · [ARMv7](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-armeabi-v7a.apk) · [x86_64](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-x86_64.apk) | امضای انتشار |
-| Windows | [x64 · EXE](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-windows-x64-installer.exe) · [Portable ZIP](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-windows-x64-portable.zip) | بدون امضا |
-| macOS | [Apple Silicon](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-macos-arm64-adhoc.dmg) · [Intel](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-macos-x64-adhoc.dmg) | امضای محلی، بدون تأیید اپل |
-| Linux | [x64 · tar.gz](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-linux-x64.tar.gz) | بدون امضا |
+| Android | [ARM64](https://github.com/0800x/Loom/releases/download/preview-0.7.0-3896fdc74cf2/Loom-0.7.0-arm64-v8a.apk) · [ARMv7](https://github.com/0800x/Loom/releases/download/preview-0.7.0-3896fdc74cf2/Loom-0.7.0-armeabi-v7a.apk) · [x86_64](https://github.com/0800x/Loom/releases/download/preview-0.7.0-3896fdc74cf2/Loom-0.7.0-x86_64.apk) | امضای انتشار |
+| Windows | [x64 · EXE](https://github.com/0800x/Loom/releases/download/preview-0.7.0-3896fdc74cf2/Loom-0.7.0-windows-x64-installer.exe) · [Portable ZIP](https://github.com/0800x/Loom/releases/download/preview-0.7.0-3896fdc74cf2/Loom-0.7.0-windows-x64-portable.zip) | بدون امضا |
+| macOS | [Apple Silicon](https://github.com/0800x/Loom/releases/download/preview-0.7.0-3896fdc74cf2/Loom-0.7.0-macos-arm64-adhoc.dmg) · [Intel](https://github.com/0800x/Loom/releases/download/preview-0.7.0-3896fdc74cf2/Loom-0.7.0-macos-x64-adhoc.dmg) | امضای محلی، بدون تأیید اپل |
+| Linux | [x64 · tar.gz](https://github.com/0800x/Loom/releases/download/preview-0.7.0-3896fdc74cf2/Loom-0.7.0-linux-x64.tar.gz) | بدون امضا |
 
-[سایر معماری‌ها، نسخه‌های پرتابل و SHA256SUMS](https://github.com/0800x/Loom/releases/tag/preview-0.6.18-9db5b8d0ebce)
+[سایر معماری‌ها، نسخه‌های پرتابل و SHA256SUMS](https://github.com/0800x/Loom/releases/tag/preview-0.7.0-3896fdc74cf2)
 
-**سرور شبکهٔ داخلی**　[ستاپ ویندوز](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-node-windows-x64-setup.exe) · [لینوکس x64](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-node-linux-amd64-easy.tar.gz) · [لینوکس ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-node-linux-arm64-easy.tar.gz)
+**سرور شبکهٔ داخلی**　[ستاپ ویندوز](https://github.com/0800x/Loom/releases/download/preview-0.7.0-3896fdc74cf2/Loom-0.7.0-node-windows-x64-setup.exe) · [لینوکس x64](https://github.com/0800x/Loom/releases/download/preview-0.7.0-3896fdc74cf2/Loom-0.7.0-node-linux-amd64-easy.tar.gz) · [لینوکس ARM64](https://github.com/0800x/Loom/releases/download/preview-0.7.0-3896fdc74cf2/Loom-0.7.0-node-linux-arm64-easy.tar.gz)
 
 ### اجزای مخزن
 
 | بخش | سورس و بیلدها |
 | --- | --- |
 | [Messenger](apps/loom) | [Android](https://github.com/0800x/Loom/actions/workflows/android.yml) · [Windows / macOS / Linux](https://github.com/0800x/Loom/actions/workflows/packages.yml) |
-| [Home Node](services/loom_server) · 0.10.15 | [Linux x64](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-node-linux-amd64-source-bundle.tar.gz) · [ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-node-linux-arm64-source-bundle.tar.gz) · [Windows](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-node-windows-amd64-source-bundle.zip) |
-| [Manager](tools/loom_node_manager) · 0.8.12 | [Linux x64](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-manager-linux-amd64) · [ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-manager-linux-arm64) · [Windows](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-manager-windows-amd64.exe) |
+| [Home Node](services/loom_server) · 0.10.16 | [Linux x64](https://github.com/0800x/Loom/releases/download/preview-0.7.0-3896fdc74cf2/Loom-0.7.0-node-linux-amd64-source-bundle.tar.gz) · [ARM64](https://github.com/0800x/Loom/releases/download/preview-0.7.0-3896fdc74cf2/Loom-0.7.0-node-linux-arm64-source-bundle.tar.gz) · [Windows](https://github.com/0800x/Loom/releases/download/preview-0.7.0-3896fdc74cf2/Loom-0.7.0-node-windows-amd64-source-bundle.zip) |
+| [Manager](tools/loom_node_manager) · 0.8.13 | [Linux x64](https://github.com/0800x/Loom/releases/download/preview-0.7.0-3896fdc74cf2/Loom-0.7.0-manager-linux-amd64) · [ARM64](https://github.com/0800x/Loom/releases/download/preview-0.7.0-3896fdc74cf2/Loom-0.7.0-manager-linux-arm64) · [Windows](https://github.com/0800x/Loom/releases/download/preview-0.7.0-3896fdc74cf2/Loom-0.7.0-manager-windows-amd64.exe) |
 | [Node UI](apps/loom_node_ui) | سورس فلاتر |
 | [Shared packages](packages) | [CI](https://github.com/0800x/Loom/actions/workflows/checks.yml) · [Docs](docs/README.md) |
 
-**[ارتقای سرور لینوکسی موجود](release/node-upgrade.fa.md)** · [amd64](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-Node-0.10.15-Manager-0.8.12-linux-amd64.zip) · [arm64](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-Node-0.10.15-Manager-0.8.12-linux-arm64.zip)
+**[ارتقای سرور لینوکسی موجود](release/node-upgrade.fa.md)** · [amd64](https://github.com/0800x/Loom/releases/download/preview-0.7.0-3896fdc74cf2/Loom-Node-0.10.16-Manager-0.8.13-linux-amd64.zip) · [arm64](https://github.com/0800x/Loom/releases/download/preview-0.7.0-3896fdc74cf2/Loom-Node-0.10.16-Manager-0.8.13-linux-arm64.zip)
 
 **قبل از ارتقا نسخهٔ پشتیبان بگیرید.** برنامه را روی نسخهٔ قبلی نصب کنید. عبارت بازیابی به‌تنهایی تاریخچهٔ گفتگو را برنمی‌گرداند.
 
@@ -68,7 +76,7 @@
 - **پروفایل** در موبایل آلبوم را داخل لوم انتخاب کنید و پیش‌نمایش گرد عکس را ببینید.
 - **قفل** رمز چهار یا شش رقمی را روی صفحه‌کلید گرد بزنید. در صورت اشتباه روی همان صفحه دوباره امتحان کنید.
 - **تماس گروهی** دکمهٔ ورود روی بنر شما را با دوربین و میکروفن خاموش وارد همان تماس می‌کند. [راهنمای سرویس رسانه](docs/group-calls.md)
-- **دسکتاپ** عرض فهرست را با کشیدن جداکننده تغییر دهید. دوبار کلیک آن را بازنشانی می‌کند. با Ctrl+N گفتگوی تازه و با Ctrl+, تنظیمات را باز کنید. در مک از Command استفاده کنید.
+- **دسکتاپ** عرض فهرست را با کشیدن جداکننده تغییر دهید. دوبار کلیک آن را بازنشانی می‌کند. با Ctrl+K جست‌وجو، با Ctrl+N گفتگوی تازه و با Ctrl+, تنظیمات را باز کنید. در مک از Command استفاده کنید.
 - **ظاهر** هشت تم تازه، حالت نمایش و رنگ اصلی را با هم تغییر می‌دهند. پس‌زمینه حفظ می‌شود. در تنظیمات پوشه‌ها پیش‌نمایش تب‌ها و ترتیبشان را ببینید.
 
 - **مخاطبین** انگشتتان را روی حروف سمت راست بکشید یا نام و نشانی را جستجو کنید. با پیمایش به بالا دکمهٔ افزودن برمی‌گردد.
@@ -99,14 +107,14 @@
 
 ### شبکهٔ داخلی با IP و HTTPS
 
-بستهٔ سبک نسخهٔ 0.10.15 برای شبکهٔ خصوصی است. Node.js، دیتابیس SQLite و ابزار ساخت گواهی همراه بسته‌اند. فایل‌ها را قبل از قطعی اینترنت بگیرید. برای کارکرد پیام‌رسان باید مسیر شبکه بین دستگاه‌ها و سرور برقرار بماند.
+بستهٔ سبک نسخهٔ 0.10.16 برای شبکهٔ خصوصی است. Node.js، دیتابیس SQLite و ابزار ساخت گواهی همراه بسته‌اند. فایل‌ها را قبل از قطعی اینترنت بگیرید. برای کارکرد پیام‌رسان باید مسیر شبکه بین دستگاه‌ها و سرور برقرار بماند.
 
-**ویندوز ۶۴ بیتی** · [نصب‌کنندهٔ سرور](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-node-windows-x64-setup.exe) امضای دیجیتال ندارد. هش فایل را با [فهرست انتشار](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/SHA256SUMS) مقایسه کنید. پس از نصب از منوی Start گزینهٔ Loom Home Node → Start server را اجرا کنید.
+**ویندوز ۶۴ بیتی** · [نصب‌کنندهٔ سرور](https://github.com/0800x/Loom/releases/download/preview-0.7.0-3896fdc74cf2/Loom-0.7.0-node-windows-x64-setup.exe) امضای دیجیتال ندارد. هش فایل را با [فهرست انتشار](https://github.com/0800x/Loom/releases/download/preview-0.7.0-3896fdc74cf2/SHA256SUMS) مقایسه کنید. پس از نصب از منوی Start گزینهٔ Loom Home Node → Start server را اجرا کنید.
 
 **لینوکس x64 و ARM64** · با کاربر عادی روی توزیع جدید مبتنی بر glibc با Bash و curl و tar و coreutils اجرا کنید.
 
 ```bash
-bash -c 'set -e; f=$(mktemp); curl -fsSL --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/preview-0.6.18-9db5b8d0ebce/easy.sh -o "$f"; echo "01afa58f6bcb67c7e4fac03f07ca0a8a8caf7a525abf4fac55aadfee00487466  $f" | sha256sum -c -; bash "$f" easy; rm -f "$f"' && "$HOME/.local/bin/loom-easy"
+bash -c 'set -e; f=$(mktemp); curl -fsSL --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/preview-0.7.0-3896fdc74cf2/easy.sh -o "$f"; echo "a528c0136701ae8c19c52e021ae783c8db756a9ffd764cfe5d80dfd1b899a495  $f" | sha256sum -c -; bash "$f" easy; rm -f "$f"' && "$HOME/.local/bin/loom-easy"
 ```
 
 برای نصب آفلاین، آرشیو لینوکس را از قبل بررسی و در پوشه‌ای خصوصی و خالی استخراج کنید و داخل آن `./node --experimental-strip-types easy.mjs` را اجرا کنید.
@@ -134,15 +142,15 @@ bash -c 'set -e; f=$(mktemp); curl -fsSL --proto "=https" --proto-redir "=https"
 
 برای تماس، [رسانهٔ گروهی](docs/group-calls.md) و ارتباط بین سرورها از استقرار کامل استفاده کنید. در نصب سبک تماس و فدراسیون غیرفعال‌اند. این نصب سرور مستقلی می‌سازد و حساب‌های Docker را منتقل نمی‌کند.
 
-اگر دریافت آلفا را قبلاً فعال کرده‌اید، `sudo loom update --check` و سپس `sudo loom update` را اجرا کنید. مدیر 0.8.12 کانال فعال را بررسی می‌کند. نصب خودکار انجام نمی‌شود.
+اگر دریافت بتا را قبلاً فعال کرده‌اید، `sudo loom update --check` و سپس `sudo loom update` را اجرا کنید. مدیر 0.8.13 کانال فعال را بررسی می‌کند. نصب خودکار انجام نمی‌شود.
 
 اگر مدیر قدیمی خطای متادیتا می‌دهد یا دستور آپدیت ندارد، برای ارتقای یک‌بارهٔ نصب سالم Docker Compose v2 در /opt/loom-node ابتدا از داده و تنظیمات بکاپ بگیرید و مدیر را ببندید. ابزارهای curl، unzip، flock و sha256sum لازم‌اند. سرویس لحظه‌ای ری‌استارت می‌شود. پوشهٔ چاپ‌شده را برای [بازگشت](release/node-upgrade.fa.md) نگه دارید.
 
 ```bash
-sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/preview-0.6.18-9db5b8d0ebce/easy.sh -o "$f"; echo "01afa58f6bcb67c7e4fac03f07ca0a8a8caf7a525abf4fac55aadfee00487466  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
+sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/preview-0.7.0-3896fdc74cf2/easy.sh -o "$f"; echo "a528c0136701ae8c19c52e021ae783c8db756a9ffd764cfe5d80dfd1b899a495  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
 ```
 
-برای فعال کردن دریافت آلفاهای بعدی با دستور آپدیت، فقط اگر سیاست فعلی publisher است و Python 3 و CLI استاندارد دارید، قبل از اجرا `upgrade;` را به `upgrade-track;` تغییر دهید. برای تأیید دستی از [راهنمای مرحله‌ای](release/node-upgrade.fa.md) استفاده کنید.
+برای فعال کردن دریافت بتاهای بعدی با دستور آپدیت، فقط اگر سیاست فعلی publisher است و Python 3 و CLI استاندارد دارید، قبل از اجرا `upgrade;` را به `upgrade-track;` تغییر دهید. برای تأیید دستی از [راهنمای مرحله‌ای](release/node-upgrade.fa.md) استفاده کنید.
 
 [نصب سرور، دامنه و به‌روزرسانی](docs/node-setup.fa.md) · [مستندات](docs/README.md) · [مجوز](LICENSE) · [حمایت از پروژه](https://nowpayments.io/donation/loom)
 

@@ -1,6 +1,6 @@
 # Linux Node updates
 
-Loom 0.6.18 bundles Manager 0.8.12. [راهنمای فارسی](node-upgrade.fa.md) Node 0.10.15 includes local HTTPS support for standalone installations. After upgrading, check **Calls → Set up group calls** in the Manager. [LiveKit setup](../docs/group-calls.md) is separate.
+Loom 0.7.0 bundles Manager 0.8.13. [راهنمای فارسی](node-upgrade.fa.md) Node 0.10.16 includes local HTTPS support for standalone installations. After upgrading, check **Calls → Set up group calls** in the Manager. [LiveKit setup](../docs/group-calls.md) is separate.
 
 The older CLI has no update command. The publisher channel selects dedicated Node releases. It deliberately ignores client preview tags. An existing preview image also used to prevent the next ZIP upgrade from finding the image line in Compose.
 
@@ -18,7 +18,7 @@ bash node-candidate.sh --install
 
 This updates the Manager and Node service image. It leaves .env, data volumes, MinIO, storage initialization and the production channel record alone. Check readiness and message delivery.
 
-3. To follow future **alpha** packages, enable preview tracking once from the same directory. This requires Python 3 and the existing publisher policy. Manual approval policies are preserved.
+3. To follow future **beta** packages, enable preview tracking once from the same directory. This requires Python 3 and the existing publisher policy. Manual approval policies are preserved.
 
 ```sh
 bash node-candidate.sh --enable-preview-updates

@@ -34,4 +34,4 @@
 - [Release compatibility contract](../release/compatibility-contract.json)
 
 Protocol documents describe the wire formats and security boundaries. See the
-[alpha release notes](../release/README.md) for distribution and compatibility.
+[beta release notes](../release/README.md) for distribution and compatibility.
