@@ -736,64 +736,81 @@ class LoomMessageBubble extends StatelessWidget {
                       child: GestureDetector(
                         onLongPress: onActions,
                         onSecondaryTap: onActions,
-                        child: LoomPressable(
-                          emphasis: highlighted,
-                          child: Container(
-                            key: const ValueKey('loom-bubble-surface'),
+                        behavior: HitTestBehavior.translucent,
+// Keep the tap target independent of the visible bubble's padding.
+                        child: ConstrainedBox(
                             constraints: BoxConstraints(
-                              maxWidth: maxWidth,
-                              minHeight: content == null ? 0 : 48,
-                            ),
-                            margin: EdgeInsets.only(
-                              top: grouped
-                                  ? 2
-                                  : compact
-                                      ? 2
-                                      : 8,
-                              bottom: 2,
-                            ),
-                            padding: content == null
-                                ? EdgeInsets.symmetric(
-                                    horizontal: compact ? 10 : 12,
-                                    vertical: compact ? 4 : 5,
-                                  )
-                                : presentation == LoomMessagePresentation.voice
-                                    ? const EdgeInsets.fromLTRB(10, 6, 6, 0)
-                                    : EdgeInsets.zero,
-                            decoration: BoxDecoration(
-                              color: round || sticker
-                                  ? Colors.transparent
-                                  : bubbleFill,
-                              borderRadius: radius,
-                              boxShadow: round || sticker
-                                  ? null
-                                  : [
-                                      BoxShadow(
-                                        color: p.shadow.withValues(alpha: .08),
-                                        blurRadius: 3,
-                                        offset: const Offset(0, 1),
+                                minHeight: onActions != null ||
+                                        onReply != null ||
+                                        onTap != null
+                                    ? LoomSizing.minTouch
+                                    : 0),
+                            child: Align(
+                                widthFactor: 1,
+                                heightFactor: 1,
+                                child: LoomPressable(
+                                  emphasis: highlighted,
+                                  child: Container(
+                                    key: const ValueKey('loom-bubble-surface'),
+                                    constraints: BoxConstraints(
+                                      maxWidth: maxWidth,
+                                      minHeight: content == null ? 0 : 48,
+                                    ),
+                                    margin: EdgeInsets.only(
+                                      top: grouped
+                                          ? 2
+                                          : compact
+                                              ? 2
+                                              : 8,
+                                      bottom: 2,
+                                    ),
+                                    padding: content == null
+                                        ? EdgeInsets.symmetric(
+                                            horizontal: compact ? 10 : 12,
+                                            vertical: compact ? 4 : 5,
+                                          )
+                                        : presentation ==
+                                                LoomMessagePresentation.voice
+                                            ? const EdgeInsets.fromLTRB(
+                                                10, 6, 6, 0)
+                                            : EdgeInsets.zero,
+                                    decoration: BoxDecoration(
+                                      color: round || sticker
+                                          ? Colors.transparent
+                                          : bubbleFill,
+                                      borderRadius: radius,
+                                      boxShadow: round || sticker
+                                          ? null
+                                          : [
+                                              BoxShadow(
+                                                color: p.shadow
+                                                    .withValues(alpha: .08),
+                                                blurRadius: 3,
+                                                offset: const Offset(0, 1),
+                                              ),
+                                            ],
+                                    ),
+                                    foregroundDecoration: BoxDecoration(
+                                      borderRadius: radius,
+                                      border: highlighted
+                                          ? Border.all(
+                                              color: p.primary, width: 2)
+                                          : round || sticker || mine
+                                              ? null
+                                              : Border.all(color: p.border),
+                                    ),
+                                    clipBehavior: round || sticker
+                                        ? Clip.none
+                                        : Clip.antiAlias,
+                                    child: DefaultTextStyle.merge(
+                                      style: TextStyle(color: foreground),
+                                      child: IconTheme.merge(
+                                        data: IconThemeData(color: foreground),
+                                        child: body,
                                       ),
-                                    ],
-                            ),
-                            foregroundDecoration: BoxDecoration(
-                              borderRadius: radius,
-                              border: highlighted
-                                  ? Border.all(color: p.primary, width: 2)
-                                  : round || sticker || mine
-                                      ? null
-                                      : Border.all(color: p.border),
-                            ),
-                            clipBehavior:
-                                round || sticker ? Clip.none : Clip.antiAlias,
-                            child: DefaultTextStyle.merge(
-                              style: TextStyle(color: foreground),
-                              child: IconTheme.merge(
-                                data: IconThemeData(color: foreground),
-                                child: body,
-                              ),
-                            ),
-                          ),
-                        ),
+                                    ),
+                                  ),
+                                ))),
                       ),
                     ),
                   ),
