@@ -164,3 +164,17 @@ test('verified media presence repairs missed webhook and late leave cannot cance
   assert.equal(f.media.grants.find(g=>g.p===next.participantId)?.permission.microphone,false);
  }finally{await f.cleanup();}
 });
+
+test('group join supplies expiring TURN credentials only in the joining device response',async()=>{
+  const f=await setup();
+  try {
+    f.config.rtcTurnUrls=['turn:relay.example.test:3478?transport=tcp'];
+    f.config.rtcTurnSharedSecret='z'.repeat(40);
+    const a=await f.join(0), b=await f.join(1);
+    assert.deepEqual(a.relay?.[0].urls,f.config.rtcTurnUrls);
+    assert.ok(a.relay?.[0].credential);
+    assert.notEqual(a.relay?.[0].credential,b.relay?.[0].credential);
+    assert.ok(!JSON.stringify(a.call).includes(a.relay![0].credential!));
+    assert.ok(!JSON.stringify(a).includes(f.config.rtcTurnSharedSecret));
+  } finally {await f.cleanup();}
+});

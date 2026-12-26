@@ -2267,634 +2267,779 @@ class _ConversationPaneState extends State<_ConversationPane>
       chatId: conversation == null
           ? null
           : '${messaging?.onboarding.committedIdentity?.identityId}:${conversation.id}',
-      child: Stack(
-        children: [
-          Column(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 960),
+          child: Stack(
             children: [
-              if (conversation?.kind == models.LoomConversationKind.group &&
-                  messaging?.groupsController?.error != null)
-                Padding(
-                  padding: EdgeInsets.fromLTRB(12, headerInset + 12, 12, 4),
-                  child: MaterialBanner(
-                    content: Text(
-                      messaging!.groupsController!.error!,
-                      maxLines: 4,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => messaging.groupsController!.open(),
-                        child: Text(tr(context, 'Retry', 'تلاش مجدد')),
+              Column(
+                children: [
+                  if (conversation?.kind == models.LoomConversationKind.group &&
+                      messaging?.groupsController?.error != null)
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(12, headerInset + 12, 12, 4),
+                      child: MaterialBanner(
+                        content: Text(
+                          messaging!.groupsController!.error!,
+                          maxLines: 4,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => messaging.groupsController!.open(),
+                            child: Text(tr(context, 'Retry', 'تلاش مجدد')),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
-              Expanded(
-                child: LoomComposerOverlay(
-                  historyBuilder: (context, bottomExtent) => Stack(
-                    children: [
-                      Positioned.fill(
-                        child: conversation == null && !preview
-                            ? _ConversationEmpty(
-                                onNewChat: () => Navigator.push<void>(
-                                  context,
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => const LoomPeopleScreen(),
-                                  ),
-                                ),
-                              )
-                            : (preview
-                                  ? previewMessages.isEmpty
-                                  : messages.isEmpty && !showPending)
-                            ? Center(
-                                child: Padding(
-                                  padding: const EdgeInsets.all(24),
-                                  child: Text(
-                                    needle.isNotEmpty
-                                        ? tr(
-                                            context,
-                                            'No matching messages',
-                                            'پیامی پیدا نشد',
-                                          )
-                                        : tr(
-                                            context,
-                                            'No messages yet.',
-                                            'هنوز پیامی نیست.',
-                                          ),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ),
-                              )
-                            : ListView.builder(
-                                key: PageStorageKey(
-                                  'messages-${_draftId ?? "empty"}',
-                                ),
-                                controller: messageScroll,
-                                reverse: true,
-                                keyboardDismissBehavior:
-                                    ScrollViewKeyboardDismissBehavior.onDrag,
-                                padding: EdgeInsets.fromLTRB(
-                                  12,
-                                  headerInset + 16,
-                                  12,
-                                  bottomExtent + 12,
-                                ),
-                                itemCount: preview
-                                    ? previewMessages.length
-                                    : messages.length +
-                                          offset +
-                                          (needle.isEmpty &&
-                                                  conversation != null &&
-                                                  (messaging?.hasOlderMessages(
-                                                        conversation.id,
-                                                      ) ??
-                                                      false)
-                                              ? 1
-                                              : 0),
-                                findChildIndexCallback: preview
-                                    ? null
-                                    : (key) {
-                                        if (key is! ValueKey<String>) {
-                                          return null;
-                                        }
-                                        return _messageIndexes[key.value];
-                                      },
-                                itemBuilder: (context, index) {
-                                  if (showPending && index == 0) {
-                                    return Column(
-                                      key: const ValueKey('pending-uploads'),
-                                      children: [
-                                        for (final transfer in transfers)
-                                          _OutgoingMedia(
-                                            key: ObjectKey(transfer),
-                                            item: _GalleryItem(
-                                              id: transfer.file.path,
-                                              kind: transfer.kind,
-                                              file: transfer.file,
-                                            ),
-                                            caption: transfer.caption,
-                                          ),
-                                        if (showDraft)
-                                          _OutgoingMedia(
-                                            key: ObjectKey(pending.file),
-                                            item: _GalleryItem(
-                                              id: pending.file.path,
-                                              file: pending.file,
-                                              kind: pending.kind,
-                                            ),
-                                            caption: _uploadCaption,
-                                          ),
-                                        if (showGallery)
-                                          _MediaBatchProgress(
-                                            batch: gallery.batch,
-                                            builder: (context) {
-                                              final batch = gallery.batch;
-                                              final items = batch.pending.values
-                                                  .toList();
-                                              return Column(
-                                                children: [
-                                                  for (
-                                                    var i = 0;
-                                                    i < items.length;
-                                                    i++
-                                                  )
-                                                    _OutgoingMedia(
-                                                      key: ValueKey(
-                                                        items[i].id,
-                                                      ),
-                                                      item: items[i],
-                                                      caption:
-                                                          i == 0 &&
-                                                              !batch.captionSent
-                                                          ? gallery.caption.text
-                                                          : '',
-                                                      retry: batch.sending
-                                                          ? null
-                                                          : _attach,
-                                                    ),
-                                                ],
-                                              );
-                                            },
-                                          ),
-                                      ],
-                                    );
-                                  }
-                                  index -= offset;
-                                  if (!preview && index == messages.length) {
-                                    return Center(
-                                      child: TextButton.icon(
-                                        key: ValueKey(
-                                          'history-${conversation!.id}',
-                                        ),
-                                        onPressed:
-                                            messaging!.loadingOlderMessages(
-                                              conversation.id,
-                                            )
-                                            ? null
-                                            : () => messaging.loadOlderMessages(
-                                                conversation.id,
-                                              ),
-                                        icon:
-                                            messaging.loadingOlderMessages(
-                                              conversation.id,
-                                            )
-                                            ? const SizedBox.square(
-                                                dimension: 16,
-                                                child:
-                                                    CircularProgressIndicator(
-                                                      strokeWidth: 2,
-                                                    ),
+                    ),
+                  Expanded(
+                    child: LoomComposerOverlay(
+                      historyBuilder: (context, bottomExtent) => Stack(
+                        children: [
+                          Positioned.fill(
+                            child: conversation == null && !preview
+                                ? _ConversationEmpty(
+                                    onNewChat: () => Navigator.push<void>(
+                                      context,
+                                      MaterialPageRoute<void>(
+                                        builder: (_) =>
+                                            const LoomPeopleScreen(),
+                                      ),
+                                    ),
+                                  )
+                                : (preview
+                                      ? previewMessages.isEmpty
+                                      : messages.isEmpty && !showPending)
+                                ? Center(
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(24),
+                                      child: Text(
+                                        needle.isNotEmpty
+                                            ? tr(
+                                                context,
+                                                'No matching messages',
+                                                'پیامی پیدا نشد',
                                               )
-                                            : const Icon(
-                                                LoomIcons.history_rounded,
+                                            : tr(
+                                                context,
+                                                'No messages yet.',
+                                                'هنوز پیامی نیست.',
                                               ),
-                                        label: Text(
-                                          tr(
-                                            context,
-                                            'Load earlier messages',
-                                            'بارگذاری پیام‌های قدیمی‌تر',
+                                        textAlign: TextAlign.center,
+                                      ),
+                                    ),
+                                  )
+                                : ListView.builder(
+                                    key: PageStorageKey(
+                                      'messages-${_draftId ?? "empty"}',
+                                    ),
+                                    controller: messageScroll,
+                                    reverse: true,
+                                    keyboardDismissBehavior:
+                                        ScrollViewKeyboardDismissBehavior
+                                            .onDrag,
+                                    padding: EdgeInsets.fromLTRB(
+                                      12,
+                                      headerInset + 16,
+                                      12,
+                                      bottomExtent + 12,
+                                    ),
+                                    itemCount: preview
+                                        ? previewMessages.length
+                                        : messages.length +
+                                              offset +
+                                              (needle.isEmpty &&
+                                                      conversation != null &&
+                                                      (messaging
+                                                              ?.hasOlderMessages(
+                                                                conversation.id,
+                                                              ) ??
+                                                          false)
+                                                  ? 1
+                                                  : 0),
+                                    findChildIndexCallback: preview
+                                        ? null
+                                        : (key) {
+                                            if (key is! ValueKey<String>) {
+                                              return null;
+                                            }
+                                            return _messageIndexes[key.value];
+                                          },
+                                    itemBuilder: (context, index) {
+                                      if (showPending && index == 0) {
+                                        return Column(
+                                          key: const ValueKey(
+                                            'pending-uploads',
+                                          ),
+                                          children: [
+                                            for (final transfer in transfers)
+                                              _OutgoingMedia(
+                                                key: ObjectKey(transfer),
+                                                item: _GalleryItem(
+                                                  id: transfer.file.path,
+                                                  kind: transfer.kind,
+                                                  file: transfer.file,
+                                                ),
+                                                caption: transfer.caption,
+                                              ),
+                                            if (showDraft)
+                                              _OutgoingMedia(
+                                                key: ObjectKey(pending.file),
+                                                item: _GalleryItem(
+                                                  id: pending.file.path,
+                                                  file: pending.file,
+                                                  kind: pending.kind,
+                                                ),
+                                                caption: _uploadCaption,
+                                              ),
+                                            if (showGallery)
+                                              _MediaBatchProgress(
+                                                batch: gallery.batch,
+                                                builder: (context) {
+                                                  final batch = gallery.batch;
+                                                  final items = batch
+                                                      .pending
+                                                      .values
+                                                      .toList();
+                                                  return Column(
+                                                    children: [
+                                                      for (
+                                                        var i = 0;
+                                                        i < items.length;
+                                                        i++
+                                                      )
+                                                        _OutgoingMedia(
+                                                          key: ValueKey(
+                                                            items[i].id,
+                                                          ),
+                                                          item: items[i],
+                                                          caption:
+                                                              i == 0 &&
+                                                                  !batch
+                                                                      .captionSent
+                                                              ? gallery
+                                                                    .caption
+                                                                    .text
+                                                              : '',
+                                                          retry: batch.sending
+                                                              ? null
+                                                              : _attach,
+                                                        ),
+                                                    ],
+                                                  );
+                                                },
+                                              ),
+                                          ],
+                                        );
+                                      }
+                                      index -= offset;
+                                      if (!preview &&
+                                          index == messages.length) {
+                                        return Center(
+                                          child: TextButton.icon(
+                                            key: ValueKey(
+                                              'history-${conversation!.id}',
+                                            ),
+                                            onPressed:
+                                                messaging!.loadingOlderMessages(
+                                                  conversation.id,
+                                                )
+                                                ? null
+                                                : () => messaging
+                                                      .loadOlderMessages(
+                                                        conversation.id,
+                                                      ),
+                                            icon:
+                                                messaging.loadingOlderMessages(
+                                                  conversation.id,
+                                                )
+                                                ? const SizedBox.square(
+                                                    dimension: 16,
+                                                    child:
+                                                        CircularProgressIndicator(
+                                                          strokeWidth: 2,
+                                                        ),
+                                                  )
+                                                : const Icon(
+                                                    LoomIcons.history_rounded,
+                                                  ),
+                                            label: Text(
+                                              tr(
+                                                context,
+                                                'Load earlier messages',
+                                                'بارگذاری پیام‌های قدیمی‌تر',
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      }
+                                      if (preview) {
+                                        final message = previewMessages[index];
+                                        return LoomMessageBubble(
+                                          text: message.text,
+                                          time: message.time,
+                                          mine: message.mine,
+                                          grouped:
+                                              index + 1 <
+                                                  previewMessages.length &&
+                                              previewMessages[index + 1].mine ==
+                                                  message.mine,
+                                          continues:
+                                              index > 0 &&
+                                              previewMessages[index - 1].mine ==
+                                                  message.mine,
+                                        );
+                                      }
+                                      final message = messages[index];
+                                      final selectedMessage =
+                                          _selectedMessageIds.contains(
+                                            message.record.clientId,
+                                          );
+                                      final selectingMessages =
+                                          _selectedMessageIds.isNotEmpty;
+                                      final date = DateUtils.dateOnly(
+                                        message.record.createdAt.toLocal(),
+                                      );
+                                      final showDate =
+                                          index == messages.length - 1 ||
+                                          date !=
+                                              DateUtils.dateOnly(
+                                                messages[index + 1]
+                                                    .record
+                                                    .createdAt
+                                                    .toLocal(),
+                                              );
+                                      bool joins(int neighbor) {
+                                        if (neighbor < 0 ||
+                                            neighbor >= messages.length ||
+                                            needle.isNotEmpty) {
+                                          return false;
+                                        }
+                                        final other = messages[neighbor].record;
+                                        return other.senderAddress ==
+                                                message.record.senderAddress &&
+                                            DateUtils.isSameDay(
+                                              date,
+                                              other.createdAt.toLocal(),
+                                            ) &&
+                                            message.record.createdAt
+                                                    .difference(other.createdAt)
+                                                    .abs() <
+                                                const Duration(minutes: 5);
+                                      }
+
+                                      final quote = message.content.reply;
+                                      final quotedId =
+                                          message.record.replyToMessageId;
+                                      final quoted = quote != null
+                                          ? _messagesByClientId[quote['clientId']]
+                                          : _messagesById[quotedId];
+                                      final clientId = message.record.clientId;
+                                      final outgoing =
+                                          message.record.senderAddress ==
+                                          messaging!
+                                              .onboarding
+                                              .receipt
+                                              ?.address;
+                                      final entering =
+                                          index < 4 &&
+                                          _enteringMessages.contains(clientId);
+                                      final choreo =
+                                          _openChoreo &&
+                                          index < 5 &&
+                                          !_openRevealed.contains(clientId);
+                                      final content = KeyedSubtree(
+                                        key: _messageKeys.putIfAbsent(
+                                          clientId,
+                                          () => GlobalKey(),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: [
+                                            if (showDate &&
+                                                message
+                                                        .record
+                                                        .metadata['groupTimestampKnown'] !=
+                                                    false)
+                                              _MessageDayLabel(date: date),
+                                            _LiveMessageBubble(
+                                              message: message,
+                                              onMentionTap: (token) =>
+                                                  unawaited(
+                                                    _openMention(token),
+                                                  ),
+                                              grouped: joins(index + 1),
+                                              continues: joins(index - 1),
+                                              highlighted:
+                                                  selectedMessage ||
+                                                  _highlighted ==
+                                                      message.record.clientId,
+                                              onQuoteTap: quoted == null
+                                                  ? null
+                                                  : () => unawaited(
+                                                      _jumpToReply(
+                                                        quoted.record.clientId,
+                                                      ),
+                                                    ),
+                                              onActions: selectingMessages
+                                                  ? () =>
+                                                        _toggleMessageSelection(
+                                                          message,
+                                                        )
+                                                  : () => _messageActions(
+                                                      message,
+                                                    ),
+                                              onTap: selectingMessages
+                                                  ? () =>
+                                                        _toggleMessageSelection(
+                                                          message,
+                                                        )
+                                                  : null,
+                                              fold: conversation == null
+                                                  ? null
+                                                  : messaging
+                                                        .messageFolds[conversation
+                                                        .id]?[message
+                                                        .record
+                                                        .clientId],
+                                              onReactionTap:
+                                                  conversation == null
+                                                  ? null
+                                                  : (emoji) => unawaited(
+                                                      messaging.reactToMessage(
+                                                        conversation.id,
+                                                        message,
+                                                        emoji,
+                                                      ),
+                                                    ),
+                                              onQuickTaps:
+                                                  selectingMessages ||
+                                                      conversation == null ||
+                                                      !message.readable
+                                                  ? null
+                                                  : (count) => unawaited(
+                                                      messaging.reactToMessage(
+                                                        conversation.id,
+                                                        message,
+                                                        count >= 3
+                                                            ? '👍'
+                                                            : '❤️',
+                                                      ),
+                                                    ),
+                                              onReply:
+                                                  message.readable &&
+                                                      !selectingMessages
+                                                  ? () => _reply(message)
+                                                  : null,
+                                              quotedText:
+                                                  quotedId == null &&
+                                                      quote == null
+                                                  ? null
+                                                  : message.content
+                                                            .resolvedReplyExcerpt(
+                                                              quoted?.readable ==
+                                                                      true
+                                                                  ? quoted!
+                                                                        .content
+                                                                        .replyExcerpt
+                                                                  : null,
+                                                            ) ??
+                                                        tr(
+                                                          context,
+                                                          'Original message unavailable',
+                                                          'پیام اصلی در دسترس نیست',
+                                                        ),
+                                              quotedAuthor: quote == null
+                                                  ? null
+                                                  : quote['sender'] ==
+                                                        messaging
+                                                            .onboarding
+                                                            .receipt
+                                                            ?.address
+                                                  ? tr(context, 'You', 'شما')
+                                                  : conversation?.title ??
+                                                        tr(
+                                                          context,
+                                                          'Reply',
+                                                          'پاسخ',
+                                                        ),
+                                              content:
+                                                  message.readable &&
+                                                      (message
+                                                                  .content
+                                                                  .attachment !=
+                                                              null ||
+                                                          message
+                                                                  .content
+                                                                  .location !=
+                                                              null)
+                                                  ? _RichMessageContent(
+                                                      message: message,
+                                                      messaging: messaging,
+                                                    )
+                                                  : null,
+                                              ownAddress: messaging
+                                                  .onboarding
+                                                  .receipt
+                                                  ?.address,
+                                            ),
+                                          ],
+                                        ),
+                                      );
+
+                                      return KeyedSubtree(
+                                        key: ValueKey(clientId),
+                                        child: entering
+                                            ? LoomSendReveal(
+                                                outgoing: outgoing,
+                                                animate: true,
+                                                onEnd: () => _enteringMessages
+                                                    .remove(clientId),
+                                                child: content,
+                                              )
+                                            : choreo
+                                            ? LoomStaggerReveal(
+                                                offset: 6,
+                                                duration: LoomMotion.fast,
+                                                delay: Duration(
+                                                  milliseconds: index * 16,
+                                                ),
+                                                onEnd: () =>
+                                                    _openRevealed.add(clientId),
+                                                child: content,
+                                              )
+                                            : content,
+                                      );
+                                    },
+                                  ),
+                          ),
+                          PositionedDirectional(
+                            end: 12,
+                            bottom: bottomExtent + 12,
+                            child: ListenableBuilder(
+                              listenable: messageScroll,
+                              builder: (context, _) {
+                                final show =
+                                    messageScroll.hasClients &&
+                                    messageScroll.offset > 80;
+                                // FAB fades/scales while the list scrolls below.
+                                return RepaintBoundary(
+                                  child: AnimatedScale(
+                                    scale: show ? 1 : 0,
+                                    duration: _motionDuration(
+                                      context,
+                                      LoomMotion.component.inMilliseconds,
+                                    ),
+                                    curve: show
+                                        ? LoomMotion.emphasized
+                                        : LoomMotion.exit,
+                                    alignment: AlignmentDirectional.bottomEnd
+                                        .resolve(Directionality.of(context)),
+                                    child: AnimatedOpacity(
+                                      opacity: show ? 1 : 0,
+                                      duration: _motionDuration(
+                                        context,
+                                        LoomMotion.component.inMilliseconds,
+                                      ),
+                                      child: show
+                                          ? LoomScrollToBottomBadge(
+                                              visible: show,
+                                              unreadCount: searching
+                                                  ? 0
+                                                  : conversation?.unreadCount ??
+                                                        0,
+                                              semanticsLabel: tr(
+                                                context,
+                                                'Latest messages',
+                                                'آخرین پیام‌ها',
+                                              ),
+                                              onPressed: () {
+                                                if (LoomAccessibility.fromContext(
+                                                  context,
+                                                ).reduceMotion) {
+                                                  messageScroll.jumpTo(0);
+                                                } else {
+                                                  unawaited(
+                                                    messageScroll.animateTo(
+                                                      0,
+                                                      duration: const Duration(
+                                                        milliseconds: 260,
+                                                      ),
+                                                      curve:
+                                                          LoomMotion.standard,
+                                                    ),
+                                                  );
+                                                }
+                                              },
+                                            )
+                                          : const SizedBox(
+                                              width: 48,
+                                              height: 48,
+                                            ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                      composer: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Telegram-style docked player: rides directly above
+                          // the composer; the overlay already measures this
+                          // column into the list's bottom padding.
+                          const Padding(
+                            padding: EdgeInsets.fromLTRB(10, 4, 10, 4),
+                            child: LoomCompactPlaybackBar(),
+                          ),
+                          if (!_uploading &&
+                              messaging?.pendingMedia != null &&
+                              messaging!.pendingMedia!.conversationId ==
+                                  conversation?.id)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(10, 4, 10, 0),
+                              child: LoomGlassSurface(
+                                liveBackdrop: true,
+                                radius: 16,
+                                child: ListTile(
+                                  leading: const Icon(LoomIcons.attachment),
+                                  title: Text(
+                                    tr(
+                                      context,
+                                      sending
+                                          ? 'Preparing media for sending…'
+                                          : 'Selected media is ready',
+                                      sending
+                                          ? 'آماده‌سازی مدیا برای ارسال…'
+                                          : 'مدیای انتخاب‌شده آماده است',
+                                    ),
+                                  ),
+                                  subtitle: Text(
+                                    tr(
+                                      context,
+                                      sending
+                                          ? 'Your draft is kept until it is queued'
+                                          : defaultTargetPlatform ==
+                                                TargetPlatform.windows
+                                          ? 'Click to preview and send'
+                                          : 'Tap to preview and send',
+                                      sending
+                                          ? 'پیش‌نویس تا قرار گرفتن در صف حفظ می‌شود'
+                                          : 'برای پیش‌نمایش و ارسال بزنید',
+                                    ),
+                                  ),
+                                  onTap: sending ? null : _previewPendingMedia,
+                                  trailing: IconButton(
+                                    tooltip: tr(
+                                      context,
+                                      'Discard',
+                                      'حذف انتخاب',
+                                    ),
+                                    onPressed: sending || _mediaPreviewOpen
+                                        ? null
+                                        : messaging.discardPendingMedia,
+                                    icon: const Icon(LoomIcons.close),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          AnimatedSize(
+                            duration:
+                                LoomAccessibility.fromContext(
+                                  context,
+                                ).reduceMotion
+                                ? Duration.zero
+                                : LoomMotion.component,
+                            alignment: Alignment.bottomCenter,
+                            child: reply == null
+                                ? const SizedBox.shrink()
+                                : Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      10,
+                                      4,
+                                      10,
+                                      0,
+                                    ),
+                                    child: LoomGlassSurface(
+                                      strength: LoomGlassStrength.standard,
+                                      radius: 18,
+                                      liveBackdrop: true,
+                                      tint: Color.alphaBlend(
+                                        context.loom.primary.withValues(
+                                          alpha: .10,
+                                        ),
+                                        context.loom.surfaceElevated,
+                                      ),
+                                      child: ConstrainedBox(
+                                        constraints: const BoxConstraints(
+                                          minHeight: 58,
+                                        ),
+                                        child: Padding(
+                                          padding:
+                                              const EdgeInsetsDirectional.fromSTEB(
+                                                12,
+                                                6,
+                                                6,
+                                                6,
+                                              ),
+                                          child: Row(
+                                            children: [
+                                              Container(
+                                                width: 34,
+                                                height: 34,
+                                                decoration: BoxDecoration(
+                                                  color: context.loom.primary
+                                                      .withValues(alpha: .12),
+                                                  borderRadius:
+                                                      BorderRadius.circular(11),
+                                                ),
+                                                child: Icon(
+                                                  LoomIcons.reply_rounded,
+                                                  color: context.loom.primary,
+                                                  size: 19,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 10),
+                                              Expanded(
+                                                child: Column(
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment.center,
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      tr(
+                                                        context,
+                                                        'Replying to $replyAuthor',
+                                                        'در پاسخ به $replyAuthor',
+                                                      ),
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: Theme.of(context)
+                                                          .textTheme
+                                                          .labelMedium
+                                                          ?.copyWith(
+                                                            color: context
+                                                                .loom
+                                                                .primary,
+                                                            fontWeight:
+                                                                FontWeight.w700,
+                                                          ),
+                                                    ),
+                                                    Text(
+                                                      reply.text,
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: Theme.of(context)
+                                                          .textTheme
+                                                          .bodySmall
+                                                          ?.copyWith(
+                                                            color: context
+                                                                .loom
+                                                                .textSecondary,
+                                                          ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                              IconButton(
+                                                tooltip: tr(
+                                                  context,
+                                                  'Cancel reply',
+                                                  'لغو پاسخ',
+                                                ),
+                                                onPressed: () => setState(
+                                                  () => widget.drafts.replies
+                                                      .remove(conversation?.id),
+                                                ),
+                                                icon: const Icon(
+                                                  LoomIcons.close_rounded,
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ),
                                       ),
-                                    );
-                                  }
-                                  if (preview) {
-                                    final message = previewMessages[index];
-                                    return LoomMessageBubble(
-                                      text: message.text,
-                                      time: message.time,
-                                      mine: message.mine,
-                                      grouped:
-                                          index + 1 < previewMessages.length &&
-                                          previewMessages[index + 1].mine ==
-                                              message.mine,
-                                      continues:
-                                          index > 0 &&
-                                          previewMessages[index - 1].mine ==
-                                              message.mine,
-                                    );
-                                  }
-                                  final message = messages[index];
-                                  final selectedMessage = _selectedMessageIds
-                                      .contains(message.record.clientId);
-                                  final selectingMessages =
-                                      _selectedMessageIds.isNotEmpty;
-                                  final date = DateUtils.dateOnly(
-                                    message.record.createdAt.toLocal(),
-                                  );
-                                  final showDate =
-                                      index == messages.length - 1 ||
-                                      date !=
-                                          DateUtils.dateOnly(
-                                            messages[index + 1].record.createdAt
-                                                .toLocal(),
-                                          );
-                                  bool joins(int neighbor) {
-                                    if (neighbor < 0 ||
-                                        neighbor >= messages.length ||
-                                        needle.isNotEmpty) {
-                                      return false;
-                                    }
-                                    final other = messages[neighbor].record;
-                                    return other.senderAddress ==
-                                            message.record.senderAddress &&
-                                        DateUtils.isSameDay(
-                                          date,
-                                          other.createdAt.toLocal(),
-                                        ) &&
-                                        message.record.createdAt
-                                                .difference(other.createdAt)
-                                                .abs() <
-                                            const Duration(minutes: 5);
-                                  }
-
-                                  final quote = message.content.reply;
-                                  final quotedId =
-                                      message.record.replyToMessageId;
-                                  final quoted = quote != null
-                                      ? _messagesByClientId[quote['clientId']]
-                                      : _messagesById[quotedId];
-                                  final clientId = message.record.clientId;
-                                  final outgoing =
-                                      message.record.senderAddress ==
-                                      messaging!.onboarding.receipt?.address;
-                                  final entering =
-                                      index < 4 &&
-                                      _enteringMessages.contains(clientId);
-                                  final choreo =
-                                      _openChoreo &&
-                                      index < 5 &&
-                                      !_openRevealed.contains(clientId);
-                                  final content = KeyedSubtree(
-                                    key: _messageKeys.putIfAbsent(
-                                      clientId,
-                                      () => GlobalKey(),
                                     ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        if (showDate &&
-                                            message
-                                                    .record
-                                                    .metadata['groupTimestampKnown'] !=
-                                                false)
-                                          _MessageDayLabel(date: date),
-                                        _LiveMessageBubble(
-                                          message: message,
-                                          onMentionTap: (token) =>
-                                              unawaited(_openMention(token)),
-                                          grouped: joins(index + 1),
-                                          continues: joins(index - 1),
-                                          highlighted:
-                                              selectedMessage ||
-                                              _highlighted ==
-                                                  message.record.clientId,
-                                          onQuoteTap: quoted == null
-                                              ? null
-                                              : () => unawaited(
-                                                  _jumpToReply(
-                                                    quoted.record.clientId,
-                                                  ),
-                                                ),
-                                          onActions: selectingMessages
-                                              ? () => _toggleMessageSelection(
-                                                  message,
-                                                )
-                                              : () => _messageActions(message),
-                                          onTap: selectingMessages
-                                              ? () => _toggleMessageSelection(
-                                                  message,
-                                                )
-                                              : null,
-                                          fold: conversation == null
-                                              ? null
-                                              : messaging
-                                                    .messageFolds[conversation
-                                                    .id]?[message
-                                                    .record
-                                                    .clientId],
-                                          onReactionTap: conversation == null
-                                              ? null
-                                              : (emoji) => unawaited(
-                                                  messaging.reactToMessage(
-                                                    conversation.id,
-                                                    message,
-                                                    emoji,
-                                                  ),
-                                                ),
-                                          onQuickTaps:
-                                              selectingMessages ||
-                                                  conversation == null ||
-                                                  !message.readable
-                                              ? null
-                                              : (count) => unawaited(
-                                                  messaging.reactToMessage(
-                                                    conversation.id,
-                                                    message,
-                                                    count >= 3 ? '👍' : '❤️',
-                                                  ),
-                                                ),
-                                          onReply:
-                                              message.readable &&
-                                                  !selectingMessages
-                                              ? () => _reply(message)
-                                              : null,
-                                          quotedText:
-                                              quotedId == null && quote == null
-                                              ? null
-                                              : message.content
-                                                        .resolvedReplyExcerpt(
-                                                          quoted?.readable ==
-                                                                  true
-                                                              ? quoted!
-                                                                    .content
-                                                                    .replyExcerpt
-                                                              : null,
-                                                        ) ??
-                                                    tr(
-                                                      context,
-                                                      'Original message unavailable',
-                                                      'پیام اصلی در دسترس نیست',
-                                                    ),
-                                          quotedAuthor: quote == null
-                                              ? null
-                                              : quote['sender'] ==
-                                                    messaging
-                                                        .onboarding
-                                                        .receipt
-                                                        ?.address
-                                              ? tr(context, 'You', 'شما')
-                                              : conversation?.title ??
-                                                    tr(
-                                                      context,
-                                                      'Reply',
-                                                      'پاسخ',
-                                                    ),
-                                          content:
-                                              message.readable &&
-                                                  (message.content.attachment !=
-                                                          null ||
-                                                      message
-                                                              .content
-                                                              .location !=
-                                                          null)
-                                              ? _RichMessageContent(
-                                                  message: message,
-                                                  messaging: messaging,
-                                                )
-                                              : null,
-                                          ownAddress: messaging
-                                              .onboarding
-                                              .receipt
-                                              ?.address,
-                                        ),
-                                      ],
-                                    ),
-                                  );
-
-                                  return KeyedSubtree(
-                                    key: ValueKey(clientId),
-                                    child: entering
-                                        ? LoomSendReveal(
-                                            outgoing: outgoing,
-                                            animate: true,
-                                            onEnd: () => _enteringMessages
-                                                .remove(clientId),
-                                            child: content,
-                                          )
-                                        : choreo
-                                        ? LoomStaggerReveal(
-                                            offset: 6,
-                                            duration: LoomMotion.fast,
-                                            delay: Duration(
-                                              milliseconds: index * 16,
-                                            ),
-                                            onEnd: () =>
-                                                _openRevealed.add(clientId),
-                                            child: content,
-                                          )
-                                        : content,
-                                  );
-                                },
-                              ),
-                      ),
-                      PositionedDirectional(
-                        end: 12,
-                        bottom: bottomExtent + 12,
-                        child: ListenableBuilder(
-                          listenable: messageScroll,
-                          builder: (context, _) {
-                            final show =
-                                messageScroll.hasClients &&
-                                messageScroll.offset > 80;
-                            // FAB fades/scales while the list scrolls below.
-                            return RepaintBoundary(
-                              child: AnimatedScale(
-                                scale: show ? 1 : 0,
-                                duration: _motionDuration(
-                                  context,
-                                  LoomMotion.component.inMilliseconds,
-                                ),
-                                curve: show
-                                    ? LoomMotion.emphasized
-                                    : LoomMotion.exit,
-                                alignment: AlignmentDirectional.bottomEnd
-                                    .resolve(Directionality.of(context)),
-                                child: AnimatedOpacity(
-                                  opacity: show ? 1 : 0,
-                                  duration: _motionDuration(
-                                    context,
-                                    LoomMotion.component.inMilliseconds,
                                   ),
-                                  child: show
-                                      ? LoomScrollToBottomBadge(
-                                          visible: show,
-                                          unreadCount: searching
-                                              ? 0
-                                              : conversation?.unreadCount ?? 0,
-                                          semanticsLabel: tr(
-                                            context,
-                                            'Latest messages',
-                                            'آخرین پیام‌ها',
-                                          ),
-                                          onPressed: () {
-                                            if (LoomAccessibility.fromContext(
-                                              context,
-                                            ).reduceMotion) {
-                                              messageScroll.jumpTo(0);
-                                            } else {
-                                              unawaited(
-                                                messageScroll.animateTo(
-                                                  0,
-                                                  duration: const Duration(
-                                                    milliseconds: 260,
-                                                  ),
-                                                  curve: LoomMotion.standard,
-                                                ),
-                                              );
-                                            }
-                                          },
-                                        )
-                                      : const SizedBox(width: 48, height: 48),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                  composer: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Telegram-style docked player: rides directly above
-                      // the composer; the overlay already measures this
-                      // column into the list's bottom padding.
-                      const Padding(
-                        padding: EdgeInsets.fromLTRB(10, 4, 10, 4),
-                        child: LoomCompactPlaybackBar(),
-                      ),
-                      if (!_uploading &&
-                          messaging?.pendingMedia != null &&
-                          messaging!.pendingMedia!.conversationId ==
-                              conversation?.id)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(10, 4, 10, 0),
-                          child: LoomGlassSurface(
-                            liveBackdrop: true,
-                            radius: 16,
-                            child: ListTile(
-                              leading: const Icon(LoomIcons.attachment),
-                              title: Text(
-                                tr(
-                                  context,
-                                  sending
-                                      ? 'Preparing media for sending…'
-                                      : 'Selected media is ready',
-                                  sending
-                                      ? 'آماده‌سازی مدیا برای ارسال…'
-                                      : 'مدیای انتخاب‌شده آماده است',
-                                ),
-                              ),
-                              subtitle: Text(
-                                tr(
-                                  context,
-                                  sending
-                                      ? 'Your draft is kept until it is queued'
-                                      : defaultTargetPlatform ==
-                                            TargetPlatform.windows
-                                      ? 'Click to preview and send'
-                                      : 'Tap to preview and send',
-                                  sending
-                                      ? 'پیش‌نویس تا قرار گرفتن در صف حفظ می‌شود'
-                                      : 'برای پیش‌نمایش و ارسال بزنید',
-                                ),
-                              ),
-                              onTap: sending ? null : _previewPendingMedia,
-                              trailing: IconButton(
-                                tooltip: tr(context, 'Discard', 'حذف انتخاب'),
-                                onPressed: sending || _mediaPreviewOpen
-                                    ? null
-                                    : messaging.discardPendingMedia,
-                                icon: const Icon(LoomIcons.close),
-                              ),
-                            ),
                           ),
-                        ),
-                      AnimatedSize(
-                        duration:
-                            LoomAccessibility.fromContext(context).reduceMotion
-                            ? Duration.zero
-                            : LoomMotion.component,
-                        alignment: Alignment.bottomCenter,
-                        child: reply == null
-                            ? const SizedBox.shrink()
-                            : Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  10,
-                                  4,
-                                  10,
-                                  0,
-                                ),
-                                child: LoomGlassSurface(
-                                  strength: LoomGlassStrength.standard,
-                                  radius: 18,
-                                  liveBackdrop: true,
-                                  tint: Color.alphaBlend(
-                                    context.loom.primary.withValues(alpha: .10),
-                                    context.loom.surfaceElevated,
-                                  ),
-                                  child: ConstrainedBox(
-                                    constraints: const BoxConstraints(
-                                      minHeight: 58,
+                          AnimatedSize(
+                            duration:
+                                LoomAccessibility.fromContext(
+                                  context,
+                                ).reduceMotion
+                                ? Duration.zero
+                                : LoomMotion.component,
+                            alignment: Alignment.bottomCenter,
+                            child:
+                                widget.drafts.editing[conversation?.id] == null
+                                ? const SizedBox.shrink()
+                                : Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      10,
+                                      4,
+                                      10,
+                                      0,
                                     ),
-                                    child: Padding(
-                                      padding:
-                                          const EdgeInsetsDirectional.fromSTEB(
-                                            12,
-                                            6,
-                                            6,
-                                            6,
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        color: context.loom.surfaceElevated,
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: BorderDirectional(
+                                          start: BorderSide(
+                                            color: context.loom.info,
+                                            width: 3,
                                           ),
+                                        ),
+                                      ),
+                                      padding: const EdgeInsetsDirectional.only(
+                                        start: 12,
+                                      ),
                                       child: Row(
                                         children: [
-                                          Container(
-                                            width: 34,
-                                            height: 34,
-                                            decoration: BoxDecoration(
-                                              color: context.loom.primary
-                                                  .withValues(alpha: .12),
-                                              borderRadius:
-                                                  BorderRadius.circular(11),
-                                            ),
-                                            child: Icon(
-                                              LoomIcons.reply_rounded,
-                                              color: context.loom.primary,
-                                              size: 19,
-                                            ),
+                                          Icon(
+                                            LoomIcons.edit_outlined,
+                                            color: context.loom.info,
+                                            size: 20,
                                           ),
                                           const SizedBox(width: 10),
                                           Expanded(
                                             child: Column(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.center,
                                               crossAxisAlignment:
                                                   CrossAxisAlignment.start,
                                               children: [
                                                 Text(
                                                   tr(
                                                     context,
-                                                    'Replying to $replyAuthor',
-                                                    'در پاسخ به $replyAuthor',
+                                                    'Editing message',
+                                                    'در حال ویرایش پیام',
                                                   ),
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
                                                   style: Theme.of(context)
                                                       .textTheme
                                                       .labelMedium
                                                       ?.copyWith(
-                                                        color: context
-                                                            .loom
-                                                            .primary,
-                                                        fontWeight:
-                                                            FontWeight.w700,
+                                                        color:
+                                                            context.loom.info,
                                                       ),
                                                 ),
                                                 Text(
-                                                  reply.text,
-                                                  maxLines: 1,
+                                                  widget
+                                                      .drafts
+                                                      .editing[conversation!
+                                                          .id]!
+                                                      .content
+                                                      .text,
+                                                  maxLines: 2,
                                                   overflow:
                                                       TextOverflow.ellipsis,
-                                                  style: Theme.of(context)
-                                                      .textTheme
-                                                      .bodySmall
-                                                      ?.copyWith(
-                                                        color: context
-                                                            .loom
-                                                            .textSecondary,
-                                                      ),
+                                                  style: Theme.of(
+                                                    context,
+                                                  ).textTheme.bodySmall,
                                                 ),
                                               ],
                                             ),
@@ -2902,12 +3047,12 @@ class _ConversationPaneState extends State<_ConversationPane>
                                           IconButton(
                                             tooltip: tr(
                                               context,
-                                              'Cancel reply',
-                                              'لغو پاسخ',
+                                              'Cancel editing',
+                                              'لغو ویرایش',
                                             ),
                                             onPressed: () => setState(
-                                              () => widget.drafts.replies
-                                                  .remove(conversation?.id),
+                                              () =>
+                                                  _finishEdit(conversation.id),
                                             ),
                                             icon: const Icon(
                                               LoomIcons.close_rounded,
@@ -2917,326 +3062,254 @@ class _ConversationPaneState extends State<_ConversationPane>
                                       ),
                                     ),
                                   ),
-                                ),
-                              ),
-                      ),
-                      AnimatedSize(
-                        duration:
-                            LoomAccessibility.fromContext(context).reduceMotion
-                            ? Duration.zero
-                            : LoomMotion.component,
-                        alignment: Alignment.bottomCenter,
-                        child: widget.drafts.editing[conversation?.id] == null
-                            ? const SizedBox.shrink()
-                            : Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  10,
-                                  4,
-                                  10,
-                                  0,
-                                ),
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: context.loom.surfaceElevated,
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: BorderDirectional(
-                                      start: BorderSide(
-                                        color: context.loom.info,
-                                        width: 3,
-                                      ),
-                                    ),
-                                  ),
-                                  padding: const EdgeInsetsDirectional.only(
-                                    start: 12,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Icon(
-                                        LoomIcons.edit_outlined,
-                                        color: context.loom.info,
-                                        size: 20,
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              tr(
-                                                context,
-                                                'Editing message',
-                                                'در حال ویرایش پیام',
-                                              ),
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .labelMedium
-                                                  ?.copyWith(
-                                                    color: context.loom.info,
-                                                  ),
-                                            ),
-                                            Text(
-                                              widget
-                                                  .drafts
-                                                  .editing[conversation!.id]!
-                                                  .content
-                                                  .text,
-                                              maxLines: 2,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: Theme.of(
-                                                context,
-                                              ).textTheme.bodySmall,
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      IconButton(
-                                        tooltip: tr(
-                                          context,
-                                          'Cancel editing',
-                                          'لغو ویرایش',
-                                        ),
-                                        onPressed: () => setState(
-                                          () => _finishEdit(conversation.id),
-                                        ),
-                                        icon: const Icon(
-                                          LoomIcons.close_rounded,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                      ),
-                      AnimatedSize(
-                        duration:
-                            LoomAccessibility.fromContext(context).reduceMotion
-                            ? Duration.zero
-                            : LoomMotion.component,
-                        alignment: Alignment.bottomCenter,
-                        child:
-                            preview || conversation == null || messaging == null
-                            ? const _TypingIndicator(peers: {})
-                            : _LiveTypingIndicator(
-                                session: messaging,
-                                conversationId: conversation.id,
-                              ),
-                      ),
-                      if (!preview &&
-                          !searching &&
-                          _mentionSuggestions(context).isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(10, 4, 10, 0),
-                          child: SizedBox(
-                            height: 40,
-                            child: ListView(
-                              scrollDirection: Axis.horizontal,
-                              children: [
-                                for (final suggestion in _mentionSuggestions(
+                          ),
+                          AnimatedSize(
+                            duration:
+                                LoomAccessibility.fromContext(
                                   context,
-                                ))
-                                  Padding(
-                                    padding: const EdgeInsetsDirectional.only(
-                                      end: 6,
-                                    ),
-                                    child: TextButton(
-                                      key: ValueKey(
-                                        'mention-${suggestion.address}',
-                                      ),
-                                      onPressed: () =>
-                                          _applyMention(suggestion.address),
-                                      child: Text(suggestion.address),
-                                    ),
+                                ).reduceMotion
+                                ? Duration.zero
+                                : LoomMotion.component,
+                            alignment: Alignment.bottomCenter,
+                            child:
+                                preview ||
+                                    conversation == null ||
+                                    messaging == null
+                                ? const _TypingIndicator(peers: {})
+                                : _LiveTypingIndicator(
+                                    session: messaging,
+                                    conversationId: conversation.id,
                                   ),
-                              ],
-                            ),
                           ),
-                        ),
-                      if (conversation?.kind ==
-                          models.LoomConversationKind.group)
-                        LoomActiveGroupCallBanner(
-                          conversation!.id,
-                          key: ValueKey(conversation.id),
-                        ),
-                      if (preview || conversation != null)
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            10,
-                            6,
-                            10,
-                            expressionsOpen
-                                ? 4
-                                : 8 + MediaQuery.paddingOf(context).bottom,
-                          ),
-                          child: _InlineVoiceComposer(
-                            expressions: IconButton(
-                              tooltip: expressionsOpen
-                                  ? tr(context, 'Keyboard', 'صفحه‌کلید')
-                                  : tr(
-                                      context,
-                                      'Emoji and GIFs',
-                                      'ایموجی و گیف',
-                                    ),
-                              onPressed: canCompose ? _toggleExpressions : null,
-                              icon: expressionsOpen
-                                  ? const Icon(
-                                      LoomIcons.keyboard_arrow_down_rounded,
-                                    )
-                                  : gifTab
-                                  ? const Icon(LoomIcons.gif_box_outlined)
-                                  : CustomPaint(
-                                      size: const Size.square(24),
-                                      painter: _CaptionSmile(
-                                        context.loom.textSecondary,
+                          if (!preview &&
+                              !searching &&
+                              _mentionSuggestions(context).isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(10, 4, 10, 0),
+                              child: SizedBox(
+                                height: 40,
+                                child: ListView(
+                                  scrollDirection: Axis.horizontal,
+                                  children: [
+                                    for (final suggestion
+                                        in _mentionSuggestions(context))
+                                      Padding(
+                                        padding:
+                                            const EdgeInsetsDirectional.only(
+                                              end: 6,
+                                            ),
+                                        child: TextButton(
+                                          key: ValueKey(
+                                            'mention-${suggestion.address}',
+                                          ),
+                                          onPressed: () =>
+                                              _applyMention(suggestion.address),
+                                          child: Text(suggestion.address),
+                                        ),
                                       ),
-                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
-                            key: ValueKey(
-                              'voice-${conversation?.id ?? "preview"}',
+                          if (conversation?.kind ==
+                              models.LoomConversationKind.group)
+                            LoomActiveGroupCallBanner(
+                              conversation!.id,
+                              key: ValueKey(conversation.id),
                             ),
-                            controller: composer,
-                            focusNode: composerFocus,
-                            enabled: canCompose,
-                            sending: sending,
-                            onContentInserted:
-                                !preview && canCompose && !_uploading
-                                ? (content) =>
-                                      unawaited(_insertKeyboardMedia(content))
-                                : null,
-                            onSend: preview ? null : _send,
-                            onAttach: canCompose && !_uploading
-                                ? _attach
-                                : null,
-                            onAttachmentOrigin: (rect) =>
-                                _attachmentOrigin = rect,
-                            onVideoSend: (file, duration) async {
-                              final target = conversation;
-                              final session = messaging;
-                              if (preview ||
-                                  !canCompose ||
-                                  target == null ||
-                                  session == null ||
-                                  !mounted ||
-                                  widget.conversation?.id != target.id ||
-                                  LoomAppLock.instance.locked) {
-                                return false;
-                              }
-                              final reply = widget.drafts.replies[target.id];
-                              final ok = await session.sendMedia(
-                                target.id,
-                                file,
-                                'video_note',
-                                duration: duration,
-                                reply: reply,
-                              );
-                              if (ok &&
-                                  widget.drafts.replies[target.id] == reply) {
-                                widget.drafts.replies.remove(target.id);
-                              }
-                              return ok;
-                            },
-                            onVoiceSend: (file, peaks, duration) async {
-                              final target = conversation;
-                              final session = messaging;
-                              if (target == null ||
-                                  session == null ||
-                                  !mounted ||
-                                  widget.conversation?.id != target.id ||
-                                  LoomAppLock.instance.locked) {
-                                return false;
-                              }
-                              final reply = widget.drafts.replies[target.id];
-                              final ok = await session.sendMedia(
-                                target.id,
-                                file,
-                                'audio',
-                                waveform: peaks,
-                                duration: duration,
-                                reply: reply,
-                              );
-                              if (ok &&
-                                  widget.drafts.replies[target.id] == reply) {
-                                widget.drafts.replies.remove(target.id);
-                              }
-                              if (mounted) setState(() {});
-                              return ok;
-                            },
-                          ),
-                        ),
-                      if (expressionsOpen && canCompose)
-                        _ExpressionsPanel(
-                          key: ValueKey(_draftId),
-                          identity: messaging
-                              ?.onboarding
-                              .committedIdentity
-                              ?.identityId,
-                          gif: gifTab,
-                          switchTab: (gif) => setState(() => gifTab = gif),
-                          insert: _insertExpression,
-                          selectGif: (id) {
-                            if (sending || _uploading || _mediaPreviewOpen) {
-                              return;
-                            }
-                            setState(() => expressionsOpen = false);
-                            unawaited(_sendAttachment('gif', selectedGif: id));
-                          },
-                        ),
-                    ],
+                          if (preview || conversation != null)
+                            Padding(
+                              padding: EdgeInsets.fromLTRB(
+                                10,
+                                6,
+                                10,
+                                expressionsOpen
+                                    ? 4
+                                    : 8 + MediaQuery.paddingOf(context).bottom,
+                              ),
+                              child: _InlineVoiceComposer(
+                                expressions: IconButton(
+                                  tooltip: expressionsOpen
+                                      ? tr(context, 'Keyboard', 'صفحه‌کلید')
+                                      : tr(
+                                          context,
+                                          'Emoji and GIFs',
+                                          'ایموجی و گیف',
+                                        ),
+                                  onPressed: canCompose
+                                      ? _toggleExpressions
+                                      : null,
+                                  icon: expressionsOpen
+                                      ? const Icon(
+                                          LoomIcons.keyboard_arrow_down_rounded,
+                                        )
+                                      : gifTab
+                                      ? const Icon(LoomIcons.gif_box_outlined)
+                                      : CustomPaint(
+                                          size: const Size.square(24),
+                                          painter: _CaptionSmile(
+                                            context.loom.textSecondary,
+                                          ),
+                                        ),
+                                ),
+                                key: ValueKey(
+                                  'voice-${conversation?.id ?? "preview"}',
+                                ),
+                                controller: composer,
+                                focusNode: composerFocus,
+                                enabled: canCompose,
+                                sending: sending,
+                                onContentInserted:
+                                    !preview && canCompose && !_uploading
+                                    ? (content) => unawaited(
+                                        _insertKeyboardMedia(content),
+                                      )
+                                    : null,
+                                onSend: preview ? null : _send,
+                                onAttach: canCompose && !_uploading
+                                    ? _attach
+                                    : null,
+                                onAttachmentOrigin: (rect) =>
+                                    _attachmentOrigin = rect,
+                                onVideoSend: (file, duration) async {
+                                  final target = conversation;
+                                  final session = messaging;
+                                  if (preview ||
+                                      !canCompose ||
+                                      target == null ||
+                                      session == null ||
+                                      !mounted ||
+                                      widget.conversation?.id != target.id ||
+                                      LoomAppLock.instance.locked) {
+                                    return false;
+                                  }
+                                  final reply =
+                                      widget.drafts.replies[target.id];
+                                  final ok = await session.sendMedia(
+                                    target.id,
+                                    file,
+                                    'video_note',
+                                    duration: duration,
+                                    reply: reply,
+                                  );
+                                  if (ok &&
+                                      widget.drafts.replies[target.id] ==
+                                          reply) {
+                                    widget.drafts.replies.remove(target.id);
+                                  }
+                                  return ok;
+                                },
+                                onVoiceSend: (file, peaks, duration) async {
+                                  final target = conversation;
+                                  final session = messaging;
+                                  if (target == null ||
+                                      session == null ||
+                                      !mounted ||
+                                      widget.conversation?.id != target.id ||
+                                      LoomAppLock.instance.locked) {
+                                    return false;
+                                  }
+                                  final reply =
+                                      widget.drafts.replies[target.id];
+                                  final ok = await session.sendMedia(
+                                    target.id,
+                                    file,
+                                    'audio',
+                                    waveform: peaks,
+                                    duration: duration,
+                                    reply: reply,
+                                  );
+                                  if (ok &&
+                                      widget.drafts.replies[target.id] ==
+                                          reply) {
+                                    widget.drafts.replies.remove(target.id);
+                                  }
+                                  if (mounted) setState(() {});
+                                  return ok;
+                                },
+                              ),
+                            ),
+                          if (expressionsOpen && canCompose)
+                            _ExpressionsPanel(
+                              key: ValueKey(_draftId),
+                              identity: messaging
+                                  ?.onboarding
+                                  .committedIdentity
+                                  ?.identityId,
+                              gif: gifTab,
+                              switchTab: (gif) => setState(() => gifTab = gif),
+                              insert: _insertExpression,
+                              selectGif: (id) {
+                                if (sending ||
+                                    _uploading ||
+                                    _mediaPreviewOpen) {
+                                  return;
+                                }
+                                setState(() => expressionsOpen = false);
+                                unawaited(
+                                  _sendAttachment('gif', selectedGif: id),
+                                );
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: headerInset + 12,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          context.loom.background.withValues(alpha: .95),
+                          context.loom.background.withValues(alpha: 0),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
+              ),
+              PositionedDirectional(
+                top: topInset + 8,
+                start: 10,
+                end: 10,
+                child: _selectedMessageIds.isEmpty
+                    ? PopScope(
+                        canPop: !searching && !expressionsOpen,
+                        onPopInvokedWithResult: (didPop, _) {
+                          if (!didPop && expressionsOpen) {
+                            setState(() => expressionsOpen = false);
+                          } else if (!didPop && searching) {
+                            _closeSearch();
+                          }
+                        },
+                        child: header,
+                      )
+                    : _MessageSelectionHeader(
+                        count: _selectedMessageIds.length,
+                        onCancel: _clearMessageSelection,
+                        onSaveGif: _selectedGif == null
+                            ? null
+                            : () {
+                                final item = _selectedGif;
+                                if (item != null)
+                                  unawaited(_saveGifMessage(item));
+                              },
+                        onCopy: () => unawaited(_copySelectedMessages()),
+                        onForward: () => unawaited(_forwardSelectedMessages()),
+                      ),
               ),
             ],
           ),
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: headerInset + 12,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      context.loom.background.withValues(alpha: .95),
-                      context.loom.background.withValues(alpha: 0),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          PositionedDirectional(
-            top: topInset + 8,
-            start: 10,
-            end: 10,
-            child: _selectedMessageIds.isEmpty
-                ? PopScope(
-                    canPop: !searching && !expressionsOpen,
-                    onPopInvokedWithResult: (didPop, _) {
-                      if (!didPop && expressionsOpen) {
-                        setState(() => expressionsOpen = false);
-                      } else if (!didPop && searching) {
-                        _closeSearch();
-                      }
-                    },
-                    child: header,
-                  )
-                : _MessageSelectionHeader(
-                    count: _selectedMessageIds.length,
-                    onCancel: _clearMessageSelection,
-                    onSaveGif: _selectedGif == null
-                        ? null
-                        : () {
-                            final item = _selectedGif;
-                            if (item != null) unawaited(_saveGifMessage(item));
-                          },
-                    onCopy: () => unawaited(_copySelectedMessages()),
-                    onForward: () => unawaited(_forwardSelectedMessages()),
-                  ),
-          ),
-        ],
+        ),
       ),
     );
   }

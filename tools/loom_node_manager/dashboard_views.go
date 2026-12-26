@@ -296,14 +296,17 @@ func (m dashboardModel) dashboardView() tea.View {
 		if m.inner.confirm != nil { text = "Confirm: " + m.inner.confirm.label + "\n[y] yes  [n/Esc] cancel" }
 		v := tea.NewView(lipgloss.NewStyle().MaxWidth(width).MaxHeight(height).Render(text)); v.AltScreen = true; return v
 	}
-	clipped, above, below := clipLines(m.wrappedContent(), rows, m.scroll)
+	wrapped := m.wrappedContent()
+ total := lipgloss.Height(wrapped)
+ offset := min(m.scroll, max(0,total-rows))
+ clipped, above, below := clipLines(wrapped, rows, offset)
 	body := contentStyle.Margin(0).Padding(0, 1).Width(panelWidth).Height(rows+2).MaxWidth(panelWidth).MaxHeight(rows+2).Render(clipped)
 	if sidebar > 0 { body = lipgloss.JoinHorizontal(lipgloss.Top, m.compactNav(sidebar, rows), " ", body) }
 	focus := map[int]string{focusSidebar:"sections", focusTable:"list", focusActions:"actions"}[m.inner.focus]
 	header := titleStyle.Render("Loom Node Manager") + dimStyle.Render("  v"+version+"  /  "+pages[m.inner.page])
-	subtitle := dimStyle.Render(m.inner.mgr.home + "  •  focus: " + focus)
+	subtitle := titleStyle.Render(fmt.Sprintf("%02d/%02d  ·  %s",m.inner.page+1,len(pages),focus)) + dimStyle.Render("   " + m.inner.mgr.home)
 	position := "Ctrl+←/→ sections  •  Tab focus"
-	if above || below { position = fmt.Sprintf("Lines %d–%d / %d  •  PgUp/PgDn scroll", min(m.scroll,m.maxScroll())+1, min(m.scroll,m.maxScroll())+rows, lipgloss.Height(m.wrappedContent())) }
+	if above || below { position = fmt.Sprintf("Lines %d–%d / %d  •  PgUp/PgDn scroll", offset+1, min(total,offset+rows), total) }
 	freshness := "Waiting for Node diagnostics"
 	if !m.lastRefreshed.IsZero() { freshness = fmt.Sprintf("Status %ds ago", max(0,int(time.Since(m.lastRefreshed).Seconds()))) }
 	if m.refreshBusy { freshness += "  •  refreshing" }
@@ -311,7 +314,10 @@ func (m dashboardModel) dashboardView() tea.View {
 	if m.inner.update.State == "updating" { freshness = fmt.Sprintf("Installing %d%%  •  %s", m.updateProgress, m.updateStage) } else if m.inner.busy { freshness = "Working…" }
 	if m.inner.confirm != nil { freshness = "[y] confirm  •  [n/Esc] cancel" }
 	footer := "↑/↓ move  Enter select  r refresh  ? help  q quit"
-	line := func(s string) string { return lipgloss.NewStyle().MaxWidth(width).MaxHeight(1).Render(s) }
+	if m.inner.focus == focusActions { footer = "↑/↓ choose action  Enter run  Tab focus  ? help  q quit" }
+ if m.inner.focus == focusTable { footer = "↑/↓ select row  Tab actions  r refresh  ? help  q quit" }
+ if m.inner.confirm != nil { footer = "y confirm  •  Esc cancel" }
+ line := func(s string) string { return lipgloss.NewStyle().MaxWidth(width).MaxHeight(1).Render(s) }
 	content := strings.Join([]string{line(header), line(subtitle), body, line(dimStyle.Render(position)), line(dimStyle.Render(freshness)), line(dimStyle.Render(footer))}, "\n")
 	v := tea.NewView(lipgloss.NewStyle().MaxWidth(width).MaxHeight(height).Render(content))
 	v.AltScreen = true

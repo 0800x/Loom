@@ -27,6 +27,42 @@ abstract class LoomGroupCallMedia extends ChangeNotifier {
 }
 
 class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
+  lk.RTCConfiguration _rtc = const lk.RTCConfiguration();
+
+  void configureRelay(Object? raw) {
+    // Older Nodes send no relay. Leave the SFU's ICE defaults intact then.
+    if (raw is! List || raw.length != 1 || raw.first is! Map) return;
+    final entry = raw.first as Map;
+    final urls = entry['urls'],
+        username = entry['username'],
+        credential = entry['credential'];
+    if (urls is! List ||
+        urls.isEmpty ||
+        urls.length > 16 ||
+        username is! String ||
+        username.isEmpty ||
+        credential is! String ||
+        credential.isEmpty ||
+        !urls.every(
+          (u) =>
+              u is String &&
+              u.length <= 512 &&
+              RegExp(
+                r'^turns?:[a-zA-Z0-9.\-\[\]:]+(\?transport=(tcp|udp))?$',
+              ).hasMatch(u),
+        ))
+      return;
+    _rtc = lk.RTCConfiguration(
+      iceServers: [
+        lk.RTCIceServer(
+          urls: urls.cast<String>(),
+          username: username,
+          credential: credential,
+        ),
+      ],
+    );
+  }
+
   lk.Room? _room;
   lk.BaseKeyProvider? _keys;
   lk.EventsListener<lk.RoomEvent>? _events;
@@ -120,7 +156,10 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
       await room.connect(
         uri.toString(),
         token,
-        connectOptions: const lk.ConnectOptions(autoSubscribe: false),
+        connectOptions: lk.ConnectOptions(
+          autoSubscribe: false,
+          rtcConfiguration: _rtc,
+        ),
       );
       if (_closed || generation != _generation || room.e2eeManager == null) {
         throw StateError('Encrypted media unavailable');
@@ -138,9 +177,15 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
         _audioRouteAvailable = false;
       }
       notifyListeners();
-    } catch (_) {
+    } catch (error) {
       await close();
       await _destroyKeys();
+      if (error is lk.MediaConnectException)
+        throw StateError('Media transport failed');
+      if (error is lk.ConnectException)
+        throw StateError('Media signaling failed');
+      if (error is lk.LiveKitE2EEException)
+        throw StateError('Encrypted media unavailable');
       rethrow;
     }
   }

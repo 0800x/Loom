@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail-closed alpha version, artifact, provenance and export checks (stdlib only)."""
+"""Fail-closed beta version, artifact, provenance and export checks (stdlib only)."""
 import argparse
 import hashlib
 import json
@@ -50,8 +50,8 @@ def preflight():
     actual = re.search(r'const version = "([^"]+)"', (ROOT / 'tools/loom_node_manager/main.go').read_text()).group(1)
     if actual != expected['terminalManager']:
         raise ValueError('Manager version mismatch')
-    if v.get('channel') != 'alpha' or not re.fullmatch(r'(?:0|[1-9]\d*)\.\d+\.\d+(?:-alpha\.\d+)?', v['version']) or v['published'] is not False:
-        raise ValueError('Unexpected alpha release metadata')
+    if v.get('channel') != 'beta' or not re.fullmatch(r'(?:0|[1-9]\d*)\.\d+\.\d+(?:-beta\.\d+)?', v['version']) or v['published'] is not False:
+        raise ValueError('Unexpected beta release metadata')
     if 'GNU GENERAL PUBLIC LICENSE' not in (ROOT / 'LICENSE').read_text():
         raise ValueError('GPL license missing')
     if os.getenv('GITHUB_REF_TYPE') == 'tag':

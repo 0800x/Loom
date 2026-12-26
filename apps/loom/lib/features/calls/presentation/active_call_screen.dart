@@ -155,8 +155,9 @@ class _LoomActiveCallScreenState extends State<LoomActiveCallScreen> {
           return LoomPullToDismiss(
             onDismiss: () => Navigator.of(context).maybePop(),
             child: Scaffold(
-              backgroundColor: Colors.black,
+              backgroundColor: const Color(0xff101923),
               body: SafeArea(
+                top: false,
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     final wrapped = video && constraints.maxWidth < 296;
@@ -181,7 +182,8 @@ class _LoomActiveCallScreenState extends State<LoomActiveCallScreen> {
                         : constraints.maxHeight < 450
                         ? 84.0
                         : 144.0;
-                    const minY = 98.0;
+                    final inset = MediaQuery.paddingOf(context).top;
+                    final minY = 98.0 + inset;
                     final maxY =
                         (constraints.maxHeight -
                                 controlsHeight -
@@ -229,6 +231,26 @@ class _LoomActiveCallScreenState extends State<LoomActiveCallScreen> {
                                       bottomInset: controlsHeight + 20,
                                       compact: constraints.maxHeight < 620,
                                     ),
+                            ),
+                          ),
+                          Positioned(
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            height: inset + 32,
+                            child: const IgnorePointer(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      Color(0x55000000),
+                                      Colors.transparent,
+                                    ],
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                           if (showRemote && visible)
@@ -337,7 +359,7 @@ class _LoomActiveCallScreenState extends State<LoomActiveCallScreen> {
                           PositionedDirectional(
                             start: 8,
                             end: 8,
-                            top: 4,
+                            top: 4 + inset,
                             child: ExcludeSemantics(
                               excluding: !visible,
                               child: IgnorePointer(

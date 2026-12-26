@@ -51,7 +51,7 @@ test('public root serves the Loom landing page while API routes remain JSON', as
     assert.match(body, /Operational/);
     assert.match(body, /Download QR/);
     assert.match(body, /github\.com\/0800x\/Loom/);
-    assert.match(body, /Public alpha/);
+    assert.match(body, /Public beta/);
     assert.match(body, /Support Loom development/);
     assert.doesNotMatch(body, /t\.me\/LoomOfficial/);
     assert.equal((body.match(/href="https:\/\/t\.me\/LoomMessanger"/g) ?? []).length, 2);

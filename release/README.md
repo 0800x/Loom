@@ -1,6 +1,6 @@
-# Loom 0.6.18 — Alpha
+# Loom 0.7.0 — Beta
 
-Loom 0.6.18 is the current repository alpha snapshot. Public preview artifacts
+Loom 0.7.0 is the current repository beta snapshot. Public preview artifacts
 are published only after the required GitHub Actions validation and build jobs
 succeed. Check [GitHub Releases](https://github.com/0800x/Loom/releases) for
 the exact commit and available downloads, and [Actions](https://github.com/0800x/Loom/actions/workflows/android.yml)
@@ -8,27 +8,27 @@ for build status.
 
 | Component | Version |
 | --- | --- |
-| Messenger | 0.6.18+55 |
-| Node runtime | 0.10.15 |
-| Terminal Manager | 0.8.12 |
+| Messenger | 0.7.0+56 |
+| Node runtime | 0.10.16 |
+| Terminal Manager | 0.8.13 |
 | Desktop Node UI | 0.7.1+2 |
 
-The app version is `0.6.18` (build 55). Node runtime, Terminal Manager and
+The app version is `0.7.0` (build 56). Node runtime, Terminal Manager and
 Desktop Node UI retain independent component versions. Artifact filenames and
 manifests include the product version, platform, architecture and signing mode.
 
 ## What's included
 
-See [the 0.6.18 release notes](DRAFT.md) for LAN setup, Manager, desktop and appearance changes. The signed Android workflow produces three ABI-specific APKs plus SHA256SUMS. The packaging workflow builds desktop clients and Node bundles on version changes or manual dispatch. The separate preview workflow checks the three main runs in [preview.json](preview.json) before publishing a GitHub prerelease.
+See [the 0.7.0 release notes](DRAFT.md) for LAN setup, Manager, desktop and appearance changes. The signed Android workflow produces three ABI-specific APKs plus SHA256SUMS. The packaging workflow builds desktop clients and Node bundles on version changes or manual dispatch. The separate preview workflow checks the three main runs in [preview.json](preview.json) before publishing a GitHub prerelease.
 
 ## Compatibility and release status
 
 Application ID: `app.loom.messenger`; Docker Node home: `/opt/loom-node`. See [standalone data paths](../README.md#host-a-home-node).
-The alpha uses the Loom protocol, discovery and recovery namespaces. It does not
+The beta uses the Loom protocol, discovery and recovery namespaces. It does not
 silently import, delete or replace another application's identity or data.
 Keep recovery exports; see [compatibility](../docs/compatibility.md).
 
-This is an alpha engineering preview, not a stable release or an independent
+This is an beta engineering preview, not a stable release or an independent
 security audit. `release/version.json` remains `published: false` until the
 separate publisher-signing, provenance and verification requirements are met.
 Android release builds use the existing protected production keystore through

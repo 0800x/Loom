@@ -37,7 +37,7 @@ for (const [density,size] of Object.entries({mdpi:48,hdpi:72,xhdpi:96,xxhdpi:144
 }
 const drawable = res+'/drawable-xxxhdpi/';
 render(drawable+'ic_launcher_foreground.png',432);
-const mask = ['-colorspace','Gray','-threshold','18%','-alpha','copy','-channel','RGB','-evaluate','set','100%','+channel'];
+const mask = ['-colorspace','Gray','-threshold','79%','-alpha','copy','-channel','RGB','-evaluate','set','100%','+channel'];
 render(drawable+'ic_launcher_monochrome.png',432,...mask);
 render(drawable+'ic_stat_message.png',96,...mask,'-trim','+repage','-gravity','center','-background','none','-extent','720x720');
 for (const [suffix,size] of [['',168],['@2x',336],['@3x',504]]) {

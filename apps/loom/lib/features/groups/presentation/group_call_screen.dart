@@ -240,6 +240,16 @@ class _GroupMiniCallBarState extends State<_GroupMiniCallBar> {
 }
 
 String groupCallError(BuildContext c, String code) => switch (code) {
+  'media_signal' => tr(
+    c,
+    'Could not reach the call. Check the /conference/rtc WebSocket route.',
+    'مسیر وب‌سوکت /conference/rtc در دسترس نیست.',
+  ),
+  'media_ice' => tr(
+    c,
+    'Call reached the server, but media timed out. Check TURN, TCP 7881 and UDP 50000–50100.',
+    'اتصال به سرور برقرار شد ولی رسانه نرسید. TURN و پورت‌های رسانه را بررسی کنید.',
+  ),
   'media_connect' => tr(
     c,
     'Media connection failed. Check /conference WebSocket forwarding and the media ports.',
@@ -924,6 +934,9 @@ class LoomGroupCallSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     final own = call.participants.where((p) => p.id == ownId).firstOrNull,
         ready = !joining && !busy;
+    final talking = call.participants
+        .where((p) => speakers.contains(p.id))
+        .toList();
     final ordered = [...call.participants]
       ..sort(
         (a, b) => (a.handRaisedAt ?? 9223372036854775807).compareTo(
@@ -946,6 +959,44 @@ class LoomGroupCallSurface extends StatelessWidget {
                     padding: const EdgeInsets.all(16),
                     child: Column(
                       children: [
+                        if (call.kind != 'video') ...[
+                          AnimatedContainer(
+                            duration: MediaQuery.disableAnimationsOf(context)
+                                ? Duration.zero
+                                : const Duration(milliseconds: 220),
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: context.loom.primary.withAlphaFraction(
+                                talking.isEmpty ? .06 : .23,
+                              ),
+                            ),
+                            child: CircleAvatar(
+                              radius: 34,
+                              backgroundColor: context.loom.primaryContainer,
+                              child: Icon(
+                                talking.isEmpty
+                                    ? LoomIcons.graphic_eq_rounded
+                                    : LoomIcons.volume_up_rounded,
+                                size: 32,
+                                color: context.loom.primaryStrong,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          if (talking.isNotEmpty)
+                            Text(
+                              talking.map((p) => p.name).join(' · '),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                        ],
+                        if (joining)
+                          const Padding(
+                            padding: EdgeInsets.only(bottom: 12),
+                            child: LinearProgressIndicator(),
+                          ),
                         Text(
                           joining
                               ? tr(context, 'Connecting…', 'در حال اتصال…')

@@ -18,7 +18,7 @@ test('project support uses only the approved wallet and public checkout link', (
  assert.equal((body.match(/data-wallet-copy=/g) ?? []).length, 2);
  assert.doesNotMatch(body + readme, /api_key=|tronscan\.org/);
  assert.match(body, /github\.com\/0800x\/Loom/);
- assert.match(body,/Public alpha/); assert.match(body,/opportunistic Android Nearby/);
+ assert.match(body,/Public beta/); assert.match(body,/opportunistic Android Nearby/);
  assert.match(body,/Test &lt;Node&gt;/); assert.doesNotMatch(body,/>Test <Node>/);
 });
 

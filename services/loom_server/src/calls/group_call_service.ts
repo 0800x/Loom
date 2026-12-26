@@ -1,3 +1,4 @@
+import { buildRtcConfiguration, rtcReady } from './rtc_config.ts';
 import { RateLimitError } from '../security/rate_limiter.ts';
 import { BoundedMap } from '../security/bounded_map.ts';
 import type { LoomNodeConfig } from '../config/config.ts';
@@ -61,7 +62,10 @@ export class GroupCallService {
       const profile=await this.groups.memberProfile(session,session.deviceId);
       const joined=await this.groups.withGroupCall(id,session,a=>{refreshCallAuthority(a,this.clock());const participant=joinGroupCall(a,body.callId,profile.displayName||profile.username,this.config.groupCalls!.maxParticipants,this.clock());return {call:a.call!,participant};});
       const token=await this.media!.token(joined.call,joined.participant),a=await this.authority(id,session);requireActiveCall(a,joined.call.id);
-      return {participantId:joined.participant.id,token,url:this.config.publicBaseUrl.replace(/^http/,'ws').replace(/\/$/,'')+'/conference',call:publicGroupCall(a,this.clock())};
+      // Offer the same short-lived relay credentials as direct calls to admitted devices only.
+      const relay = rtcReady(this.config) && this.config.rtcTurnUrls?.length && this.config.rtcTurnSharedSecret
+        ? buildRtcConfiguration(this.config,session,this.clock()).iceServers.filter(server => server.credential) : [];
+      return {participantId:joined.participant.id,...(relay.length ? {relay} : {}),token,url:this.config.publicBaseUrl.replace(/^http/,'ws').replace(/\/$/,'')+'/conference',call:publicGroupCall(a,this.clock())};
     });
   }
   async heartbeat(session:SessionInfo,id:string,body:Record<string,unknown>){this.available();return this.groups.withGroupCall(id,session,a=>{refreshCallAuthority(a,this.clock());heartbeatGroupCall(a,body.callId,this.clock());return {call:publicGroupCall(a,this.clock())};});}

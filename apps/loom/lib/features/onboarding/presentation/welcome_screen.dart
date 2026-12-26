@@ -135,57 +135,15 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
         children: [
           const Center(child: _WelcomeBrand()),
           const SizedBox(height: LoomSpacing.md),
-          LoomGlassSurface(
-            blur: false,
-            radius: LoomRadii.surface,
-            padding: const EdgeInsets.all(LoomSpacing.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  tr(context, 'Three quick steps', 'سه قدم کوتاه'),
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: LoomSpacing.md),
-                _WelcomeStep(
-                  number: 1,
-                  icon: LoomIcons.hub_outlined,
-                  title: tr(
-                    context,
-                    'Choose a home server',
-                    'سرور میزبان را انتخاب کن',
-                  ),
-                  detail: tr(
-                    context,
-                    'Scan a server QR, enter its address, or choose from the verified list.',
-                    'QR سرور را اسکن کن، نشانی‌اش را وارد کن یا از فهرست تأییدشده انتخاب کن.',
-                  ),
-                ),
-                const SizedBox(height: LoomSpacing.md),
-                _WelcomeStep(
-                  number: 2,
-                  icon: LoomIcons.person_outline_rounded,
-                  title: tr(context, 'Make your profile', 'پروفایلت را بساز'),
-                  detail: tr(
-                    context,
-                    'Choose a name your friends will recognize.',
-                    'نامی انتخاب کن که دوستانت با آن بشناسندت.',
-                  ),
-                ),
-                const SizedBox(height: LoomSpacing.md),
-                _WelcomeStep(
-                  number: 3,
-                  icon: LoomIcons.key_rounded,
-                  title: tr(context, 'Keep a way back', 'راه برگشت را نگه دار'),
-                  detail: tr(
-                    context,
-                    'Save your recovery kit before you start chatting.',
-                    'پیش از شروع گفتگو، نسخهٔ بازیابی‌ات را ذخیره کن.',
-                  ),
-                ),
-              ],
-            ),
+          Text(
+            tr(context, 'Three quick steps', 'سه قدم کوتاه'),
+            textAlign: TextAlign.center,
+            style: Theme.of(
+              context,
+            ).textTheme.labelLarge?.copyWith(color: context.loom.primary),
           ),
+          const SizedBox(height: 12),
+          const _WelcomePages(),
           if (loomDevelopmentSurfacesEnabled) ...[
             const SizedBox(height: LoomSpacing.md),
             TextButton(
@@ -335,103 +293,138 @@ class _WelcomeBrand extends StatelessWidget {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: reduce ? 1 : 0, end: 1),
       duration: reduce ? Duration.zero : const Duration(milliseconds: 520),
-      curve: Curves.easeOutCubic,
-      builder: (context, t, child) => SizedBox(
-        width: 264,
-        height: 116,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            for (final sign in [-1, 1])
-              Transform.translate(
-                offset: Offset(sign * 84.0 * t, sign * 14.0 * t),
-                child: Transform.rotate(
-                  angle: sign * t * .17,
-                  child: CircleAvatar(
-                    radius: 22,
-                    backgroundColor: context.loom.primaryContainer,
-                    child: Icon(
-                      sign == 1
-                          ? LoomIcons.send_rounded
-                          : LoomIcons.key_rounded,
-                      color: context.loom.primaryStrong,
-                      size: 20,
-                    ),
-                  ),
-                ),
-              ),
-            Transform.scale(scale: .75 + .25 * t, child: child),
-          ],
+      curve: Curves.easeOutBack,
+      builder: (context, t, child) => Transform.translate(
+        offset: Offset(0, 22 * (1 - t)),
+        child: Transform.rotate(
+          angle: -.18 * (1 - t),
+          child: Transform.scale(scale: .68 + .32 * t, child: child),
         ),
       ),
-      child: const LoomBrandMark(size: 88, glow: false),
+      child: const LoomBrandMark(size: 108, glow: false),
     );
   }
 }
 
-class _WelcomeStep extends StatelessWidget {
-  const _WelcomeStep({
-    required this.number,
-    required this.icon,
-    required this.title,
-    required this.detail,
-  });
+class _WelcomePages extends StatefulWidget {
+  const _WelcomePages();
+  @override
+  State<_WelcomePages> createState() => _WelcomePagesState();
+}
 
-  final int number;
-  final IconData icon;
-  final String title;
-  final String detail;
+class _WelcomePagesState extends State<_WelcomePages> {
+  final controller = PageController();
+  int page = 0;
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final p = context.loom;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 36,
-          height: 36,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: p.primary.withAlphaFraction(.10),
-            borderRadius: BorderRadius.circular(LoomRadii.compact),
-          ),
-          child: Icon(icon, color: p.primary, size: 19),
+    final steps = [
+      (
+        tr(context, 'Choose a home server', 'سرور میزبان را انتخاب کن'),
+        tr(
+          context,
+          'Scan a server QR, enter its address, or choose from the verified list.',
+          'QR سرور را اسکن کن، نشانی‌اش را وارد کن یا از فهرست تأییدشده انتخاب کن.',
         ),
-        const SizedBox(width: LoomSpacing.sm),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      ),
+      (
+        tr(context, 'Make your profile', 'پروفایلت را بساز'),
+        tr(
+          context,
+          'Choose a name your friends will recognize.',
+          'نامی انتخاب کن که دوستانت با آن بشناسندت.',
+        ),
+      ),
+      (
+        tr(context, 'Keep a way back', 'راه برگشت را نگه دار'),
+        tr(
+          context,
+          'Save your recovery kit before you start chatting.',
+          'پیش از شروع گفتگو، نسخهٔ بازیابی‌ات را ذخیره کن.',
+        ),
+      ),
+    ];
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 240);
+    return Column(
+      children: [
+        SizedBox(
+          height: MediaQuery.textScalerOf(
+            context,
+          ).scale(150).clamp(150, 320).toDouble(),
+          child: PageView(
+            controller: controller,
+            onPageChanged: (v) => setState(() => page = v),
             children: [
-              Row(
-                children: [
-                  Text(
-                    '$number',
-                    textDirection: TextDirection.ltr,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: p.primary,
-                      fontWeight: FontWeight.w700,
-                    ),
+              for (final step in steps)
+                SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Column(
+                    children: [
+                      Text(
+                        step.$1,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        step.$2,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: context.loom.textSecondary,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: LoomSpacing.xxs),
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: Theme.of(context).textTheme.labelLarge,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 3),
-              Text(
-                detail,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: p.textSecondary,
-                  height: 1.45,
                 ),
-              ),
             ],
           ),
+        ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var i = 0; i < steps.length; i++)
+              Semantics(
+                selected: i == page,
+                label: '${i + 1} / 3',
+                button: true,
+                child: InkResponse(
+                  onTap: () {
+                    if (duration == Duration.zero) {
+                      controller.jumpToPage(i);
+                    } else {
+                      controller.animateToPage(
+                        i,
+                        duration: duration,
+                        curve: Curves.easeOutCubic,
+                      );
+                    }
+                  },
+                  child: SizedBox.square(
+                    dimension: 48,
+                    child: Center(
+                      child: AnimatedContainer(
+                        duration: duration,
+                        width: i == page ? 26 : 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(9),
+                          color: i == page
+                              ? context.loom.primary
+                              : context.loom.border,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ],
     );

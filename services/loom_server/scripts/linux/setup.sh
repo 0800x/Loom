@@ -497,7 +497,7 @@ if [[ $EXISTING_INSTALL -eq 1 ]]; then
 fi
 
 if [[ $interactive -eq 1 ]]; then
-  printf '%bConfiguration%b\n' "$BOLD" "$RESET"
+  printf '%b1/4  ·  Configuration and network%b\n' "$BOLD" "$RESET"
   printf '%bUse Up/Down and Enter to choose. Only the server address needs typing.%b\n\n' "$DIM" "$RESET"
 
   if [[ $DOWNLOAD_SET -eq 0 ]]; then
@@ -508,6 +508,7 @@ if [[ $interactive -eq 1 ]]; then
   fi
 
   if [[ $TLS_SET -eq 0 ]]; then
+    printf 'Public uses a DNS name and trusted certificate. Local uses a pinned certificate for an IP or LAN.\n'
     prompt_choice_into TLS_MODE "HTTPS mode" "$TLS_MODE" 'public local'
   fi
   if [[ "$TLS_MODE" == public && $PROXY_SET -eq 0 ]]; then
@@ -525,15 +526,15 @@ if [[ $interactive -eq 1 ]]; then
     done
   fi
 
-  printf '\nChoose who can use this Home Node. Approval lets you review requests in Loom.\n'
-  prompt_choice_into REGISTRATION "Registration" "$REGISTRATION" "approval open closed"
+  printf '\n2/4  ·  Access\nChoose who can use this Home Node. Approval lets you review requests in Loom.\n'
+  [[ $REGISTRATION_SET -eq 1 ]] || prompt_choice_into REGISTRATION "Registration" "$REGISTRATION" "approval open closed"
   printf '\nFederation connects verified Loom nodes. Trusted mode needs you to approve peers.\n'
-  prompt_choice_into FEDERATION "Federation" "$FEDERATION" "trusted disabled open"
-  printf '\nCalls need live connectivity. Auto installs a local TURN relay; off disables calls.\n'
-  prompt_choice_into TURN_MODE "Voice calls" "$TURN_MODE" "auto manual off"
+  [[ $FEDERATION_SET -eq 1 ]] || prompt_choice_into FEDERATION "Federation" "$FEDERATION" "trusted disabled open"
+  printf '\n3/4  ·  Calls\nCalls need live connectivity. Auto installs a local TURN relay; off disables calls.\n'
+  [[ $TURN_SET -eq 1 ]] || prompt_choice_into TURN_MODE "Voice calls" "$TURN_MODE" "auto manual off"
   if [[ "$TURN_MODE" != off ]]; then
-    prompt_choice_into VIDEO "Video calls" "$VIDEO" "yes no"
-    prompt_choice_into GROUP_CALLS "Group calls (installs media service)" "$GROUP_CALLS" "on off keep"
+    [[ $VIDEO_SET -eq 1 ]] || prompt_choice_into VIDEO "Video calls" "$VIDEO" "yes no"
+    [[ $GROUP_SET -eq 1 ]] || prompt_choice_into GROUP_CALLS "Group calls (installs media service)" "$GROUP_CALLS" "on off keep"
   else
     GROUP_CALLS=off
   fi
@@ -560,7 +561,7 @@ if [[ "$TLS_MODE" == local ]]; then
   [[ "$PROXY" != caddy ]] || { echo 'Local certificates use the Nginx proxy; select auto or nginx.' >&2; exit 2; }
   PROXY=nginx
 fi
-printf '\n%bReview · ready to %s%b\n' "$BOLD" "$([[ $EXISTING_INSTALL -eq 1 ]] && echo reconfigure || echo install)" "$RESET"
+printf '\n%b4/4  ·  Review · ready to %s%b\n' "$BOLD" "$([[ $EXISTING_INSTALL -eq 1 ]] && echo reconfigure || echo install)" "$RESET"
 printf '  %-18s %s\n' 'Download sources' "$DOWNLOAD_PROFILE"
 printf '  %-18s %s\n' 'Domain' "$DOMAIN"
 printf '  %-18s %s\n' 'Operator' "$OPERATOR_NAME"
@@ -572,7 +573,10 @@ printf '  %-18s %s\n' 'HTTPS mode' "$TLS_MODE"
 printf '  %-18s %s\n' 'Voice/video TURN' "$TURN_MODE"
 printf '  %-18s %s\n' 'Video calls' "$VIDEO"
 printf '  %-18s %s\n' 'Group calls' "$GROUP_CALLS"
-printf '  %-18s %s\n' 'Start now' "$([[ $START_NOW -eq 1 ]] && echo yes || echo no)"
+if [[ "$GROUP_CALLS" == on ]]; then
+  printf '  %-18s %s\n' 'Media firewall' 'TCP 7881 + UDP 50000-50100 on the public IP'
+fi
+printf '  %-18s %s\n' 'Start now'  "$([[ $START_NOW -eq 1 ]] && echo yes || echo no)"
 printf '  %-18s %s\n' 'Install directory' "$INSTALL_DIR"
 printf '\n'
 

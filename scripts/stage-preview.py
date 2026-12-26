@@ -1,4 +1,4 @@
-"""Stage a public alpha from matching, successful main builds. Never sign here."""
+"""Stage a public beta from matching, successful main builds. Never sign here."""
 import hashlib
 import json
 from pathlib import Path

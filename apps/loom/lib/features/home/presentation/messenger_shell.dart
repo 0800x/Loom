@@ -212,6 +212,11 @@ class _MessengerShellState extends State<MessengerShell> {
     });
   }
 
+  Future<void> _findChat() async {
+    final id = await Navigator.pushNamed<String>(context, '/search');
+    if (mounted && id != null && id.isNotEmpty) _openConversation(id);
+  }
+
   Future<void> _newChat() async {
     final conversationId = await Navigator.push<String>(
       context,
@@ -253,6 +258,10 @@ class _MessengerShellState extends State<MessengerShell> {
 
     return CallbackShortcuts(
       bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
+            unawaited(_findChat()),
+        const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () =>
+            unawaited(_findChat()),
         const SingleActivator(LogicalKeyboardKey.keyN, meta: true): () =>
             unawaited(_newChat()),
         const SingleActivator(LogicalKeyboardKey.comma, meta: true): () =>
@@ -2205,37 +2214,76 @@ class _ConversationEmpty extends StatelessWidget {
   final VoidCallback onNewChat;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(LoomSpacing.lg),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            LoomIcons.lock_outline_rounded,
-            size: 52,
-            color: context.loom.primary,
+  Widget build(BuildContext context) {
+    final mac = Theme.of(context).platform == TargetPlatform.macOS;
+    final mod = mac ? '⌘' : 'Ctrl';
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const LoomBrandMark(size: 68),
+              const SizedBox(height: 18),
+              Text('Loom', style: Theme.of(context).textTheme.headlineMedium),
+              const SizedBox(height: 6),
+              Text(
+                tr(
+                  context,
+                  'Select a conversation or start an encrypted chat.',
+                  'یک گفتگو را انتخاب کنید یا گفتگوی رمزگذاری‌شده شروع کنید.',
+                ),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: context.loom.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 28),
+              LoomGlassSurface(
+                radius: 22,
+                blur: false,
+                child: Column(
+                  children: [
+                    ListTile(
+                      onTap: onNewChat,
+                      leading: const Icon(LoomIcons.people_outline_rounded),
+                      title: Text(
+                        tr(context, 'Find people', 'پیدا کردن افراد'),
+                      ),
+                      trailing: Text(
+                        '$mod N',
+                        textDirection: TextDirection.ltr,
+                      ),
+                    ),
+                    const Divider(height: 1, indent: 54, endIndent: 16),
+                    ListTile(
+                      onTap: () => context
+                          .findAncestorStateOfType<_MessengerShellState>()
+                          ?._findChat(),
+                      leading: const Icon(LoomIcons.search_rounded),
+                      title: Text(
+                        tr(
+                          context,
+                          'Search in conversations',
+                          'جستجو در گفتگوها',
+                        ),
+                      ),
+                      trailing: Text(
+                        '$mod K',
+                        textDirection: TextDirection.ltr,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: LoomSpacing.sm),
-          Text(
-            tr(
-              context,
-              'Select a conversation or start an encrypted chat.',
-              'یک گفتگو را انتخاب کنید یا گفتگوی رمزگذاری‌شده شروع کنید.',
-            ),
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          const SizedBox(height: LoomSpacing.md),
-          OutlinedButton.icon(
-            onPressed: onNewChat,
-            icon: const Icon(LoomIcons.people_outline_rounded),
-            label: Text(tr(context, 'Find people', 'پیدا کردن افراد')),
-          ),
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _DetailsPane extends StatelessWidget {

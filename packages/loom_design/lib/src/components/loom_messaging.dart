@@ -485,32 +485,22 @@ class LoomMessageBubble extends StatelessWidget {
                         : LoomSizing.messageMax,
               )
               .toDouble();
-          // Sender side stays physical (outgoing on the right, incoming on the
-          // left in both reading directions, as before). The sender-side
-          // small corner is 6dp; grouped runs also get the small corner on
-          // the join side at the top. No speech-bubble tail anywhere.
+          // Tight corners join messages on the same side of a run.
+          final join = Radius.circular(LoomRadii.bubbleTail);
+          final outer = Radius.circular(LoomRadii.bubble);
           final radius = BorderRadius.only(
-            topLeft: Radius.circular(
-              grouped && !mine
-                  ? (continues ? LoomRadii.bubbleTail : 14)
-                  : LoomRadii.bubble,
-            ),
-            topRight: Radius.circular(
-              grouped && mine ? LoomRadii.bubbleTail : LoomRadii.bubble,
-            ),
-            bottomLeft: Radius.circular(
-              mine
-                  ? LoomRadii.bubble
+              topLeft: grouped && !mine ? join : outer,
+              topRight: grouped && mine ? join : outer,
+              bottomLeft: mine
+                  ? outer
                   : continues
-                      ? LoomRadii.bubbleTail
-                      : 14,
-            ),
-            bottomRight: Radius.circular(
-              mine ? LoomRadii.bubbleTail : LoomRadii.bubble,
-            ),
-          );
-          // Explicit palette fills: outgoing is the tonal green bubble,
-          // incoming is white (light) with a 1px border.
+                      ? join
+                      : const Radius.circular(9),
+              bottomRight: !mine
+                  ? outer
+                  : continues
+                      ? join
+                      : const Radius.circular(9));
           final bubbleFill = round || sticker
               ? null
               : mine
