@@ -581,11 +581,27 @@ class LoomGroupSession {
       try {
         receipt = await client.request('POST', pending.path, pending.body);
       } on LoomGroupProtocolException catch (e) {
+        // A replay of an accepted commit returns the original receipt before
+        // checking claims. Only a definitive rejection can release this slot.
         if (e.status == 409 &&
-            e.code == 'group_epoch_conflict' &&
+            (e.code == 'group_epoch_conflict' ||
+                e.code == 'key_package_claim_expired') &&
             pending.checkpoint != null) {
           _guard();
           store.rejectCommit(pending.id, store.version);
+        }
+        // An offline publication can expire before its first delivery.
+        // Retain the native state, including any previously published keys.
+        if (pending.groupId == 'key-packages' &&
+            e.status == 400 &&
+            e.code == 'invalid_key_package_expiry') {
+          final expiry =
+              DateTime.tryParse(pending.body['expiresAt'].toString());
+          if (expiry != null && !expiry.isAfter(DateTime.now().toUtc())) {
+            _guard();
+            store.acknowledge(pending.id);
+            continue;
+          }
         }
         if (e.status == 409 &&
             e.code == 'group_epoch_conflict' &&

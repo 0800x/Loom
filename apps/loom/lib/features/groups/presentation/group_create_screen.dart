@@ -200,6 +200,57 @@ class _LoomGroupCreateScreenState extends State<LoomGroupCreateScreen> {
     await _people.search(query);
   }
 
+  String _creationFailure(String? code) => switch (code) {
+    'group_credential_unavailable' ||
+    'key_package_unavailable' ||
+    'group_device_unavailable' ||
+    'device_not_found' => tr(
+      context,
+      'A selected device is not ready for groups. Ask the member to open Loom and sync, or remove them and share an invite link later.',
+      'یکی از دستگاه‌های اعضا آماده نیست. از عضو بخواهید لوم را باز و همگام‌سازی کند یا فعلاً او را از انتخاب خارج کنید و بعداً لینک دعوت بفرستید.',
+    ),
+    'key_package_claim_expired' => tr(
+      context,
+      'The invitation expired. Retry to request fresh keys.',
+      'مهلت دعوت تمام شد. برای دریافت کلیدهای تازه دوباره تلاش کنید.',
+    ),
+    'group_network' => tr(
+      context,
+      'Home Node unreachable. Check your connection.',
+      'اتصال به سرور برقرار نشد. اینترنت و وضعیت سرور را بررسی کنید.',
+    ),
+    'group_tls' => tr(
+      context,
+      'Secure connection failed. Check the server certificate.',
+      'اتصال امن برقرار نشد. گواهی سرور را بررسی کنید.',
+    ),
+    'not_found' => tr(
+      context,
+      'Group API unavailable. Check your Home Node version and proxy.',
+      'سرویس گروه در دسترس نیست. نسخهٔ نود و تنظیمات پروکسی را بررسی کنید.',
+    ),
+    'group_library' => tr(
+      context,
+      'Could not load the native MLS library. Check the app build for your device.',
+      'کتابخانهٔ بومی MLS بارگذاری نشد. نسخهٔ مناسب دستگاه را بررسی کنید.',
+    ),
+    'group_native' => tr(
+      context,
+      'The MLS engine rejected the operation. Keep your app data.',
+      'موتور MLS درخواست را رد کرد. داده‌های برنامه را پاک نکنید.',
+    ),
+    'group_storage_key' || 'group_credential_change_requires_new_device' => tr(
+      context,
+      'This device’s group keys are missing or inconsistent. Keep app data and check linked devices.',
+      'کلیدهای گروه این دستگاه موجود نیست یا تطابق ندارد. داده‌ها را پاک نکنید و دستگاه‌های متصل را بررسی کنید.',
+    ),
+    _ => tr(
+      context,
+      'Could not create the group. Your draft is saved on this screen.',
+      'ساخت گروه انجام نشد. اطلاعات واردشده در همین صفحه حفظ شده است.',
+    ),
+  };
+
   Future<void> _create() async {
     if (_submitting || _pickingPhoto || !_form.currentState!.validate()) return;
     FocusManager.instance.primaryFocus?.unfocus();
@@ -214,13 +265,7 @@ class _LoomGroupCreateScreenState extends State<LoomGroupCreateScreen> {
       );
       if (!mounted) return;
       if (_createdId == null) {
-        setState(
-          () => _error = tr(
-            context,
-            'The group could not be created. Check your connection and selected members, then try again.',
-            'گروه ساخته نشد. اتصال و اعضای انتخاب‌شده را بررسی و دوباره تلاش کنید.',
-          ),
-        );
+        setState(() => _error = _creationFailure(widget.groups.errorCode));
       } else if (_photo != null &&
           !await widget.groups.setGroupPhoto(_createdId!, _photo)) {
         if (mounted) {
@@ -545,10 +590,6 @@ class _LoomGroupCreateScreenState extends State<LoomGroupCreateScreen> {
                                       ),
                               ),
                             ),
-                          if (_error != null && _createdId == null) ...[
-                            const SizedBox(height: LoomSpacing.md),
-                            LoomFeedbackSurface(message: _error!),
-                          ],
                         ],
                       );
                     },
@@ -572,8 +613,17 @@ class _LoomGroupCreateScreenState extends State<LoomGroupCreateScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (_createdId != null && _error != null)
-                          LoomFeedbackSurface(message: _error!),
+                        if (_error != null)
+                          ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxHeight:
+                                  MediaQuery.sizeOf(context).height * 0.18,
+                            ),
+                            child: SingleChildScrollView(
+                              key: const ValueKey('group-submit-feedback'),
+                              child: LoomFeedbackSurface(message: _error!),
+                            ),
+                          ),
                         if (_createdId != null)
                           TextButton(
                             key: const ValueKey('open-created-group'),

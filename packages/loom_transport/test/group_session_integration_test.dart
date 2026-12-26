@@ -16,6 +16,7 @@ class LostAckClient extends LoomGroupClient {
     required super.accessTokenProvider,
     required super.deviceProof,
   });
+  bool rejectNextCreate = false;
   bool loseNextReceipt = false;
   Future<void> Function()? beforeCommit;
   @override
@@ -24,6 +25,10 @@ class LostAckClient extends LoomGroupClient {
     String path, [
     Map<String, Object?>? body,
   ]) async {
+    if (rejectNextCreate && method == 'POST' && body?['claims'] != null) {
+      rejectNextCreate = false;
+      throw const LoomGroupProtocolException(409, 'key_package_claim_expired');
+    }
     if (path.endsWith('/commits') && beforeCommit != null) {
       final action = beforeCommit!;
       beforeCommit = null;
@@ -191,7 +196,44 @@ void main() {
       final owner = await sessions[0].ownMember(),
           bob = await clients[0].credential(bundles[1].deviceId),
           carol = await clients[0].credential(bundles[2].deviceId);
+      // Resume after an offline publication passed its seven-day lifetime.
+      final store = stores[0];
+      final expiredState = store.state!;
+      store.stage(
+        store.version,
+        expiredState,
+        LoomGroupOutbox(
+          id: 'expired_package_01',
+          groupId: 'key-packages',
+          path: '/api/v1/groups/key-packages',
+          body: {
+            'id': 'expired_package_01',
+            'serialized': base64Encode(List.filled(32, 0)),
+            'signature': base64Encode(List.filled(64, 0)),
+            'expiresAt': '2020-01-01T00:00:00.000Z',
+          },
+          checkpoint: null,
+          localPayload: null,
+        ),
+      );
+      await sessions[0].drain();
+      expect(store.outbox, isEmpty);
+      expect(store.state!.bytes, expiredState.bytes);
       final selected = [owner, bob];
+      (clients[0] as LostAckClient).rejectNextCreate = true;
+      final checkpoint = stores[0].state!;
+      await expectLater(
+        sessions[0].create(title: 'Friends', members: selected),
+        throwsA(isA<LoomGroupProtocolException>().having(
+          (e) => e.code,
+          'code',
+          'key_package_claim_expired',
+        )),
+      );
+      expect(stores[0].outbox, isEmpty);
+      expect(stores[0].state!.bytes, checkpoint.bytes);
+      expect(stores[0].groups, isEmpty);
+      await sessions[1].publishKeyPackage();
       final creation = sessions[0].create(title: 'Friends', members: selected);
       selected.add(carol);
       final id = await creation;

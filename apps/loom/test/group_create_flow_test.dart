@@ -206,9 +206,20 @@ void main() {
           await tester.pump();
           expect(groups.submissions, 1);
           expect(groups.submittedMembers, ['@bob:home.test']);
+          groups.errorCode = 'key_package_claim_expired';
           groups.pending!.complete(null);
           await tester.pumpAndSettle();
           expect(created, isNull);
+          expect(
+            find.byKey(const ValueKey('group-submit-feedback')),
+            findsOneWidget,
+          );
+          expect(
+            find.textContaining(
+              locale.languageCode == 'fa' ? 'مهلت دعوت' : 'invitation expired',
+            ),
+            findsOneWidget,
+          );
           expect(find.byType(LoomGroupCreateScreen), findsOneWidget);
           final scrollable = find
               .descendant(

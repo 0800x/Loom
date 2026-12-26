@@ -282,7 +282,20 @@ class LoomGroupsController extends ChangeNotifier {
             !_disposed &&
             epoch == _epoch &&
             !LoomAppLock.instance.locked) {
-          errorCode = e is LoomGroupProtocolException ? e.code : null;
+          errorCode = switch (e) {
+            LoomGroupProtocolException() => e.code,
+            HandshakeException() => 'group_tls',
+            SocketException() || TimeoutException() => 'group_network',
+            ArgumentError()
+                when e.toString().contains('libloom_mls') ||
+                    e.toString().contains('loom_mls.dll') =>
+              'group_library',
+            StateError() when e.message.startsWith('MLS operation rejected') =>
+              'group_native',
+            StateError() when e.message.contains('MLS wrapping key') =>
+              'group_storage_key',
+            _ => null,
+          };
           error = e is LoomGroupProtocolException
               ? (e.status == 404 && e.code == 'not_found'
                     ? 'سرور Home Node از API گروه و لینک دعوت پشتیبانی نمی‌کند. سرور را به نسخهٔ 0.10.6 یا جدیدتر به‌روزرسانی کنید. / Update your Home Node to 0.10.6 or later; its group API is unavailable (404).'
@@ -403,8 +416,7 @@ class LoomGroupsController extends ChangeNotifier {
       await session.initialize();
       await session.drain();
       await session.publishCredential();
-      await session.ensureKeyPackages();
-      _packagesCheckedAt = DateTime.now().toUtc();
+      _packagesCheckedAt = null;
       _guard(epoch);
       ready = true;
     } catch (_) {
@@ -426,15 +438,17 @@ class LoomGroupsController extends ChangeNotifier {
   Future<bool> open({bool quiet = false}) => _operation(
     (epoch) async {
       await _initialize(epoch);
-      await _session!.sync();
-      await _refreshGroupReadReceipts(epoch);
-      await _processJoinRequests(epoch);
+      // Incoming invitations need local packages. Creating a group only
+      // needs the invitees' packages and must not wait for this refill.
       if (_packagesCheckedAt == null ||
           DateTime.now().toUtc().difference(_packagesCheckedAt!) >
               const Duration(minutes: 1)) {
         await _session!.ensureKeyPackages();
         _packagesCheckedAt = DateTime.now().toUtc();
       }
+      await _session!.sync();
+      await _refreshGroupReadReceipts(epoch);
+      await _processJoinRequests(epoch);
     },
     republishProfiles: true,
     quiet: quiet,
@@ -596,6 +610,7 @@ class LoomGroupsController extends ChangeNotifier {
     String? id;
     final ok = await _operation((epoch) async {
       await _initialize(epoch);
+      await _session!.ensureKeyPackages(minimum: 1);
       final result = await _client!.requestJoin(token);
       if (result['status'] == 'rejected') {
         throw StateError('This join request was declined');
@@ -976,7 +991,14 @@ class LoomGroupsController extends ChangeNotifier {
       final members = <LoomGroupMember>[owner];
       final deviceIds = <String>{};
       for (final address in addresses.toSet()) {
-        deviceIds.addAll(await devicesForContact(address.trim()));
+        final resolved = await devicesForContact(address.trim());
+        if (resolved.isEmpty) {
+          throw const LoomGroupProtocolException(
+            404,
+            'group_device_unavailable',
+          );
+        }
+        deviceIds.addAll(resolved);
       }
       for (final id in deviceIds) {
         if (id == ownDeviceId) continue;
