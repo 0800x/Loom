@@ -19,6 +19,7 @@ UPDATE_REPOSITORY="${LOOM_UPDATE_REPOSITORY:-0800x/Loom}"
 UPDATE_SOURCE_DIR="${LOOM_UPDATE_SOURCE_DIR:-}"
 UPDATE_SOURCE_EXPLICIT=0
 DOWNLOAD_PROFILE=""
+GO_MIRROR=""
 TLS_MODE=""
 
 if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then
@@ -36,20 +37,19 @@ else
 fi
 
 ui_banner() {
-  printf '\n%b╭──────────────────────────────────────────────╮%b\n' "$UI_PURPLE$UI_BOLD" "$UI_RESET"
-  printf '%b│            Loom Node Installer             │%b\n' "$UI_PURPLE$UI_BOLD" "$UI_RESET"
-  printf '%b╰──────────────────────────────────────────────╯%b\n\n' "$UI_PURPLE$UI_BOLD" "$UI_RESET"
+  printf '\n%bLOOM%b  Home Node\n' "$UI_CYAN$UI_BOLD" "$UI_RESET"
+  printf '%bInstall · configure · connect%b\n' "$UI_MUTED" "$UI_RESET"
 }
 
 ui_step() {
   local current="$1" total="$2" text="$3"
-  printf '\n%b[%s/%s]%b %b%s%b\n' "$UI_PURPLE$UI_BOLD" "$current" "$total" "$UI_RESET" "$UI_BOLD" "$text" "$UI_RESET"
+  printf '\n%b%s / %s%b  %b%s%b\n' "$UI_CYAN$UI_BOLD" "$current" "$total" "$UI_RESET" "$UI_BOLD" "$text" "$UI_RESET"
 }
 
-ui_ok() { printf '%b✓%b %s\n' "$UI_GREEN$UI_BOLD" "$UI_RESET" "$*"; }
-ui_info() { printf '%b•%b %s\n' "$UI_CYAN$UI_BOLD" "$UI_RESET" "$*"; }
-ui_warn() { printf '%b!%b %s\n' "$UI_YELLOW$UI_BOLD" "$UI_RESET" "$*" >&2; }
-ui_fail() { printf '%b✗%b %s\n' "$UI_RED$UI_BOLD" "$UI_RESET" "$*" >&2; }
+ui_ok() { printf '%b  ready%b  %s\n' "$UI_GREEN" "$UI_RESET" "$*"; }
+ui_info() { printf '%b  info%b   %s\n' "$UI_MUTED" "$UI_RESET" "$*"; }
+ui_warn() { printf '%b  note%b   %s\n' "$UI_YELLOW" "$UI_RESET" "$*" >&2; }
+ui_fail() { printf '%b  error%b  %s\n' "$UI_RED" "$UI_RESET" "$*" >&2; }
 
 usage() {
   cat <<'USAGE'
@@ -64,6 +64,7 @@ With no --domain on a first interactive install, the installer asks for it on
 Options:
   --tls public|local             Public CA or explicit local certificate
   --downloads official|liara|arvan Per-install dependency sources
+  --go-mirror PROFILE             profile | official | liara | runflare | parspack | goproxy-cn
   --domain HOSTNAME               Public DNS hostname
   --operator-name NAME            Operator display name
   --jurisdiction TEXT             Network jurisdiction label
@@ -93,6 +94,7 @@ USAGE
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --tls) TLS_MODE="${2:-}"; shift 2 ;;
+    --go-mirror) GO_MIRROR="${2:-}"; shift 2 ;;
     --downloads) DOWNLOAD_PROFILE="${2:-}"; shift 2 ;;
     --domain) DOMAIN="${2:-}"; shift 2 ;;
     --operator-name) OPERATOR_NAME="${2:-}"; shift 2 ;;
@@ -320,15 +322,14 @@ ensure_docker() {
 }
 
 ensure_runtime_tools() {
-  if command -v curl >/dev/null 2>&1 && command -v openssl >/dev/null 2>&1 && command -v git >/dev/null 2>&1 && command -v ss >/dev/null 2>&1; then
+  if command -v curl >/dev/null 2>&1 && command -v openssl >/dev/null 2>&1 && command -v git >/dev/null 2>&1 && command -v ss >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
     return
   fi
   load_os_release
   case "${ID:-}" in
-    fedora|centos|rhel|rocky|almalinux|opensuse-*|sles) loom_packages ca-certificates curl openssl git iproute ;;
-    *) loom_packages ca-certificates curl openssl git iproute2 ;;
+    fedora|centos|rhel|rocky|almalinux|opensuse-*|sles) loom_packages ca-certificates curl openssl git iproute python3 ;;
+    *) loom_packages ca-certificates curl openssl git iproute2 python3 ;;
   esac
-
 }
 
 random_secret() {
@@ -358,6 +359,12 @@ caddy_container_running() {
   command -v docker >/dev/null 2>&1 || return 1
   docker ps --format '{{.Image}} {{.Names}}' 2>/dev/null | grep -Eqi '(^|[ /])caddy(:|@|[[:space:]])|loom.*caddy'
 }
+loom_caddy_container_running() {
+  command -v docker >/dev/null 2>&1 || return 1
+  docker ps -q \
+    --filter label=com.docker.compose.project=loom \
+    --filter label=com.docker.compose.service=caddy 2>/dev/null | grep -q .
+}
 
 select_proxy_mode() {
   local existing=""
@@ -385,47 +392,212 @@ select_proxy_mode() {
     exit 1
   fi
   if [[ "$PROXY_MODE" == "nginx" ]] && ! nginx_is_active && { port_in_use 80 || port_in_use 443; }; then
-    echo "Nginx mode was selected, but 80/443 are occupied by another active service." >&2
-    echo "Refusing to overwrite or stop the unknown listener." >&2
-    exit 1
+    if ! loom_caddy_container_running; then
+      echo "Nginx mode was selected, but 80/443 are occupied by another active service." >&2
+      echo "Refusing to overwrite or stop the unknown listener." >&2
+      exit 1
+    fi
+    ui_info "The existing Loom Caddy container will be stopped before host Nginx starts."
   fi
   ui_ok "Reverse proxy selected: $PROXY_MODE"
 }
 
-build_or_install_manager() {
-  local packaged="$SOURCE_ROOT/bin/loom-node-manager"
-  local target="$INSTALL_DIR/bin/loom-node-manager"
-  if [[ ! -f "$MANAGER_SOURCE/go.mod" && -x "$packaged" ]]; then
-    loom_install_manager_binary "$packaged" "$target"
-    ui_ok "Installed packaged Loom Node Manager"
-    return
-  fi
-  if [[ ! -f "$MANAGER_SOURCE/go.mod" ]]; then
-    echo "Node Manager source/binary is missing; cannot provide the loom-node command." >&2
+download_release_asset() {
+  local url="$1" output="$2" attempt status
+  for attempt in 1 2 3 4; do
+    if [[ -s "$output" ]]; then
+      if curl --proto '=https' --tlsv1.2 -fLsS --connect-timeout 20 --max-time 300 -C - "$url" -o "$output"; then
+        return 0
+      else
+        status=$?
+      fi
+    else
+      if curl --proto '=https' --tlsv1.2 -fLsS --connect-timeout 20 --max-time 300 "$url" -o "$output"; then
+        return 0
+      else
+        status=$?
+      fi
+    fi
+    if (( attempt < 4 )); then
+      ui_warn "Release asset transfer interrupted (curl exit $status); preserving the partial file and retrying/resuming (attempt $attempt/4)."
+      sleep 3
+    fi
+  done
+  echo "Release asset download failed after 4 attempts (curl exit $status): $url" >&2
+  return "$status"
+}
+
+resolve_node_image_release() {
+  local work version selection release_tag manifest_digest
+  version="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1],encoding="utf-8"))["version"])' "$REPO_ROOT/release/version.json")"
+  work="$(mktemp -d)"
+  trap 'rm -rf -- "$work"; trap - RETURN' RETURN
+  ui_info "Resolving the latest published Node/MinIO images for Loom $version"
+  download_release_asset "https://api.github.com/repos/0800x/Loom/releases?per_page=100" "$work/releases.json"
+
+  selection="$(python3 - "$work/releases.json" "$version" <<'PY'
+import json,re,sys
+path,version=sys.argv[1:]
+with open(path,encoding="utf-8") as f:
+    releases=json.load(f)
+if not isinstance(releases,list):
+    raise SystemExit("GitHub releases API returned an unexpected response")
+pattern=re.compile(r"^preview-"+re.escape(version)+r"-([0-9a-f]{12})$")
+required=("BUILD-MANIFEST.json",
+          "Loom-node-linux-amd64-build-manifest.json",
+          "Loom-node-linux-arm64-build-manifest.json")
+matches=[]
+for release in releases:
+    if release.get("draft"):
+        continue
+    tag=release.get("tag_name","")
+    match=pattern.fullmatch(tag)
+    if not match:
+        continue
+    commit=release.get("target_commitish","")
+    if not re.fullmatch(r"[0-9a-f]{40}",commit) or not commit.startswith(match.group(1)):
+        continue
+    assets={a.get("name"):a for a in release.get("assets",[]) if isinstance(a,dict)}
+    if any(name not in assets for name in required):
+        continue
+    digest=assets[required[0]].get("digest","")
+    if not re.fullmatch(r"sha256:[0-9a-f]{64}",digest):
+        continue
+    matches.append((release.get("published_at") or release.get("created_at") or "",
+                    tag,commit,digest))
+if not matches:
+    raise SystemExit(f"No published full Loom {version} release with verified Node manifests was found")
+_,tag,commit,digest=max(matches,key=lambda item:item[0])
+print(tag)
+print(commit)
+print(digest)
+PY
+)"
+  mapfile -t selected <<< "$selection"
+  [[ "${#selected[@]}" -eq 3 ]] || { echo 'Could not resolve a complete published Node/MinIO image release.' >&2; exit 1; }
+  release_tag="${selected[0]}"
+  NODE_IMAGE_COMMIT="${selected[1]}"
+  manifest_digest="${selected[2]#sha256:}"
+
+  download_release_asset "https://github.com/0800x/Loom/releases/download/$release_tag/BUILD-MANIFEST.json" "$work/BUILD-MANIFEST.json"
+  printf '%s  %s\n' "$manifest_digest" "$work/BUILD-MANIFEST.json" | sha256sum --check --status - || {
+    echo 'Node/MinIO release build manifest SHA256 verification failed.' >&2
     exit 1
-  fi
-  local goarch build_dir
+  }
+  python3 - "$work/BUILD-MANIFEST.json" "$NODE_IMAGE_COMMIT" <<'PY'
+import json,re,sys
+path,commit=sys.argv[1:]
+m=json.load(open(path,encoding="utf-8"))
+if m.get("revision") != commit or not re.fullmatch(r"[0-9a-f]{40}",m.get("revision","")):
+    raise SystemExit("Node/MinIO image release manifest does not match the selected immutable revision")
+PY
+  ui_ok "Resolved published Node/MinIO image revision ${NODE_IMAGE_COMMIT:0:12} from $release_tag"
+}
+
+build_or_install_manager() {
+  local target="$INSTALL_DIR/bin/loom-node-manager"
+  local work release_version release_tag manager_asset manifest_asset expected_sha version_output goarch manager_commit manifest_sha256 channel_sha256 selection
   case "$(uname -m)" in
     x86_64|amd64) goarch=amd64 ;;
     aarch64|arm64) goarch=arm64 ;;
     *) echo "Unsupported CPU architecture for Node Manager: $(uname -m)" >&2; exit 1 ;;
   esac
-  build_dir="$(mktemp -d)"
-  trap 'rm -rf "${build_dir:-}"' RETURN
-  mkdir -p "$build_dir/src"
-  cp -a "$MANAGER_SOURCE/." "$build_dir/src/"
-  ui_info "Building Loom Node Manager TUI for linux/$goarch"
-  docker run --rm \
-    -e GOPROXY="$LOOM_GO_PROXY" -e GOSUMDB=sum.golang.org -e LOOM_ALPINE_MIRROR="$LOOM_ALPINE_MIRROR" \
-    -e CGO_ENABLED=0 -e GOOS=linux -e GOARCH="$goarch" \
-    -e LOOM_SOURCE_COMMIT="$INSTALL_COMMIT" -e LOOM_SOURCE_BRANCH="$UPDATE_BRANCH" -e LOOM_SOURCE_REPOSITORY="$UPDATE_REPOSITORY" \
-    -e PATH=/usr/local/go/bin:/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
-    -v "$build_dir:/work:Z" -w /work/src "${LOOM_DOCKER_PREFIX}golang:1.25.14-alpine" \
-    sh -c 'set -eu; if [ -n "$LOOM_ALPINE_MIRROR" ]; then v=$(cut -d. -f1,2 /etc/alpine-release); printf "%s/v%s/main\n%s/v%s/community\n" "$LOOM_ALPINE_MIRROR" "$v" "$LOOM_ALPINE_MIRROR" "$v" > /etc/apk/repositories; fi; apk add --no-cache git; /usr/local/go/bin/go version; /usr/local/go/bin/go test -mod=readonly ./...; /usr/local/go/bin/go build -buildvcs=false -mod=readonly -trimpath -ldflags="-s -w -X main.buildCommit=$LOOM_SOURCE_COMMIT -X main.buildBranch=$LOOM_SOURCE_BRANCH -X main.buildRepository=$LOOM_SOURCE_REPOSITORY" -o /work/loom-node-manager .'
-  loom_install_manager_binary "$build_dir/loom-node-manager" "$target"
-  rm -rf "$build_dir"
-  trap - RETURN
-  ui_ok "Loom Node Manager built and installed"
+
+  # Resolve the newest published Manager build that matches this source
+  # bundle's Loom version. GitHub's immutable release metadata supplies the
+  # source commit and SHA-256 digests for the manifest/channel assets.
+  release_version="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1],encoding="utf-8"))["version"])' "$REPO_ROOT/release/version.json")"
+  work="$(mktemp -d)"
+  trap 'rm -rf -- "$work"; trap - RETURN' RETURN
+  ui_info "Resolving the latest published Node Manager for Loom $release_version (linux/$goarch)"
+  download_release_asset "https://api.github.com/repos/0800x/Loom/releases?per_page=100" "$work/releases.json"
+
+  selection="$(python3 - "$work/releases.json" "$release_version" "$goarch" <<'PY'
+import json,re,sys
+path,version,arch=sys.argv[1:]
+with open(path,encoding="utf-8") as f:
+    releases=json.load(f)
+if not isinstance(releases,list):
+    raise SystemExit("GitHub releases API returned an unexpected response")
+tag_pattern=re.compile(r"^node-manager-"+re.escape(version)+r"-([0-9a-f]{12})$")
+required=(f"Loom-{version}-manager-linux-{arch}",
+          f"Loom-node-linux-{arch}-build-manifest.json",
+          "node-channel.json")
+matches=[]
+for release in releases:
+    if release.get("draft"):
+        continue
+    tag=release.get("tag_name","")
+    match=tag_pattern.fullmatch(tag)
+    if not match:
+        continue
+    commit=release.get("target_commitish","")
+    if not re.fullmatch(r"[0-9a-f]{40}",commit) or not commit.startswith(match.group(1)):
+        continue
+    assets={a.get("name"):a for a in release.get("assets",[]) if isinstance(a,dict)}
+    if any(name not in assets for name in required):
+        continue
+    manifest_digest=assets[required[1]].get("digest","")
+    channel_digest=assets[required[2]].get("digest","")
+    if not re.fullmatch(r"sha256:[0-9a-f]{64}",manifest_digest):
+        continue
+    if not re.fullmatch(r"sha256:[0-9a-f]{64}",channel_digest):
+        continue
+    matches.append((release.get("published_at") or release.get("created_at") or "",
+                    tag,commit,manifest_digest,channel_digest))
+if not matches:
+    raise SystemExit(f"No published, verifiable Node Manager release was found for Loom {version} and linux/{arch}")
+_,tag,commit,manifest_digest,channel_digest=max(matches,key=lambda item:item[0])
+print(version)
+print(tag)
+print(commit)
+print(manifest_digest)
+print(channel_digest)
+PY
+)"
+  mapfile -t selected <<< "$selection"
+  [[ "${#selected[@]}" -eq 5 ]] || { echo 'Could not resolve a complete published Node Manager release.' >&2; exit 1; }
+  release_version="${selected[0]}"
+  release_tag="${selected[1]}"
+  manager_commit="${selected[2]}"
+  manifest_sha256="${selected[3]#sha256:}"
+  channel_sha256="${selected[4]#sha256:}"
+
+  manager_asset="Loom-$release_version-manager-linux-$goarch"
+  manifest_asset="Loom-node-linux-$goarch-build-manifest.json"
+  ui_info "Downloading verified Node Manager $MANAGER_VERSION for linux/$goarch (build ${manager_commit:0:12})"
+  download_release_asset "https://github.com/0800x/Loom/releases/download/$release_tag/$manager_asset" "$work/manager"
+  download_release_asset "https://github.com/0800x/Loom/releases/download/$release_tag/$manifest_asset" "$work/manifest.json"
+  download_release_asset "https://github.com/0800x/Loom/releases/download/$release_tag/node-channel.json" "$work/node-channel.json"
+  printf '%s  %s\n' "$manifest_sha256" "$work/manifest.json" | sha256sum --check --status - || { echo 'Node Manager manifest SHA256 verification failed.' >&2; exit 1; }
+  printf '%s  %s\n' "$channel_sha256" "$work/node-channel.json" | sha256sum --check --status - || { echo 'Node Manager channel SHA256 verification failed.' >&2; exit 1; }
+  expected_sha="$(python3 - "$work/manifest.json" "$manager_asset" "$manager_commit" "$release_version" "$goarch" <<'PY'
+import json,re,sys
+path,name,commit,version,arch=sys.argv[1:]
+m=json.load(open(path,encoding='utf-8'))
+if (m.get('revision'),m.get('version'),m.get('platform'),m.get('architecture')) != (commit,version,'node-linux',arch):
+    raise SystemExit('Manager manifest does not match the selected published release')
+item=next((x for x in m.get('files',[]) if x.get('name')==name),None)
+if not item or not re.fullmatch(r'[0-9a-f]{64}',item.get('sha256','')):
+    raise SystemExit('Node Manager SHA256 is missing from its manifest')
+print(item['sha256'])
+PY
+  )"
+  printf '%s  %s\n' "$expected_sha" "$work/manager" | sha256sum --check --status - || { echo 'Node Manager binary SHA256 verification failed.' >&2; exit 1; }
+  python3 - "$work/node-channel.json" "$manager_commit" <<'PY'
+import json,re,sys
+path,commit=sys.argv[1:]
+m=json.load(open(path,encoding='utf-8'))
+if m.get('schema') != 1 or m.get('repository') != '0800x/Loom' or m.get('branch') != 'main' or m.get('revision') != commit or not re.fullmatch(r'[0-9a-f]{64}',m.get('sha256','')) or not isinstance(m.get('sequence'),int) or m['sequence'] < 1:
+    raise SystemExit('Published Manager channel metadata is invalid')
+PY
+  chmod 0755 "$work/manager"
+  version_output="$("$work/manager" --version 2>&1)"
+  [[ "$version_output" == *"Loom Node Manager $MANAGER_VERSION ${manager_commit:0:10}"* ]] || { echo 'Prebuilt Manager version/commit mismatch.' >&2; exit 1; }
+  loom_install_manager_binary "$work/manager" "$target"
+  install -d -m 0755 "$INSTALL_DIR/release"
+  install -m 0644 "$work/node-channel.json" "$INSTALL_DIR/release/node-channel.json"
+  ui_ok "Installed verified prebuilt Loom Node Manager from $release_tag"
 }
 
 write_launcher() {
@@ -433,6 +605,7 @@ write_launcher() {
 }
 
 copy_bundle() {
+  resolve_node_image_release
   install -d -m 0755 "$INSTALL_DIR" "$INSTALL_DIR/deploy" "$INSTALL_DIR/scripts/linux" "$INSTALL_DIR/bin"
   install -m 0644 "$SOURCE_ROOT/package.json" "$INSTALL_DIR/package.json"
   install -m 0644 "$SOURCE_ROOT/package-lock.json" "$INSTALL_DIR/package-lock.json"
@@ -449,7 +622,7 @@ copy_bundle() {
   install -m 0755 "$SCRIPT_DIR/install-production.sh" "$INSTALL_DIR/scripts/linux/install-production.sh"
   [[ -f "$SCRIPT_DIR/manager.sh" ]] && install -m 0755 "$SCRIPT_DIR/manager.sh" "$INSTALL_DIR/scripts/linux/manager.sh"
   [[ -f "$SCRIPT_DIR/validate-node.sh" ]] && install -m 0755 "$SCRIPT_DIR/validate-node.sh" "$INSTALL_DIR/scripts/linux/validate-node.sh"
-  for component in local-tls.sh download-sources.sh install-state.sh diagnose-node.sh platform.sh install-safety.sh manager.sh uninstall-production.sh setup.sh install-cli.sh loom-cli.sh repair-update.sh; do
+  for component in go-build-resources.sh local-tls.sh download-sources.sh install-state.sh diagnose-node.sh platform.sh install-safety.sh manager.sh uninstall-production.sh setup.sh install-cli.sh loom-cli.sh repair-update.sh; do
     install -m 0755 "$SCRIPT_DIR/$component" "$INSTALL_DIR/scripts/linux/$component"
   done
   printf '%s\n' 'loom-install-v1:/opt/loom-node' > "$INSTALL_DIR/.loom-install-owner"
@@ -472,9 +645,9 @@ copy_bundle() {
     ui_warn 'Setup pin unavailable. Reopen setup through the verified public bootstrap.'
   fi
   build_or_install_manager
-  if [[ -f "$REPO_ROOT/release/node-channel.json" ]]; then
+  if [[ -f "$INSTALL_DIR/release/node-channel.json" ]]; then
     local source_sequence
-    source_sequence="$(sed -n 's/.*"sequence":[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$REPO_ROOT/release/node-channel.json")"
+    source_sequence="$(sed -n 's/.*"sequence":[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$INSTALL_DIR/release/node-channel.json")"
     [[ "$source_sequence" =~ ^[1-9][0-9]*$ ]] || return 1
     "$INSTALL_DIR/bin/loom-node-manager" --home "$INSTALL_DIR" --record-installed-source-sequence "$source_sequence"
   fi
@@ -493,6 +666,7 @@ LOOM_MODE=production
 LOOM_HOST=0.0.0.0
 LOOM_PORT=7483
 LOOM_HOST_PORT=7483
+LOOM_IMAGE_TAG=$NODE_IMAGE_COMMIT
 LOOM_PROXY_MODE=$PROXY_MODE
 LOOM_PUBLIC_DOMAIN=$DOMAIN
 LOOM_PUBLIC_BASE_URL=https://$DOMAIN
@@ -573,8 +747,14 @@ open_firewall_ports() {
   fi
 }
 
-public_ipv4() {
-  curl -4fsS --max-time 6 https://api.ipify.org 2>/dev/null || true
+interface_ipv4() {
+  command -v ip >/dev/null 2>&1 || return 0
+  ip -4 route get 1.1.1.1 2>/dev/null |
+    awk '{for (i=1; i<=NF; i++) if ($i=="src") {print $(i+1); exit}}'
+}
+
+outbound_ipv4() {
+  curl -4fsS --noproxy '*' --max-time 6 https://api.ipify.org 2>/dev/null || true
 }
 
 resolved_ipv4s() {
@@ -585,25 +765,22 @@ resolved_ipv4s() {
 
 dns_preflight() {
   [[ $SKIP_DNS_CHECK -eq 0 ]] || { ui_warn "DNS preflight skipped"; return 0; }
-  local public_ip resolved
-  public_ip="$(public_ipv4)"
+  local interface_ip outbound_ip resolved
+  interface_ip="$(interface_ipv4 || true)"
+  outbound_ip="$(outbound_ipv4)"
   resolved="$(resolved_ipv4s || true)"
   ui_info "DNS preflight"
   printf '  %-14s %s\n' "Domain" "$DOMAIN"
-  printf '  %-14s %s\n' "Public IPv4" "${public_ip:-unknown}"
-  printf '  %-14s %s\n' "DNS A" "${resolved//$'\n'/, }"
+  printf '  %-14s %s\n' "Interface IPv4" "${interface_ip:-unknown}"
+  printf '  %-14s %s\n' "Outbound IPv4" "${outbound_ip:-unknown}"
+  printf '  %-14s %s\n' "DNS A" "${resolved:-unknown}"
   if [[ -z "$resolved" ]]; then
     ui_warn "No IPv4 A record is visible yet. TLS issuance needs DNS to reach this server."
     return 1
   fi
-  if [[ -n "$public_ip" ]] && ! grep -Fxq "$public_ip" <<<"$resolved"; then
-    ui_warn "DNS does not currently point to this server ($public_ip)."
-    ui_warn "Set an A record for $DOMAIN -> $public_ip, then rerun if initial TLS issuance fails."
-    return 1
-  fi
-  ui_ok "DNS matches this server"
+  ui_ok "DNS A record resolves"
+  ui_info "Compare DNS A with the public ingress IP assigned by your VPS provider. Interface and outbound IPv4 may differ behind NAT or proxies."
 }
-
 ensure_nginx_certbot() {
   if [[ "$TLS_MODE" == local ]]; then
     if ! command -v nginx >/dev/null 2>&1; then load_os_release; loom_packages nginx; fi
@@ -887,6 +1064,9 @@ if [[ -z "$DOWNLOAD_PROFILE" && -f "$EXISTING_ENV" ]]; then
   DOWNLOAD_PROFILE="$(read_env_value "$EXISTING_ENV" LOOM_DOWNLOAD_PROFILE)"
 fi
 loom_download_profile "${DOWNLOAD_PROFILE:-official}"
+if [[ -z "$GO_MIRROR" && -f "$EXISTING_ENV" ]]; then GO_MIRROR="$(read_env_value "$EXISTING_ENV" LOOM_GO_MIRROR)"; fi
+loom_go_mirror "${GO_MIRROR:-profile}"
+ui_info "Using verified prebuilt Node/MinIO images; image release is resolved from published manifests during setup; installer source is $INSTALL_COMMIT; host-side compilation is disabled"
 ui_step 1 7 "Ensuring Docker Engine + Compose v2"
 ensure_docker
 ensure_runtime_tools
@@ -912,13 +1092,15 @@ set_env_value "$EXISTING_ENV" LOOM_TLS_MODE "$TLS_MODE"
 set_env_value "$EXISTING_ENV" LOOM_DOWNLOAD_PROFILE "$LOOM_DOWNLOAD_PROFILE"
 set_env_value "$EXISTING_ENV" LOOM_DOCKER_PREFIX "$LOOM_DOCKER_PREFIX"
 set_env_value "$EXISTING_ENV" LOOM_GO_PROXY "$LOOM_GO_PROXY"
+set_env_value "$EXISTING_ENV" LOOM_GO_MIRROR "$LOOM_GO_MIRROR"
 set_env_value "$EXISTING_ENV" LOOM_NPM_REGISTRY "$LOOM_NPM_REGISTRY"
 set_env_value "$EXISTING_ENV" LOOM_ALPINE_MIRROR "$LOOM_ALPINE_MIRROR"
-set_env_value "$EXISTING_ENV" LOOM_BUILD_COMMIT "${INSTALL_COMMIT:-unknown}"
+set_env_value "$EXISTING_ENV" LOOM_BUILD_COMMIT "$NODE_IMAGE_COMMIT"
+set_env_value "$EXISTING_ENV" LOOM_IMAGE_TAG "$NODE_IMAGE_COMMIT"
 set_env_value "$EXISTING_ENV" LOOM_UPDATE_BRANCH "$UPDATE_BRANCH"
 set_env_value "$EXISTING_ENV" LOOM_UPDATE_REPOSITORY "$UPDATE_REPOSITORY"
 set_env_value "$EXISTING_ENV" LOOM_UPDATE_SOURCE_DIR "$UPDATE_SOURCE_DIR"
-export LOOM_BUILD_COMMIT="${INSTALL_COMMIT:-unknown}"
+export LOOM_BUILD_COMMIT="$NODE_IMAGE_COMMIT"
 
 ui_step 5 7 "Checking DNS and host firewall"
 open_firewall_ports
@@ -927,11 +1109,15 @@ open_firewall_ports
 compose config --quiet
 
 if [[ $NO_START -eq 0 ]]; then
-  ui_step 6 7 "Building and starting Loom Node"
+  ui_step 6 7 "Pulling prebuilt Loom Node and MinIO images"
   stop_embedded_caddy_for_nginx
-  if ! compose up -d --build; then
-    ui_fail 'Container build/start failed. No database credentials or identity were reset.'
-    ui_info 'If module downloads report 403, this host cannot reach a dependency source. Do not uninstall or delete data; resolve outbound access and rerun the same installer.'
+  if ! compose pull; then
+    ui_fail 'Prebuilt release images could not be downloaded. Check GHCR package visibility and server connectivity.'
+    ui_info 'No local image compilation is attempted. Database credentials and Node identity are left untouched.'
+    exit 1
+  fi
+  if ! compose up -d --wait --wait-timeout 180; then
+    ui_fail 'Container startup failed. No database credentials or identity were reset.'
     exit 1
   fi
   compose ps
@@ -944,7 +1130,7 @@ if [[ $NO_START -eq 0 ]]; then
       if(expected && actual!==expected) process.exit(2);
       fetch("http://127.0.0.1:7483/readyz",{signal:AbortSignal.timeout(3000)})
         .then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1));
-    ' "$INSTALL_COMMIT" >/dev/null 2>&1; then node_ready=1; break; fi
+    ' "$NODE_IMAGE_COMMIT" >/dev/null 2>&1; then node_ready=1; break; fi
     sleep 2
   done
   if [[ $node_ready -ne 1 ]]; then
@@ -962,7 +1148,7 @@ if [[ $NO_START -eq 0 ]]; then
 
   ui_step 7 7 "Verifying public HTTPS certificate"
   verify_https
-  loom_write_install_state "$INSTALL_DIR" "$UPDATE_REPOSITORY" "$UPDATE_BRANCH" "$UPDATE_SOURCE_DIR" "$INSTALL_COMMIT" "$MANAGER_VERSION"
+  loom_write_install_state "$INSTALL_DIR" "$UPDATE_REPOSITORY" "$UPDATE_BRANCH" "$UPDATE_SOURCE_DIR" "$NODE_IMAGE_COMMIT" "$MANAGER_VERSION"
 else
   ui_step 6 7 "Start skipped (--no-start)"
   ui_step 7 7 "Reverse-proxy/TLS setup skipped"

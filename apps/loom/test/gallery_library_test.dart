@@ -79,6 +79,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Attach'));
     await tester.pumpAndSettle();
+    expect(find.text('Music'), findsOneWidget);
+    final tools = find.byKey(const PageStorageKey('attachment-tools'));
+    expect(
+      tester.widget<SingleChildScrollView>(tools).scrollDirection,
+      Axis.horizontal,
+    );
+    await tester.drag(tools, const Offset(-180, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Live location'), findsOneWidget);
     final pathCall = calls.firstWhere(
       (call) => call.method == 'getAssetPathList',
     );
@@ -94,7 +103,7 @@ void main() {
       'all',
     );
     expect(find.byKey(const ValueKey('screenshot')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('screenshot')));
+    await tester.tap(find.byKey(const ValueKey('select-screenshot')));
     await tester.pumpAndSettle();
     generation++;
     await tester.binding.defaultBinaryMessenger.handlePlatformMessage(

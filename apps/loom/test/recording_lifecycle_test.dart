@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+
 import 'package:loom_next/features/media/application/voice_draft_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
@@ -7,7 +8,8 @@ import 'package:loom_next/features/media/presentation/hold_record_action.dart';
 
 class Backend implements VoiceRecorderBackend {
   final permissionResult = Completer<bool>();
-  int starts = 0, cancels = 0;
+  Completer<void>? resumeResult;
+  int starts = 0, cancels = 0, resumes = 0;
   @override
   Future<bool> permission() => permissionResult.future;
   @override
@@ -17,6 +19,14 @@ class Backend implements VoiceRecorderBackend {
 
   @override
   Stream<double> get amplitudes => const Stream.empty();
+  @override
+  Future<void> pause() async {}
+  @override
+  Future<void> resume() async {
+    resumes++;
+    await resumeResult?.future;
+  }
+
   @override
   Future<File?> stop() async => null;
   @override
@@ -79,6 +89,25 @@ void main() {
       c.dispose();
     },
   );
+  test('rapid resume taps enqueue only one native transition', () async {
+    final b = Backend();
+    final c = VoiceDraftController(b);
+    final start = c.start(locked: true);
+    b.permissionResult.complete(true);
+    await start;
+    await c.pause();
+
+    b.resumeResult = Completer<void>();
+    final first = c.resume();
+    final duplicate = c.resume();
+    await Future<void>.delayed(Duration.zero);
+    expect(b.resumes, 1);
+    b.resumeResult!.complete();
+    await Future.wait([first, duplicate]);
+    expect(c.phase, VoicePhase.locked);
+    await c.cancel();
+    c.dispose();
+  });
   test(
     'lock requested during camera initialization survives finger release',
     () async {

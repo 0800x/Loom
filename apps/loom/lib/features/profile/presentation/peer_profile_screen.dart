@@ -11,7 +11,36 @@ import '../../messaging/application/messaging_session_controller.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../calls/presentation/call_surfaces.dart';
+import 'profile_common.dart';
 import 'profile_header.dart';
+
+/// Opens a peer profile as a full-screen surface that expands from the tapped
+/// chat header, list row, or avatar instead of replacing the screen abruptly.
+Future<void> showLoomPeerProfile(
+  BuildContext context, {
+  required String address,
+  required String displayName,
+  String? identityId,
+  String? conversationId,
+  LoomMessagingSessionController? messaging,
+  Widget Function(LoomVisibleMessage)? mediaBuilder,
+  Rect? origin,
+}) async {
+  await showLoomSurface<void>(
+    context: context,
+    origin: origin,
+    identity: ('peer-profile', address),
+    fullscreen: true,
+    builder: (_) => LoomPeerProfileScreen(
+      address: address,
+      displayName: displayName,
+      identityId: identityId,
+      conversationId: conversationId,
+      messaging: messaging,
+      mediaBuilder: mediaBuilder,
+    ),
+  );
+}
 
 class LoomPeerProfileScreen extends StatelessWidget {
   const LoomPeerProfileScreen({
@@ -31,6 +60,7 @@ class LoomPeerProfileScreen extends StatelessWidget {
   final Widget Function(LoomVisibleMessage)? mediaBuilder;
   @override
   Widget build(BuildContext context) {
+    final p = context.loom;
     final name = displayName.trim().isEmpty ? address : displayName;
     return Scaffold(
       body: CustomScrollView(
@@ -38,95 +68,75 @@ class LoomPeerProfileScreen extends StatelessWidget {
           parent: AlwaysScrollableScrollPhysics(),
         ),
         slivers: [
-          LoomProfileHeader(name: name, identityId: identityId),
+          LoomProfileHeader(
+            name: name,
+            identityId: identityId,
+            quickActions: ProfileActionRow(
+              children: [
+                ProfileQuickAction(
+                  icon: LoomIcons.chat_bubble_outline_rounded,
+                  label: tr(context, 'Message', 'پیام'),
+                  onTap: () => Navigator.pop(context),
+                ),
+                ProfileQuickAction(
+                  icon: LoomIcons.call_outlined,
+                  label: tr(context, 'Audio', 'صوتی'),
+                  onTap: () => unawaited(
+                    startAddressCallFromUi(
+                      context,
+                      address,
+                      LoomCallKind.audio,
+                    ),
+                  ),
+                ),
+                ProfileQuickAction(
+                  icon: LoomIcons.videocam_outlined,
+                  label: tr(context, 'Video', 'ویدیو'),
+                  onTap: () => unawaited(
+                    startAddressCallFromUi(
+                      context,
+                      address,
+                      LoomCallKind.video,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
           SliverPadding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             sliver: SliverList.list(
               children: [
-                Row(
+                ProfileSection(
+                  title: tr(context, 'Contact', 'اطلاعات تماس'),
                   children: [
-                    _PeerAction(
-                      icon: LoomIcons.chat_bubble_outline_rounded,
-                      label: tr(context, 'Message', 'پیام'),
-                      onTap: () => Navigator.pop(context),
-                    ),
-                    const SizedBox(width: 8),
-                    _PeerAction(
-                      icon: LoomIcons.call_outlined,
-                      label: tr(context, 'Audio', 'صوتی'),
-                      onTap: () => unawaited(
-                        startAddressCallFromUi(
-                          context,
-                          address,
-                          LoomCallKind.audio,
-                        ),
+                    ProfileInfoRow(
+                      icon: LoomIcons.link_outlined,
+                      label: tr(context, 'Loom address', 'نشانی لوم'),
+                      value: address,
+                      iconColor: p.primary,
+                      trailing: IconButton(
+                        tooltip: tr(context, 'Copy address', 'کپی نشانی'),
+                        onPressed: () => _copyAddress(context),
+                        icon: const Icon(LoomIcons.copy_outlined, size: 20),
                       ),
+                      onTap: () => _copyAddress(context),
+                      showDivider: identityId?.isNotEmpty == true,
                     ),
-                    const SizedBox(width: 8),
-                    _PeerAction(
-                      icon: LoomIcons.videocam_outlined,
-                      label: tr(context, 'Video', 'ویدیو'),
-                      onTap: () => unawaited(
-                        startAddressCallFromUi(
+                    if (identityId?.isNotEmpty == true)
+                      ProfileIdentityValue(
+                        label: tr(
                           context,
-                          address,
-                          LoomCallKind.video,
+                          'Identity fingerprint',
+                          'اثر انگشت هویت',
                         ),
+                        value: identityId!,
+                        showDivider: false,
                       ),
-                    ),
                   ],
                 ),
-                const SizedBox(height: 24),
-                Card(
-                  elevation: 0,
-                  color: context.loom.surface,
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 10,
-                    ),
-                    title: Text(address, textDirection: TextDirection.ltr),
-                    subtitle: Text(
-                      tr(
-                        context,
-                        'Loom address · tap to copy',
-                        'نشانی لوم · برای کپی بزنید',
-                      ),
-                    ),
-                    trailing: const Icon(LoomIcons.copy_outlined),
-                    onTap: () async {
-                      await Clipboard.setData(ClipboardData(text: address));
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              tr(context, 'Address copied', 'نشانی کپی شد'),
-                            ),
-                          ),
-                        );
-                      }
-                    },
-                  ),
-                ),
-                if (identityId?.isNotEmpty == true)
-                  Card(
-                    elevation: 0,
-                    color: context.loom.surface,
-                    child: ExpansionTile(
-                      leading: const Icon(LoomIcons.shield_outlined),
-                      title: Text(
-                        tr(context, 'Identity details', 'جزئیات هویت'),
-                      ),
-                      childrenPadding: const EdgeInsets.all(18),
-                      children: [
-                        SelectableText(
-                          identityId!,
-                          textDirection: TextDirection.ltr,
-                        ),
-                      ],
-                    ),
-                  ),
-                const SizedBox(height: 32),
+                if (messaging != null)
+                  _BlockContactRow(address: address, messaging: messaging!),
                 if (conversationId != null &&
                     messaging != null &&
                     mediaBuilder != null)
@@ -141,6 +151,15 @@ class LoomPeerProfileScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _copyAddress(BuildContext context) async {
+    await Clipboard.setData(ClipboardData(text: address));
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr(context, 'Address copied', 'نشانی کپی شد'))),
+      );
+    }
   }
 }
 
@@ -192,119 +211,267 @@ class _SharedConversationMediaState extends State<_SharedConversationMedia> {
         tr(context, 'Voice', 'صدا'),
         tr(context, 'Links', 'لینک‌ها'),
       ];
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      return ProfileSection(
+        title: tr(context, 'Shared', 'مشترک‌ها'),
         children: [
-          SizedBox(
-            height: 48,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: labels.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 6),
-              itemBuilder: (_, i) => ChoiceChip(
-                label: Text(labels[i]),
-                selected: _tab == i,
-                onSelected: (_) => setState(() => _tab = i),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+            child: SizedBox(
+              height: 36,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: labels.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 6),
+                itemBuilder: (_, i) {
+                  final selected = _tab == i;
+                  return Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () {
+                        if (_tab != i) setState(() => _tab = i);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          border: Border(
+                            bottom: BorderSide(
+                              width: 2,
+                              color: selected
+                                  ? context.loom.primary
+                                  : Colors.transparent,
+                            ),
+                          ),
+                        ),
+                        child: Center(
+                          child: Text(
+                            labels[i],
+                            style: Theme.of(context).textTheme.labelMedium
+                                ?.copyWith(
+                                  color: selected
+                                      ? context.loom.primary
+                                      : context.loom.textSecondary,
+                                  fontWeight: selected
+                                      ? FontWeight.w600
+                                      : FontWeight.w500,
+                                ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
           ),
           const SizedBox(height: 12),
-          if (messages.isEmpty)
-            Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(
-                tr(
-                  context,
-                  'No shared items in loaded history',
-                  'موردی در تاریخچهٔ بارگذاری‌شده وجود ندارد',
-                ),
-                textAlign: TextAlign.center,
-              ),
-            )
-          else
-            SizedBox(
-              height: 420,
-              child: _tab == 0
-                  ? GridView.builder(
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 3,
-                            crossAxisSpacing: 3,
-                            mainAxisSpacing: 3,
-                          ),
-                      itemCount: messages.length,
-                      itemBuilder: (_, i) => ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: widget.mediaBuilder(messages[i]),
+          AnimatedSize(
+            alignment: Alignment.topCenter,
+            duration: LoomAccessibility.fromContext(context).reduceMotion
+                ? Duration.zero
+                : LoomMotion.base,
+            curve: Curves.easeOutCubic,
+            child: KeyedSubtree(
+              key: ValueKey(_tab),
+              child: messages.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        tr(
+                          context,
+                          'No shared items in loaded history',
+                          'موردی در تاریخچهٔ بارگذاری‌شده وجود ندارد',
+                        ),
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: context.loom.textSecondary,
+                        ),
                       ),
                     )
-                  : ListView.separated(
-                      itemCount: messages.length,
-                      separatorBuilder: (_, _) => const Divider(height: 16),
-                      itemBuilder: (_, i) => _tab == 3
-                          ? Column(
-                              children: _links
-                                  .allMatches(messages[i].content.text)
-                                  .map((match) {
-                                    final link = match.group(0)!;
-                                    return ListTile(
-                                      leading: const Icon(LoomIcons.link),
-                                      title: Text(
-                                        link,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        textDirection: TextDirection.ltr,
-                                      ),
-                                      onTap: () async {
-                                        try {
-                                          await launchUrl(
-                                            Uri.parse(link),
-                                            mode:
-                                                LaunchMode.externalApplication,
-                                          );
-                                        } catch (_) {}
-                                      },
-                                    );
-                                  })
-                                  .toList(),
+                  : SizedBox(
+                      height: 420,
+                      child: _tab == 0
+                          ? GridView.builder(
+                              primary: false,
+                              padding: const EdgeInsets.only(bottom: 12),
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 3,
+                                    crossAxisSpacing: 2,
+                                    mainAxisSpacing: 2,
+                                  ),
+                              itemCount: messages.length,
+                              itemBuilder: (_, i) => ClipRRect(
+                                borderRadius: BorderRadius.circular(6),
+                                child: widget.mediaBuilder(messages[i]),
+                              ),
                             )
-                          : widget.mediaBuilder(messages[i]),
+                          : ListView.separated(
+                              primary: false,
+                              padding: const EdgeInsets.only(bottom: 12),
+                              itemCount: messages.length,
+                              separatorBuilder: (_, _) =>
+                                  const Divider(height: 16),
+                              itemBuilder: (_, i) => _tab == 3
+                                  ? Column(
+                                      children: _links
+                                          .allMatches(messages[i].content.text)
+                                          .map((match) {
+                                            final link = match.group(0)!;
+                                            return ListTile(
+                                              leading: const Icon(
+                                                LoomIcons.link,
+                                              ),
+                                              title: Text(
+                                                link,
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                                textDirection:
+                                                    TextDirection.ltr,
+                                              ),
+                                              onTap: () async {
+                                                try {
+                                                  await launchUrl(
+                                                    Uri.parse(link),
+                                                    mode: LaunchMode
+                                                        .externalApplication,
+                                                  );
+                                                } catch (_) {}
+                                              },
+                                            );
+                                          })
+                                          .toList(),
+                                    )
+                                  : widget.mediaBuilder(messages[i]),
+                            ),
                     ),
             ),
+          ),
         ],
       );
     },
   );
 }
 
-class _PeerAction extends StatelessWidget {
-  const _PeerAction({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
+/// Block / unblock control. Blocking hides future inbound messages from this
+/// address, suppresses notifications and refuses outgoing sends; existing
+/// history stays on the device.
+class _BlockContactRow extends StatefulWidget {
+  const _BlockContactRow({required this.address, required this.messaging});
+
+  final String address;
+  final LoomMessagingSessionController messaging;
+
   @override
-  Widget build(BuildContext context) => Expanded(
-    child: Material(
-      color: context.loom.surface,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          child: Column(
-            children: [
-              Icon(icon, color: context.loom.primary),
-              const SizedBox(height: 8),
-              Text(label, style: Theme.of(context).textTheme.labelLarge),
-            ],
+  State<_BlockContactRow> createState() => _BlockContactRowState();
+}
+
+class _BlockContactRowState extends State<_BlockContactRow> {
+  late bool _blocked = widget.messaging.isPeerBlocked(widget.address);
+  bool _working = false;
+
+  Future<void> _toggle() async {
+    if (_working) return;
+    if (!_blocked) {
+      final confirmed = await showLoomConfirmDialog(
+        context: context,
+        title: tr(context, 'Block contact?', 'مسدود کردن مخاطب؟'),
+        message: tr(
+          context,
+          'New messages from this address will not be shown or notified, and you cannot send to them until you unblock.',
+          'پیام‌های جدید این نشانی نمایش داده نمی‌شوند و اعلانی نمی‌آید؛ تا زمان رفع مسدودی نمی‌توانید به او پیام دهید.',
+        ),
+        confirmLabel: tr(context, 'Block', 'مسدود کردن'),
+        destructive: true,
+      );
+      if (!confirmed || !mounted) return;
+    }
+    setState(() => _working = true);
+    try {
+      if (_blocked) {
+        await widget.messaging.unblockPeer(widget.address);
+      } else {
+        await widget.messaging.blockPeer(widget.address);
+      }
+      if (mounted) setState(() => _blocked = !_blocked);
+    } catch (_) {
+      // The list re-renders from the store; a failure keeps prior state.
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.loom;
+    return ProfileSection(
+      title: tr(context, 'Privacy', 'حریم خصوصی'),
+      children: [
+        InkWell(
+          onTap: _working ? null : _toggle,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 60),
+            padding: const EdgeInsetsDirectional.only(
+              start: 16,
+              end: 16,
+              top: 9,
+              bottom: 9,
+            ),
+            child: Row(
+              children: [
+                SizedBox.square(
+                  dimension: 34,
+                  child: Icon(
+                    _blocked ? LoomIcons.check : LoomIcons.shield_outlined,
+                    size: 19,
+                    color: _blocked ? p.primary : p.critical,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        _blocked
+                            ? tr(context, 'Unblock contact', 'رفع مسدودی مخاطب')
+                            : tr(context, 'Block contact', 'مسدود کردن مخاطب'),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: _blocked ? p.primary : p.critical,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _blocked
+                            ? tr(
+                                context,
+                                'Messages from this address are hidden. Unblock to resume.',
+                                'پیام‌های این نشانی پنهان است؛ برای ادامه گفتگو رفع مسدودی کنید.',
+                              )
+                            : tr(
+                                context,
+                                'Hide future messages and stop notifications.',
+                                'پیام‌های بعدی پنهان و اعلان‌ها قطع می‌شود.',
+                              ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(color: p.textSecondary),
+                      ),
+                    ],
+                  ),
+                ),
+                if (_working)
+                  const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+              ],
+            ),
           ),
         ),
-      ),
-    ),
-  );
+      ],
+    );
+  }
 }

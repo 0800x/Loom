@@ -1,16 +1,20 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart'
     show DragStartBehavior, TapGestureRecognizer;
-import 'package:flutter/services.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 
+import '../loom_breakpoints.dart';
 import '../loom_icons.dart';
+import '../loom_surface_motion.dart';
 import '../loom_chat_layout.dart';
 import '../loom_accessibility.dart';
 import '../loom_interactions.dart';
 import '../loom_theme.dart';
 import '../loom_tokens.dart';
 import 'loom_component_models.dart';
+import 'loom_chat_status.dart';
 import 'loom_identity.dart';
 import 'loom_links.dart';
 
@@ -21,6 +25,7 @@ class LoomChatRow extends StatelessWidget {
     required this.time,
     this.unread = 0,
     this.presence = false,
+    this.presenceLabel,
     this.avatar,
     this.selected = false,
     this.muted = false,
@@ -31,6 +36,7 @@ class LoomChatRow extends StatelessWidget {
     required this.draftLabel,
     required this.typingLabel,
     this.onTap,
+    this.onTapWithOrigin,
     super.key,
   });
 
@@ -39,6 +45,10 @@ class LoomChatRow extends StatelessWidget {
   final String time;
   final int unread;
   final bool presence;
+
+  /// Optional presence text ("online", "last seen 14:32") rendered before
+  /// the timestamp. [presence] only controls the dot color.
+  final String? presenceLabel;
   final Widget? avatar;
   final bool selected;
   final bool muted;
@@ -49,152 +59,212 @@ class LoomChatRow extends StatelessWidget {
   final String draftLabel;
   final String typingLabel;
   final VoidCallback? onTap;
+  final ValueChanged<Rect?>? onTapWithOrigin;
 
   @override
   Widget build(BuildContext context) {
     final p = context.loom;
-    final previewColor = typing ? p.connectivity : p.textSecondary;
+    final avatarKey = GlobalKey();
+    final previewColor = typing
+        ? p.primaryStrong
+        : unread > 0 && !muted
+            ? p.textPrimary
+            : p.textSecondary;
     final radius = BorderRadius.circular(LoomRadii.control);
+    final compact = LoomChatLayoutScope.of(context) == LoomChatDensity.compact;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: LoomSpacing.xxs / 2),
+      padding: EdgeInsets.symmetric(
+        vertical: compact ? 1 : LoomSpacing.xxs / 2,
+      ),
       child: Semantics(
         selected: selected,
         child: LoomPressable(
-          enabled: onTap != null,
+          enabled: onTap != null || onTapWithOrigin != null,
           child: InkWell(
-            onTap: onTap,
+            onTap: onTapWithOrigin != null
+                ? () =>
+                    onTapWithOrigin!(LoomOrigin.of(avatarKey.currentContext))
+                : onTap,
             borderRadius: radius,
-            child: AnimatedContainer(
-              duration: LoomAccessibility.fromContext(context).reduceMotion
-                  ? Duration.zero
-                  : LoomMotion.component,
-              constraints: const BoxConstraints(
-                minHeight: LoomSizing.compactRowHeight,
-              ),
-              padding: const EdgeInsets.symmetric(
-                horizontal: LoomSpacing.sm,
-                vertical: LoomSpacing.xs,
-              ),
-              decoration: BoxDecoration(
-                color: selected ? p.surfaceElevated : Colors.transparent,
-                borderRadius: radius,
-                border: Border.all(
-                  color: selected ? p.borderStrong : Colors.transparent,
-                  width: LoomBorders.hairline,
+            // Selection surface animates per row: repaint scoped to the row.
+            child: RepaintBoundary(
+              child: AnimatedContainer(
+                duration: LoomAccessibility.fromContext(context).reduceMotion
+                    ? Duration.zero
+                    : LoomMotion.component,
+                constraints: BoxConstraints(
+                  minHeight: compact ? 58 : LoomSizing.compactRowHeight,
                 ),
-              ),
-              child: Row(
-                children: [
-                  avatar ?? LoomAvatar(label: name, presence: presence),
-                  const SizedBox(width: LoomSpacing.sm),
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyMedium
-                                    ?.copyWith(fontWeight: FontWeight.w700),
-                              ),
-                            ),
-                            if (pinned) ...[
-                              Icon(
-                                LoomIcons.push_pin_outlined,
-                                size: LoomIconSize.micro,
-                                color: p.textMuted,
-                              ),
-                              const SizedBox(width: LoomSpacing.xxs),
-                            ],
-                            Text(
-                              time,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelSmall
-                                  ?.copyWith(color: p.textMuted),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: LoomSpacing.xxs),
-                        Row(
-                          children: [
-                            if (delivery != LoomDeliveryState.none) ...[
-                              _DeliveryIcon(state: delivery),
-                              const SizedBox(width: LoomSpacing.xxs),
-                            ],
-                            if (draft) ...[
-                              Text(
-                                draftLabel,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
-                                    ?.copyWith(
-                                      color: p.critical,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                              ),
-                              const SizedBox(width: LoomSpacing.xxs),
-                            ],
-                            Expanded(
-                              child: Text(
-                                typing ? typingLabel : preview,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
-                                    ?.copyWith(color: previewColor),
-                              ),
-                            ),
-                            if (muted) ...[
-                              const SizedBox(width: LoomSpacing.xs),
-                              Icon(
-                                LoomIcons.volume_off_outlined,
-                                size: LoomIconSize.compact,
-                                color: p.textMuted,
-                              ),
-                            ],
-                            if (unread > 0) ...[
-                              const SizedBox(width: LoomSpacing.xs),
-                              Container(
-                                constraints: const BoxConstraints(
-                                  minWidth: LoomIconSize.standard,
-                                  minHeight: LoomIconSize.standard,
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: LoomSpacing.xs,
-                                ),
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: muted ? p.surfaceMuted : p.primary,
-                                  borderRadius: BorderRadius.circular(
-                                    LoomRadii.pill,
-                                  ),
-                                ),
-                                child: Text(
-                                  unread > 99 ? '99+' : '$unread',
-                                  style: TextStyle(
-                                    color:
-                                        muted ? p.textSecondary : p.onPrimary,
-                                    fontSize: LoomTypeScale.labelSmall,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ],
-                    ),
+                padding: EdgeInsets.symmetric(
+                  horizontal: LoomSpacing.sm,
+                  vertical: compact ? 6 : 10,
+                ),
+                decoration: BoxDecoration(
+                  color: selected
+                      ? p.primaryContainer
+                      : pinned
+                          ? p.primary.withValues(alpha: .045)
+                          : Colors.transparent,
+                  borderRadius: radius,
+                  border: Border.all(
+                    color: Colors.transparent,
+                    width: LoomBorders.hairline,
                   ),
-                ],
+                ),
+                child: RepaintBoundary(
+                  child: Row(
+                    children: [
+                      KeyedSubtree(
+                        key: avatarKey,
+                        child: avatar ??
+                            LoomAvatar(
+                              label: name,
+                              size: compact
+                                  ? LoomSizing.compactAvatar
+                                  : LoomSizing.avatar,
+                              presence: presence,
+                            ),
+                      ),
+                      const SizedBox(width: LoomSpacing.sm),
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium
+                                        ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: compact ? 15 : 16),
+                                  ),
+                                ),
+                                if (pinned) ...[
+                                  Icon(
+                                    LoomIcons.push_pin_outlined,
+                                    size: LoomIconSize.micro,
+                                    color: p.textMuted,
+                                  ),
+                                  const SizedBox(width: LoomSpacing.xxs),
+                                ],
+                                if (presenceLabel != null) ...[
+                                  LoomPresenceIndicator(
+                                    size: 7,
+                                    color: presence ? null : p.textMuted,
+                                    semanticLabel: presenceLabel,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    presenceLabel!,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall
+                                        ?.copyWith(
+                                          color: presence
+                                              ? p.connectivity
+                                              : p.textMuted,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                ],
+                                Text(
+                                  time,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelSmall
+                                      ?.copyWith(
+                                          color: unread > 0 && !muted
+                                              ? p.primaryStrong
+                                              : p.textMuted),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: LoomSpacing.xxs),
+                            Row(
+                              children: [
+                                if (delivery != LoomDeliveryState.none) ...[
+                                  _DeliveryIcon(state: delivery),
+                                  const SizedBox(width: LoomSpacing.xxs),
+                                ],
+                                if (draft) ...[
+                                  Text(
+                                    draftLabel,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(
+                                          color: p.critical,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                  ),
+                                  const SizedBox(width: LoomSpacing.xxs),
+                                ],
+                                Expanded(
+                                  child: Text(
+                                    typing ? typingLabel : preview,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(
+                                            color: previewColor,
+                                            fontWeight: unread > 0 && !muted
+                                                ? FontWeight.w600
+                                                : FontWeight.w400),
+                                  ),
+                                ),
+                                if (muted) ...[
+                                  const SizedBox(width: LoomSpacing.xs),
+                                  Icon(
+                                    LoomIcons.volume_off_outlined,
+                                    size: LoomIconSize.compact,
+                                    color: p.textMuted,
+                                  ),
+                                ],
+                                if (unread > 0) ...[
+                                  const SizedBox(width: LoomSpacing.xs),
+                                  Container(
+                                    constraints: const BoxConstraints(
+                                      minWidth: LoomIconSize.standard,
+                                      minHeight: LoomIconSize.standard,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: LoomSpacing.xs,
+                                    ),
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: muted ? p.textMuted : p.primary,
+                                      borderRadius: BorderRadius.circular(
+                                        LoomRadii.pill,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      unread > 99 ? '99+' : '$unread',
+                                      style: TextStyle(
+                                        color: p.onPrimary,
+                                        fontSize: LoomTypeScale.labelSmall,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -204,15 +274,44 @@ class LoomChatRow extends StatelessWidget {
   }
 }
 
-class _DeliveryIcon extends StatelessWidget {
+/// Delivery glyph. It is its own widget, so a tick change rebuilds only this
+/// indicator. Read receipts pop (1.0 → 1.15 → 1.0) once when they arrive.
+class _DeliveryIcon extends StatefulWidget {
   const _DeliveryIcon({required this.state, this.neutral});
   final Color? neutral;
-
   final LoomDeliveryState state;
+
+  @override
+  State<_DeliveryIcon> createState() => _DeliveryIconState();
+}
+
+class _DeliveryIconState extends State<_DeliveryIcon>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pop = AnimationController(
+    vsync: this,
+    duration: LoomMotion.base,
+  );
+
+  @override
+  void didUpdateWidget(covariant _DeliveryIcon oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.state == LoomDeliveryState.read &&
+        oldWidget.state != LoomDeliveryState.read &&
+        !LoomAccessibility.fromContext(context).reduceMotion) {
+      _pop.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pop.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final p = context.loom;
+    final state = widget.state;
     final icon = switch (state) {
       LoomDeliveryState.queued => LoomIcons.schedule_rounded,
       LoomDeliveryState.sending => LoomIcons.sync_rounded,
@@ -224,11 +323,37 @@ class _DeliveryIcon extends StatelessWidget {
       LoomDeliveryState.none => LoomIcons.check_rounded,
     };
     final color = switch (state) {
-      LoomDeliveryState.read => p.info,
+      LoomDeliveryState.read => p.readReceipt,
       LoomDeliveryState.failed => p.critical,
-      _ => neutral ?? p.textMuted,
+      _ => widget.neutral ?? p.textMuted,
     };
-    return Icon(icon, size: LoomIconSize.compact, color: color);
+    final reduce = LoomAccessibility.fromContext(context).reduceMotion;
+    return AnimatedBuilder(
+      animation: _pop,
+      builder: (context, child) {
+        final t = _pop.value;
+        final pop = reduce ? 1.0 : 1 + .15 * math.sin(math.pi * t);
+        return Transform.scale(scale: pop, child: child);
+      },
+      child: AnimatedSwitcher(
+        duration: LoomMotion.durationOf(context, LoomMotion.fast),
+        switchInCurve: LoomMotion.emphasized,
+        switchOutCurve: LoomMotion.emphasized,
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.7, end: 1).animate(animation),
+            child: child,
+          ),
+        ),
+        child: Icon(
+          icon,
+          key: ValueKey<LoomDeliveryState>(state),
+          size: LoomIconSize.compact,
+          color: color,
+        ),
+      ),
+    );
   }
 }
 
@@ -251,8 +376,11 @@ class LoomMessageBubble extends StatelessWidget {
     this.delivery = LoomDeliveryState.none,
     this.deliveryLabel = '',
     this.transportLabel,
+    this.routeKind,
+    this.routeLabel,
     this.onActions,
     this.onReply,
+    this.onTap,
     this.replyLabel = 'Reply',
     this.quotedText,
     this.quotedAuthor,
@@ -261,26 +389,59 @@ class LoomMessageBubble extends StatelessWidget {
     this.onQuoteTap,
     this.onLinkTap,
     this.grouped = false,
+    this.continues = false,
     this.highlighted = false,
+    this.banner,
+    this.footer,
+    this.editedLabel,
+    this.onQuickTaps,
+    this.quickReactionEmoji,
     super.key,
   });
 
   final VoidCallback? onQuoteTap;
   final ValueChanged<Uri>? onLinkTap;
-  final bool grouped, highlighted;
+  final bool grouped, continues, highlighted;
   final String text;
   final String time;
   final bool mine;
   final LoomDeliveryState delivery;
   final String deliveryLabel;
   final String? transportLabel;
+
+  /// Route the message traveled (Route Thread glyph in the meta row).
+  /// Null hides the glyph — never fabricate a route.
+  final LoomRouteKind? routeKind;
+
+  /// Screen-reader label for the route glyph (e.g. "via Home Node").
+  final String? routeLabel;
   final VoidCallback? onActions;
   final VoidCallback? onReply;
+  final VoidCallback? onTap;
   final String replyLabel;
   final String? quotedText;
   final String? quotedAuthor;
   final Widget? content;
   final LoomMessagePresentation presentation;
+
+  /// Optional line rendered above the quote/text (e.g. a forwarded marker).
+  final Widget? banner;
+
+  /// Optional row rendered BELOW the bubble (e.g. reaction chips), aligned
+  /// with the bubble side.
+  final Widget? footer;
+
+  /// Fires with the tap count (2 = double tap, 3 = triple tap) for quick
+  /// reactions. Sits OUTSIDE the link/photo handlers, so taps that land on a
+  /// link or an openable attachment still go to the child.
+  final ValueChanged<int>? onQuickTaps;
+
+  /// Emoji to burst over the bubble when [onQuickTaps] fires, by tap count.
+  /// Return null to skip the burst for a count.
+  final String? Function(int tapCount)? quickReactionEmoji;
+
+  /// Localized "edited" marker shown next to the timestamp.
+  final String? editedLabel;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -300,31 +461,83 @@ class LoomMessageBubble extends StatelessWidget {
           final sticker = presentation == LoomMessagePresentation.sticker;
           final round = presentation == LoomMessagePresentation.roundVideo;
           final framed = presentation == LoomMessagePresentation.photo ||
-              presentation == LoomMessagePresentation.video ||
-              presentation == LoomMessagePresentation.location;
+              presentation == LoomMessagePresentation.video;
           final overlay =
               (framed || round) && text.isEmpty && quotedText == null;
           final foreground = sticker
               ? p.textPrimary
               : overlay || round
                   ? Colors.white
-                  : p.textPrimary;
-          final secondary = foreground.withValues(alpha: .85);
-          final maxWidth = (bounds.maxWidth * .86)
-              .clamp(0.0, presentation == LoomMessagePresentation.voice ? 260.0 : LoomSizing.messageMax)
+                  : mine
+                      ? p.onBubbleOutgoing
+                      : p.onBubbleIncoming;
+          final secondary = foreground.withValues(alpha: .78);
+          // 78% of the pane on mobile; 65% capped at 520dp on desktop.
+          final isDesktop = LoomBreakpoints.ofWidth(bounds.maxWidth).index >=
+              LoomWindowClass.expanded.index;
+          final maxWidth = (bounds.maxWidth * (isDesktop ? .65 : .78))
+              .clamp(
+                0.0,
+                isDesktop
+                    ? 520.0
+                    : presentation == LoomMessagePresentation.voice
+                        ? 300.0
+                        : LoomSizing.messageMax,
+              )
               .toDouble();
+          // Sender side stays physical (outgoing on the right, incoming on the
+          // left in both reading directions, as before). The sender-side
+          // small corner is 6dp; grouped runs also get the small corner on
+          // the join side at the top. No speech-bubble tail anywhere.
           final radius = BorderRadius.only(
-            topLeft: Radius.circular(grouped && !mine ? 6 : 20),
-            topRight: Radius.circular(grouped && mine ? 6 : 20),
-            bottomLeft: Radius.circular(mine ? 20 : 6),
-            bottomRight: Radius.circular(mine ? 6 : 20),
+            topLeft: Radius.circular(
+              grouped && !mine
+                  ? (continues ? LoomRadii.bubbleTail : 14)
+                  : LoomRadii.bubble,
+            ),
+            topRight: Radius.circular(
+              grouped && mine ? LoomRadii.bubbleTail : LoomRadii.bubble,
+            ),
+            bottomLeft: Radius.circular(
+              mine
+                  ? LoomRadii.bubble
+                  : continues
+                      ? LoomRadii.bubbleTail
+                      : 14,
+            ),
+            bottomRight: Radius.circular(
+              mine ? LoomRadii.bubbleTail : LoomRadii.bubble,
+            ),
           );
+          // Explicit palette fills: outgoing is the tonal green bubble,
+          // incoming is white (light) with a 1px border.
+          final bubbleFill = round || sticker
+              ? null
+              : mine
+                  ? p.bubbleOutgoing
+                  : p.bubbleIncoming;
+          final reduceMotion =
+              LoomAccessibility.fromContext(context).reduceMotion;
           final metadata = Wrap(
             alignment: WrapAlignment.end,
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 4,
             runSpacing: 2,
             children: [
+              if (routeKind != null)
+                Tooltip(
+                  message: routeLabel ?? routeKind!.name,
+                  child: Semantics(
+                    label: routeLabel ?? routeKind!.name,
+                    child: ExcludeSemantics(
+                      child: Icon(
+                        loomRouteIcon(routeKind!),
+                        size: 12,
+                        color: secondary,
+                      ),
+                    ),
+                  ),
+                ),
               if (transportLabel != null)
                 Tooltip(
                   message: transportLabel!,
@@ -334,12 +547,21 @@ class LoomMessageBubble extends StatelessWidget {
                     color: secondary,
                   ),
                 ),
+              if (editedLabel != null)
+                Text(
+                  editedLabel!,
+                  style: Theme.of(context)
+                      .textTheme
+                      .labelSmall
+                      ?.copyWith(color: secondary),
+                ),
               Text(
                 receipt?.time ?? time,
-                style: Theme.of(context)
-                    .textTheme
-                    .labelSmall
-                    ?.copyWith(color: secondary),
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: secondary,
+                  fontWeight: FontWeight.w500,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
               if (receipt != null)
                 Tooltip(
@@ -354,34 +576,28 @@ class LoomMessageBubble extends StatelessWidget {
                     ),
                   ),
                 ),
-              if (receipt != null &&
-                  (receipt.state == LoomDeliveryState.queued ||
-                      receipt.state == LoomDeliveryState.failed))
-                Text(
-                  receipt.semanticLabel,
-                  style: Theme.of(context)
-                      .textTheme
-                      .labelSmall
-                      ?.copyWith(color: secondary),
-                ),
             ],
           );
           final quote = quotedText == null
               ? null
               : InkWell(
                   onTap: onQuoteTap,
+                  borderRadius: BorderRadius.circular(4),
                   child: Container(
-                    width: double.infinity,
+                    width: content == null ? null : double.infinity,
+                    constraints: const BoxConstraints(minHeight: 38),
                     margin: const EdgeInsets.only(bottom: 6),
-                    padding: const EdgeInsets.all(8),
+                    padding: const EdgeInsetsDirectional.only(
+                      start: 10,
+                      top: 3,
+                      bottom: 3,
+                    ),
                     decoration: BoxDecoration(
-                      color: (mine ? p.textPrimary : p.primary).withValues(
-                        alpha: .12,
-                      ),
-                      borderRadius: BorderRadius.circular(10),
+                      // A slim reply marker keeps the quoted text readable
+                      // without rendering a second card inside the message.
                       border: BorderDirectional(
                         start: BorderSide(
-                          color: mine ? p.textPrimary : p.primary,
+                          color: p.primary,
                           width: 3,
                         ),
                       ),
@@ -398,7 +614,7 @@ class LoomMessageBubble extends StatelessWidget {
                                 .textTheme
                                 .labelMedium
                                 ?.copyWith(
-                                  color: mine ? p.textPrimary : p.primary,
+                                  color: p.primaryStrong,
                                   fontWeight: FontWeight.w700,
                                 ),
                           ),
@@ -409,8 +625,7 @@ class LoomMessageBubble extends StatelessWidget {
                           style: Theme.of(context)
                               .textTheme
                               .bodySmall
-                              ?.copyWith(
-                                  color: p.textPrimary),
+                              ?.copyWith(color: p.textSecondary),
                         ),
                       ],
                     ),
@@ -419,23 +634,36 @@ class LoomMessageBubble extends StatelessWidget {
           final messageText = _LinkedMessageText(
             text: text,
             onLinkTap: onLinkTap,
-            selectable: onActions == null && onReply == null,
-            style: Theme.of(context)
-                .textTheme
-                .bodyMedium
-                ?.copyWith(color: p.textPrimary),
+            linkColor: overlay || round ? Colors.white : p.primaryStrong,
+            selectable: onActions == null && onReply == null && onTap == null,
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  color: foreground,
+                  height: LoomChatTypography.messageLineHeight,
+                  letterSpacing: LoomChatTypography.messageLetterSpacing,
+                ),
           );
           Widget body;
           if (content == null) {
-            body = Wrap(
-              alignment: WrapAlignment.end,
-              crossAxisAlignment: WrapCrossAlignment.end,
-              spacing: 8,
-              runSpacing: 4,
+            // A reply is always above its answer. Keep short messages and
+            // their receipts together, wrapping the receipt on narrow screens.
+            body = Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (quote != null) quote,
-                if (text.isNotEmpty) messageText,
-                metadata,
+                if (banner != null) banner!,
+                if (quote != null)
+                  Padding(
+                      padding: const EdgeInsets.only(bottom: 5), child: quote),
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  crossAxisAlignment: WrapCrossAlignment.end,
+                  spacing: 8,
+                  runSpacing: 2,
+                  children: [
+                    if (text.isNotEmpty) messageText,
+                    metadata,
+                  ],
+                ),
               ],
             );
           } else {
@@ -455,6 +683,14 @@ class LoomMessageBubble extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (banner != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+                      child: DefaultTextStyle.merge(
+                        style: Theme.of(context).textTheme.labelSmall,
+                        child: banner!,
+                      ),
+                    ),
                   if (quote != null)
                     Padding(padding: const EdgeInsets.all(8), child: quote),
                   if (overlay)
@@ -466,7 +702,7 @@ class LoomMessageBubble extends StatelessWidget {
                           right: 8,
                           bottom: round ? 12 : 8,
                           child: Align(
-                            alignment: Alignment.centerRight,
+                            alignment: AlignmentDirectional.centerEnd,
                             child: Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 7,
@@ -493,7 +729,7 @@ class LoomMessageBubble extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(10, 2, 10, 5),
                       child: Align(
-                        alignment: Alignment.centerRight,
+                        alignment: AlignmentDirectional.centerEnd,
                         child: metadata,
                       ),
                     ),
@@ -503,55 +739,92 @@ class LoomMessageBubble extends StatelessWidget {
           }
           return Align(
             alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-            child: Semantics(
-              customSemanticsActions: onReply == null
-                  ? null
-                  : {CustomSemanticsAction(label: replyLabel): onReply!},
-              child: LoomSwipeToReply(
-                onReply: onReply,
-                child: GestureDetector(
-                  onLongPress: onActions,
-                  onSecondaryTap: onActions,
-                  child: Container(
-                    constraints: BoxConstraints(
-                      maxWidth: maxWidth,
-                      minHeight: onActions != null || onReply != null ? 48 : 0,
-                    ),
-                    margin: EdgeInsets.only(
-                        top: grouped
-                            ? 2
-                            : compact
-                                ? 3
-                                : 7,
-                        bottom: 2),
-                    padding: content == null
-                        ? EdgeInsets.symmetric(
-                            horizontal: 12, vertical: compact ? 6 : 8)
-                        : presentation == LoomMessagePresentation.voice
-                            ? const EdgeInsets.fromLTRB(10, 6, 6, 0)
-                            : EdgeInsets.zero,
-                    decoration: BoxDecoration(
-                      color: round || sticker
-                          ? Colors.transparent
-                          : mine
-                              ? Color.alphaBlend(p.primary.withValues(alpha: .16), p.surfaceElevated)
-                              : p.surfaceElevated,
-                      borderRadius: radius,
-                      border: highlighted
-                          ? Border.all(color: p.info, width: 2)
-                          : null,
-                    ),
-                    clipBehavior: round || sticker ? Clip.none : Clip.antiAlias,
-                    child: DefaultTextStyle.merge(
-                      style: TextStyle(color: foreground),
-                      child: IconTheme.merge(
-                        data: IconThemeData(color: foreground),
-                        child: body,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment:
+                  mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  customSemanticsActions: onReply == null
+                      ? null
+                      : {CustomSemanticsAction(label: replyLabel): onReply!},
+                  child: LoomSwipeToReply(
+                    onReply: onReply,
+                    child: _QuickTapHost(
+                      onTap: onTap,
+                      onQuickTaps: onQuickTaps,
+                      emojiOf: quickReactionEmoji,
+                      child: GestureDetector(
+                        onLongPress: onActions,
+                        onSecondaryTap: onActions,
+                        child: LoomPressable(
+                          emphasis: highlighted,
+                          child: AnimatedContainer(
+                            duration: reduceMotion
+                                ? Duration.zero
+                                : LoomMotion.component,
+                            curve: LoomMotion.standard,
+                            constraints: BoxConstraints(
+                              maxWidth: maxWidth,
+                              minHeight:
+                                  onActions != null || onReply != null ? 48 : 0,
+                            ),
+                            margin: EdgeInsets.only(
+                              top: grouped
+                                  ? 2
+                                  : compact
+                                      ? 2
+                                      : 8,
+                              bottom: 2,
+                            ),
+                            padding: content == null
+                                ? EdgeInsets.symmetric(
+                                    horizontal: compact ? 10 : 12,
+                                    vertical: compact ? 5 : 7,
+                                  )
+                                : presentation == LoomMessagePresentation.voice
+                                    ? const EdgeInsets.fromLTRB(10, 6, 6, 0)
+                                    : EdgeInsets.zero,
+                            decoration: BoxDecoration(
+                              color: round || sticker
+                                  ? Colors.transparent
+                                  : bubbleFill,
+                              borderRadius: radius,
+                              boxShadow: round || sticker
+                                  ? null
+                                  : [
+                                      BoxShadow(
+                                        color: p.shadow.withValues(alpha: .08),
+                                        blurRadius: 3,
+                                        offset: const Offset(0, 1),
+                                      ),
+                                    ],
+                            ),
+                            foregroundDecoration: BoxDecoration(
+                              borderRadius: radius,
+                              border: highlighted
+                                  ? Border.all(color: p.primary, width: 2)
+                                  : round || sticker || mine
+                                      ? null
+                                      : Border.all(color: p.border),
+                            ),
+                            clipBehavior:
+                                round || sticker ? Clip.none : Clip.antiAlias,
+                            child: DefaultTextStyle.merge(
+                              style: TextStyle(color: foreground),
+                              child: IconTheme.merge(
+                                data: IconThemeData(color: foreground),
+                                child: body,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
+                if (footer != null) footer!,
+              ],
             ),
           );
         },
@@ -568,6 +841,145 @@ final class _MessageDeliveryPresentation {
   final String time;
   final LoomDeliveryState state;
   final String semanticLabel;
+}
+
+/// Counts quick successive taps on a message bubble and reports the count
+/// (2 = double tap, 3 = triple tap). Uses a plain tap recognizer joined in
+/// the same gesture arena, so deeper handlers — links, photo viewers,
+/// selectable text — keep winning their taps.
+class _QuickTapHost extends StatefulWidget {
+  const _QuickTapHost({
+    required this.child,
+    this.onTap,
+    this.onQuickTaps,
+    this.emojiOf,
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final ValueChanged<int>? onQuickTaps;
+  final String? Function(int tapCount)? emojiOf;
+
+  @override
+  State<_QuickTapHost> createState() => _QuickTapHostState();
+}
+
+class _QuickTapHostState extends State<_QuickTapHost>
+    with SingleTickerProviderStateMixin {
+  /// Two taps this close in time and space form a double tap (raw pointer
+  /// timing, not a delayed recognizer, so a single tap is never held back).
+  static const Duration _window = Duration(milliseconds: 250);
+  static const double _maxGap = 40;
+
+  int _run = 0;
+  DateTime? _lastTime;
+  Offset? _lastPosition;
+  late final AnimationController _burst = AnimationController(
+    vsync: this,
+    duration: LoomMotion.burst,
+  );
+  String? _burstEmoji;
+  Offset _burstAt = Offset.zero;
+
+  @override
+  void dispose() {
+    _burst.dispose();
+    super.dispose();
+  }
+
+  /// The first tap runs its own action (link, photo, selection) at once. A
+  /// second tap inside the window reacts instead and does not run that
+  /// action again; a third tap inside the window fires the triple reaction.
+  void _handleTapUp(TapUpDetails details) {
+    final now = DateTime.now();
+    final last = _lastTime;
+    final lastAt = _lastPosition;
+    final inRun = _run > 0 &&
+        last != null &&
+        lastAt != null &&
+        now.difference(last) <= _window &&
+        (details.localPosition - lastAt).distance <= _maxGap;
+    _run = inRun ? _run + 1 : 1;
+    _lastTime = now;
+    _lastPosition = details.localPosition;
+    if (_run == 1 || widget.onQuickTaps == null) {
+      widget.onTap?.call();
+      return;
+    }
+    _burstAt = details.localPosition;
+    _fire(_run >= 3 ? 3 : 2);
+    if (_run >= 3) _run = 0;
+  }
+
+  void _fire(int count) {
+    widget.onQuickTaps?.call(count);
+    final emoji = widget.emojiOf?.call(count);
+    if (emoji != null) {
+      LoomHaptics.selection();
+      if (!LoomAccessibility.fromContext(context).reduceMotion) {
+        _burstEmoji = emoji;
+        _burst.forward(from: 0);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.deferToChild,
+      onTapUp: widget.onTap == null && widget.onQuickTaps == null
+          ? null
+          : _handleTapUp,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          widget.child,
+          if (widget.emojiOf != null)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: AnimatedBuilder(
+                  animation: _burst,
+                  builder: (context, _) {
+                    if (_burst.isDismissed ||
+                        _burst.isCompleted ||
+                        _burstEmoji == null) {
+                      return const SizedBox.shrink();
+                    }
+                    final t = _burst.value;
+                    final scale = 0.4 + 1.0 * LoomMotion.overshoot.transform(t);
+                    final lift = 40 * LoomMotion.standard.transform(t);
+                    return SizedBox.expand(
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Positioned(
+                            left: _burstAt.dx - 28,
+                            top: _burstAt.dy - 28,
+                            child: Opacity(
+                              opacity: (1 - t).clamp(0.0, 1.0),
+                              child: Transform.translate(
+                                offset: Offset(0, -lift),
+                                child: Transform.scale(
+                                  scale: scale,
+                                  child: Text(
+                                    _burstEmoji!,
+                                    style: const TextStyle(fontSize: 46),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 _MessageDeliveryPresentation? _deliveryPresentation(String value) {
@@ -593,8 +1005,28 @@ _MessageDeliveryPresentation? _deliveryPresentation(String value) {
   return null;
 }
 
-/// Horizontal drag competes normally with the list's vertical recognizer;
-/// trigger once on release, mirror for RTL, and never remove the message.
+/// Swipe-to-reply displayed travel limit (dp). The bubble never moves further
+/// than this, however far the finger goes.
+const double kLoomSwipeLimit = 80;
+
+/// Raw finger travel (dp) at which a reply arms: haptic tick and pop. At this
+/// point the bubble displays about 44dp (see [loomRubberBand]).
+const double kLoomSwipeThreshold = 64;
+
+/// Duration of the spring-back after release.
+const Duration kLoomSwipeSettle =
+    Duration(milliseconds: 260); // spec: 260ms swipe settle
+
+/// Rubber-band resistance: the displayed offset approaches [limit] smoothly
+/// instead of tracking the finger one-to-one. Negative distances give zero.
+double loomRubberBand(double distance, {double limit = kLoomSwipeLimit}) {
+  if (distance <= 0) return 0;
+  return limit * (1 - math.exp(-distance / limit));
+}
+
+/// Swipe a bubble toward the reply direction (end edge in LTR, start in RTL)
+/// to reply. Vertical scroll wins unless the drag is clearly horizontal; the
+/// message is never removed; releasing before the threshold springs back.
 class LoomSwipeToReply extends StatefulWidget {
   const LoomSwipeToReply({required this.child, this.onReply, super.key});
   final Widget child;
@@ -603,99 +1035,177 @@ class LoomSwipeToReply extends StatefulWidget {
   State<LoomSwipeToReply> createState() => _LoomSwipeToReplyState();
 }
 
-class _LoomSwipeToReplyState extends State<LoomSwipeToReply> {
+class _LoomSwipeToReplyState extends State<LoomSwipeToReply>
+    with TickerProviderStateMixin {
+  /// Displayed offset in dp, always positive toward the reply direction.
   double _offset = 0;
-  bool _dragging = false;
+
+  /// Raw finger travel in dp (drives the affordance and the threshold).
+  double _raw = 0;
   bool _armed = false;
-  double? _origin;
+  double? _startX;
+  late final AnimationController _settle = AnimationController.unbounded(
+    vsync: this,
+  )..addListener(() => setState(() => _offset = _settle.value));
+  late final AnimationController _pop = AnimationController(
+    vsync: this,
+    duration: LoomMotion.base,
+  );
+
+  @override
+  void dispose() {
+    _settle.dispose();
+    _pop.dispose();
+    super.dispose();
+  }
+
+  bool get _reduce => LoomAccessibility.fromContext(context).reduceMotion;
+
   double get _direction =>
       Directionality.of(context) == TextDirection.rtl ? -1 : 1;
-  void _reset() => setState(() {
+
+  void _springBack() {
+    if (_reduce) {
+      _settle.stop();
+      setState(() {
         _offset = 0;
-        _armed = false;
-        _dragging = false;
-        _origin = null;
+        _raw = 0;
       });
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        dragStartBehavior: DragStartBehavior.down,
-        onHorizontalDragStart: widget.onReply == null
-            ? null
-            : (details) => setState(() {
-                  _dragging = true;
-                  _origin = details.globalPosition.dx;
-                }),
-        onHorizontalDragUpdate: widget.onReply == null
-            ? null
-            : (details) {
-                final next = ((details.globalPosition.dx -
-                            (_origin ?? details.globalPosition.dx)) *
-                        _direction)
-                    .clamp(0.0, 72.0);
-                if (next >= 52 && !_armed) {
-                  _armed = true;
-                  HapticFeedback.selectionClick();
-                }
-                if (next < 52) {
-                  _armed = false;
-                }
-                setState(() => _offset = next);
-              },
-        onHorizontalDragEnd: widget.onReply == null
-            ? null
-            : (_) {
-                final reply = _armed;
-                _reset();
-                if (reply) {
-                  widget.onReply?.call();
-                }
-              },
-        onHorizontalDragCancel: widget.onReply == null ? null : _reset,
-        child: Stack(
-          alignment: AlignmentDirectional.centerStart,
-          children: [
-            if (_offset > 0)
-              Padding(
-                padding: const EdgeInsetsDirectional.only(start: 12),
-                child: Opacity(
-                  opacity: (_offset / 52).clamp(0.0, 1.0),
-                  child: Icon(
-                    LoomIcons.reply_rounded,
-                    color: context.loom.primary,
-                  ),
+      return;
+    }
+    _settle.value = _offset;
+    _settle.animateTo(
+      0,
+      duration: LoomMotion.durationOf(context, kLoomSwipeSettle),
+      curve: LoomMotion.standard,
+    );
+  }
+
+  void _onDragStart(DragStartDetails details) {
+    _settle.stop();
+    _startX = details.globalPosition.dx;
+  }
+
+  void _onDragUpdate(DragUpdateDetails details) {
+    final distance =
+        (details.globalPosition.dx - (_startX ?? details.globalPosition.dx)) *
+            _direction;
+    _raw = distance < 0 ? 0 : distance;
+    final shown = loomRubberBand(distance);
+    final nowArmed = _raw >= kLoomSwipeThreshold;
+    if (nowArmed && !_armed) {
+      LoomHaptics.selection();
+      if (!_reduce) _pop.forward(from: 0);
+    }
+    _armed = nowArmed;
+    setState(() => _offset = shown);
+  }
+
+  void _onDragEnd(DragEndDetails _) {
+    final reply = _armed;
+    _armed = false;
+    _raw = 0;
+    _startX = null;
+    _springBack();
+    if (reply) widget.onReply?.call();
+  }
+
+  void _onDragCancel() {
+    _armed = false;
+    _raw = 0;
+    _startX = null;
+    _springBack();
+  }
+
+  /// Reply affordance behind the bubble. Only this subtree listens to [_pop],
+  /// so the pop never rebuilds the message itself.
+  Widget _affordance(BuildContext context) {
+    return Positioned.directional(
+      textDirection: Directionality.of(context),
+      start: LoomSpacing.sm,
+      top: 0,
+      bottom: 0,
+      child: AnimatedBuilder(
+        animation: _pop,
+        builder: (context, _) {
+          final p = context.loom;
+          final progress = (_raw / kLoomSwipeThreshold).clamp(0.0, 1.0);
+          final pop = _reduce ? 1.0 : 1 + .15 * math.sin(math.pi * _pop.value);
+          return Center(
+            child: Transform.scale(
+              scale: (.6 + .4 * progress) * pop,
+              child: Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  // Alpha fades the affordance in; no Opacity layer.
+                  color: p.primaryContainer.withValues(alpha: progress),
+                ),
+                child: Icon(
+                  LoomIcons.reply_rounded,
+                  size: 18,
+                  color: p.primaryStrong.withValues(alpha: progress),
                 ),
               ),
-            AnimatedContainer(
-              duration: _dragging ||
-                      LoomAccessibility.fromContext(context).reduceMotion
-                  ? Duration.zero
-                  : const Duration(milliseconds: 160),
-              curve: Curves.easeOut,
-              transform: Matrix4.translationValues(_offset * _direction, 0, 0),
-              child: widget.child,
             ),
-          ],
-        ),
-      );
+          );
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bubble = Transform.translate(
+      offset: Offset(_offset * _direction, 0),
+      child: RepaintBoundary(child: widget.child),
+    );
+    if (widget.onReply == null) return bubble;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      dragStartBehavior: DragStartBehavior.down,
+      onHorizontalDragStart: _onDragStart,
+      onHorizontalDragUpdate: _onDragUpdate,
+      onHorizontalDragEnd: _onDragEnd,
+      onHorizontalDragCancel: _onDragCancel,
+      child: Stack(
+        children: [
+          if (_offset > 0) _affordance(context),
+          bubble,
+        ],
+      ),
+    );
+  }
 }
+
+/// Distinct glyph per route so the Route Thread never relies on color alone.
+IconData loomRouteIcon(LoomRouteKind kind) => switch (kind) {
+      LoomRouteKind.homeNode => LoomIcons.hub_outlined,
+      LoomRouteKind.federation => LoomIcons.route_outlined,
+      LoomRouteKind.lan => LoomIcons.lan_outlined,
+      LoomRouteKind.nearby => LoomIcons.wifi_tethering_rounded,
+    };
 
 class _LinkedMessageText extends StatefulWidget {
   const _LinkedMessageText({
     required this.text,
     required this.selectable,
     this.onLinkTap,
+    this.linkColor,
     this.style,
   });
   final String text;
   final bool selectable;
   final TextStyle? style;
+  final Color? linkColor;
   final ValueChanged<Uri>? onLinkTap;
   @override
   State<_LinkedMessageText> createState() => _LinkedMessageTextState();
 }
 
 class _LinkedMessageTextState extends State<_LinkedMessageText> {
+  static final _strong = RegExp(r'[A-Za-zÀ-ɏͰ-ԯא-תء-يٱ-ۓەۺ-ۼ]');
   final _recognizers = <TapGestureRecognizer>[];
   void _clear() {
     for (final r in _recognizers) {
@@ -723,7 +1233,10 @@ class _LinkedMessageTextState extends State<_LinkedMessageText> {
       spans.add(
         TextSpan(
           text: widget.text.substring(link.start, link.end),
-          style: const TextStyle(decoration: TextDecoration.underline),
+          style: TextStyle(
+            color: widget.linkColor,
+            decoration: TextDecoration.underline,
+          ),
           recognizer: widget.onLinkTap == null ? null : r,
         ),
       );
@@ -731,6 +1244,15 @@ class _LinkedMessageTextState extends State<_LinkedMessageText> {
     }
     spans.add(TextSpan(text: widget.text.substring(offset)));
     final span = TextSpan(style: widget.style, children: spans);
-    return widget.selectable ? SelectableText.rich(span) : Text.rich(span);
+    // Resolve the first strong character independently of the app language.
+    final first = _strong.firstMatch(widget.text)?.group(0);
+    final direction = first == null
+        ? Directionality.of(context)
+        : first.codeUnitAt(0) >= 0x0590
+            ? TextDirection.rtl
+            : TextDirection.ltr;
+    return widget.selectable
+        ? SelectableText.rich(span, textDirection: direction)
+        : Text.rich(span, textDirection: direction);
   }
 }

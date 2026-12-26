@@ -5,13 +5,18 @@ import 'package:flutter/material.dart';
 
 import '../application/local_avatar_store.dart';
 
+/// Profile swatches: the eight deep avatar foregrounds from the shared
+/// palette (white monogram text stays AA on each). No blue default, no warm
+/// tones. Index 0 is the default.
 const loomAvatarColors = <Color>[
-  Color(0xff487ed1),
-  Color(0xff9970c4),
-  Color(0xff318c82),
-  Color(0xffbb665d),
-  Color(0xffac7935),
-  Color(0xff537d92),
+  Color(0xFF086646),
+  Color(0xFF0B6B78),
+  Color(0xFF4B6B1F),
+  Color(0xFF2F5F9E),
+  Color(0xFF5B4A8A),
+  Color(0xFF7A6416),
+  Color(0xFF2F5F4C),
+  Color(0xFF1F5E70),
 ];
 
 /// Shared by the profile, settings card and Chats header.
@@ -65,14 +70,13 @@ class _LoomOwnAvatarState extends State<LoomOwnAvatar> {
   Widget build(BuildContext context) {
     final color = loomAvatarColors[_store?.colorIndex ?? 0];
     final photo = _store?.photo;
-    final initials =
-        widget.name
-            .trim()
-            .split(RegExp(r'\s+'))
-            .where((part) => part.isNotEmpty)
-            .take(2)
-            .map((part) => part.characters.first.toUpperCase())
-            .join();
+    final initials = widget.name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .take(2)
+        .map((part) => part.characters.first.toUpperCase())
+        .join();
     final monogram = Center(
       child: Text(
         initials.isEmpty ? '?' : initials,
@@ -104,25 +108,23 @@ class _LoomOwnAvatarState extends State<LoomOwnAvatar> {
             padding: const EdgeInsets.all(2),
             child: ClipOval(
               child: AnimatedSwitcher(
-                duration:
-                    LoomAccessibility.fromContext(context).reduceMotion
-                        ? Duration.zero
-                        : const Duration(milliseconds: 180),
-                child:
-                    photo == null
-                        ? KeyedSubtree(
-                          key: ValueKey('initials-${_store?.colorIndex}'),
-                          child: monogram,
-                        )
-                        : Image.memory(
-                          photo,
-                          key: ObjectKey(photo),
-                          width: widget.size,
-                          height: widget.size,
-                          fit: BoxFit.cover,
-                          gaplessPlayback: true,
-                          errorBuilder: (_, __, ___) => monogram,
-                        ),
+                duration: LoomAccessibility.fromContext(context).reduceMotion
+                    ? Duration.zero
+                    : LoomMotion.fast,
+                child: photo == null
+                    ? KeyedSubtree(
+                        key: ValueKey('initials-${_store?.colorIndex}'),
+                        child: monogram,
+                      )
+                    : Image.memory(
+                        photo,
+                        key: ObjectKey(photo),
+                        width: widget.size,
+                        height: widget.size,
+                        fit: BoxFit.cover,
+                        gaplessPlayback: true,
+                        errorBuilder: (_, __, ___) => monogram,
+                      ),
               ),
             ),
           ),

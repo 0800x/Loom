@@ -35,11 +35,26 @@ class LoomMessageNotificationPolicy {
 
 class LoomMessageNotificationBridge {
   static const channel = MethodChannel('loom/notifications');
-  Future<void> initialize(void Function(String) onOpen) async {
+  Future<void> initialize(
+    void Function(String) onOpen, {
+    void Function(bool granted)? onPermissionResult,
+    void Function(String conversationId, String text)? onQuickReply,
+  }) async {
     channel.setMethodCallHandler((call) async {
       if (call.method == 'openInbox') onOpen('');
       if (call.method == 'openConversation' && call.arguments is String) {
         onOpen(call.arguments as String);
+      }
+      if (call.method == 'permissionResult') {
+        onPermissionResult?.call(call.arguments == true);
+      }
+      if (call.method == 'quickReply' && call.arguments is Map) {
+        final args = call.arguments as Map;
+        final conversationId = args['conversationId'];
+        final text = args['text'];
+        if (conversationId is String && text is String) {
+          onQuickReply?.call(conversationId, text);
+        }
       }
     });
     try {
@@ -78,6 +93,41 @@ class LoomMessageNotificationBridge {
   Future<void> settings() => channel.invokeMethod<void>('openSettings');
   Future<Map<String, Object?>> status() async =>
       await channel.invokeMapMethod<String, Object?>('status') ?? const {};
+
+  // ── Background connection (Android foreground service) ─────────────────
+  // An opt-in keep-alive so the realtime message socket survives the app
+  // being swiped away. Not push: nothing arrives if the process is killed
+  // by the OS or the device restarts.
+  Future<void> startStayConnected() async {
+    try {
+      await channel.invokeMethod<void>('startMessagingService');
+    } on MissingPluginException {
+      /* Unsupported platform. */
+    } on PlatformException {
+      /* OEM restrictions stay authoritative. */
+    }
+  }
+
+  Future<void> stopStayConnected() async {
+    try {
+      await channel.invokeMethod<void>('stopMessagingService');
+    } on MissingPluginException {
+      /* Unsupported platform. */
+    } on PlatformException {
+      /* Best effort. */
+    }
+  }
+
+  Future<bool> stayConnectedRunning() async {
+    try {
+      return await channel.invokeMethod<bool>('messagingServiceRunning') ??
+          false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
 }
 
 class LoomMessageNotifications with WidgetsBindingObserver {
@@ -86,17 +136,28 @@ class LoomMessageNotifications with WidgetsBindingObserver {
     required this.onOpen,
     LoomMessageNotificationBridge? bridge,
     LoomMessageNotificationPolicy? policy,
+    void Function(bool granted)? onPermissionResult,
+    void Function(String conversationId, String text)? onQuickReply,
   }) : bridge = bridge ?? LoomMessageNotificationBridge(),
        policy = policy ?? LoomMessageNotificationPolicy() {
     WidgetsBinding.instance.addObserver(this);
     messaging.addListener(_changed);
-    unawaited(this.bridge.initialize(onOpen).catchError((Object _) {}));
+    unawaited(
+      this.bridge
+          .initialize(
+            onOpen,
+            onPermissionResult: onPermissionResult,
+            onQuickReply: onQuickReply,
+          )
+          .catchError((Object _) {}),
+    );
   }
   final LoomMessagingSessionController messaging;
   final void Function(String) onOpen;
   final LoomMessageNotificationBridge bridge;
   final LoomMessageNotificationPolicy policy;
   bool _disposed = false;
+  bool _permissionNudged = false;
   AppLifecycleState _lifecycle =
       WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed;
   @override
@@ -106,6 +167,14 @@ class LoomMessageNotifications with WidgetsBindingObserver {
     if (_disposed) return;
     final own = messaging.onboarding.receipt?.address;
     if (own == null) return;
+    // Ask for the OS notification permission once, right after sign-in, so
+    // message notifications actually have a channel to arrive on. The OS
+    // dialog only ever appears once per install; later refusals route the
+    // user to system settings via the Notifications pane.
+    if (!_permissionNudged) {
+      _permissionNudged = true;
+      unawaited(_nudgePermission());
+    }
     for (final conversation in messaging.conversations) {
       final visible =
           !LoomAppLock.instance.locked &&
@@ -129,12 +198,24 @@ class LoomMessageNotifications with WidgetsBindingObserver {
         unawaited(
           bridge.show(
             conversation.id,
-            LoomAppLock.instance.locked
-                ? 'Loom'
-                : conversation.title ?? 'Loom',
+            LoomAppLock.instance.locked ? 'Loom' : conversation.title ?? 'Loom',
           ),
         );
       }
+    }
+  }
+
+  /// Re-queries the OS state after the permission dialog resolves so the
+  /// settings switch reflects reality instead of an optimistic assumption.
+  Future<Map<String, Object?>> refreshStatus() => bridge.status();
+
+  Future<void> _nudgePermission() async {
+    try {
+      final status = await bridge.status();
+      if (status['enabled'] == true) return;
+      await bridge.enable();
+    } catch (_) {
+      _permissionNudged = false;
     }
   }
 

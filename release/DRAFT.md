@@ -1,22 +1,14 @@
-Loom / لوم 0.1.0-alpha.1
+## Loom 0.6.18 · Alpha 55
 
-The first alpha brings conversations, MLS groups, attachments and media,
-English/Persian layouts and multiple delivery paths. A guided Home Node installer
-sets up HTTPS, storage and selected voice/video/group-call services. Node Manager
-provides account, federation, calling, backup and update controls.
+[Windows x64 offline server setup](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-node-windows-x64-setup.exe) · [Server installation](https://github.com/0800x/Loom/blob/preview-0.6.18-9db5b8d0ebce/README.md#host-a-home-node) · [راهنمای فارسی](https://github.com/0800x/Loom/blob/preview-0.6.18-9db5b8d0ebce/README.fa.md)
 
-Android signing status appears in each filename and manifest. Signed APKs use the
-configured production key; unsigned-engineering APKs are not installable as-is.
-Windows and Linux packages are unsigned builds. macOS ZIPs and DMGs
-contain the complete ad-hoc signed application; they are not Developer ID signed
-or notarized. Node bundles include server source and the compiled manager, not
-offline Docker images.
+- Join a specific active group call directly from its banner. Node 0.10.15 checks the private media service if a join notification goes missing and ignores delayed departures from a previous seat.
+- Browse albums and preview avatars in the mobile client. Contact actions, thumbnail animations, appearance categories and PIN entry have changed.
+- Manager 0.8.12 moves upload limits to Storage and shows per-account uploaded files and bytes since upgrade. Use U and L in the offline server console.
+- Back up before upgrading. The standalone private network server does not include LiveKit or federation. Windows packages are unsigned, macOS builds are ad hoc and APKs use the release certificate.
 
-Each platform includes a build manifest with its revision/toolchains and
-SHA256SUMS. Keep complete desktop bundles together. Retain identity and recovery
-backups before upgrading.
+## فارسی
 
-Calls require live connectivity. Fully offline read receipts are not implemented.
-Device permissions, background delivery and calls across real networks need
-validation on your devices and deployment. See README for installation,
-compatibility and recovery limitations.
+برای اصلاح ورود به تماس گروهی، کلاینت و نود را با هم به‌روز کنید و سرویس رسانه را در بخش Calls بررسی کنید. نسخهٔ سبک برای شبکهٔ داخلی است و تماس ندارد.
+
+گالری عکس پروفایل، صفحهٔ رمز، دکمه‌های مخاطبین و دسته‌بندی ظاهر تغییر کردند. حجم آپلود هر حساب از زمان ارتقا ثبت می‌شود. پیش از نصب از داده‌ها پشتیبان بگیرید.

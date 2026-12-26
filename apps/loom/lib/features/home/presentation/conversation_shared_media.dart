@@ -1,10 +1,7 @@
 part of 'messenger_shell.dart';
 
 class LoomConversationMediaScreen extends StatelessWidget {
-  const LoomConversationMediaScreen({
-    required this.conversationId,
-    super.key,
-  });
+  const LoomConversationMediaScreen({required this.conversationId, super.key});
   final String conversationId;
 
   @override
@@ -155,8 +152,9 @@ class _SharedMediaThumbnailState extends State<_SharedMediaThumbnail> {
           folder = await (await getTemporaryDirectory()).createTemp(
             'loom_thumb_',
           );
-          final file = await File('${folder.path}/video.mp4')
-              .writeAsBytes(clear, flush: true);
+          final file = await File(
+            '${folder.path}/video.mp4',
+          ).writeAsBytes(clear, flush: true);
           thumbnail = await VideoCompress.getByteThumbnail(
             file.path,
             quality: 65,
@@ -200,12 +198,14 @@ class _SharedMediaThumbnailState extends State<_SharedMediaThumbnail> {
       final media = widget.message.content.attachment!;
       clear = await LoomEncryptedMedia.download(media, _home);
       if (!mounted || LoomAppLock.instance.locked) return;
-      await Navigator.push<void>(
-        context,
-        MaterialPageRoute(
-          builder: (_) =>
-              _MediaViewer(bytes: clear!, video: media['kind'] != 'image'),
-        ),
+      final origin = LoomOrigin.of(context);
+      await showLoomSurface<void>(
+        context: context,
+        origin: origin,
+        identity: ('shared-media', widget.message.record.id),
+        fullscreen: true,
+        builder: (_) =>
+            _MediaViewer(bytes: clear!, video: media['kind'] != 'image'),
       );
     } catch (_) {
       if (mounted) setState(() => _failed = true);

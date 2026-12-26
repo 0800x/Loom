@@ -1,6 +1,6 @@
 class LoomWallpaper {
   const LoomWallpaper({
-    this.style = 'pattern',
+    this.style = defaultStyle,
     this.image,
     this.dim = .15,
     this.blur = false,
@@ -22,22 +22,54 @@ class LoomWallpaper {
         blurAmount: blurAmount ?? this.blurAmount,
         parallax: parallax ?? this.parallax,
       );
+
+  /// Light default: the faint Weave. OLED resolves Weave to Solid at paint
+  /// time (see chat_wallpaper.dart); the stored id stays `weave`.
+  static const defaultStyle = 'weave';
+
   static const styles = [
-    'pattern',
-    'plain',
-    'ocean',
-    'sage',
-    'dusk',
-    'sand',
-    'aurora',
-    'rose',
-    'midnight',
-    'lavender',
-    'ice',
-    'ember',
-    'forest',
+    'weave',
+    'warp',
+    'knots',
+    'solid',
+    'gradient',
+    'lagoon',
+    'sakura',
+    'citrus',
+    'lilac',
+    'jade',
+    'twilight',
+    'clay',
+    'glacier',
     'photo',
   ];
+
+  /// Legacy wallpaper ids from before the Weave redesign. Stored preferences
+  /// keep working: pattern → weave, plain → solid, the colored gradients →
+  /// the new soft green gradient. Photo and unknown ids are untouched.
+  static const legacyStyles = <String, String>{
+    'pattern': 'weave',
+    'plain': 'solid',
+    'ocean': 'gradient',
+    'sage': 'gradient',
+    'dusk': 'gradient',
+    'sand': 'gradient',
+    'aurora': 'gradient',
+    'rose': 'gradient',
+    'midnight': 'gradient',
+    'lavender': 'gradient',
+    'ice': 'gradient',
+    'ember': 'gradient',
+    'forest': 'gradient',
+  };
+
+  static String migrateStyle(Object? style) {
+    if (style is String && legacyStyles.containsKey(style)) {
+      return legacyStyles[style]!;
+    }
+    return style is String ? style : defaultStyle;
+  }
+
   Map<String, Object?> toJson() => {
     'style': style,
     'image': image,
@@ -47,7 +79,9 @@ class LoomWallpaper {
     'parallax': parallax,
   };
   factory LoomWallpaper.fromJson(Map<String, dynamic> json) {
-    final style = json['style'];
+    final style = json['style'] is String
+        ? migrateStyle(json['style'])
+        : json['style'];
     final image = json['image'];
     final dim = json['dim'];
     final amount = json['blurAmount'] ?? 6;
@@ -80,4 +114,3 @@ class LoomWallpaper {
     );
   }
 }
-

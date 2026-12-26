@@ -1,36 +1,42 @@
-# Loom 0.1.0-alpha.1
+# Loom 0.6.18 — Alpha
 
-The first public alpha includes the messenger, a self-hosted Home Node and its
-terminal manager. Public download availability is shown on
-[GitHub Releases](https://github.com/0800x/Loom/releases); CI artifacts are
-available from [Actions](https://github.com/0800x/Loom/actions/workflows/loom-alpha.yml).
+Loom 0.6.18 is the current repository alpha snapshot. Public preview artifacts
+are published only after the required GitHub Actions validation and build jobs
+succeed. Check [GitHub Releases](https://github.com/0800x/Loom/releases) for
+the exact commit and available downloads, and [Actions](https://github.com/0800x/Loom/actions/workflows/android.yml)
+for build status.
 
 | Component | Version |
 | --- | --- |
-| Messenger | 0.1.0+28 |
-| Node | 0.10.10 |
-| Terminal manager | 0.8.6 |
+| Messenger | 0.6.18+55 |
+| Node runtime | 0.10.15 |
+| Terminal Manager | 0.8.12 |
 | Desktop Node UI | 0.7.1+2 |
 
-The public label is `0.1.0-alpha.1`. Component versions are checked independently.
-See the [artifact matrix](ARTIFACT-MATRIX.md) for architecture and signing labels.
-Each artifact manifest identifies its exact source revision. A build of an older
-revision does not validate subsequent source changes.
+The app version is `0.6.18` (build 55). Node runtime, Terminal Manager and
+Desktop Node UI retain independent component versions. Artifact filenames and
+manifests include the product version, platform, architecture and signing mode.
 
-The messenger supports English/Persian layouts, conversations, MLS groups,
-media and multiple delivery paths. Home Node setup offers registration,
-federation and calling choices, with automatic HTTPS and selected media services.
-Start with [Home Node installation](../docs/node-setup.md).
+## What's included
 
-Physical-device behavior, background delivery and real cross-network calls still
-require validation on the target devices. Widget renders and isolated media
-checks do not establish physical-device coverage.
+See [the 0.6.18 release notes](DRAFT.md) for LAN setup, Manager, desktop and appearance changes. The signed Android workflow produces three ABI-specific APKs plus SHA256SUMS. The packaging workflow builds desktop clients and Node bundles on version changes or manual dispatch. The separate preview workflow checks the three main runs in [preview.json](preview.json) before publishing a GitHub prerelease.
 
-## Compatibility
+## Compatibility and release status
 
-Application ID: `app.loom.messenger`; Node home: `/opt/loom-node`.
-The alpha uses Loom protocol, discovery and recovery namespaces. It does not
+Application ID: `app.loom.messenger`; Docker Node home: `/opt/loom-node`. See [standalone data paths](../README.md#host-a-home-node).
+The alpha uses the Loom protocol, discovery and recovery namespaces. It does not
 silently import, delete or replace another application's identity or data.
 Keep recovery exports; see [compatibility](../docs/compatibility.md).
 
-GPLv3-only. Third-party code and assets retain their licenses and attribution.
+This is an alpha engineering preview, not a stable release or an independent
+security audit. `release/version.json` remains `published: false` until the
+separate publisher-signing, provenance and verification requirements are met.
+Android release builds use the existing protected production keystore through
+the `loom-release-signing` environment; the pipeline never creates a new
+signing key. Unsigned-engineering Android APKs are not installable as-is.
+Windows and Linux packages are unsigned; macOS packages are ad-hoc signed and
+are not Developer ID signed or notarized.
+
+Before relying on a deployment, test physical-device behavior, background
+delivery and real cross-network calls. Retain identity and recovery backups
+before upgrading.

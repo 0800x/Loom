@@ -10,6 +10,7 @@ import { renderLandingPage, nodeStatusScript } from '../src/http/landing_page.ts
 
 function config(dir: string): LoomNodeConfig {
   return {
+    showProjectSupport: true,
     schemaVersion: 1,
     mode: 'easy',
     listenHost: '127.0.0.1',
@@ -57,7 +58,11 @@ test('public root serves the Loom landing page while API routes remain JSON', as
     assert.doesNotMatch(body, /href="[^"]*(?:OldProjectOwner|OldProjectChannel)/i);
     assert.doesNotMatch(body, / · loom-node-v1/);
     assert.match(body, /\/assets\/loom-logo\.png/);
-    assert.match(body, /--paper:#faf8f5/);
+    assert.match(body, /--paper:#FFFFFF/);
+    assert.match(body, /--accent:#0B7D57/);
+    assert.match(body, /\.overview \.intro/);
+    assert.match(body, /border-radius:32px/);
+    assert.match(body, /prefers-reduced-motion:reduce/);
     assert.doesNotMatch(body, /--paper:#080d1b/);
     assert.match(body, /data-i18n="welcome"/);
     assert.doesNotMatch(body, /flagcdn\.com/);

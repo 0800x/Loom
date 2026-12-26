@@ -1,5 +1,5 @@
 ARG LOOM_DOCKER_PREFIX=
-FROM ${LOOM_DOCKER_PREFIX}golang:1.25.14-alpine AS build
+FROM ${LOOM_DOCKER_PREFIX}golang:1.25.14-alpine3.23@sha256:27b3069b25647beacd3745b0b2c83e2f9b8d3935455a32cd4531236ee1c960e0 AS build
 ARG LOOM_GO_PROXY=https://proxy.golang.org,direct
 ARG LOOM_ALPINE_MIRROR=
 RUN if [ -n "$LOOM_ALPINE_MIRROR" ]; then \
@@ -15,13 +15,31 @@ RUN curl --proto '=https' --tlsv1.2 -fsSL --retry 3 \
  && tar -xzf /source.tar.gz --strip-components=1 -C /src
 # The installer supplies the selected module proxy. Go still verifies go.sum
 # and the public checksum database; integrity failures never bypass either.
-ENV CGO_ENABLED=0 GOMAXPROCS=2 \
+ENV CGO_ENABLED=0 \
     GOPROXY="$LOOM_GO_PROXY" GOSUMDB=sum.golang.org
-RUN go build -p 2 -mod=readonly -trimpath -buildvcs=false \
+COPY scripts/linux/go-build-resources.sh /usr/local/lib/loom/go-build-resources.sh
+# Cache verified modules across interrupted builds. Download and compilation
+# have separate output; a stalled network cannot wait indefinitely.
+RUN --mount=type=cache,id=loom-minio-gomod,target=/go/pkg/mod,sharing=locked \
+    --mount=type=cache,id=loom-minio-gobuild,target=/root/.cache/go-build,sharing=locked \
+    echo "Downloading MinIO modules from $GOPROXY (10-minute limit)" \
+ && timeout -s TERM -k 10 600 go mod download -x \
+ && go mod verify
+
+# A separate build step makes CPU compilation visible instead of appearing
+# as a stalled download. Completed modules survive cancelled builds.
+RUN --mount=type=cache,id=loom-minio-gomod,target=/go/pkg/mod,sharing=locked \
+    --mount=type=cache,id=loom-minio-gobuild,target=/root/.cache/go-build,sharing=locked \
+    . /usr/local/lib/loom/go-build-resources.sh \
+ && loom_go_build_resources \
+ && echo 'Compiling MinIO from verified cached modules; package names show progress' \
+ && GOPROXY=off go build -v -p "$LOOM_GO_BUILD_JOBS" -mod=readonly -trimpath -buildvcs=false \
     -ldflags='-s -w -X github.com/minio/minio/cmd.Version=2026-02-12T20:18:48Z -X github.com/minio/minio/cmd.ReleaseTag=DEVELOPMENT.2026-02-12T20-18-48Z -X github.com/minio/minio/cmd.CommitID=7aac2a2c5b7c882e68c1ce017d8256be2feea27f -X github.com/minio/minio/cmd.ShortCommitID=7aac2a2c5b7c' \
     -o /out/minio .
 
-FROM ${LOOM_DOCKER_PREFIX}alpine:3.22
+FROM ${LOOM_DOCKER_PREFIX}alpine:3.22@sha256:5291449c3df73caf6ed85e649dec1b9e818b39a5d8c871e97afc13e9cd5e8fa8
+ARG LOOM_BUILD_COMMIT=unknown
+ARG LOOM_RELEASE_VERSION=unknown
 ARG LOOM_ALPINE_MIRROR=
 RUN if [ -n "$LOOM_ALPINE_MIRROR" ]; then \
       v=$(cut -d. -f1,2 /etc/alpine-release); \
@@ -34,8 +52,10 @@ ENV HOME=/home/minio
 COPY --from=build /out/minio /usr/local/bin/minio
 COPY --from=build /src/LICENSE /src/NOTICE /usr/share/licenses/minio/
 COPY --from=build /source.tar.gz /usr/share/minio-source/source.tar.gz
-LABEL org.opencontainers.image.source=https://github.com/minio/minio \
-      org.opencontainers.image.revision=7aac2a2c5b7c882e68c1ce017d8256be2feea27f \
+LABEL org.opencontainers.image.source=https://github.com/0800x/Loom \
+      org.opencontainers.image.revision=$LOOM_BUILD_COMMIT \
+      org.opencontainers.image.version=$LOOM_RELEASE_VERSION \
+      org.loom.minio.upstream-revision=7aac2a2c5b7c882e68c1ce017d8256be2feea27f \
       org.opencontainers.image.licenses=AGPL-3.0-or-later
 USER 1000:1000
 VOLUME ["/data"]

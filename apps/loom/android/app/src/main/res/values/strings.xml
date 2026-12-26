@@ -1,2 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources><string name="app_name">Loom</string></resources>
+<resources>
+    <string name="app_name">Loom</string>
+    <string name="loom_quick_reply">Reply</string>
+    <string name="loom_stay_connected_title">Loom is connected</string>
+    <string name="loom_stay_connected_text">Listening for new messages</string>
+</resources>

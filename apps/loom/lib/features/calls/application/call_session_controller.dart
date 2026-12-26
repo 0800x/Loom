@@ -1,11 +1,12 @@
 import 'dart:async';
 
+import '../../accounts/application/account_workspace.dart';
+
 import 'package:loom_calls/loom_calls.dart';
 import 'package:loom_crypto_bridge/loom_crypto_bridge.dart';
 import 'package:loom_models/loom_models.dart';
 import 'package:loom_protocol/loom_protocol.dart';
 import 'package:flutter/widgets.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../../messaging/application/messaging_session_controller.dart';
 import '../../onboarding/application/onboarding_controller.dart';
@@ -198,7 +199,7 @@ class LoomCallSessionController extends ChangeNotifier
         return;
       }
 
-      final support = await getApplicationSupportDirectory();
+      final support = await LoomAccountWorkspace.active();
       if (_disposed) {
         await _disposeSessionOnly();
         return;
@@ -410,7 +411,7 @@ class LoomCallSessionController extends ChangeNotifier
     _incomingTimeout?.cancel();
     incomingCall = null;
     incomingPeer = null;
-    currentPeer =
+    final resolvedPeer =
         peer ??
         LoomCallPeer(
           conversationId: pending.conversationId,
@@ -419,12 +420,27 @@ class LoomCallSessionController extends ChangeNotifier
           identityId: pending.callerIdentityId,
           devices: const <LoomDeviceKeyBundle>[],
         );
+    currentPeer = resolvedPeer;
     notifyListeners();
     try {
       await engine.acceptPending(pending);
       _recordStarted(currentPeer!, engine.state);
     } catch (error) {
       errorMessage = _safeError(error);
+      // The offer is still live server-side: restoring the incoming state
+      // lets the user accept again instead of losing the call entirely.
+      if (!_disposed && incomingCall == null) {
+        incomingCall = pending;
+        incomingPeer = peer;
+        currentPeer = null;
+        final remaining = pending.expiresAt.difference(DateTime.now().toUtc());
+        if (remaining > Duration.zero) {
+          _incomingTimeout = Timer(
+            remaining,
+            () => unawaited(_expireIncoming()),
+          );
+        }
+      }
       notifyListeners();
       rethrow;
     }
@@ -618,6 +634,12 @@ class LoomCallSessionController extends ChangeNotifier
     if (callId == null || conversationId == null) {
       return;
     }
+    // Seed the timeline row once. Later lifecycle events merge onto it, and
+    // a re-seed (accept races the engine's own state events) must never
+    // downgrade an answered entry back to canceled.
+    if (_historyStore?.get(callId) != null) {
+      return;
+    }
     _historyStore?.upsert(
       LoomCallHistoryEntry(
         callId: callId,
@@ -733,6 +755,12 @@ class LoomCallSessionController extends ChangeNotifier
     required LoomCallHistoryOutcome outcome,
     required LoomCallEndReason reason,
   }) {
+    // An answered call that later loses its pending state must keep the
+    // answered row (with duration) instead of being rewritten as missed.
+    final existing = _historyStore?.get(pending.callId);
+    if (existing != null && existing.answeredAt != null) {
+      return;
+    }
     _historyStore?.upsert(
       LoomCallHistoryEntry(
         callId: pending.callId,

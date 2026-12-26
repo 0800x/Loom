@@ -1,7 +1,8 @@
 import 'dart:async';
-import 'dart:typed_data';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' show max;
+import 'dart:typed_data';
 
 import 'package:loom_crypto_bridge/loom_crypto_bridge.dart';
 import 'package:loom_models/loom_models.dart';
@@ -9,8 +10,8 @@ import 'package:loom_protocol/loom_protocol.dart';
 import 'package:loom_storage/loom_storage.dart';
 import 'package:loom_transport/loom_transport.dart';
 import 'package:flutter/widgets.dart';
-import 'package:path_provider/path_provider.dart';
 
+import '../../accounts/application/account_workspace.dart';
 import '../../onboarding/application/onboarding_controller.dart';
 import '../../messaging/application/message_content.dart';
 import '../../messaging/application/live_location_projection.dart';
@@ -25,11 +26,14 @@ class LoomGroupMessage {
     this.reply,
     this.location,
     this.createdAt,
+    this.control,
+    this.forwarded = false,
   });
   final int sequence;
   final String operationId, senderDeviceId, text;
-  final Map<String, Object?>? attachment, reply, location;
+  final Map<String, Object?>? attachment, reply, location, control;
   final DateTime? createdAt;
+  final bool forwarded;
 }
 
 /// Uses the dedicated MLS inbox/outbox. Never sends through the legacy codec.
@@ -115,6 +119,11 @@ class LoomGroupsController extends ChangeNotifier {
 
   String? activeGroupId;
   final _lastNotified = <String, int>{};
+  final _publishedReadSequence = <String, int>{};
+  final _readReceiptTarget = <String, int>{};
+  final _readReceiptSending = <String>{};
+  final groupReadReceipts =
+      <String, Map<String, ({int readCount, int totalRecipients})>>{};
   final unreadCounts = <String, int>{};
   DateTime? _packagesCheckedAt;
   LoomGroupStore? _store;
@@ -146,6 +155,13 @@ class LoomGroupsController extends ChangeNotifier {
   }
 
   void _clearProfiles() {
+    _reloadFingerprint = null;
+    _historyCache.clear();
+    _packagesCheckedAt = null;
+    _activeTimer?.cancel();
+    _activeTimer = null;
+    _polling = null;
+    _checkingActive = false;
     for (final id in _photos.keys.toList()) {
       _clearPhoto(id);
     }
@@ -204,6 +220,20 @@ class LoomGroupsController extends ChangeNotifier {
   String? get ownAccountId => onboarding.receipt?.accountId;
   int get pendingCount => _store?.outbox.length ?? 0;
 
+  /// A group bubble is confirmed only after the server returns its sequence
+  /// receipt and removes the exact durable outbox operation.
+  bool isMessagePending(String operationId) =>
+      _store?.outbox.any(
+        (pending) =>
+            pending.id == operationId && pending.path.endsWith('/messages'),
+      ) ??
+      false;
+
+  ({int readCount, int totalRecipients})? readReceiptFor(
+    String groupId,
+    String operationId,
+  ) => groupReadReceipts[groupId]?[operationId];
+
   void _guard(int epoch) {
     if (_disposed || epoch != _epoch || LoomAppLock.instance.locked) {
       throw StateError('Groups are locked');
@@ -213,25 +243,45 @@ class LoomGroupsController extends ChangeNotifier {
   Future<bool> _operation(
     Future<void> Function(int) action, {
     bool republishProfiles = false,
+    bool quiet = false,
   }) {
     final epoch = _epoch;
+    var contentChanged = false;
+    var reloadRan = false;
     final result = _tail.then((_) async {
       try {
         _guard(epoch);
-        busy = true;
-        error = null;
-        errorCode = null;
-        notifyListeners();
+        if (!quiet) {
+          busy = true;
+          error = null;
+          errorCode = null;
+          notifyListeners();
+        }
         await action(epoch);
         _guard(epoch);
-        await _reload(epoch);
+        reloadRan = true;
+        contentChanged = await _reload(epoch);
         if (republishProfiles && await _republishProfiles(epoch)) {
-          await _reload(epoch);
+          contentChanged = (await _reload(epoch)) || contentChanged;
         }
         _guard(epoch);
         return true;
       } catch (e) {
-        if (!_disposed && epoch == _epoch && !LoomAppLock.instance.locked) {
+        if (!reloadRan &&
+            epoch == _epoch &&
+            !_disposed &&
+            !LoomAppLock.instance.locked &&
+            _store != null) {
+          try {
+            contentChanged = await _reload(epoch);
+          } catch (_) {
+            /* Preserve the original failure. */
+          }
+        }
+        if (!quiet &&
+            !_disposed &&
+            epoch == _epoch &&
+            !LoomAppLock.instance.locked) {
           errorCode = e is LoomGroupProtocolException ? e.code : null;
           error = e is LoomGroupProtocolException
               ? (e.status == 404 && e.code == 'not_found'
@@ -244,8 +294,15 @@ class LoomGroupsController extends ChangeNotifier {
         return false;
       } finally {
         if (!_disposed && epoch == _epoch) {
+          final wasBusy = busy;
           busy = false;
-          notifyListeners();
+          // A quiet (periodic) cycle only fans out when the decrypted
+          // presentation actually changed, or a spinner has to be cleared.
+          // Without this gate the 5-second heartbeat rebuilds the shell and
+          // re-decrypts every group history row twice per cycle.
+          if (!quiet || contentChanged || wasBusy) {
+            notifyListeners();
+          }
         }
       }
     });
@@ -260,7 +317,7 @@ class LoomGroupsController extends ChangeNotifier {
     if (receipt == null || identity == null || endpoint == null) {
       throw StateError('Sign in first');
     }
-    final support = await getApplicationSupportDirectory();
+    final support = await LoomAccountWorkspace.active();
     _guard(epoch);
     final name = base64UrlEncode(
       utf8.encode('${identity.identityId}:${receipt.deviceId}'),
@@ -269,10 +326,11 @@ class LoomGroupsController extends ChangeNotifier {
     final store = LoomGroupStore.openFile(path);
     _store = store;
     for (final group in store.groups) {
-      _lastNotified[group.id] =
-          store.history(group.id).lastOrNull?.sequence ?? 0;
+      _lastNotified[group.id] = store.historySummary(group.id).last;
     }
     try {
+      if (await _reload(epoch)) notifyListeners();
+      _guard(epoch);
       final key = await LoomMlsStateKeyVault().open(
         identityId: identity.identityId,
         deviceId: receipt.deviceId,
@@ -365,17 +423,98 @@ class LoomGroupsController extends ChangeNotifier {
     }
   }
 
-  Future<bool> open() => _operation((epoch) async {
-    await _initialize(epoch);
-    await _session!.sync();
-    await _processJoinRequests(epoch);
-    if (_packagesCheckedAt == null ||
-        DateTime.now().toUtc().difference(_packagesCheckedAt!) >
-            const Duration(minutes: 1)) {
-      await _session!.ensureKeyPackages();
-      _packagesCheckedAt = DateTime.now().toUtc();
+  Future<bool> open({bool quiet = false}) => _operation(
+    (epoch) async {
+      await _initialize(epoch);
+      await _session!.sync();
+      await _refreshGroupReadReceipts(epoch);
+      await _processJoinRequests(epoch);
+      if (_packagesCheckedAt == null ||
+          DateTime.now().toUtc().difference(_packagesCheckedAt!) >
+              const Duration(minutes: 1)) {
+        await _session!.ensureKeyPackages();
+        _packagesCheckedAt = DateTime.now().toUtc();
+      }
+    },
+    republishProfiles: true,
+    quiet: quiet,
+  );
+  Future<void> _refreshGroupReadReceipts(int epoch) async {
+    final groupId = activeGroupId;
+    final client = _client;
+    if (groupId == null || client == null) return;
+    try {
+      final rows = await client.readReceipts(groupId);
+      _guard(epoch);
+      final current = Map<String, ({int readCount, int totalRecipients})>.of(
+        groupReadReceipts[groupId] ??
+            <String, ({int readCount, int totalRecipients})>{},
+      );
+      var changed = false;
+      for (final row in rows) {
+        final operationId = row['operationId'];
+        final readCount = row['readCount'];
+        final totalRecipients = row['totalRecipients'];
+        if (operationId is! String ||
+            readCount is! int ||
+            totalRecipients is! int) {
+          continue;
+        }
+        final receipt = (
+          readCount: readCount.clamp(0, totalRecipients).toInt(),
+          totalRecipients: totalRecipients,
+        );
+        if (current[operationId] != receipt) {
+          current[operationId] = receipt;
+          changed = true;
+        }
+      }
+      if (changed) {
+        groupReadReceipts[groupId] = Map.unmodifiable(current);
+        notifyListeners();
+      }
+    } catch (_) {
+      // Read receipts are a presentation enhancement; the durable inbox and
+      // message delivery remain usable if this endpoint is temporarily offline.
     }
-  }, republishProfiles: true);
+  }
+
+  void _queueGroupReadReceipt(String groupId, int throughSequence) {
+    if (_disposed ||
+        LoomAppLock.instance.locked ||
+        _client == null ||
+        throughSequence < 1) {
+      return;
+    }
+    _readReceiptTarget[groupId] = max(
+      _readReceiptTarget[groupId] ?? 0,
+      throughSequence,
+    );
+    if (_readReceiptTarget[groupId]! <=
+            (_publishedReadSequence[groupId] ?? 0) ||
+        !_readReceiptSending.add(groupId)) {
+      return;
+    }
+    final epoch = _epoch;
+    unawaited(() async {
+      try {
+        while (!_disposed && epoch == _epoch && !LoomAppLock.instance.locked) {
+          final target = _readReceiptTarget[groupId] ?? 0;
+          if (target <= (_publishedReadSequence[groupId] ?? 0)) break;
+          final client = _client;
+          if (client == null) break;
+          await client.markRead(groupId, target);
+          _guard(epoch);
+          _publishedReadSequence[groupId] = target;
+        }
+      } catch (_) {
+        // The next active-chat refresh retries the latest monotonic cursor.
+      } finally {
+        _readReceiptSending.remove(groupId);
+      }
+    }());
+  }
+
   Future<void> _processJoinRequests(int epoch) async {
     for (final group in List<LoomGroupState>.of(_store!.groups)) {
       final actor = group.members
@@ -420,7 +559,11 @@ class LoomGroupsController extends ChangeNotifier {
           if (_store!.outbox.isNotEmpty) break;
         }
       }
-      joinRequests[group.id] = await _client!.joinRequests(group.id);
+      if (requests.any((r) => r['status'] == 'approved')) {
+        final updated = await _client!.joinRequests(group.id);
+        _guard(epoch);
+        joinRequests[group.id] = updated;
+      }
     }
   }
 
@@ -530,6 +673,7 @@ class LoomGroupsController extends ChangeNotifier {
       '',
       'start',
       'join',
+      'preferences',
       'heartbeat',
       'leave',
       'control',
@@ -546,14 +690,48 @@ class LoomGroupsController extends ChangeNotifier {
     return result;
   }
 
+  Timer? _activeTimer;
+  bool _checkingActive = false;
+  Future<bool>? _polling;
+
   Future<bool> synchronize() {
-    if (busy || LoomAppLock.instance.locked) return Future.value(false);
-    return open();
+    if (busy || _disposed || LoomAppLock.instance.locked) {
+      return Future.value(false);
+    }
+    final pending = _polling;
+    if (pending != null) return pending;
+    final generation = _epoch;
+    return _polling = open(quiet: true).whenComplete(() {
+      if (generation == _epoch) _polling = null;
+    });
   }
 
   void setActiveGroup(String? id) {
+    if (activeGroupId == id) return;
+    _activeTimer?.cancel();
     activeGroupId = id;
-    if (id != null) markGroupRead(id);
+    if (id == null) return;
+    markGroupRead(id);
+    _activeTimer = Timer.periodic(const Duration(milliseconds: 1600), (_) {
+      if (_disposed ||
+          !ready ||
+          busy ||
+          _checkingActive ||
+          _polling != null ||
+          LoomAppLock.instance.locked ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        return;
+      }
+      final generation = _epoch;
+      _checkingActive = true;
+      unawaited(
+        _operation((epoch) async {
+          if (activeGroupId == id) await _session!.syncGroup(id);
+        }, quiet: true).whenComplete(() {
+          if (generation == _epoch) _checkingActive = false;
+        }),
+      );
+    });
   }
 
   /// Explicit Mark as read must not turn a closed chat into an active watcher.
@@ -561,20 +739,94 @@ class LoomGroupsController extends ChangeNotifier {
     if (_store == null || LoomAppLock.instance.locked) return;
     final latest = messages[id]?.lastOrNull?.sequence ?? 0;
     _store!.markRead(id, latest);
+    _queueGroupReadReceipt(id, latest);
     unreadCounts[id] = 0;
     onRead?.call(id);
   }
 
-  Future<void> _reload(int epoch) async {
+  /// Signature of the raw inputs [_reload] derives its state from. History
+  /// rows are append-only with a (group, sequence) primary key, so per-group
+  /// row count plus boundary sequences fully determine the decrypted result.
+  String _storeFingerprint() {
+    final store = _store;
+    if (store == null) return '';
+    final buffer = StringBuffer();
+    for (final group in store.groups) {
+      final history = store.historySummary(group.id);
+      buffer
+        ..write('#')
+        ..write(group.id)
+        ..write(':')
+        ..write(group.title)
+        ..write(':')
+        ..write(group.members.length)
+        ..write(':')
+        ..write(group.revision)
+        ..write(':')
+        ..write(group.epoch)
+        ..write(':')
+        ..write(history.count)
+        ..write(':')
+        ..write(history.first)
+        ..write(':')
+        ..write(history.last)
+        ..write(':')
+        ..write(store.readSequence(group.id))
+        ..write(':')
+        ..write(jsonEncode(joinRequests[group.id]));
+    }
+    buffer
+      ..write('~')
+      ..write(store.outbox.length)
+      ..write(':')
+      ..write(ownDeviceId ?? '');
+    return buffer.toString();
+  }
+
+  String? _reloadFingerprint;
+  final _historyCache =
+      <String, ({int count, int last, List<LoomGroupMessage> rows})>{};
+
+  Future<bool> _reload(int epoch) async {
     final identity = onboarding.committedIdentity;
-    if (_store == null || identity == null) return;
+    if (_store == null || identity == null) return false;
+    // The 5-second heartbeat used to decrypt every history row of every
+    // group even with zero new events. Groups are append-only, so an
+    // unchanged store fingerprint guarantees the same decrypted output.
+    final fingerprint = _storeFingerprint();
+    if (fingerprint == _reloadFingerprint) {
+      return false;
+    }
     final catalogue = _store!.groups,
         next = <String, List<LoomGroupMessage>>{},
         profiles = <String, LoomGroupProfile>{},
         profileEpochs = <String, int>{};
+    final staged =
+        <String, ({int count, int last, List<LoomGroupMessage> rows})>{};
     for (final group in catalogue) {
-      final rows = <LoomGroupMessage>[];
-      for (final entry in _store!.history(group.id)) {
+      final summary = _store!.historySummary(group.id);
+      var cache = _historyCache[group.id];
+      var entries = _store!.history(group.id, after: cache?.last ?? -1);
+      if (cache != null &&
+          (cache.count + entries.length != summary.count ||
+              summary.last < cache.last)) {
+        cache = null;
+        entries = _store!.history(group.id);
+      }
+      if (cache != null && _profiles.containsKey(group.id)) {
+        profiles[group.id] = _profiles[group.id]!;
+        profileEpochs[group.id] = _profileEpochs[group.id]!;
+      }
+      if (cache != null &&
+          entries.isEmpty &&
+          messages.containsKey(group.id) &&
+          activeGroupId != group.id) {
+        staged[group.id] = cache;
+        next[group.id] = messages[group.id]!;
+        continue;
+      }
+      final rows = <LoomGroupMessage>[...?cache?.rows];
+      for (final entry in entries) {
         final text = await historyCodec.decryptText(
           identityId: identity.identityId,
           conversationId: 'mls-history:${group.id}',
@@ -597,12 +849,26 @@ class LoomGroupsController extends ChangeNotifier {
           }
           continue;
         }
+        // Encrypted control documents (react/edit/delete/typing) ride in the
+        // content map. They are kept in the row list so the merge step can
+        // fold them onto their targets, but they never display directly.
+        Map<String, Object?>? control;
+        if (content['control'] is Map) {
+          control = Map<String, Object?>.from(content['control'] as Map);
+        } else if (LoomMessageControl.tryParse(content) != null) {
+          // Content documents without a text field that parse as pure control
+          // blocks are treated as malformed and skipped.
+          continue;
+        }
+        final forwarded = content['forwarded'];
         rows.add(
           LoomGroupMessage(
             entry.sequence,
             payload['operationId'] as String,
             payload['senderDeviceId'] as String,
-            content['text'] as String? ?? 'Unsupported group content',
+            control != null
+                ? ''
+                : content['text'] as String? ?? 'Unsupported group content',
             location: LoomMessageContent.decode(
               LoomMessageContent(
                 location: content['location'] == null
@@ -630,9 +896,12 @@ class LoomGroupsController extends ChangeNotifier {
                       ),
                     ).encode(),
                   ).attachment,
+            control: control,
+            forwarded: forwarded == true,
           ),
         );
       }
+      staged[group.id] = (count: summary.count, last: summary.last, rows: rows);
       final projected = projectLoomLiveLocations<LoomGroupMessage>(
         rows,
         location: (m) => m.location,
@@ -652,16 +921,23 @@ class LoomGroupsController extends ChangeNotifier {
       final lastRead = _store!.readSequence(group.id);
       unreadCounts[group.id] = projected
           .where(
-            (m) => m.sequence > lastRead && m.senderDeviceId != ownDeviceId,
+            (m) =>
+                m.sequence > lastRead &&
+                m.senderDeviceId != ownDeviceId &&
+                m.control == null,
           )
           .length;
       final newest = projected.lastOrNull?.sequence ?? 0;
       final previous = _lastNotified[group.id] ?? 0;
       if (activeGroupId == group.id) {
         _store!.markRead(group.id, newest);
+        _queueGroupReadReceipt(group.id, newest);
         unreadCounts[group.id] = 0;
       } else if (projected.any(
-        (m) => m.sequence > previous && m.senderDeviceId != ownDeviceId,
+        (m) =>
+            m.sequence > previous &&
+            m.senderDeviceId != ownDeviceId &&
+            m.control == null,
       )) {
         onIncoming?.call(group.id, group.title);
       }
@@ -684,6 +960,11 @@ class LoomGroupsController extends ChangeNotifier {
       ..addAll(profileEpochs);
     groups = List.unmodifiable(catalogue);
     messages = Map.unmodifiable(next);
+    _historyCache
+      ..clear()
+      ..addAll(staged);
+    _reloadFingerprint = fingerprint;
+    return true;
   }
 
   Future<String?> create(String title, List<String> addresses) async {
@@ -739,24 +1020,52 @@ class LoomGroupsController extends ChangeNotifier {
 
   Future<bool> send(String id, String text) =>
       sendContent(id, LoomMessageContent(text: text.trim()));
+
+  /// Durable encrypted control (react/edit/delete-for-everyone). Shares the
+  /// message outbox so it survives restarts exactly like a normal send.
+  Future<bool> sendControl(String id, LoomMessageControl control) =>
+      sendContent(id, LoomMessageContent(control: control));
+
+  /// Ephemeral typing signal. Fire-and-forget at the UI layer: not shown in
+  /// conversation history. MLS transport may retain its encrypted outbox entry
+  /// until the server confirms delivery.
+  Future<void> sendTyping(String id) async {
+    try {
+      if (_session == null) return;
+      await _session!.sendEphemeral(id, {
+        'control': const LoomMessageControl.typing().toMap(),
+      });
+    } catch (_) {
+      // Typing is best-effort by design.
+    }
+  }
+
   Future<bool> sendContent(String id, LoomMessageContent content) =>
       _operation((epoch) async {
-        if ((content.text.trim().isEmpty &&
+        if (content.control == null &&
+            (content.text.trim().isEmpty &&
                 content.attachment == null &&
-                content.location == null) ||
-            utf8.encode(content.encode()).length > 32000) {
+                content.location == null)) {
+          throw ArgumentError('Message must be 1..32000 bytes');
+        }
+        if (utf8.encode(content.encode()).length > 32000) {
           throw ArgumentError('Message must be 1..32000 bytes');
         }
         LoomMessageContent.decode(content.encode());
         final payload = <String, Object?>{
-          'text': content.text,
-          if (content.attachment != null) 'attachment': content.attachment,
-          if (content.reply != null) 'reply': content.reply,
-          if (content.location != null) 'location': content.location,
+          if (content.control != null) ...<String, Object?>{
+            'control': content.control!.toMap(),
+          } else ...<String, Object?>{
+            'text': content.text,
+            if (content.attachment != null) 'attachment': content.attachment,
+            if (content.reply != null) 'reply': content.reply,
+            if (content.location != null) 'location': content.location,
+            if (content.forwarded) 'forwarded': true,
+          },
         };
         await _initialize(epoch);
         final recoveringSame = await _pendingContentMatches(id, payload, epoch);
-        await _session!.sync();
+        await _session!.syncGroup(id);
         _guard(epoch);
         if (!recoveringSame) await _session!.send(id, payload);
         if (_drafts[id]?.trim() == content.text.trim()) _drafts.remove(id);
@@ -833,6 +1142,10 @@ class LoomGroupsController extends ChangeNotifier {
     _memberAddresses.clear();
     _profileLoads.clear();
     _lastNotified.clear();
+    _publishedReadSequence.clear();
+    _readReceiptTarget.clear();
+    _readReceiptSending.clear();
+    groupReadReceipts.clear();
     _session?.close();
     _session = null;
     _client?.close();
@@ -884,9 +1197,8 @@ class LoomGroupsScope extends InheritedNotifier<LoomGroupsController> {
     required super.child,
     super.key,
   }) : super(notifier: controller);
-  static LoomGroupsController of(BuildContext context) => context
-      .dependOnInheritedWidgetOfExactType<LoomGroupsScope>()!
-      .notifier!;
+  static LoomGroupsController of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<LoomGroupsScope>()!.notifier!;
   static LoomGroupsController? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<LoomGroupsScope>()?.notifier;
 }

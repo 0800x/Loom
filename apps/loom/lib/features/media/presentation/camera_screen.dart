@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:camera/camera.dart';
 import 'package:loom_crypto_bridge/loom_crypto_bridge.dart';
 import 'package:loom_design/loom_design.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -165,6 +166,25 @@ class _CameraScreenState extends State<LoomCameraScreen>
     }
   }
 
+  /// Deep-link into the OS app-settings page after a permission denial.
+  Future<void> _openSystemSettings() async {
+    try {
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        await launchUrl(
+          Uri.parse('app-settings:'),
+          mode: LaunchMode.externalApplication,
+        );
+      } else {
+        await launchUrl(
+          Uri.parse('package:app.loom.messenger'),
+          mode: LaunchMode.externalApplication,
+        );
+      }
+    } catch (_) {
+      // The OS may refuse the deep link; the retry button still works.
+    }
+  }
+
   Future<void> _release() async {
     ++_epoch;
     _timer?.cancel();
@@ -190,20 +210,30 @@ class _CameraScreenState extends State<LoomCameraScreen>
     }
   }
 
+  bool _switching = false;
+
   Future<void> _switch() async {
-    if (_busy || _recording) {
+    // The release/initialize gap leaves _busy false, so the switch itself
+    // needs its own reentrancy latch; a locked app must not flip lenses
+    // either (initialize re-checks, but never start the dance).
+    if (_busy || _switching || _recording || LoomAppLock.instance.locked) {
       return;
     }
-    await _release();
-    _front = !_front;
-    if (mounted) {
-      await _initialize();
+    _switching = true;
+    try {
+      await _release();
+      _front = !_front;
+      if (mounted) {
+        await _initialize();
+      }
+    } finally {
+      _switching = false;
     }
   }
 
   Future<void> _flash() async {
     final camera = _camera;
-    if (camera == null || _busy) {
+    if (camera == null || _busy || _switching) {
       return;
     }
     try {
@@ -230,7 +260,7 @@ class _CameraScreenState extends State<LoomCameraScreen>
 
   Future<void> _shutter() async {
     final camera = _camera;
-    if (camera == null || _busy || LoomAppLock.instance.locked) {
+    if (camera == null || _busy || _switching || LoomAppLock.instance.locked) {
       return;
     }
     final epoch = _epoch;
@@ -449,15 +479,49 @@ class _CameraScreenState extends State<LoomCameraScreen>
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                tr(
-                                  context,
-                                  'Camera unavailable. Check permissions.',
-                                  'دوربین در دسترس نیست؛ مجوزها را بررسی کنید.',
-                                ),
+                                _error == 'CameraAccessDenied'
+                                    ? tr(
+                                        context,
+                                        'Camera access is denied. Allow the camera for Loom in system settings.',
+                                        'دسترسی دوربین رد شده؛ در تنظیمات سیستم به لوم اجازهٔ دوربین بدهید.',
+                                      )
+                                    : tr(
+                                        context,
+                                        'Camera unavailable. Check permissions.',
+                                        'دوربین در دسترس نیست؛ مجوزها را بررسی کنید.',
+                                      ),
+                                textAlign: TextAlign.center,
                               ),
-                              TextButton(
-                                onPressed: _initialize,
-                                child: Text(tr(context, 'Retry', 'تلاش مجدد')),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  TextButton(
+                                    onPressed: _initialize,
+                                    child: Text(
+                                      tr(context, 'Retry', 'تلاش مجدد'),
+                                    ),
+                                  ),
+                                  if (_error == 'CameraAccessDenied' &&
+                                      !kIsWeb &&
+                                      (defaultTargetPlatform ==
+                                              TargetPlatform.android ||
+                                          defaultTargetPlatform ==
+                                              TargetPlatform.iOS))
+                                    TextButton(
+                                      key: const ValueKey(
+                                        'open-camera-settings',
+                                      ),
+                                      onPressed: () =>
+                                          unawaited(_openSystemSettings()),
+                                      child: Text(
+                                        tr(
+                                          context,
+                                          'Open settings',
+                                          'باز کردن تنظیمات',
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
                             ],
                           ))
@@ -522,98 +586,115 @@ class _CameraScreenState extends State<LoomCameraScreen>
           SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  IconButton(
-                    tooltip: _recording
-                        ? tr(context, 'Cancel recording', 'لغو ضبط')
-                        : tr(context, 'Switch camera', 'تعویض دوربین'),
-                    onPressed: _recording && !_busy
-                        ? _cancelRecording
-                        : _devices.length > 1 && !_recording && !_busy
-                        ? _switch
-                        : null,
-                    icon: Icon(
-                      _recording
-                          ? LoomIcons.close_rounded
-                          : LoomIcons.cameraswitch_outlined,
-                    ),
-                  ),
-                  Semantics(
-                    button: true,
-                    label: tr(
-                      context,
-                      _recording ? 'Stop recording' : 'Capture',
-                      _recording ? 'توقف ضبط' : 'ثبت',
-                    ),
-                    child: GestureDetector(
-                      onLongPressStart: _video ? _beginHeld : null,
-                      onLongPressMoveUpdate: _video ? _moveHeld : null,
-                      onLongPressEnd: _video ? (_) => _endHeld() : null,
-                      onLongPressCancel: _video
-                          ? () {
-                              if (_held) unawaited(_cancelRecording());
-                            }
-                          : null,
-                      onTap: camera != null && !_busy ? _shutter : null,
-                      child: Container(
-                        width: 76,
-                        height: 76,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: context.loom.primary,
-                            width: 3,
-                          ),
+              padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
+              child: LoomGlassSurface(
+                strength: LoomGlassStrength.strong,
+                radius: 34,
+                liveBackdrop: true,
+                tint: const Color(0xFF000000),
+                child: Material(
+                  type: MaterialType.transparency,
+                  borderRadius: BorderRadius.circular(34),
+                  clipBehavior: Clip.antiAlias,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      IconButton(
+                        tooltip: _recording
+                            ? tr(context, 'Cancel recording', 'لغو ضبط')
+                            : tr(context, 'Switch camera', 'تعویض دوربین'),
+                        onPressed: _recording && !_busy
+                            ? _cancelRecording
+                            : _devices.length > 1 && !_recording && !_busy
+                            ? _switch
+                            : null,
+                        icon: Icon(
+                          _recording
+                              ? LoomIcons.close_rounded
+                              : LoomIcons.cameraswitch_outlined,
                         ),
-                        child: Center(
+                      ),
+                      Semantics(
+                        button: true,
+                        label: tr(
+                          context,
+                          _recording ? 'Stop recording' : 'Capture',
+                          _recording ? 'توقف ضبط' : 'ثبت',
+                        ),
+                        child: GestureDetector(
+                          onLongPressStart: _video ? _beginHeld : null,
+                          onLongPressMoveUpdate: _video ? _moveHeld : null,
+                          onLongPressEnd: _video ? (_) => _endHeld() : null,
+                          onLongPressCancel: _video
+                              ? () {
+                                  if (_held) unawaited(_cancelRecording());
+                                }
+                              : null,
+                          onTap: camera != null && !_busy ? _shutter : null,
                           child: Container(
-                            width: _recording ? 30 : 60,
-                            height: _recording ? 30 : 60,
+                            width: 76,
+                            height: 76,
                             decoration: BoxDecoration(
-                              color: _video
-                                  ? context.loom.critical
-                                  : context.loom.primary,
-                              borderRadius: BorderRadius.circular(
-                                _recording ? 8 : 30,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: context.loom.primary,
+                                width: 3,
+                              ),
+                            ),
+                            child: Center(
+                              child: Container(
+                                width: _recording ? 30 : 60,
+                                height: _recording ? 30 : 60,
+                                decoration: BoxDecoration(
+                                  color: _video
+                                      ? context.loom.critical
+                                      : context.loom.primary,
+                                  borderRadius: BorderRadius.circular(
+                                    _recording ? 8 : 30,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                  if (!widget.videoNote && !_recording)
-                    TextButton(
-                      onPressed: _busy
-                          ? null
-                          : () async {
-                              await _release();
-                              if (!mounted) return;
-                              _video = !_video;
-                              await _initialize();
-                            },
-                      child: Text(
-                        tr(
-                          context,
-                          _video ? 'Video ▾' : 'Photo ▾',
-                          _video ? 'ویدیو ▾' : 'عکس ▾',
-                        ),
-                      ),
-                    )
-                  else
-                    Text(
-                      _recording
-                          ? '${_seconds ~/ 60}:${(_seconds % 60).toString().padLeft(2, '0')}'
-                          : tr(
+                      if (!widget.videoNote && !_recording)
+                        FilledButton.tonalIcon(
+                          onPressed: _busy
+                              ? null
+                              : () async {
+                                  await _release();
+                                  if (!mounted) return;
+                                  _video = !_video;
+                                  await _initialize();
+                                },
+                          icon: Icon(
+                            _video
+                                ? LoomIcons.videocam_outlined
+                                : LoomIcons.camera_alt_outlined,
+                            size: 18,
+                          ),
+                          label: Text(
+                            tr(
                               context,
                               _video ? 'Video' : 'Photo',
                               _video ? 'ویدیو' : 'عکس',
                             ),
-                    ),
-                ],
+                          ),
+                        )
+                      else
+                        Text(
+                          _recording
+                              ? '${_seconds ~/ 60}:${(_seconds % 60).toString().padLeft(2, '0')}'
+                              : tr(
+                                  context,
+                                  _video ? 'Video' : 'Photo',
+                                  _video ? 'ویدیو' : 'عکس',
+                                ),
+                        ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),

@@ -25,6 +25,7 @@ class LoomHoldRecordAction extends StatelessWidget {
       LongPressGestureRecognizer:
           GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
             () => LongPressGestureRecognizer(
+              // Gesture threshold (hold to record), not an animation.
               duration: const Duration(milliseconds: 200),
             ),
             (r) => r

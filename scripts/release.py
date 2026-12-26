@@ -37,6 +37,9 @@ def preflight():
     v = version()
     if v.get('protocolNamespace') != 'Loom' or v.get('compatibilityEpoch') != 1 or v.get('acceptsEarlierNamespace') is not False:
         raise ValueError('Unexpected protocol compatibility epoch')
+    workflow_version = os.getenv('LOOM_VERSION')
+    if workflow_version and workflow_version != v['version']:
+        raise ValueError(f'Workflow version mismatch: {workflow_version} != {v["version"]}')
     expected = v['components']
     for key, path in [('client', 'apps/loom/pubspec.yaml'), ('nodeUi', 'apps/loom_node_ui/pubspec.yaml')]:
         actual = re.search(r'^version:\s*(\S+)', (ROOT / path).read_text(), re.M).group(1)
@@ -47,7 +50,7 @@ def preflight():
     actual = re.search(r'const version = "([^"]+)"', (ROOT / 'tools/loom_node_manager/main.go').read_text()).group(1)
     if actual != expected['terminalManager']:
         raise ValueError('Manager version mismatch')
-    if v['version'] != '0.1.0-alpha.1' or v['published'] is not False:
+    if v.get('channel') != 'alpha' or not re.fullmatch(r'(?:0|[1-9]\d*)\.\d+\.\d+(?:-alpha\.\d+)?', v['version']) or v['published'] is not False:
         raise ValueError('Unexpected alpha release metadata')
     if 'GNU GENERAL PUBLIC LICENSE' not in (ROOT / 'LICENSE').read_text():
         raise ValueError('GPL license missing')

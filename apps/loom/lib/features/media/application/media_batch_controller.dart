@@ -22,6 +22,7 @@ class MediaBatchController<T> extends MediaDraftNotifier {
       _pending.remove(id);
     } else {
       if (_pending.length >= limit) return false;
+      if (_pending.isEmpty) captionSent = false;
       _pending[id] = item;
     }
     error = null;
@@ -32,6 +33,15 @@ class MediaBatchController<T> extends MediaDraftNotifier {
   void remove(String id) {
     if (!sending) {
       _pending.remove(id);
+      _notify();
+    }
+  }
+
+  /// Swaps the payload of a pending id in place, keeping the selection order.
+  /// Used when an editor replaces the backing file of a picked item.
+  void replace(String id, T item) {
+    if (!sending && !_disposed && _pending.containsKey(id)) {
+      _pending[id] = item;
       _notify();
     }
   }

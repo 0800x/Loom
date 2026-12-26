@@ -56,8 +56,22 @@ class LoomAppLockBridge(private val activity: Activity) {
         }
     }
 
-    fun onResume() { trace("activity_resumed") }
-    fun onPause() { trace("activity_paused") }
+    private var epoch = 0L
+    private var pinBusy = false
+    private var deviceProofUntil = 0L
+    private var resumed = false
+    private var deadline = 0L
+    private val expire = Runnable { if (deadline != 0L) lock() }
+    private val delaySeconds get() = prefs.getInt("delay", 0).takeIf { it in listOf(0, 30, 60, 300) } ?: 0
+
+    fun onResume() {
+        resumed = true
+        if (deadline != 0L && android.os.SystemClock.elapsedRealtime() >= deadline) lock()
+        mainHandler.removeCallbacks(expire)
+        deadline = 0L
+        trace("activity_resumed")
+    }
+    fun onPause() { resumed = false; trace("activity_paused") }
 
     fun handle(call: MethodCall, result: MethodChannel.Result) {
         try {
@@ -83,10 +97,19 @@ class LoomAppLockBridge(private val activity: Activity) {
                 }
                 "enable" -> authenticate(true, call.argument<String>("title") ?: "Unlock Loom", result)
                 "unlock" -> authenticate(false, call.argument<String>("title") ?: "Unlock Loom", result)
-                "lock" -> { lock(); result.success(null) }
+                "unlockPin" -> pinOperation(call, false, result)
+            "setPin" -> pinOperation(call, true, result)
+            "preferences" -> {
+                check(enabled && resumed && !locked && !pinBusy && prompt == null)
+                val delay = call.argument<Int>("delay") ?: error("invalid_delay")
+                require(delay in listOf(0, 30, 60, 300))
+                check(prefs.edit().putInt("delay", delay).putBoolean("automatic", call.argument<Boolean>("automatic") == true).commit())
+                result.success(null)
+            }
+            "lock" -> { lock(); result.success(null) }
                 "disable" -> {
                     check(enabled && vaultKey != null && prompt == null) { "vault_locked" }
-                    check(prefs.edit().remove("capsule").commit()) { "vault_persist_failed" }
+                    check(prefs.edit().clear().commit()) { "vault_persist_failed" }
                     lock()
                     KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(ALIAS)
                     secureWindow(false)
@@ -145,7 +168,8 @@ class LoomAppLockBridge(private val activity: Activity) {
             }
         }
         secureWindow(enabled)
-        return mapOf("available" to (reason == "ready"), "reason" to reason, "enabled" to enabled, "locked" to locked)
+        return mapOf("available" to (reason == "ready"), "reason" to reason, "enabled" to enabled, "locked" to locked,
+            "pin" to prefs.contains("pin"), "automatic" to prefs.getBoolean("automatic", false), "delay" to delaySeconds)
     }
 
     fun onStop() {
@@ -157,7 +181,15 @@ class LoomAppLockBridge(private val activity: Activity) {
         // The OS credential prompt and its successful handoff can both stop the
         // Activity briefly. Keep the key only until Flutter confirms resumed;
         // a bounded timeout below still fails closed if that ACK never arrives.
-        if (prompt == null && !authHandoffPending) lock()
+        epoch++
+        if (prompt == null && !authHandoffPending) {
+            if (delaySeconds == 0 || locked || pinBusy) lock()
+            else if (enabled && deadline == 0L) {
+                val timeout = delaySeconds * 1000L
+                deadline = android.os.SystemClock.elapsedRealtime() + timeout
+                mainHandler.postDelayed(expire, timeout)
+            }
+        }
     }
 
     private fun beginAuthHandoff() {
@@ -172,6 +204,10 @@ class LoomAppLockBridge(private val activity: Activity) {
     }
 
     fun lock() {
+        epoch++
+        deadline = 0L
+        mainHandler.removeCallbacks(expire)
+        deviceProofUntil = 0L
         trace("vault_lock")
         completeAuthHandoff()
         vaultKey?.fill(0)
@@ -181,9 +217,9 @@ class LoomAppLockBridge(private val activity: Activity) {
 
     fun dispose() { prompt?.cancel(); prompt = null; lock(); onLocked = null }
 
-    private fun secureWindow(secure: Boolean) {
-        if (secure) activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        else activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    private fun secureWindow(@Suppress("UNUSED_PARAMETER") secure: Boolean) {
+        // Recovery/onboarding are sensitive even when optional App Lock is off.
+        activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
 
     private fun key(create: Boolean): SecretKey {
@@ -203,10 +239,70 @@ class LoomAppLockBridge(private val activity: Activity) {
         }
     }
 
+    private fun resetAttempts() = prefs.edit().remove("tries").remove("next")
+
+    private fun pinOperation(call: MethodCall, create: Boolean, result: MethodChannel.Result) {
+        check(enabled && resumed && !pinBusy && prompt == null && !authHandoffPending && locked != create)
+        val digits = call.argument<ByteArray>("pin") ?: error("invalid_pin")
+        var transferred = false
+        try {
+            if (create) {
+                check(deviceProofUntil > android.os.SystemClock.elapsedRealtime())
+                deviceProofUntil = 0L
+            }
+            if (create && digits.isEmpty()) {
+                check(resetAttempts().remove("pin").commit())
+                result.success(true)
+                return
+            }
+            require((digits.size == 4 || digits.size == 6) && digits.all { it.toInt() in 0..9 })
+            if (!create) {
+                val attempts = prefs.getInt("tries", 0)
+                val now = System.currentTimeMillis()
+                if (attempts >= 10 || now < prefs.getLong("next", 0L)) {
+                    result.error("pin_wait", "Use device authentication.", null)
+                    return
+                }
+                // Persist before attempting, including across process death.
+                val delay = if (attempts < 2) 0L else 5000L shl (attempts - 2)
+                check(prefs.edit().putInt("tries", attempts + 1).putLong("next", now + delay).commit())
+            }
+            val data = if (create) vaultKey!!.copyOf() else Base64.decode(prefs.getString("pin", null), Base64.NO_WRAP)
+            val token = epoch
+            pinBusy = true
+            kotlin.concurrent.thread(name = "Loom local unlock") {
+                val transformed = try { runCatching { LoomPin.transform(digits, data, create) } }
+                    finally { digits.fill(0); data.fill(0) }
+                mainHandler.post {
+                    pinBusy = false
+                    val bytes = transformed.getOrNull()
+                    try {
+                        if (epoch != token || !resumed || !enabled) result.success(false)
+                        else if (transformed.exceptionOrNull() is AEADBadTagException) {
+                            result.error("wrong_pin", "PIN rejected.", null)
+                        } else {
+                            check(bytes != null)
+                            if (create) {
+                                check(resetAttempts().putString("pin", Base64.encodeToString(bytes, Base64.NO_WRAP)).commit())
+                            } else {
+                                check(bytes.size == 32 && resetAttempts().commit())
+                                vaultKey = bytes.copyOf()
+                                beginAuthHandoff()
+                            }
+                            result.success(true)
+                        }
+                    } catch (e: Exception) { reportFailure(result, e) }
+                    finally { bytes?.fill(0) }
+                }
+            }
+            transferred = true
+        } finally { if (!transferred) digits.fill(0) }
+    }
+
     private fun authenticate(create: Boolean, title: String, result: MethodChannel.Result) {
         trace(if (create) "enable_native_start" else "unlock_native_start")
         check(Build.VERSION.SDK_INT >= 30) { "vault_unsupported" }
-        check(prompt == null && !authHandoffPending) { "vault_prompt_busy" }
+        check(!pinBusy && prompt == null && !authHandoffPending) { "vault_prompt_busy" }
         if (create && enabled) { result.success(false); return }
         if (!create && !enabled) { result.success(true); return }
         val capsule = if (create) null else Base64.decode(prefs.getString("capsule", null), Base64.NO_WRAP)
@@ -260,6 +356,8 @@ class LoomAppLockBridge(private val activity: Activity) {
                                 vaultKey?.fill(0)
                                 vaultKey = opened
                             }
+                            if (prefs.contains("tries")) check(resetAttempts().commit())
+                            deviceProofUntil = android.os.SystemClock.elapsedRealtime() + AUTH_HANDOFF_TIMEOUT_MS
                             beginAuthHandoff()
                             trace("vault_key_ready")
                             secureWindow(true)

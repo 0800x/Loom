@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:loom_design/loom_design.dart';
 import 'package:loom_next/features/messaging/application/media_preparation.dart';
 import 'package:loom_next/features/messaging/application/message_content.dart';
@@ -44,12 +45,15 @@ void main() {
       'https://example.com/a',
     );
   });
-  test('does not activate email, chat addresses or non-web schemes', () {
+  test('activates chat addresses but not email or non-web schemes', () {
+    final links = loomDetectLinks(
+      'user@example.com @alice:loom.example.org javascript:example.com file://example.org https://user:pass@example.org',
+    );
+    expect(links, hasLength(1));
+    expect(links.single.uri.scheme, 'loom-mention');
     expect(
-      loomDetectLinks(
-        'user@example.com @alice:loom.example.org javascript:example.com file://example.org https://user:pass@example.org',
-      ),
-      isEmpty,
+      Uri.decodeComponent(links.single.uri.path),
+      '@alice:loom.example.org',
     );
   });
   test(

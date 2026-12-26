@@ -1,14 +1,17 @@
+import { RateLimitError } from '../security/rate_limiter.ts';
+import { BoundedMap } from '../security/bounded_map.ts';
 import type { LoomNodeConfig } from '../config/config.ts';
 import type { SessionInfo } from '../storage/sqlite_store.ts';
 import { GroupStore } from '../groups/group_store.ts';
 import { LiveKitGroupCallMedia, type GroupCallMedia } from './group_call_media.ts';
-import {callError,callMember,callPermission,controlGroupCall,heartbeatGroupCall,joinGroupCall,leaveGroupCall,publicGroupCall,refreshCallAuthority,requireActiveCall,startGroupCall,type GroupCallAuthority} from './group_call_policy.ts';
+import {isCallAdmin,callError,callMember,callPermission,controlGroupCall,heartbeatGroupCall,joinGroupCall,leaveGroupCall,publicGroupCall,refreshCallAuthority,requireActiveCall,startGroupCall,type GroupCallAuthority} from './group_call_policy.ts';
 export type GroupCallAdmission={groupId:string;callId:string;participantId:string;room:string;upstreamToken:string};
 export class GroupCallService {
   readonly enabled:boolean;readonly media?:GroupCallMedia;
   private config:LoomNodeConfig;private groups:GroupStore;private clock:()=>number;
-  private queues=new Map<string,Promise<void>>();private applied=new Map<string,string>();
+  private queues=new Map<string,Promise<void>>();private applied=new BoundedMap<string,string>(10000);
   private eventIds=new Map<string,number>();private timer?:NodeJS.Timeout;private stopped=false;private ticking=false;
+  private pendingControls=0;private perGroupControls=new Map<string,number>();
   onRevoke?:(room:string,participant?:string)=>void;
   constructor(config:LoomNodeConfig,groups:GroupStore,options:{media?:GroupCallMedia;clock?:()=>number;timers?:boolean}={}){
     this.config=config;this.groups=groups;this.clock=options.clock??Date.now;
@@ -19,14 +22,29 @@ export class GroupCallService {
   stop(){this.stopped=true;if(this.timer)clearInterval(this.timer);}
   async close(){this.stop();await Promise.all([...this.queues.values()]);}
   private serial<T>(id:string,action:()=>Promise<T>):Promise<T>{
-    const result=(this.queues.get(id)??Promise.resolve()).then(action),done=result.then(()=>{},()=>{});
+    const perGroup=this.perGroupControls.get(id)??0;
+    if(this.pendingControls>=512||perGroup>=32)return Promise.reject(new RateLimitError(1));
+    this.pendingControls++;this.perGroupControls.set(id,perGroup+1);
+    const result=(this.queues.get(id)??Promise.resolve()).then(action).finally(()=>{
+      this.pendingControls--;const remaining=(this.perGroupControls.get(id)??1)-1;
+      if(remaining===0)this.perGroupControls.delete(id);else this.perGroupControls.set(id,remaining);
+    }),done=result.then(()=>{},()=>{});
     this.queues.set(id,done);void done.then(()=>{if(this.queues.get(id)===done)this.queues.delete(id);});return result;
   }
+
   private authority(id:string,session?:SessionInfo):Promise<GroupCallAuthority>{return this.groups.withGroupCall(id,session,a=>{refreshCallAuthority(a,this.clock());return a;});}
   private available(){if(!this.media||this.stopped)callError(503,'group_calls_not_configured');}
   async view(session:SessionInfo,id:string){
     if(!this.enabled){await this.groups.get(session,id);return {available:false,call:null};}
-    return this.serial(id,async()=>{await this.reconcile(id).catch(()=>{});const a=await this.authority(id,session);return {available:true,video:this.config.videoCallsEnabled!==false,maximum:this.config.groupCalls!.maxParticipants,call:publicGroupCall(a,this.clock())};});
+    return this.serial(id,async()=>{await this.reconcile(id).catch(()=>{});const a=await this.authority(id,session);return {available:true,memberStart:a.memberStart===true,video:this.config.videoCallsEnabled!==false,maximum:this.config.groupCalls!.maxParticipants,call:publicGroupCall(a,this.clock())};});
+  }
+  async preferences(session:SessionInfo,id:string,body:Record<string,unknown>){
+    return this.groups.withGroupCall(id,session,a=>{
+      if(!isCallAdmin(a.actor))callError(403,'group_call_admin_required');
+      if(typeof body.memberStart!=='boolean')callError(400,'invalid_group_call');
+      a.memberStart=body.memberStart;
+      return {memberStart:a.memberStart};
+    });
   }
   async start(session:SessionInfo,id:string,body:Record<string,unknown>){
     this.available();if(body.kind==='video'&&this.config.videoCallsEnabled===false)callError(403,'video_calls_disabled');
@@ -48,7 +66,7 @@ export class GroupCallService {
   }
   async heartbeat(session:SessionInfo,id:string,body:Record<string,unknown>){this.available();return this.groups.withGroupCall(id,session,a=>{refreshCallAuthority(a,this.clock());heartbeatGroupCall(a,body.callId,this.clock());return {call:publicGroupCall(a,this.clock())};});}
   async leave(session:SessionInfo,id:string,body:Record<string,unknown>){
-    this.available();return this.serial(id,async()=>{const a=await this.groups.withGroupCall(id,session,a=>{refreshCallAuthority(a,this.clock());leaveGroupCall(a,body.callId);return a;});await this.reconcile(id).catch(()=>{});return {call:publicGroupCall(a,this.clock())};});
+    this.available();return this.serial(id,async()=>{const a=await this.groups.withGroupCall(id,session,a=>{refreshCallAuthority(a,this.clock());if(body.participantId===undefined||a.call?.participants.some(p=>p.deviceId===session.deviceId&&p.id===body.participantId))leaveGroupCall(a,body.callId);return a;});await this.reconcile(id).catch(()=>{});return {call:publicGroupCall(a,this.clock())};});
   }
   async control(session:SessionInfo,id:string,body:Record<string,unknown>){
     this.available();return this.serial(id,async()=>{const a=await this.groups.withGroupCall(id,session,a=>{refreshCallAuthority(a,this.clock());controlGroupCall(a,body,this.clock());return a;});try{await this.reconcile(id);}catch(_){callError(503,'group_call_transport_unavailable');}return {call:publicGroupCall(a,this.clock())};});
@@ -105,8 +123,32 @@ export class GroupCallService {
     // A concurrent MLS commit must not be undone by a delayed SFU response.
     const fresh=await this.authority(id);if(fresh.call?.id!==c.id||fresh.call.phase!=='active'){this.onRevoke?.(c.room);await this.media.close(c.room);}
   }
+  // A missed participant_joined webhook must not strand a verified member
+  // with zero grants. The authenticated SFU confirms presence only. Membership,
+  // device, lease and epoch are rechecked under the group lock after the RPC.
+  async refreshAdmissions(id:string){
+    if (!this.media?.activePeers || this.stopped) return;
+    const before=(await this.authority(id)).call;
+    if(before?.phase!=='active'||!before.participants.some(p=>p.state==='joining'))return;
+    const active=await this.media.activePeers(before.room);
+    if(!active.size||this.stopped)return;
+    await this.serial(id,async()=>{
+      await this.groups.withGroupCall(id,undefined,a=>{
+        const now=this.clock();
+        refreshCallAuthority(a,now);
+        const c=a.call;
+        if(!c||c.id!==before.id||c.phase!=='active')return;
+        for(const p of c.participants){
+          const sid=active.get(p.id);
+          if(!sid||p.state!=='joining'||!callMember(a,p)||p.leaseUntil<=now)continue;
+          p.state='connected';p.sid=sid;p.leaseUntil=now+15000;c.revision++;
+        }
+      });
+      await this.reconcile(id);
+    });
+  }
   private async tick(){
     if(this.ticking||this.stopped)return;this.ticking=true;
-    try{const ids=await this.groups.activeGroupCallIds();let next=0;const worker=async()=>{while(!this.stopped&&next<ids.length){const id=ids[next++];await this.serial(id,()=>this.reconcile(id)).catch(()=>{});}};await Promise.all(Array.from({length:4},worker));}catch(_){/* gateway and client watchdog fail closed */}finally{this.ticking=false;}
+    try{const ids=await this.groups.activeGroupCallIds();let next=0;const worker=async()=>{while(!this.stopped&&next<ids.length){const id=ids[next++];await this.serial(id,()=>this.reconcile(id)).catch(()=>{});await this.refreshAdmissions(id).catch(()=>{});}};await Promise.all(Array.from({length:4},worker));}catch(_){/* gateway and client watchdog fail closed */}finally{this.ticking=false;}
   }
 }

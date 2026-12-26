@@ -1,10 +1,14 @@
 import 'dart:io';
+
 import 'package:loom_design/loom_design.dart';
+
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+
 import '../../../app/loom_strings.dart';
 import '../application/node_share_link.dart';
 import '../application/node_directory_controller.dart';
@@ -58,7 +62,9 @@ class LoomNodeShareScreen extends StatelessWidget {
   final LoomNodeShareLink link;
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: LoomGlassAppBar(title: Text(tr(context, 'Share server', 'اشتراک سرور'))),
+    appBar: LoomSettingsAppBar(
+      title: Text(tr(context, 'Share server', 'اشتراک سرور')),
+    ),
     body: Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
@@ -187,7 +193,9 @@ class _NodeScannerState extends State<LoomNodeQrScanner>
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: LoomGlassAppBar(title: Text(tr(context, 'Scan server QR', 'اسکن QR سرور'))),
+    appBar: LoomSettingsAppBar(
+      title: Text(tr(context, 'Scan server QR', 'اسکن QR سرور')),
+    ),
     body: Column(
       children: [
         if (supported)
@@ -249,4 +257,3 @@ class _NodeScannerState extends State<LoomNodeQrScanner>
     ),
   );
 }
-

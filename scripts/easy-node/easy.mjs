@@ -1,0 +1,119 @@
+import { networkInterfaces, tmpdir, homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { rmSync, mkdirSync, existsSync, readFileSync, readdirSync, renameSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { X509Certificate, createPrivateKey } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { createInterface } from 'node:readline/promises';
+import { get } from 'node:https';
+import { fileURLToPath } from 'node:url';
+import { createDefaultConfig,validateConfig } from './src/config/config.ts';
+import { LoomNodeServer } from './src/bootstrap/server.ts';
+import { attachV2DeliveryService } from './src/delivery/attach_v2_delivery.ts';
+import { RegistrationApprovalStore } from './src/registration/approval_store.ts';
+import { serverVersion } from './src/build_info.ts';
+
+const win = process.platform==='win32';
+const test = process.argv[2]==='--self-test';
+const root = test ? mkdtempSync(join(tmpdir(),'loom-smoke-')) :
+  win ? join(process.env.LOCALAPPDATA,'LoomNodeData') : join(homedir(),'.local','share','loom-node-easy');
+const tlsPath=join(root,'tls');
+const settings=join(root,'address.txt');
+const cli=createInterface({input:process.stdin,output:process.stdout});
+const privateIP=ip=>/^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(ip);
+const candidates=Object.values(networkInterfaces()).flat().filter(a=>a.family==='IPv4'&&privateIP(a.address)).map(a=>a.address);
+const file=name=>readFileSync(join(tlsPath,name));
+const ask=async label=>(await cli.question(label)).trim();
+
+async function run(){
+ process.umask(0o077);
+ mkdirSync(root,{recursive:true,mode:0o700});
+ console.log('\n  LOOM   /   HOME NODE   '+serverVersion+'     •     Private LAN\n');
+ if(!existsSync(settings)){
+  if(readdirSync(root).length)throw Error('Address missing. Restore your saved address.txt before starting.');
+  if(!test && !candidates.length)throw Error('Connect to a private IPv4 LAN, then reopen Loom Node.');
+  candidates.forEach((ip,i)=>console.log('  '+(i+1)+'   '+ip));
+  const index=test?0:Number(await ask('\nChoose a stable LAN address [1]  ')||1)-1;
+  const ip=test?'127.0.0.1':candidates[index];
+  if(!ip)throw Error('Unknown network address.');
+  writeFileSync(settings,ip+'\n',{flag:'wx',mode:0o600});
+ }
+ const host=readFileSync(settings,'utf8').trim();
+ if(!test&&!candidates.includes(host))throw Error('Restore the original LAN address '+host+' on this computer. Data has not been reset.');
+ if(!existsSync(tlsPath)||process.argv[2]==='--renew'){
+  if(!existsSync(tlsPath)&&existsSync(join(root,'data')))throw Error('Restore the TLS directory from backup.');
+  if(existsSync(tlsPath)&&await ask('All clients will need to import the new certificate. Type RENEW  ')!=='RENEW')return;
+  const temp=mkdtempSync(join(root,'issue-'));
+  execFileSync(fileURLToPath(new URL(win?'./issue.exe':'./issue',import.meta.url)),[host],{cwd:temp});
+  const old=join(root,'previous-'+Date.now());
+  if(existsSync(tlsPath))renameSync(tlsPath,old);
+  try{renameSync(temp,tlsPath);}catch(err){if(existsSync(old))renameSync(old,tlsPath);throw err;}
+ }
+ const cert=file('Loom-public.pem'),key=file('private.pem'),leaf=new X509Certificate(cert);
+ if(leaf.ca||!leaf.checkIP(host)||!leaf.checkPrivateKey(createPrivateKey(key)))throw Error('Invalid local TLS certificate or key.');
+ if(Date.now()<Date.parse(leaf.validFrom)||Date.now()>=Date.parse(leaf.validTo))throw Error('Check the clock or use Renew certificate.');
+ const port=test?17483:7483;
+ const domain=host+':'+port;
+ const data=resolve(root,'data');
+ // Do not pick up a production store or secrets from the parent terminal.
+ for(const k of Object.keys(process.env))if(k.startsWith('LOOM_'))delete process.env[k];
+ const limitFile=join(root,'upload-mib.txt');
+ const limit=existsSync(limitFile)?Number(readFileSync(limitFile,'utf8').trim()):100;
+ if(!Number.isInteger(limit)||limit<1||limit>2048)throw Error('Set upload-mib.txt to 1 through 2048');
+ const config={...createDefaultConfig(),maxAttachmentBytes:limit*1048576,publicDomain:domain,publicBaseUrl:'https://'+domain,listenHost:host,listenPort:port,dataDirectory:data,attachmentsDirectory:join(data,'attachments')};
+ validateConfig(config);
+ mkdirSync(data,{recursive:true,mode:0o700});
+ const approvals=RegistrationApprovalStore.sqliteStore(data);
+ const node=new LoomNodeServer(config,undefined,undefined,approvals,undefined,undefined,undefined,undefined,{cert,key});
+ await attachV2DeliveryService(node,config);
+ await node.listen();
+ const info=()=>console.log('\n  Online   '+config.publicBaseUrl+'\n  Data     '+root+'\n  Share    '+join(tlsPath,'Loom-public.pem')+'\n  SHA256   '+leaf.fingerprint256+'\n  Expires  '+leaf.validTo+'\n\n  Import ONLY Loom-public.pem in Loom. Verify the fingerprint separately.');
+ info();
+ if(test){
+  if((await node.federationRouting.listUsers()).length!==0)throw Error("Non-empty test store");
+  await new Promise((ok,fail)=>get(config.publicBaseUrl+'/healthz',{ca:cert,timeout:5000},r=>{
+   let text='';r.on('data',d=>text+=d);r.on('end',()=>r.statusCode===200&&text.trim()==='ok'?ok():fail(Error('Health check failed')));
+  }).on('timeout',()=>fail(Error('Timeout'))).on('error',fail));
+  await node.close();return;
+ }
+ let closing=false;
+ async function close(){if(closing)return;closing=true;cli.close();await node.close();process.exit(0);}
+ cli.on('SIGINT',()=>void close());
+ process.on('SIGTERM',()=>void close());
+ console.log('\n  P  Pending    U  Users and uploads    L  Limit    I  Info    Q  Stop\n');
+ for(;;){
+  const cmd=(await ask('loom > ')).toLowerCase();
+  if(cmd==='q'){await close();return;}
+  if(cmd==='i'){info();continue;}
+  if(cmd==='u'){
+   const users=await node.federationRouting.listUsers(500);
+   console.table(users.map(u=>({user:'@'+u.username,devices:u.deviceCount,files:u.uploadedFiles,uploadedMiB:(u.uploadedBytes/1048576).toFixed(2)})));
+   console.log('Latest 500 accounts. Uploads since upgrade, not disk usage.');
+   continue;
+  }
+  if(cmd==='l'){
+   const input=await ask('Active limit '+limit+' MiB. New limit 1–2048 MiB, Enter to cancel: ');
+   if(!input)continue;
+   if(!/^[1-9][0-9]{0,3}$/.test(input)||Number(input)>2048){console.log('Invalid limit.');continue;}
+   writeFileSync(limitFile+'.tmp',input+'\n',{mode:0o600});
+   renameSync(limitFile+'.tmp',limitFile);
+   console.log('Saved. Stop with Q and restart to apply.');
+   continue;
+  }
+  if(cmd!=='p'){console.log('P   Pending     U   Users     L   Upload limit     I   Info     Q   Stop');continue;}
+  const rows=await approvals.list();
+  if(!rows.length){console.log('No pending registrations.');continue;}
+  rows.forEach((r,i)=>console.log((i+1)+'   @'+r.username+'   '+r.identityFingerprint));
+  const choice=await ask('Approve or reject by number (a 1 / r 1), Enter to cancel  ');
+  const match=/^([ar]) ([1-9][0-9]*)$/.exec(choice);
+  if(!match)continue;
+  const row=rows[Number(match[2])-1];
+  if(!row)continue;
+  try{
+   if(match[1]==='a')await approvals.approve(row.requestId,domain);
+   else await approvals.reject(row.requestId);
+   console.log('Registration updated.');
+  }catch{console.log('Request changed or no longer available. Press P to refresh.');}
+ }
+}
+try{await run();cli.close();if(test){rmSync(root,{recursive:true,force:true});process.exit(0)};}
+catch(error){console.error('Loom Node:',error.code==='EADDRINUSE'?'Port already in use. Close the other instance first.':error.message);if(!test&&process.stdin.isTTY)await ask('Press Enter to exit. ');process.exit(1);}

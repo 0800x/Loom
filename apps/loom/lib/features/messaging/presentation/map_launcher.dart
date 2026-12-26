@@ -3,17 +3,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../../../app/loom_strings.dart';
 
 const loomMapsChannel = MethodChannel('loom/maps');
 
 /// Explicit user action only. Android's resolver offers every installed geo
 /// handler, including local map apps, rather than binding the pin to Google.
-Future<void> openLoomMaps(
-  BuildContext context,
-  double lat,
-  double lon,
-) async {
+Future<void> openLoomMaps(BuildContext context, double lat, double lon) async {
   if (!lat.isFinite || !lon.isFinite || lat.abs() > 90 || lon.abs() > 180) {
     throw ArgumentError('Invalid coordinates');
   }

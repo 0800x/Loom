@@ -157,6 +157,33 @@ void main() {
     },
   );
 
+  testWidgets('existing identity can start a separate account workspace', (
+    tester,
+  ) async {
+    usePhoneViewport(tester);
+    var requested = false;
+    await tester.pumpWidget(
+      _scope(
+        nodes,
+        onboarding,
+        LoomSignInScreen(
+          localIdentityProbe: () async => true,
+          onUseAnotherAccount: () async {
+            requested = true;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final action = find.text('Sign in to another account on this device');
+    await tester.ensureVisible(action);
+    await tester.pumpAndSettle();
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    expect(requested, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('invalid setup fields are caught before identity generation', (
     tester,
   ) async {
@@ -170,7 +197,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(onboarding.createCount, 0);
     expect(find.text('Enter the name people will see.'), findsOneWidget);
-    expect(find.text('Use a password with 12–256 characters.'), findsOneWidget);
+    expect(find.text('Use a password with 12–256 characters.'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

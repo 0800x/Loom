@@ -1,0 +1,2 @@
+bdbbd7f56e698f252b842ba589cd67ae9044ef54c4e6d4042237176d1ddf74e0  Loom-Node-0.10.13-Manager-0.8.10-linux-amd64.zip
+420f070f9256122e4ccee879fd18c55b69be0b3c1f1c00c8985fe4c1623e0bab  Loom-Node-0.10.13-Manager-0.8.10-linux-arm64.zip

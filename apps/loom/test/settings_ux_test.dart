@@ -39,6 +39,7 @@ LoomSettingsDetailScreen page(
   themeMode: LoomThemeMode.dark,
   glassQuality: LoomGlassQuality.high,
   locale: locale,
+  localePreference: locale.languageCode,
   onThemeChanged: onTheme ?? (_) {},
   onGlassQualityChanged: (_) {},
   onLocaleChanged: (_) {},
@@ -81,6 +82,79 @@ void main() {
       }
     }
   }
+
+  testWidgets(
+    'about shows the installed package and scrolls under stable glass',
+    (tester) async {
+      const locale = Locale('en');
+      await tester.pumpWidget(
+        host(
+          page(LoomSettingsSection.about, locale),
+          LoomThemeMode.dark,
+          locale,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final list = find.byType(ListView).first;
+      final header = find.byType(LoomSettingsAppBar);
+      final top = tester.getTopLeft(header);
+      expect(
+        tester.getTopLeft(list).dy,
+        lessThan(tester.getBottomLeft(header).dy),
+      );
+      await tester.drag(list, const Offset(0, -1800));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(header), top);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is SelectableText && w.data == '0.0.9+15',
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('calls settings distinguish server-gated group calls', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      host(
+        page(LoomSettingsSection.calls, const Locale('en')),
+        LoomThemeMode.dark,
+        const Locale('en'),
+      ),
+    );
+    expect(find.text('One-to-one calls'), findsOneWidget);
+    expect(find.text('Group calls and SFU'), findsOneWidget);
+    expect(find.text('Requires server support'), findsOneWidget);
+  });
+
+  testWidgets('Windows notification limitations stay in the section body', (
+    tester,
+  ) async {
+    final previousPlatform = debugDefaultTargetPlatformOverride;
+    try {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      await tester.pumpWidget(
+        host(
+          page(LoomSettingsSection.notifications, const Locale('en')),
+          LoomThemeMode.dark,
+          const Locale('en'),
+        ),
+      );
+      expect(find.text('Notifications'), findsOneWidget);
+      expect(
+        find.text(
+          'Incoming calls appear in Loom while the app is running. Calls cannot arrive while the app is fully closed.',
+        ),
+        findsOneWidget,
+      );
+    } finally {
+      // Flutter validates this global override before running teardown callbacks.
+      debugDefaultTargetPlatformOverride = previousPlatform;
+    }
+  });
 
   testWidgets('theme choices still apply immediately', (tester) async {
     LoomThemeMode? selected;

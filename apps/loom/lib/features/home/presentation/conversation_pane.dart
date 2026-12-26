@@ -1,5 +1,11 @@
 part of 'messenger_shell.dart';
 
+/// Motion duration honoring the reduced-motion accessibility preference.
+Duration _motionDuration(BuildContext context, int milliseconds) =>
+    LoomAccessibility.fromContext(context).reduceMotion
+    ? Duration.zero
+    : Duration(milliseconds: milliseconds);
+
 class _ConversationPane extends StatefulWidget {
   const _ConversationPane({
     required this.preview,
@@ -26,19 +32,66 @@ class _ConversationPaneState extends State<_ConversationPane>
     with WidgetsBindingObserver {
   final composer = TextEditingController();
   final composerFocus = FocusNode();
+  LoomMention? _mentionQuery;
+  final _profileOriginKey = GlobalKey();
+  final _menuOriginKey = GlobalKey();
   late final ScrollController messageScroll;
   bool sending = false;
+  bool _uploading = false;
+  String _uploadCaption = '';
+  void _revealOutgoing() {
+    if (messageScroll.hasClients) messageScroll.jumpTo(0);
+  }
+
   bool _mediaPreviewOpen = false;
   bool searching = false;
+  bool expressionsOpen = false;
+  bool gifTab = false;
+
+  void _toggleExpressions() {
+    if (expressionsOpen) {
+      setState(() => expressionsOpen = false);
+      composerFocus.requestFocus();
+    } else {
+      composerFocus.unfocus();
+      setState(() => expressionsOpen = true);
+    }
+  }
+
+  void _insertExpression(String symbol) {
+    final selection = composer.selection;
+    var start = selection.isValid ? selection.start : composer.text.length;
+    final end = selection.isValid ? selection.end : start;
+    if (symbol.isEmpty && start == end && start > 0) {
+      start -= composer.text.substring(0, start).characters.last.length;
+    }
+    final next = composer.text.replaceRange(start, end, symbol);
+    if (next.length > 32000) return;
+    composer.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(offset: start + symbol.length),
+    );
+  }
+
+  void _keyboardChanged() {
+    if (mounted && composerFocus.hasFocus && expressionsOpen) {
+      setState(() => expressionsOpen = false);
+    }
+  }
+
   String query = '';
   bool calling = false;
   String? _readSnapshot;
   bool _readScheduled = false;
   final _messageKeys = <String, GlobalKey>{};
+  final _selectedMessageIds = <String>{};
   String? _highlighted;
   Timer? _highlightTimer;
   final _knownMessages = <String>{};
   final _enteringMessages = <String>{};
+  bool _openChoreo = false;
+  Timer? _openChoreoTimer;
+  final _openRevealed = <String>{};
   DateTime? _latestMessageAt;
   int _scrollEpoch = 0;
   List<LoomVisibleMessage>? _observedMessages;
@@ -51,6 +104,7 @@ class _ConversationPaneState extends State<_ConversationPane>
   @override
   void initState() {
     super.initState();
+    composerFocus.addListener(_keyboardChanged);
     messageScroll = ScrollController(
       initialScrollOffset: widget.drafts.scrollOffsets[_draftId] ?? 0,
     );
@@ -59,7 +113,33 @@ class _ConversationPaneState extends State<_ConversationPane>
     messageScroll.addListener(_saveScroll);
     composer.value = widget.drafts[_draftId] ?? TextEditingValue.empty;
     composer.addListener(_saveDraft);
+    composer.addListener(_notifyTyping);
+    composer.addListener(_trackMention);
     _observeMessages(initial: true);
+    if (!widget.preview) _startOpenChoreo();
+  }
+
+  /// Keeps the @mention suggestion strip in sync with the caret. The strip
+  /// itself only rebuilds when the typed fragment actually changes.
+  void _trackMention() {
+    final selection = composer.selection;
+    final caret = selection.isValid && selection.isCollapsed
+        ? selection.baseOffset
+        : composer.text.length;
+    final next = loomActiveMention(composer.text, caret);
+    final current = _mentionQuery;
+    if (next == null && current == null) return;
+    if (next != null &&
+        current != null &&
+        next.start == current.start &&
+        next.token == current.token) {
+      return;
+    }
+    if (mounted) {
+      setState(() => _mentionQuery = next);
+    } else {
+      _mentionQuery = next;
+    }
   }
 
   void _observeMessages({bool initial = false}) {
@@ -78,7 +158,8 @@ class _ConversationPaneState extends State<_ConversationPane>
     }
     final ids = _messagesByClientId.keys.toSet();
     final inserted = ids.difference(_knownMessages);
-    final nearBottom = !messageScroll.hasClients || messageScroll.offset <= 80;
+    final nearBottom =
+        messageScroll.positions.length != 1 || messageScroll.offset <= 80;
     final latest = _latestMessageAt;
     final newTail = all.any(
       (m) =>
@@ -103,7 +184,7 @@ class _ConversationPaneState extends State<_ConversationPane>
       if (!nearBottom) {
         for (final key in _messageKeys.values) {
           final box = key.currentContext?.findRenderObject();
-          if (box is RenderBox && box.hasSize) {
+          if (box is RenderBox && box.attached && box.hasSize) {
             final y = box.localToGlobal(Offset.zero).dy;
             if (y >= 90 && y <= MediaQuery.sizeOf(context).height - 140) {
               anchor = key;
@@ -120,7 +201,7 @@ class _ConversationPaneState extends State<_ConversationPane>
         if (nearBottom && newTail) {
           final duration = LoomAccessibility.fromContext(context).reduceMotion
               ? Duration.zero
-              : const Duration(milliseconds: 180);
+              : LoomMotion.fast;
           if (duration == Duration.zero) {
             messageScroll.jumpTo(0);
           } else {
@@ -128,13 +209,13 @@ class _ConversationPaneState extends State<_ConversationPane>
               messageScroll.animateTo(
                 0,
                 duration: duration,
-                curve: Curves.easeOut,
+                curve: LoomMotion.standard,
               ),
             );
           }
         } else if (anchor != null && anchorY != null) {
           final box = anchor.currentContext?.findRenderObject();
-          if (box is RenderBox && box.hasSize) {
+          if (box is RenderBox && box.attached && box.hasSize) {
             final delta = anchorY - box.localToGlobal(Offset.zero).dy;
             if (delta.abs() > .5) {
               messageScroll.jumpTo(
@@ -153,6 +234,7 @@ class _ConversationPaneState extends State<_ConversationPane>
               .map((m) => m.record.createdAt)
               .reduce((a, b) => a.isAfter(b) ? a : b);
     _messageKeys.removeWhere((key, _) => !ids.contains(key));
+    _selectedMessageIds.retainAll(ids);
     _enteringMessages.retainAll(ids);
     _knownMessages
       ..clear()
@@ -176,7 +258,7 @@ class _ConversationPaneState extends State<_ConversationPane>
           (WidgetsBinding.instance.lifecycleState != null &&
               WidgetsBinding.instance.lifecycleState !=
                   AppLifecycleState.resumed) ||
-          (messageScroll.hasClients && messageScroll.offset > 80)) {
+          (messageScroll.positions.length == 1 && messageScroll.offset > 80)) {
         return;
       }
       final id = widget.conversation?.id;
@@ -193,6 +275,184 @@ class _ConversationPaneState extends State<_ConversationPane>
       _readSnapshot = fingerprint;
       unawaited(messaging.markConversationRead(id));
     });
+  }
+
+  /// Candidates for the active @fragment: self, the direct peer and group
+  /// members with a known address, capped to a readable strip.
+  List<({String address, String label})> _mentionSuggestions(
+    BuildContext context,
+  ) {
+    final query = _mentionQuery;
+    final session = widget.messaging;
+    if (query == null || widget.preview || session == null) {
+      return const [];
+    }
+    final found = <({String address, String label})>[];
+    void add(String? address, String label) {
+      if (address == null || address.isEmpty) return;
+      if (found.any((c) => c.address == address)) return;
+      found.add((address: address, label: label));
+    }
+
+    add(session.onboarding.receipt?.address, tr(context, 'You', 'شما'));
+    final conversation = widget.conversation;
+    final peer = conversation?.peerAddress;
+    if (peer != null) {
+      add(peer, conversation?.title ?? peer.split(':').first);
+    }
+    final groups = session.groupsController;
+    final group = groups?.groups
+        .where((g) => g.id == conversation?.id)
+        .firstOrNull;
+    if (groups != null && group != null) {
+      for (final member in group.members) {
+        add(groups.memberCachedAddress(member), groups.memberLabel(member));
+      }
+    }
+    final fragment = query.token.toLowerCase();
+    return found
+        .where(
+          (c) =>
+              c.address.toLowerCase().contains(fragment) ||
+              c.label.toLowerCase().contains(fragment),
+        )
+        .take(6)
+        .toList(growable: false);
+  }
+
+  /// Replaces the active @fragment with the full address and keeps the
+  /// caret right after the inserted trailing space.
+  void _applyMention(String address) {
+    final query = _mentionQuery;
+    if (query == null) return;
+    final text = composer.text;
+    final selection = composer.selection;
+    final caret = selection.isValid && selection.isCollapsed
+        ? selection.baseOffset
+        : text.length;
+    if (caret < query.start + 1 || caret > text.length) return;
+    // Stored addresses already carry the leading '@' (e.g. @alice:home).
+    final token = address.startsWith('@') ? address : '@$address';
+    final replaced = text.replaceRange(query.start, caret, '$token ');
+    composer.value = TextEditingValue(
+      text: replaced,
+      selection: TextSelection.collapsed(
+        offset: query.start + token.length + 1,
+      ),
+    );
+    _mentionQuery = null;
+    composerFocus.requestFocus();
+    if (mounted) setState(() {});
+  }
+
+  /// Opens the chat or profile behind a tapped @mention: exact addresses and
+  /// already-known usernames win, bare names fall back to the Home Node, and
+  /// addresses with no local conversation open the peer profile surface.
+  Future<void> _openMention(String token) async {
+    if (widget.preview) return;
+    final session = widget.messaging;
+    final receipt = session?.onboarding.receipt;
+    if (session == null || receipt == null) return;
+    final group = session.groupsController?.groups
+        .where((g) => g.id == widget.conversation?.id)
+        .firstOrNull;
+    final groups = session.groupsController;
+    final known = <String?>[
+      widget.conversation?.peerAddress,
+      if (group != null && groups != null)
+        for (final member in group.members) groups.memberCachedAddress(member),
+      for (final conversation in session.conversations)
+        conversation.peerAddress,
+      receipt.address,
+    ];
+    final address = loomResolveMentionAddress(
+      token,
+      knownAddresses: known,
+      homeNode: receipt.homeNode,
+    );
+    if (address == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              tr(
+                context,
+                'This mention does not match a Loom user.',
+                'این اشاره با هیچ کاربر Loom مطابقت ندارد.',
+              ),
+            ),
+          ),
+        );
+      }
+      return;
+    }
+    final canonical = address.toLowerCase();
+    final current = widget.conversation;
+    if (canonical == receipt.address.toLowerCase()) {
+      final saved = session.conversations
+          .where((c) => c.kind == models.LoomConversationKind.self)
+          .firstOrNull;
+      if (saved != null && saved.id != current?.id) {
+        await Navigator.push<void>(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => Scaffold(
+              body: LoomConversationSurface(
+                conversationId: saved.id,
+                onBack: () => Navigator.pop(context),
+              ),
+            ),
+          ),
+        );
+      }
+      return;
+    }
+    final existing = session.conversations
+        .where(
+          (c) =>
+              c.kind == models.LoomConversationKind.direct &&
+              c.peerAddress?.toLowerCase() == canonical,
+        )
+        .firstOrNull;
+    if (existing != null && existing.id != current?.id) {
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => Scaffold(
+            body: LoomConversationSurface(
+              conversationId: existing.id,
+              onBack: () => Navigator.pop(context),
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+    if (existing == null) {
+      _openMentionProfile(session, address);
+    } else if (mounted) {
+      // The mention points at the chat we are already in: show the profile
+      // so the tap still does something visible.
+      _openMentionProfile(session, address);
+    }
+  }
+
+  void _openMentionProfile(
+    LoomMessagingSessionController session,
+    String address,
+  ) {
+    final username = address.startsWith('@')
+        ? address.substring(1).split(':').first
+        : address;
+    unawaited(
+      showLoomPeerProfile(
+        context,
+        address: address,
+        displayName: username,
+        identityId: session.peerIdentityId(address),
+        messaging: session,
+      ),
+    );
   }
 
   void _saveDraft() {
@@ -214,6 +474,17 @@ class _ConversationPaneState extends State<_ConversationPane>
     }
   }
 
+  /// Opening a conversation brings the first messages up in a short
+  /// staggered rise; the window closes once the last delayed item lands.
+  void _startOpenChoreo() {
+    _openChoreoTimer?.cancel();
+    _openRevealed.clear();
+    _openChoreo = true;
+    _openChoreoTimer = Timer(const Duration(milliseconds: 360), () {
+      if (mounted) _openChoreo = false;
+    });
+  }
+
   @override
   void didUpdateWidget(covariant _ConversationPane oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -222,14 +493,31 @@ class _ConversationPaneState extends State<_ConversationPane>
       composer.removeListener(_saveDraft);
       composer.value = widget.drafts[_draftId] ?? TextEditingValue.empty;
       composer.addListener(_saveDraft);
+      _mentionQuery = null;
+      expressionsOpen = false;
       searching = false;
       query = '';
+      _selectedMessageIds.clear();
       _enteringMessages.clear();
       ++_scrollEpoch;
       _observeMessages(initial: true);
-      if (messageScroll.hasClients) {
-        messageScroll.jumpTo(widget.drafts.scrollOffsets[_draftId] ?? 0);
-      }
+      if (!widget.preview) _startOpenChoreo();
+      final generation = _scrollEpoch;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted ||
+            generation != _scrollEpoch ||
+            messageScroll.positions.length != 1) {
+          return;
+        }
+        final position = messageScroll.position;
+        if (!position.hasContentDimensions) return;
+        final saved = widget.drafts.scrollOffsets[_draftId] ?? 0;
+        position.jumpTo(
+          saved
+              .clamp(position.minScrollExtent, position.maxScrollExtent)
+              .toDouble(),
+        );
+      });
     } else {
       _observeMessages();
     }
@@ -239,11 +527,14 @@ class _ConversationPaneState extends State<_ConversationPane>
   void dispose() {
     ++_scrollEpoch;
     _highlightTimer?.cancel();
+    _openChoreoTimer?.cancel();
     widget.messaging?.releaseConversationWatcher(this);
     WidgetsBinding.instance.removeObserver(this);
     messageScroll.removeListener(_scheduleRead);
     composer.removeListener(_saveDraft);
+    composer.removeListener(_trackMention);
     composer.dispose();
+    composerFocus.removeListener(_keyboardChanged);
     composerFocus.dispose();
     messageScroll.dispose();
     super.dispose();
@@ -275,8 +566,8 @@ class _ConversationPaneState extends State<_ConversationPane>
           0.0,
           messageScroll.position.maxScrollExtent,
         ),
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOut,
+        duration: LoomMotion.base,
+        curve: LoomMotion.standard,
       );
       await WidgetsBinding.instance.endOfFrame;
     }
@@ -286,7 +577,7 @@ class _ConversationPaneState extends State<_ConversationPane>
     await Scrollable.ensureVisible(
       target,
       alignment: .5,
-      duration: const Duration(milliseconds: 180),
+      duration: LoomMotion.fast,
     );
     if (!mounted || widget.conversation?.id != conversationId) return;
     setState(() => _highlighted = clientId);
@@ -301,6 +592,7 @@ class _ConversationPaneState extends State<_ConversationPane>
     final conversation = widget.conversation;
     final submitted = composer.value;
     final reply = widget.drafts.replies[conversation?.id];
+    final editing = widget.drafts.editing[conversation?.id];
     if (messaging == null ||
         conversation == null ||
         submitted.text.trim().isEmpty ||
@@ -309,30 +601,42 @@ class _ConversationPaneState extends State<_ConversationPane>
     }
     setState(() => sending = true);
     try {
-      final queued = await messaging.sendText(
-        conversation.id,
-        submitted.text,
-        replyToMessageId: reply?.record.id.startsWith('local:') == false
-            ? reply!.record.id
-            : null,
-        reply: reply,
-      );
-      if (queued && widget.drafts.replies[conversation.id] == reply) {
-        widget.drafts.replies.remove(conversation.id);
-      }
-      // A slow key lookup must never erase text typed since Send, or a draft
-      // belonging to a different conversation opened while queueing.
-      if (queued && widget.drafts[conversation.id] == submitted) {
-        widget.drafts.remove(conversation.id);
+      var queued = false;
+      if (editing != null) {
+        queued = await messaging.editMessage(
+          conversation.id,
+          editing,
+          submitted.text,
+        );
+        if (queued && widget.drafts.editing[conversation.id] == editing) {
+          _finishEdit(conversation.id, submitted: submitted.text);
+        }
+      } else {
+        queued = await messaging.sendText(
+          conversation.id,
+          submitted.text,
+          replyToMessageId: reply?.record.id.startsWith('local:') == false
+              ? reply!.record.id
+              : null,
+          reply: reply,
+        );
+        if (queued && widget.drafts.replies[conversation.id] == reply) {
+          widget.drafts.replies.remove(conversation.id);
+        }
+        // A slow key lookup must never erase text typed since Send, or a draft
+        // belonging to a different conversation opened while queueing.
+        if (queued && widget.drafts[conversation.id]?.text == submitted.text) {
+          widget.drafts.remove(conversation.id);
+        }
       }
       if (!mounted) {
         return;
       }
       if (queued && widget.conversation?.id == conversation.id) {
-        if (composer.value == submitted) {
+        if (editing == null && composer.text == submitted.text) {
           composer.clear();
         }
-        if (messageScroll.hasClients) {
+        if (editing == null && messageScroll.hasClients) {
           final reduceMotion = LoomAccessibility.fromContext(
             context,
           ).reduceMotion;
@@ -366,10 +670,27 @@ class _ConversationPaneState extends State<_ConversationPane>
     }
   }
 
+  /// Throttled upstream; the controller coalesces to at most one ephemeral
+  /// frame every few seconds.
+  void _notifyTyping() {
+    final messaging = widget.messaging;
+    final conversation = widget.conversation;
+    if (messaging == null ||
+        conversation == null ||
+        widget.preview ||
+        composer.value.text.trim().isEmpty) {
+      return;
+    }
+    unawaited(messaging.notifyTyping(conversation.id));
+  }
+
   Future<void> _insertKeyboardMedia(KeyboardInsertedContent content) async {
     final target = widget.conversation;
     final session = widget.messaging;
-    if (target == null || session == null || LoomAppLock.instance.locked) {
+    if (target == null ||
+        session == null ||
+        _uploading ||
+        LoomAppLock.instance.locked) {
       return;
     }
     var data = content.data;
@@ -463,41 +784,35 @@ class _ConversationPaneState extends State<_ConversationPane>
     }
   }
 
-  Future<void> _sendAttachment(String choice) async {
+  Future<void> _sendAttachment(String choice, {String? selectedGif}) async {
     final messaging = widget.messaging;
     final conversation = widget.conversation;
-    if (messaging == null || conversation == null || sending) {
+    if (messaging == null || conversation == null || sending || _uploading) {
       return;
     }
     try {
       if (choice == 'location' || choice == 'live') {
-        final position = await messaging.currentPosition();
-        if (!mounted ||
-            widget.conversation?.id != conversation.id ||
-            LoomAppLock.instance.locked) {
-          return;
-        }
-        final duration = await _chooseLocation(
+        final selection = await _chooseLocation(
           context,
-          LatLng(position.latitude, position.longitude),
+          messaging.currentPosition,
           live: choice == 'live',
         );
         if (!mounted ||
-            duration == null ||
+            selection == null ||
             widget.conversation?.id != conversation.id ||
             LoomAppLock.instance.locked) {
           return;
         }
-        final ok = choice == 'live'
+        final ok = selection.duration > Duration.zero
             ? await messaging.startLiveLocation(
                 conversation.id,
-                duration,
-                initialPosition: position,
+                selection.duration,
+                initialPosition: selection.position,
               )
             : await messaging.sendLocation(
                 conversation.id,
-                position.latitude,
-                position.longitude,
+                selection.point.latitude,
+                selection.point.longitude,
               );
         if (!ok && mounted) {
           _showComingSoon(
@@ -520,22 +835,11 @@ class _ConversationPaneState extends State<_ConversationPane>
           return;
         }
         final submitted = composer.value;
-        final confirmed = await showDialog<bool>(
+        final confirmed = await showLoomConfirmDialog(
           context: context,
-          builder: (context) => AlertDialog(
-            title: Text(tr(context, 'Send file', 'ارسال فایل')),
-            content: Text(selected.name),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: Text(tr(context, 'Cancel', 'لغو')),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(tr(context, 'Send', 'ارسال')),
-              ),
-            ],
-          ),
+          title: tr(context, 'Send file', 'ارسال فایل'),
+          message: selected.name,
+          confirmLabel: tr(context, 'Send', 'ارسال'),
         );
         if (confirmed != true ||
             !mounted ||
@@ -555,7 +859,7 @@ class _ConversationPaneState extends State<_ConversationPane>
           if (ok &&
               mounted &&
               widget.conversation?.id == conversation.id &&
-              composer.value == submitted) {
+              composer.text == submitted.text) {
             composer.clear();
           }
           if (!ok && mounted) {
@@ -574,50 +878,93 @@ class _ConversationPaneState extends State<_ConversationPane>
         return;
       }
       if (choice == 'gif') {
-        final selected = await openFile(
-          acceptedTypeGroups: const [
-            XTypeGroup(
-              label: 'GIF',
-              extensions: ['gif'],
-              mimeTypes: ['image/gif'],
-            ),
-          ],
+        final identity = messaging.onboarding.committedIdentity?.identityId;
+        if (identity == null) return;
+        final file = await _chooseGif(
+          context,
+          _SavedGifs(identity),
+          selection: selectedGif,
         );
-        if (selected == null ||
-            !mounted ||
-            LoomAppLock.instance.locked ||
-            widget.conversation?.id != conversation.id) {
+        if (file == null) return;
+        final imported = selectedGif == null || selectedGif == 'import';
+        if (identity != messaging.onboarding.committedIdentity?.identityId ||
+            (mounted && widget.conversation?.id != conversation.id)) {
+          await file.delete();
+          return;
+        }
+        if (!imported && mounted && !LoomAppLock.instance.locked) {
+          // A saved animation has already been reviewed. Leave the text draft intact.
+          final reply = widget.drafts.replies[conversation.id];
+          setState(() => sending = true);
+          try {
+            _revealOutgoing();
+            final sent = await messaging.sendMedia(
+              conversation.id,
+              file,
+              'image',
+              reply: reply,
+            );
+            if (sent && widget.drafts.replies[conversation.id] == reply) {
+              widget.drafts.replies.remove(conversation.id);
+            }
+            if (!sent && mounted && !LoomAppLock.instance.locked) {
+              _showComingSoon(
+                context,
+                tr(
+                  context,
+                  'GIF was not sent. Tap it to retry.',
+                  'گیف ارسال نشد. برای تلاش دوباره روی گیف بزن.',
+                ),
+              );
+              setState(() => expressionsOpen = true);
+            }
+          } finally {
+            if (mounted) setState(() => sending = false);
+            if (await file.exists()) await file.delete();
+          }
+          return;
+        }
+        if (!imported) {
+          await file.delete();
           return;
         }
         messaging.stagePickedMedia(
           conversation.id,
-          File(selected.path),
+          file,
           false,
           kind: 'image',
+          owned: true,
         );
-        await _previewPendingMedia();
+        if (mounted && !LoomAppLock.instance.locked) {
+          await _previewPendingMedia();
+        }
         return;
       }
       if (choice == 'music') {
-        final selected = await openFile(
-          acceptedTypeGroups: const [
-            XTypeGroup(
-              label: 'Audio',
-              extensions: [
-                'mp3',
-                'm4a',
-                'aac',
-                'ogg',
-                'opus',
-                'flac',
-                'wav',
-                'aiff',
-                'wma',
-              ],
-              mimeTypes: ['audio/*'],
-            ),
-          ],
-        );
+        final selected = Platform.isAndroid
+            ? await Navigator.push<XFile>(
+                context,
+                MaterialPageRoute(builder: (_) => const _MusicLibrary()),
+              )
+            : await openFile(
+                acceptedTypeGroups: const [
+                  XTypeGroup(
+                    label: 'Audio',
+                    extensions: [
+                      'mp3',
+                      'm4a',
+                      'aac',
+                      'ogg',
+                      'opus',
+                      'flac',
+                      'wav',
+                      'aiff',
+                      'wma',
+                    ],
+                    mimeTypes: ['audio/*'],
+                  ),
+                ],
+              );
         if (selected == null ||
             !mounted ||
             LoomAppLock.instance.locked ||
@@ -699,6 +1046,21 @@ class _ConversationPaneState extends State<_ConversationPane>
         await _previewPendingMedia();
       }
     } catch (_) {
+      if (mounted && choice == 'gif') {
+        setState(() {
+          expressionsOpen = true;
+          gifTab = true;
+        });
+        _showComingSoon(
+          context,
+          tr(
+            context,
+            'Select a GIF file and try again.',
+            'یک فایل GIF انتخاب کن و دوباره امتحان کن.',
+          ),
+        );
+        return;
+      }
       if (mounted) {
         _showComingSoon(
           context,
@@ -721,6 +1083,7 @@ class _ConversationPaneState extends State<_ConversationPane>
         pending == null ||
         pending.conversationId != conversation.id ||
         sending ||
+        _uploading ||
         _mediaPreviewOpen ||
         LoomAppLock.instance.locked) {
       return;
@@ -742,11 +1105,12 @@ class _ConversationPaneState extends State<_ConversationPane>
           widget.conversation?.id != conversation.id) {
         return;
       }
-      setState(() => sending = false);
       if (!mounted) {
         return;
       }
-      final caption = TextEditingController(text: pending.sticker ? '' : composer.text);
+      final caption = TextEditingController(
+        text: pending.sticker ? '' : composer.text,
+      );
       String? confirmed;
       try {
         if (pending.sticker) {
@@ -792,25 +1156,15 @@ class _ConversationPaneState extends State<_ConversationPane>
                       Row(
                         children: [
                           Expanded(
-                            child: TextField(
+                            child: _CaptionComposer(
                               controller: caption,
-                              minLines: 1,
-                              maxLines: 3,
-                              maxLength: 2000,
-                              decoration: InputDecoration(
-                                counterText: '',
-                                hintText: tr(
-                                  context,
-                                  'Add a caption',
-                                  'افزودن توضیح',
-                                ),
-                              ),
+                              dark: false,
                             ),
                           ),
                           const SizedBox(width: 12),
                           IconButton.filled(
                             tooltip: tr(context, 'Send', 'ارسال'),
-                            icon: const Icon(LoomIcons.arrow_upward),
+                            icon: const Icon(LoomIcons.send_rounded),
                             onPressed: () => Navigator.pop(context, 'send'),
                           ),
                         ],
@@ -827,7 +1181,10 @@ class _ConversationPaneState extends State<_ConversationPane>
             MaterialPageRoute(
               builder: (context) => _MediaPreviewGuard(
                 child: Scaffold(
+                  backgroundColor: const Color(0xff0e1014),
                   appBar: LoomGlassAppBar(
+                    backgroundColor: const Color(0xff0e1014),
+                    foregroundColor: Colors.white,
                     actions: [
                       if (pending.owned &&
                           !voice &&
@@ -885,26 +1242,16 @@ class _ConversationPaneState extends State<_ConversationPane>
                                 child: LoomComposerKeyboard(
                                   controller: caption,
                                   onSend: () => Navigator.pop(context, 'send'),
-                                  child: TextField(
+                                  child: _CaptionComposer(
                                     controller: caption,
-                                    minLines: 1,
-                                    maxLines: 3,
-                                    maxLength: 2000,
-                                    decoration: InputDecoration(
-                                      hintText: tr(
-                                        context,
-                                        'Add a caption',
-                                        'افزودن توضیح',
-                                      ),
-                                      counterText: '',
-                                    ),
+                                    dark: true,
                                   ),
                                 ),
                               ),
                               const SizedBox(width: 12),
                               IconButton.filled(
                                 tooltip: tr(context, 'Send', 'ارسال'),
-                                icon: const Icon(LoomIcons.arrow_upward),
+                                icon: const Icon(LoomIcons.send_rounded),
                                 onPressed: () => Navigator.pop(context, 'send'),
                               ),
                             ],
@@ -924,7 +1271,7 @@ class _ConversationPaneState extends State<_ConversationPane>
             !LoomAppLock.instance.locked) {
           composer.text = caption.text;
           messaging.discardPendingMedia();
-          setState(() => sending = false);
+          setState(() => _uploading = false);
           _mediaPreviewOpen = false;
           await _sendAttachment(
             pending.kind == 'video_note'
@@ -943,7 +1290,11 @@ class _ConversationPaneState extends State<_ConversationPane>
           return;
         }
         final submitted = composer.value;
-        setState(() => sending = true);
+        setState(() {
+          _uploading = true;
+          _uploadCaption = caption.text;
+        });
+        _revealOutgoing();
         // Give the progress surface a frame before preparation/encryption.
         await WidgetsBinding.instance.endOfFrame;
         prepared = await LoomMediaPreparation.prepare(
@@ -976,11 +1327,26 @@ class _ConversationPaneState extends State<_ConversationPane>
           file,
           pending.kind,
           caption: caption.text,
+          previewInChat: false,
           music: pending.music,
           sticker: pending.sticker,
           waveform: pending.waveform,
           reply: reply,
         );
+        if (ok &&
+            pending.kind == 'image' &&
+            pending.file.path.toLowerCase().endsWith('.gif')) {
+          final identity = messaging.onboarding.committedIdentity?.identityId;
+          if (identity != null && !LoomAppLock.instance.locked) {
+            try {
+              if (await pending.file.length() <= _SavedGifs.limit) {
+                await _SavedGifs(
+                  identity,
+                ).save(await pending.file.readAsBytes());
+              }
+            } catch (_) {}
+          }
+        }
         if (ok && messaging.pendingMedia == pending) {
           messaging.discardPendingMedia();
         }
@@ -991,7 +1357,7 @@ class _ConversationPaneState extends State<_ConversationPane>
             !pending.sticker &&
             mounted &&
             widget.conversation?.id == conversation.id &&
-            composer.value == submitted) {
+            composer.text == submitted.text) {
           composer.clear();
         }
         if (!ok && mounted) {
@@ -1007,7 +1373,7 @@ class _ConversationPaneState extends State<_ConversationPane>
       } finally {
         caption.dispose();
         if (mounted) {
-          setState(() => sending = false);
+          setState(() => _uploading = false);
         }
       }
     } catch (_) {
@@ -1028,7 +1394,7 @@ class _ConversationPaneState extends State<_ConversationPane>
       }
       await prepared?.dispose();
       if (mounted) {
-        setState(() => sending = false);
+        setState(() => _uploading = false);
       }
     }
   }
@@ -1036,6 +1402,7 @@ class _ConversationPaneState extends State<_ConversationPane>
   Rect? _attachmentOrigin;
 
   Future<void> _attach() async {
+    if (_uploading) return;
     final draftId = _draftId;
     final address = widget.messaging?.onboarding.receipt?.address;
     if (draftId == null) return;
@@ -1066,7 +1433,10 @@ class _ConversationPaneState extends State<_ConversationPane>
           if (source == null || !authorized()) return false;
           LoomPreparedMedia? prepared;
           try {
-            prepared = await LoomMediaPreparation.prepare(source, item.kind);
+            final kind = gallery.documents.contains(item.id)
+                ? 'file'
+                : item.kind;
+            prepared = await LoomMediaPreparation.prepare(source, kind);
             if (!authorized() ||
                 await prepared.file.length() > session.mediaUploadLimit) {
               return false;
@@ -1074,8 +1444,9 @@ class _ConversationPaneState extends State<_ConversationPane>
             final ok = await session.sendMedia(
               target.id,
               prepared.file,
-              item.kind,
+              kind,
               caption: caption,
+              previewInChat: false,
               reply: gallery.reply,
             );
             if (ok && widget.drafts.replies[target.id] == gallery.reply) {
@@ -1088,8 +1459,21 @@ class _ConversationPaneState extends State<_ConversationPane>
         },
       ),
     );
+    if (choice == 'queued') {
+      if (mounted && draftId == _draftId) _revealOutgoing();
+      unawaited(
+        gallery.upload?.whenComplete(() {
+          if (mounted && draftId == _draftId) setState(() {});
+        }),
+      );
+      if (mounted && draftId == _draftId) {
+        if (composer.text == submitted.text) composer.clear();
+        setState(() {});
+      }
+      return;
+    }
     if (choice == 'sent') {
-      if (mounted && draftId == _draftId && composer.value == submitted) {
+      if (mounted && draftId == _draftId && composer.text == submitted.text) {
         composer.clear();
       }
       widget.drafts.galleries.remove(draftId);
@@ -1166,25 +1550,25 @@ class _ConversationPaneState extends State<_ConversationPane>
     composerFocus.requestFocus();
   }
 
-  Future<void> _call() async {
+  Future<void> _call(models.LoomCallKind kind) async {
     if (calling) {
       return;
     }
     final conversation = widget.conversation;
     if (conversation?.kind == models.LoomConversationKind.group) {
-      await showLoomGroupCall(context, conversation!.id);
+      // The group branch never set `calling`, so a rapid double-tap pushed
+      // two call routes; mark busy for the duration of the push.
+      setState(() => calling = true);
+      try {
+        await showLoomGroupCall(context, conversation!.id);
+      } finally {
+        if (mounted) {
+          setState(() => calling = false);
+        }
+      }
       return;
     }
-    final kind = await _chooseConversationCall(
-      context,
-      conversation == null
-          ? LoomPreviewData.conversations.first.name
-          : _conversationTitle(context, conversation),
-      enabled: conversation != null,
-    );
-    if (!mounted ||
-        kind == null ||
-        conversation == null ||
+    if (conversation == null ||
         conversation.id != widget.conversation?.id ||
         calling) {
       return;
@@ -1199,28 +1583,254 @@ class _ConversationPaneState extends State<_ConversationPane>
     }
   }
 
+  void _finishEdit(String id, {String? submitted}) {
+    final previous =
+        widget.drafts.beforeEdit.remove(id) ?? TextEditingValue.empty;
+    widget.drafts.editing.remove(id);
+    // Keep newer input if the user typed while the edit was being queued.
+    if (submitted != null && widget.drafts[id]?.text != submitted) return;
+    if (previous.text.isEmpty) {
+      widget.drafts.remove(id);
+    } else {
+      widget.drafts[id] = previous;
+    }
+    if (mounted && _draftId == id) composer.value = previous;
+  }
+
   void _reply(LoomVisibleMessage message) {
     final id = widget.conversation?.id;
     if (id == null || !message.readable) {
       return;
     }
-    setState(() => widget.drafts.replies[id] = message);
+    setState(() {
+      if (widget.drafts.editing.containsKey(id)) _finishEdit(id);
+      widget.drafts.replies[id] = message;
+    });
     composerFocus.requestFocus();
+  }
+
+  void _toggleMessageSelection(LoomVisibleMessage message) {
+    if (!message.readable) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      final id = message.record.clientId;
+      if (!_selectedMessageIds.add(id)) _selectedMessageIds.remove(id);
+    });
+  }
+
+  void _clearMessageSelection() {
+    if (_selectedMessageIds.isEmpty) return;
+    setState(_selectedMessageIds.clear);
+  }
+
+  LoomVisibleMessage? get _selectedGif {
+    if (_selectedMessageIds.length != 1) return null;
+    final item = _messagesByClientId[_selectedMessageIds.single];
+    return item != null && _isGifMessage(item) ? item : null;
+  }
+
+  Future<void> _saveGifMessage(LoomVisibleMessage message) async {
+    final session = widget.messaging;
+    final identity = session?.onboarding.committedIdentity?.identityId;
+    if (identity == null ||
+        !_isGifMessage(message) ||
+        LoomAppLock.instance.locked) {
+      return;
+    }
+    final media = message.content.attachment!;
+    final sender = message.record.senderAddress;
+    Uint8List? bytes;
+    try {
+      if ((media['bytes'] as int) > _SavedGifs.limit) {
+        throw const FormatException();
+      }
+      bytes = await LoomEncryptedMedia.download(
+        media,
+        sender.substring(sender.lastIndexOf(':') + 1),
+        cancelled: () => !mounted || LoomAppLock.instance.locked,
+      );
+      if (!mounted ||
+          LoomAppLock.instance.locked ||
+          session?.onboarding.committedIdentity?.identityId != identity) {
+        return;
+      }
+      await _SavedGifs(identity).save(bytes);
+      if (mounted && !LoomAppLock.instance.locked) {
+        _clearMessageSelection();
+        _showComingSoon(context, tr(context, 'GIF saved', 'گیف ذخیره شد'));
+      }
+    } catch (_) {
+      if (mounted && !LoomAppLock.instance.locked) {
+        _showComingSoon(
+          context,
+          tr(
+            context,
+            'Could not save GIF. Limit 8 MiB.',
+            'ذخیره نشد. سقف حجم گیف ۸ مگابایت است.',
+          ),
+        );
+      }
+    } finally {
+      bytes?.fillRange(0, bytes.length, 0);
+    }
+  }
+
+  Future<void> _copySelectedMessages() async {
+    final selected = _messagesByClientId.values
+        .where(
+          (message) =>
+              _selectedMessageIds.contains(message.record.clientId) &&
+              message.readable,
+        )
+        .toList(growable: false);
+    if (selected.isEmpty) return;
+    final copied = selected
+        .map((message) {
+          final text = message.content.text.trim();
+          if (text.isNotEmpty) return text;
+          final name = message.content.attachment?['name'];
+          return name is String && name.trim().isNotEmpty
+              ? name
+              : _messageActionPreview(context, message);
+        })
+        .join('\n');
+    await Clipboard.setData(ClipboardData(text: copied));
+    if (mounted) {
+      _showComingSoon(
+        context,
+        tr(
+          context,
+          '${selected.length} messages copied',
+          '${selected.length} پیام کپی شد',
+        ),
+      );
+      _clearMessageSelection();
+    }
+  }
+
+  Future<void> _forwardSelectedMessages() async {
+    final messaging = widget.messaging;
+    if (messaging == null) return;
+    final selected = _messagesByClientId.values
+        .where(
+          (message) =>
+              _selectedMessageIds.contains(message.record.clientId) &&
+              message.readable,
+        )
+        .toList(growable: false);
+    if (selected.isEmpty) return;
+    final target = await _forwardMessagePicker(context, messaging);
+    if (!mounted || target == null) return;
+    var sent = 0;
+    for (final message in selected) {
+      if (!mounted || widget.messaging != messaging) return;
+      if (await messaging.forwardContent(target, message)) sent++;
+    }
+    if (mounted) {
+      _showComingSoon(
+        context,
+        tr(
+          context,
+          '$sent of ${selected.length} messages forwarded',
+          '$sent از ${selected.length} پیام فوروارد شد',
+        ),
+      );
+      _clearMessageSelection();
+    }
+  }
+
+  /// Message details from real record fields only: creation time, and for
+  /// the sender the stored delivery state. No hops are invented.
+  void _showMessageInfo(LoomVisibleMessage message, {required bool mine}) {
+    final record = message.record;
+    final steps = <LoomRouteStep>[
+      LoomRouteStep(
+        label: tr(context, 'Created', 'ساخته شد'),
+        icon: LoomIcons.edit_outlined,
+        time: _shortTime(record.createdAt),
+      ),
+    ];
+    if (mine) {
+      final (label, icon, failed) = switch (record.deliveryState) {
+        models.LoomDeliveryState.queued => (
+          tr(context, 'Waiting to send', 'در انتظار ارسال'),
+          LoomIcons.schedule_rounded,
+          false,
+        ),
+        models.LoomDeliveryState.sending => (
+          tr(context, 'Sending', 'در حال ارسال'),
+          LoomIcons.send_rounded,
+          false,
+        ),
+        models.LoomDeliveryState.sent => (
+          tr(context, 'Sent', 'ارسال شد'),
+          LoomIcons.send_rounded,
+          false,
+        ),
+        models.LoomDeliveryState.delivered => (
+          tr(context, 'Delivered', 'تحویل داده شد'),
+          LoomIcons.done_all_rounded,
+          false,
+        ),
+        models.LoomDeliveryState.read => (
+          tr(context, 'Read', 'خوانده شد'),
+          LoomIcons.done_all_rounded,
+          false,
+        ),
+        models.LoomDeliveryState.failed => (
+          tr(context, 'Not delivered', 'تحویل داده نشد'),
+          LoomIcons.error_outline_rounded,
+          true,
+        ),
+      };
+      steps.add(LoomRouteStep(label: label, icon: icon, failed: failed));
+    }
+    unawaited(
+      showLoomMessageInfoSheet(
+        context,
+        title: tr(context, 'Message info', 'اطلاعات پیام'),
+        steps: steps,
+      ),
+    );
   }
 
   Future<void> _messageActions(LoomVisibleMessage message) async {
     final id = widget.conversation?.id;
+    final messaging = widget.messaging;
+    if (id == null || messaging == null) {
+      return;
+    }
+    final ownAddress = messaging.onboarding.receipt?.address;
+    final mine =
+        ownAddress != null &&
+        message.record.senderAddress.toLowerCase() == ownAddress.toLowerCase();
+    final fold = messaging.messageFolds[id]?[message.record.clientId];
+    final editableText =
+        message.readable &&
+        message.content.text.trim().isNotEmpty &&
+        (fold == null || !fold.deletedForEveryone);
     final action = await _chooseMessageAction(
       context,
       message,
       origin: LoomOrigin.of(
         _messageKeys[message.record.clientId]?.currentContext,
       ),
+      canDeleteForEveryone: mine && editableText,
+      canEdit: mine && editableText,
     );
     if (!mounted || id != widget.conversation?.id) {
       return;
     }
-    if (action == 'delete' && id != null && widget.messaging != null) {
+    if (action == 'saveGif') {
+      await _saveGifMessage(message);
+    } else if (action == 'selectMessage') {
+      _toggleMessageSelection(message);
+    } else if (action != null && action.startsWith('react:')) {
+      final emoji = action.substring('react:'.length);
+      await messaging.reactToMessage(id, message, emoji);
+    } else if (action == 'info') {
+      _showMessageInfo(message, mine: mine);
+    } else if (action == 'delete' && widget.messaging != null) {
       if (!await _confirmLocalDeletion(context) ||
           !mounted ||
           id != widget.conversation?.id) {
@@ -1229,16 +1839,76 @@ class _ConversationPaneState extends State<_ConversationPane>
       await widget.messaging!.deleteLocalMessage(id, message.record.clientId);
       if (!mounted) return;
       setState(() {
+        if (widget.drafts.editing[id]?.record.clientId ==
+            message.record.clientId) {
+          _finishEdit(id);
+        }
         if (widget.drafts.replies[id]?.record.clientId ==
             message.record.clientId) {
           widget.drafts.replies.remove(id);
         }
       });
-    }
-    if (action == 'reply') {
+    } else if (action == 'deleteEveryone') {
+      if (!mounted || id != widget.conversation?.id) return;
+      final confirmed = await showLoomActionSheet<bool>(
+        context: context,
+        title: tr(context, 'Delete for everyone?', 'حذف برای همه؟'),
+        subtitle: tr(
+          context,
+          'The message is replaced with a deletion note for everyone in this chat. This cannot be undone.',
+          'پیام برای همهٔ اعضای این گفتگو با یادداشت حذف جایگزین می‌شود. این کار بازگشت‌پذیر نیست.',
+        ),
+        builder: (context) => Row(
+          children: [
+            Expanded(
+              child: TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(tr(context, 'Cancel', 'انصراف')),
+              ),
+            ),
+            Expanded(
+              child: FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(tr(context, 'Delete', 'حذف')),
+              ),
+            ),
+          ],
+        ),
+      );
+      if (confirmed == true && mounted && id == widget.conversation?.id) {
+        await widget.messaging!.deleteMessageForEveryone(id, message);
+      }
+    } else if (action == 'edit') {
+      setState(() {
+        widget.drafts.replies.remove(id);
+        widget.drafts.beforeEdit.putIfAbsent(id, () => composer.value);
+        widget.drafts.editing[id] = message;
+      });
+      composer.value = TextEditingValue(
+        text: message.content.text,
+        selection: TextSelection.collapsed(offset: message.content.text.length),
+      );
+      composerFocus.requestFocus();
+    } else if (action == 'forward') {
+      final target = await _forwardMessagePicker(context, widget.messaging!);
+      if (!mounted || target == null || id != widget.conversation?.id) {
+        return;
+      }
+      final ok = await widget.messaging!.forwardContent(target, message);
+      if (!mounted) return;
+      _showComingSoon(
+        context,
+        ok
+            ? tr(context, 'Message forwarded', 'پیام فوروارد شد')
+            : tr(
+                context,
+                'Forwarding failed. Check the details above.',
+                'فوروارد انجام نشد؛ جزئیات را در بالای صفحه بررسی کنید.',
+              ),
+      );
+    } else if (action == 'reply') {
       _reply(message);
-    }
-    if (action == 'select') {
+    } else if (action == 'select') {
       await showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
@@ -1252,8 +1922,7 @@ class _ConversationPaneState extends State<_ConversationPane>
           ],
         ),
       );
-    }
-    if (action == 'copy') {
+    } else if (action == 'copy') {
       try {
         await Clipboard.setData(ClipboardData(text: message.text));
         if (mounted) {
@@ -1279,9 +1948,12 @@ class _ConversationPaneState extends State<_ConversationPane>
       return;
     }
     if (conversation.kind == models.LoomConversationKind.group) {
-      Navigator.push<void>(
-        context,
-        MaterialPageRoute<void>(
+      unawaited(
+        showLoomSurface<void>(
+          context: context,
+          origin: LoomOrigin.of(_profileOriginKey.currentContext),
+          identity: ('group-profile', conversation.id),
+          fullscreen: true,
           builder: (_) => LoomGroupsScreen(
             initialGroupId: conversation.id,
             managementOnly: true,
@@ -1293,23 +1965,22 @@ class _ConversationPaneState extends State<_ConversationPane>
     final address = conversation.peerAddress;
     if (conversation.kind == models.LoomConversationKind.direct &&
         address != null) {
-      Navigator.push<void>(
-        context,
-        MaterialPageRoute<void>(
-          builder: (_) => LoomPeerProfileScreen(
-            address: address,
-            displayName: _conversationTitle(context, conversation),
-            identityId: widget.messaging?.peerIdentityId(address),
-            conversationId: conversation.id,
-            messaging: widget.messaging,
-            mediaBuilder: (message) =>
-                message.content.attachment?['kind'] == 'audio'
-                ? _RichMessageContent(
-                    message: message,
-                    messaging: widget.messaging,
-                  )
-                : _SharedMediaThumbnail(message: message),
-          ),
+      unawaited(
+        showLoomPeerProfile(
+          context,
+          address: address,
+          displayName: _conversationTitle(context, conversation),
+          identityId: widget.messaging?.peerIdentityId(address),
+          conversationId: conversation.id,
+          messaging: widget.messaging,
+          mediaBuilder: (message) =>
+              message.content.attachment?['kind'] == 'audio'
+              ? _RichMessageContent(
+                  message: message,
+                  messaging: widget.messaging,
+                )
+              : _SharedMediaThumbnail(message: message),
+          origin: LoomOrigin.of(_profileOriginKey.currentContext),
         ),
       );
     } else if (conversation.kind == models.LoomConversationKind.self) {
@@ -1377,8 +2048,19 @@ class _ConversationPaneState extends State<_ConversationPane>
     await messaging.deleteLocalConversation(id);
     widget.drafts.remove(id);
     widget.drafts.replies.remove(id);
+    widget.drafts.editing.remove(id);
+    widget.drafts.beforeEdit.remove(id);
+    widget.drafts.scrollOffsets.remove(id);
     widget.drafts.galleries.remove(id)?.dispose();
     if (mounted) widget.onBack?.call();
+  }
+
+  void _closeSearch() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      searching = false;
+      query = '';
+    });
   }
 
   void _menuAction(String action) {
@@ -1402,8 +2084,28 @@ class _ConversationPaneState extends State<_ConversationPane>
       case 'delete':
         unawaited(_deleteChat());
         break;
+      case 'video-call':
+        unawaited(_call(models.LoomCallKind.video));
+        break;
       case 'call':
-        unawaited(_call());
+        unawaited(_call(models.LoomCallKind.audio));
+        break;
+      case 'settings':
+        if (conversation != null && messaging != null) {
+          unawaited(
+            showLoomSurface<void>(
+              context: context,
+              origin: LoomOrigin.of(_menuOriginKey.currentContext),
+              identity: ('conversation-settings', conversation.id),
+              fullscreen: true,
+              builder: (_) => LoomConversationSettingsScreen(
+                conversation: conversation,
+                messaging: messaging,
+                onDeleted: widget.onBack,
+              ),
+            ),
+          );
+        }
         break;
       case 'wallpaper':
         final target = widget.conversation;
@@ -1462,6 +2164,12 @@ class _ConversationPaneState extends State<_ConversationPane>
         (conversation?.kind == models.LoomConversationKind.group &&
             LoomGroupCallScope.maybeOf(context) != null);
     final reply = widget.drafts.replies[conversation?.id];
+    final replyAuthor = reply == null
+        ? ''
+        : reply.record.senderAddress.toLowerCase() ==
+              messaging?.onboarding.receipt?.address.toLowerCase()
+        ? tr(context, 'You', 'شما')
+        : conversation?.title ?? tr(context, 'Reply', 'پاسخ');
     final canCompose =
         preview ||
         (conversation != null &&
@@ -1480,9 +2188,26 @@ class _ConversationPaneState extends State<_ConversationPane>
                     (m.readable && m.text.toLowerCase().contains(needle)),
               )
               .toList(growable: false);
+    final gallery = widget.drafts.galleries[conversation?.id];
+    final pending = messaging?.pendingMedia;
+    final showDraft =
+        _uploading &&
+        pending != null &&
+        pending.conversationId == conversation?.id;
+    final transfers =
+        messaging?.transfersFor(conversation?.id ?? '').toList() ?? const [];
+    final showGallery =
+        gallery != null &&
+        (gallery.batch.sending || gallery.batch.error != null);
+    final showPending =
+        !preview &&
+        !searching &&
+        !LoomAppLock.instance.locked &&
+        (showGallery || showDraft || transfers.isNotEmpty);
+    final offset = showPending ? 1 : 0;
     _messageIndexes.clear();
     for (var index = 0; index < messages.length; index++) {
-      _messageIndexes[messages[index].record.clientId] = index;
+      _messageIndexes[messages[index].record.clientId] = index + offset;
     }
     final previewMessages = LoomPreviewData.messages
         .where((m) => needle.isEmpty || m.text.toLowerCase().contains(needle))
@@ -1492,6 +2217,9 @@ class _ConversationPaneState extends State<_ConversationPane>
     final headerInset =
         topInset + 24.0 + MediaQuery.textScalerOf(context).scale(40);
     final header = _ConversationHeader(
+      searching: searching,
+      onCloseSearch: _closeSearch,
+      onQuery: (value) => setState(() => query = value),
       conversation: conversation,
       archived: conversation == null
           ? false
@@ -1526,9 +2254,13 @@ class _ConversationPaneState extends State<_ConversationPane>
               FocusManager.instance.primaryFocus?.unfocus();
               widget.onBack!();
             },
+      profileOriginKey: _profileOriginKey,
+      menuOriginKey: _menuOriginKey,
       onProfile: conversation == null ? null : _profile,
-      onSearch: () => _menuAction('search'),
-      onCall: canCall && !calling ? () => unawaited(_call()) : null,
+      onSearch: conversation == null && !preview
+          ? null
+          : () => _menuAction('search'),
+      canCall: canCall && !calling,
       onMenu: _menuAction,
     );
     return LoomWallpaperBackdrop(
@@ -1557,55 +2289,6 @@ class _ConversationPaneState extends State<_ConversationPane>
                     ],
                   ),
                 ),
-              AnimatedSwitcher(
-                duration: LoomAccessibility.fromContext(context).reduceMotion
-                    ? Duration.zero
-                    : const Duration(milliseconds: 240),
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeInCubic,
-                transitionBuilder: (child, animation) => SizeTransition(
-                  sizeFactor: animation,
-                  alignment: Alignment.topCenter,
-                  child: FadeTransition(opacity: animation, child: child),
-                ),
-                child: !searching
-                    ? const SizedBox.shrink(key: ValueKey('search-closed'))
-                    : Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          10,
-                          headerInset + 8,
-                          10,
-                          10,
-                        ),
-                        child: TextField(
-                          key: ValueKey(
-                            'message-search-${conversation?.id ?? "preview"}',
-                          ),
-                          autofocus: true,
-                          onChanged: (value) => setState(() => query = value),
-                          decoration: InputDecoration(
-                            hintText: tr(
-                              context,
-                              'Search loaded messages',
-                              'جستجو در پیام‌های بارگذاری‌شده',
-                            ),
-                            prefixIcon: const Icon(LoomIcons.search_rounded),
-                            suffixIcon: IconButton(
-                              tooltip: MaterialLocalizations.of(
-                                context,
-                              ).closeButtonLabel,
-                              icon: const Icon(LoomIcons.close_rounded),
-                              onPressed: () => setState(() {
-                                composerFocus.unfocus();
-                                FocusManager.instance.primaryFocus?.unfocus();
-                                searching = false;
-                                query = '';
-                              }),
-                            ),
-                          ),
-                        ),
-                      ),
-              ),
               Expanded(
                 child: LoomComposerOverlay(
                   historyBuilder: (context, bottomExtent) => Stack(
@@ -1622,7 +2305,7 @@ class _ConversationPaneState extends State<_ConversationPane>
                               )
                             : (preview
                                   ? previewMessages.isEmpty
-                                  : messages.isEmpty)
+                                  : messages.isEmpty && !showPending)
                             ? Center(
                                 child: Padding(
                                   padding: const EdgeInsets.all(24),
@@ -1652,13 +2335,14 @@ class _ConversationPaneState extends State<_ConversationPane>
                                     ScrollViewKeyboardDismissBehavior.onDrag,
                                 padding: EdgeInsets.fromLTRB(
                                   12,
-                                  searching ? 12 : headerInset + 16,
+                                  headerInset + 16,
                                   12,
                                   bottomExtent + 12,
                                 ),
                                 itemCount: preview
                                     ? previewMessages.length
                                     : messages.length +
+                                          offset +
                                           (needle.isEmpty &&
                                                   conversation != null &&
                                                   (messaging?.hasOlderMessages(
@@ -1676,6 +2360,66 @@ class _ConversationPaneState extends State<_ConversationPane>
                                         return _messageIndexes[key.value];
                                       },
                                 itemBuilder: (context, index) {
+                                  if (showPending && index == 0) {
+                                    return Column(
+                                      key: const ValueKey('pending-uploads'),
+                                      children: [
+                                        for (final transfer in transfers)
+                                          _OutgoingMedia(
+                                            key: ObjectKey(transfer),
+                                            item: _GalleryItem(
+                                              id: transfer.file.path,
+                                              kind: transfer.kind,
+                                              file: transfer.file,
+                                            ),
+                                            caption: transfer.caption,
+                                          ),
+                                        if (showDraft)
+                                          _OutgoingMedia(
+                                            key: ObjectKey(pending.file),
+                                            item: _GalleryItem(
+                                              id: pending.file.path,
+                                              file: pending.file,
+                                              kind: pending.kind,
+                                            ),
+                                            caption: _uploadCaption,
+                                          ),
+                                        if (showGallery)
+                                          _MediaBatchProgress(
+                                            batch: gallery.batch,
+                                            builder: (context) {
+                                              final batch = gallery.batch;
+                                              final items = batch.pending.values
+                                                  .toList();
+                                              return Column(
+                                                children: [
+                                                  for (
+                                                    var i = 0;
+                                                    i < items.length;
+                                                    i++
+                                                  )
+                                                    _OutgoingMedia(
+                                                      key: ValueKey(
+                                                        items[i].id,
+                                                      ),
+                                                      item: items[i],
+                                                      caption:
+                                                          i == 0 &&
+                                                              !batch.captionSent
+                                                          ? gallery.caption.text
+                                                          : '',
+                                                      retry: batch.sending
+                                                          ? null
+                                                          : _attach,
+                                                    ),
+                                                ],
+                                              );
+                                            },
+                                          ),
+                                      ],
+                                    );
+                                  }
+                                  index -= offset;
                                   if (!preview && index == messages.length) {
                                     return Center(
                                       child: TextButton.icon(
@@ -1696,9 +2440,10 @@ class _ConversationPaneState extends State<_ConversationPane>
                                             )
                                             ? const SizedBox.square(
                                                 dimension: 16,
-                                                child: CircularProgressIndicator(
-                                                  strokeWidth: 2,
-                                                ),
+                                                child:
+                                                    CircularProgressIndicator(
+                                                      strokeWidth: 2,
+                                                    ),
                                               )
                                             : const Icon(
                                                 LoomIcons.history_rounded,
@@ -1719,9 +2464,21 @@ class _ConversationPaneState extends State<_ConversationPane>
                                       text: message.text,
                                       time: message.time,
                                       mine: message.mine,
+                                      grouped:
+                                          index + 1 < previewMessages.length &&
+                                          previewMessages[index + 1].mine ==
+                                              message.mine,
+                                      continues:
+                                          index > 0 &&
+                                          previewMessages[index - 1].mine ==
+                                              message.mine,
                                     );
                                   }
                                   final message = messages[index];
+                                  final selectedMessage = _selectedMessageIds
+                                      .contains(message.record.clientId);
+                                  final selectingMessages =
+                                      _selectedMessageIds.isNotEmpty;
                                   final date = DateUtils.dateOnly(
                                     message.record.createdAt.toLocal(),
                                   );
@@ -1732,126 +2489,192 @@ class _ConversationPaneState extends State<_ConversationPane>
                                             messages[index + 1].record.createdAt
                                                 .toLocal(),
                                           );
+                                  bool joins(int neighbor) {
+                                    if (neighbor < 0 ||
+                                        neighbor >= messages.length ||
+                                        needle.isNotEmpty) {
+                                      return false;
+                                    }
+                                    final other = messages[neighbor].record;
+                                    return other.senderAddress ==
+                                            message.record.senderAddress &&
+                                        DateUtils.isSameDay(
+                                          date,
+                                          other.createdAt.toLocal(),
+                                        ) &&
+                                        message.record.createdAt
+                                                .difference(other.createdAt)
+                                                .abs() <
+                                            const Duration(minutes: 5);
+                                  }
+
                                   final quote = message.content.reply;
                                   final quotedId =
                                       message.record.replyToMessageId;
                                   final quoted = quote != null
                                       ? _messagesByClientId[quote['clientId']]
                                       : _messagesById[quotedId];
-                                  return LoomSendReveal(
-                                    key: ValueKey(message.record.clientId),
-                                    outgoing:
-                                        message.record.senderAddress ==
-                                        messaging!.onboarding.receipt?.address,
-                                    animate:
-                                        index < 4 &&
-                                        _enteringMessages.contains(
-                                          message.record.clientId,
-                                        ),
-                                    onEnd: () => _enteringMessages.remove(
-                                      message.record.clientId,
+                                  final clientId = message.record.clientId;
+                                  final outgoing =
+                                      message.record.senderAddress ==
+                                      messaging!.onboarding.receipt?.address;
+                                  final entering =
+                                      index < 4 &&
+                                      _enteringMessages.contains(clientId);
+                                  final choreo =
+                                      _openChoreo &&
+                                      index < 5 &&
+                                      !_openRevealed.contains(clientId);
+                                  final content = KeyedSubtree(
+                                    key: _messageKeys.putIfAbsent(
+                                      clientId,
+                                      () => GlobalKey(),
                                     ),
-                                    child: KeyedSubtree(
-                                      key: _messageKeys.putIfAbsent(
-                                        message.record.clientId,
-                                        () => GlobalKey(),
-                                      ),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.stretch,
-                                        children: [
-                                          if (showDate &&
-                                              message
-                                                      .record
-                                                      .metadata['groupTimestampKnown'] !=
-                                                  false)
-                                            _MessageDayLabel(date: date),
-                                          _LiveMessageBubble(
-                                            message: message,
-                                            grouped:
-                                                !showDate &&
-                                                index + 1 < messages.length &&
-                                                messages[index + 1]
-                                                        .record
-                                                        .senderAddress ==
-                                                    message
-                                                        .record
-                                                        .senderAddress &&
-                                                message.record.createdAt
-                                                        .difference(
-                                                          messages[index + 1]
-                                                              .record
-                                                              .createdAt,
-                                                        )
-                                                        .abs() <
-                                                    const Duration(minutes: 5),
-                                            highlighted:
-                                                _highlighted ==
-                                                message.record.clientId,
-                                            onQuoteTap: quoted == null
-                                                ? null
-                                                : () => unawaited(
-                                                    _jumpToReply(
-                                                      quoted.record.clientId,
-                                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        if (showDate &&
+                                            message
+                                                    .record
+                                                    .metadata['groupTimestampKnown'] !=
+                                                false)
+                                          _MessageDayLabel(date: date),
+                                        _LiveMessageBubble(
+                                          message: message,
+                                          onMentionTap: (token) =>
+                                              unawaited(_openMention(token)),
+                                          grouped: joins(index + 1),
+                                          continues: joins(index - 1),
+                                          highlighted:
+                                              selectedMessage ||
+                                              _highlighted ==
+                                                  message.record.clientId,
+                                          onQuoteTap: quoted == null
+                                              ? null
+                                              : () => unawaited(
+                                                  _jumpToReply(
+                                                    quoted.record.clientId,
                                                   ),
-                                            onActions: () =>
-                                                _messageActions(message),
-                                            onReply: message.readable
-                                                ? () => _reply(message)
-                                                : null,
-                                            quotedText:
-                                                quotedId == null && quote == null
-                                                ? null
-                                                : message.content
-                                                          .resolvedReplyExcerpt(
-                                                            quoted?.readable ==
-                                                                    true
-                                                                ? quoted!
-                                                                      .content
-                                                                      .replyExcerpt
-                                                                : null,
-                                                          ) ??
-                                                      tr(
-                                                        context,
-                                                        'Original message unavailable',
-                                                        'پیام اصلی در دسترس نیست',
-                                                      ),
-                                            quotedAuthor: quote == null
-                                                ? null
-                                                : quote['sender'] ==
-                                                      messaging
-                                                          .onboarding
-                                                          .receipt
-                                                          ?.address
-                                                ? tr(context, 'You', 'شما')
-                                                : conversation?.title ??
-                                                      tr(
-                                                        context,
-                                                        'Reply',
-                                                        'پاسخ',
-                                                      ),
-                                            content:
-                                                message.readable &&
-                                                    (message.content.attachment !=
-                                                            null ||
-                                                        message
-                                                                .content
-                                                                .location !=
-                                                            null)
-                                                ? _RichMessageContent(
-                                                    message: message,
-                                                    messaging: messaging,
-                                                  )
-                                                : null,
-                                            ownAddress: messaging
-                                                .onboarding
-                                                .receipt
-                                                ?.address,
-                                          ),
-                                        ],
-                                      ),
+                                                ),
+                                          onActions: selectingMessages
+                                              ? () => _toggleMessageSelection(
+                                                  message,
+                                                )
+                                              : () => _messageActions(message),
+                                          onTap: selectingMessages
+                                              ? () => _toggleMessageSelection(
+                                                  message,
+                                                )
+                                              : null,
+                                          fold: conversation == null
+                                              ? null
+                                              : messaging
+                                                    .messageFolds[conversation
+                                                    .id]?[message
+                                                    .record
+                                                    .clientId],
+                                          onReactionTap: conversation == null
+                                              ? null
+                                              : (emoji) => unawaited(
+                                                  messaging.reactToMessage(
+                                                    conversation.id,
+                                                    message,
+                                                    emoji,
+                                                  ),
+                                                ),
+                                          onQuickTaps:
+                                              selectingMessages ||
+                                                  conversation == null ||
+                                                  !message.readable
+                                              ? null
+                                              : (count) => unawaited(
+                                                  messaging.reactToMessage(
+                                                    conversation.id,
+                                                    message,
+                                                    count >= 3 ? '👍' : '❤️',
+                                                  ),
+                                                ),
+                                          onReply:
+                                              message.readable &&
+                                                  !selectingMessages
+                                              ? () => _reply(message)
+                                              : null,
+                                          quotedText:
+                                              quotedId == null && quote == null
+                                              ? null
+                                              : message.content
+                                                        .resolvedReplyExcerpt(
+                                                          quoted?.readable ==
+                                                                  true
+                                                              ? quoted!
+                                                                    .content
+                                                                    .replyExcerpt
+                                                              : null,
+                                                        ) ??
+                                                    tr(
+                                                      context,
+                                                      'Original message unavailable',
+                                                      'پیام اصلی در دسترس نیست',
+                                                    ),
+                                          quotedAuthor: quote == null
+                                              ? null
+                                              : quote['sender'] ==
+                                                    messaging
+                                                        .onboarding
+                                                        .receipt
+                                                        ?.address
+                                              ? tr(context, 'You', 'شما')
+                                              : conversation?.title ??
+                                                    tr(
+                                                      context,
+                                                      'Reply',
+                                                      'پاسخ',
+                                                    ),
+                                          content:
+                                              message.readable &&
+                                                  (message.content.attachment !=
+                                                          null ||
+                                                      message
+                                                              .content
+                                                              .location !=
+                                                          null)
+                                              ? _RichMessageContent(
+                                                  message: message,
+                                                  messaging: messaging,
+                                                )
+                                              : null,
+                                          ownAddress: messaging
+                                              .onboarding
+                                              .receipt
+                                              ?.address,
+                                        ),
+                                      ],
                                     ),
+                                  );
+
+                                  return KeyedSubtree(
+                                    key: ValueKey(clientId),
+                                    child: entering
+                                        ? LoomSendReveal(
+                                            outgoing: outgoing,
+                                            animate: true,
+                                            onEnd: () => _enteringMessages
+                                                .remove(clientId),
+                                            child: content,
+                                          )
+                                        : choreo
+                                        ? LoomStaggerReveal(
+                                            offset: 6,
+                                            duration: LoomMotion.fast,
+                                            delay: Duration(
+                                              milliseconds: index * 16,
+                                            ),
+                                            onEnd: () =>
+                                                _openRevealed.add(clientId),
+                                            child: content,
+                                          )
+                                        : content,
                                   );
                                 },
                               ),
@@ -1861,41 +2684,63 @@ class _ConversationPaneState extends State<_ConversationPane>
                         bottom: bottomExtent + 12,
                         child: ListenableBuilder(
                           listenable: messageScroll,
-                          builder: (context, _) =>
-                              !messageScroll.hasClients ||
-                                  messageScroll.offset <= 160
-                              ? const SizedBox.shrink()
-                              : LoomGlassSurface(
-                                  liveBackdrop: true,
-                                  radius: 28,
-                                  child: IconButton(
-                                    tooltip: tr(
-                                      context,
-                                      'Latest messages',
-                                      'آخرین پیام‌ها',
-                                    ),
-                                    onPressed: () {
-                                      if (LoomAccessibility.fromContext(
-                                        context,
-                                      ).reduceMotion) {
-                                        messageScroll.jumpTo(0);
-                                      } else {
-                                        unawaited(
-                                          messageScroll.animateTo(
-                                            0,
-                                            duration: const Duration(
-                                              milliseconds: 260,
-                                            ),
-                                            curve: Curves.easeOutCubic,
-                                          ),
-                                        );
-                                      }
-                                    },
-                                    icon: const Icon(
-                                      LoomIcons.keyboard_arrow_down_rounded,
-                                    ),
-                                  ),
+                          builder: (context, _) {
+                            final show =
+                                messageScroll.hasClients &&
+                                messageScroll.offset > 80;
+                            // FAB fades/scales while the list scrolls below.
+                            return RepaintBoundary(
+                              child: AnimatedScale(
+                                scale: show ? 1 : 0,
+                                duration: _motionDuration(
+                                  context,
+                                  LoomMotion.component.inMilliseconds,
                                 ),
+                                curve: show
+                                    ? LoomMotion.emphasized
+                                    : LoomMotion.exit,
+                                alignment: AlignmentDirectional.bottomEnd
+                                    .resolve(Directionality.of(context)),
+                                child: AnimatedOpacity(
+                                  opacity: show ? 1 : 0,
+                                  duration: _motionDuration(
+                                    context,
+                                    LoomMotion.component.inMilliseconds,
+                                  ),
+                                  child: show
+                                      ? LoomScrollToBottomBadge(
+                                          visible: show,
+                                          unreadCount: searching
+                                              ? 0
+                                              : conversation?.unreadCount ?? 0,
+                                          semanticsLabel: tr(
+                                            context,
+                                            'Latest messages',
+                                            'آخرین پیام‌ها',
+                                          ),
+                                          onPressed: () {
+                                            if (LoomAccessibility.fromContext(
+                                              context,
+                                            ).reduceMotion) {
+                                              messageScroll.jumpTo(0);
+                                            } else {
+                                              unawaited(
+                                                messageScroll.animateTo(
+                                                  0,
+                                                  duration: const Duration(
+                                                    milliseconds: 260,
+                                                  ),
+                                                  curve: LoomMotion.standard,
+                                                ),
+                                              );
+                                            }
+                                          },
+                                        )
+                                      : const SizedBox(width: 48, height: 48),
+                                ),
+                              ),
+                            );
+                          },
                         ),
                       ),
                     ],
@@ -1903,94 +2748,239 @@ class _ConversationPaneState extends State<_ConversationPane>
                   composer: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (messaging?.pendingMedia != null &&
-                          messaging!.pendingMedia!.conversationId == conversation?.id)
+                      // Telegram-style docked player: rides directly above
+                      // the composer; the overlay already measures this
+                      // column into the list's bottom padding.
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(10, 4, 10, 4),
+                        child: LoomCompactPlaybackBar(),
+                      ),
+                      if (!_uploading &&
+                          messaging?.pendingMedia != null &&
+                          messaging!.pendingMedia!.conversationId ==
+                              conversation?.id)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(10, 4, 10, 0),
                           child: LoomGlassSurface(
                             liveBackdrop: true,
                             radius: 16,
                             child: ListTile(
-                          leading: const Icon(LoomIcons.attachment),
-                          title: Text(
-                            tr(
-                              context,
-                              sending
-                                  ? 'Preparing media for sending…'
-                                  : 'Selected media is ready',
-                              sending
-                                  ? 'آماده‌سازی مدیا برای ارسال…'
-                                  : 'مدیای انتخاب‌شده آماده است',
+                              leading: const Icon(LoomIcons.attachment),
+                              title: Text(
+                                tr(
+                                  context,
+                                  sending
+                                      ? 'Preparing media for sending…'
+                                      : 'Selected media is ready',
+                                  sending
+                                      ? 'آماده‌سازی مدیا برای ارسال…'
+                                      : 'مدیای انتخاب‌شده آماده است',
+                                ),
+                              ),
+                              subtitle: Text(
+                                tr(
+                                  context,
+                                  sending
+                                      ? 'Your draft is kept until it is queued'
+                                      : defaultTargetPlatform ==
+                                            TargetPlatform.windows
+                                      ? 'Click to preview and send'
+                                      : 'Tap to preview and send',
+                                  sending
+                                      ? 'پیش‌نویس تا قرار گرفتن در صف حفظ می‌شود'
+                                      : 'برای پیش‌نمایش و ارسال بزنید',
+                                ),
+                              ),
+                              onTap: sending ? null : _previewPendingMedia,
+                              trailing: IconButton(
+                                tooltip: tr(context, 'Discard', 'حذف انتخاب'),
+                                onPressed: sending || _mediaPreviewOpen
+                                    ? null
+                                    : messaging.discardPendingMedia,
+                                icon: const Icon(LoomIcons.close),
+                              ),
                             ),
-                          ),
-                          subtitle: Text(
-                            tr(
-                              context,
-                              sending
-                                  ? 'Your draft is kept until it is queued'
-                                  : defaultTargetPlatform == TargetPlatform.windows
-                                  ? 'Click to preview and send'
-                                  : 'Tap to preview and send',
-                              sending
-                                  ? 'پیش‌نویس تا قرار گرفتن در صف حفظ می‌شود'
-                                  : 'برای پیش‌نمایش و ارسال بزنید',
-                            ),
-                          ),
-                          onTap: sending ? null : _previewPendingMedia,
-                          trailing: IconButton(
-                            tooltip: tr(context, 'Discard', 'حذف انتخاب'),
-                            onPressed: sending || _mediaPreviewOpen
-                                ? null
-                                : messaging.discardPendingMedia,
-                            icon: const Icon(LoomIcons.close),
-                          ),
-                        ),
                           ),
                         ),
                       AnimatedSize(
-                        duration: LoomAccessibility.fromContext(context).reduceMotion
+                        duration:
+                            LoomAccessibility.fromContext(context).reduceMotion
                             ? Duration.zero
                             : LoomMotion.component,
                         alignment: Alignment.bottomCenter,
                         child: reply == null
                             ? const SizedBox.shrink()
                             : Padding(
-                                padding: const EdgeInsets.fromLTRB(10, 4, 10, 0),
+                                padding: const EdgeInsets.fromLTRB(
+                                  10,
+                                  4,
+                                  10,
+                                  0,
+                                ),
+                                child: LoomGlassSurface(
+                                  strength: LoomGlassStrength.standard,
+                                  radius: 18,
+                                  liveBackdrop: true,
+                                  tint: Color.alphaBlend(
+                                    context.loom.primary.withValues(alpha: .10),
+                                    context.loom.surfaceElevated,
+                                  ),
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      minHeight: 58,
+                                    ),
+                                    child: Padding(
+                                      padding:
+                                          const EdgeInsetsDirectional.fromSTEB(
+                                            12,
+                                            6,
+                                            6,
+                                            6,
+                                          ),
+                                      child: Row(
+                                        children: [
+                                          Container(
+                                            width: 34,
+                                            height: 34,
+                                            decoration: BoxDecoration(
+                                              color: context.loom.primary
+                                                  .withValues(alpha: .12),
+                                              borderRadius:
+                                                  BorderRadius.circular(11),
+                                            ),
+                                            child: Icon(
+                                              LoomIcons.reply_rounded,
+                                              color: context.loom.primary,
+                                              size: 19,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: Column(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  tr(
+                                                    context,
+                                                    'Replying to $replyAuthor',
+                                                    'در پاسخ به $replyAuthor',
+                                                  ),
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: Theme.of(context)
+                                                      .textTheme
+                                                      .labelMedium
+                                                      ?.copyWith(
+                                                        color: context
+                                                            .loom
+                                                            .primary,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                      ),
+                                                ),
+                                                Text(
+                                                  reply.text,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: Theme.of(context)
+                                                      .textTheme
+                                                      .bodySmall
+                                                      ?.copyWith(
+                                                        color: context
+                                                            .loom
+                                                            .textSecondary,
+                                                      ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          IconButton(
+                                            tooltip: tr(
+                                              context,
+                                              'Cancel reply',
+                                              'لغو پاسخ',
+                                            ),
+                                            onPressed: () => setState(
+                                              () => widget.drafts.replies
+                                                  .remove(conversation?.id),
+                                            ),
+                                            icon: const Icon(
+                                              LoomIcons.close_rounded,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                      ),
+                      AnimatedSize(
+                        duration:
+                            LoomAccessibility.fromContext(context).reduceMotion
+                            ? Duration.zero
+                            : LoomMotion.component,
+                        alignment: Alignment.bottomCenter,
+                        child: widget.drafts.editing[conversation?.id] == null
+                            ? const SizedBox.shrink()
+                            : Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  10,
+                                  4,
+                                  10,
+                                  0,
+                                ),
                                 child: Container(
                                   decoration: BoxDecoration(
                                     color: context.loom.surfaceElevated,
                                     borderRadius: BorderRadius.circular(12),
                                     border: BorderDirectional(
                                       start: BorderSide(
-                                        color: context.loom.primary,
+                                        color: context.loom.info,
                                         width: 3,
                                       ),
                                     ),
                                   ),
-                                  padding: const EdgeInsetsDirectional.only(start: 12),
+                                  padding: const EdgeInsetsDirectional.only(
+                                    start: 12,
+                                  ),
                                   child: Row(
                                     children: [
                                       Icon(
-                                        LoomIcons.reply_rounded,
-                                        color: context.loom.primary,
+                                        LoomIcons.edit_outlined,
+                                        color: context.loom.info,
                                         size: 20,
                                       ),
                                       const SizedBox(width: 10),
                                       Expanded(
                                         child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           children: [
                                             Text(
-                                              tr(context, 'Replying to', 'در پاسخ به'),
+                                              tr(
+                                                context,
+                                                'Editing message',
+                                                'در حال ویرایش پیام',
+                                              ),
                                               style: Theme.of(context)
                                                   .textTheme
                                                   .labelMedium
                                                   ?.copyWith(
-                                                    color: context.loom.primary,
+                                                    color: context.loom.info,
                                                   ),
                                             ),
                                             Text(
-                                              reply.text,
+                                              widget
+                                                  .drafts
+                                                  .editing[conversation!.id]!
+                                                  .content
+                                                  .text,
                                               maxLines: 2,
                                               overflow: TextOverflow.ellipsis,
                                               style: Theme.of(
@@ -2003,41 +2993,122 @@ class _ConversationPaneState extends State<_ConversationPane>
                                       IconButton(
                                         tooltip: tr(
                                           context,
-                                          'Cancel reply',
-                                          'لغو پاسخ',
+                                          'Cancel editing',
+                                          'لغو ویرایش',
                                         ),
                                         onPressed: () => setState(
-                                          () => widget.drafts.replies.remove(
-                                            conversation?.id,
-                                          ),
+                                          () => _finishEdit(conversation.id),
                                         ),
-                                        icon: const Icon(LoomIcons.close_rounded),
+                                        icon: const Icon(
+                                          LoomIcons.close_rounded,
+                                        ),
                                       ),
                                     ],
                                   ),
                                 ),
                               ),
                       ),
+                      AnimatedSize(
+                        duration:
+                            LoomAccessibility.fromContext(context).reduceMotion
+                            ? Duration.zero
+                            : LoomMotion.component,
+                        alignment: Alignment.bottomCenter,
+                        child:
+                            preview || conversation == null || messaging == null
+                            ? const _TypingIndicator(peers: {})
+                            : _LiveTypingIndicator(
+                                session: messaging,
+                                conversationId: conversation.id,
+                              ),
+                      ),
+                      if (!preview &&
+                          !searching &&
+                          _mentionSuggestions(context).isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(10, 4, 10, 0),
+                          child: SizedBox(
+                            height: 40,
+                            child: ListView(
+                              scrollDirection: Axis.horizontal,
+                              children: [
+                                for (final suggestion in _mentionSuggestions(
+                                  context,
+                                ))
+                                  Padding(
+                                    padding: const EdgeInsetsDirectional.only(
+                                      end: 6,
+                                    ),
+                                    child: TextButton(
+                                      key: ValueKey(
+                                        'mention-${suggestion.address}',
+                                      ),
+                                      onPressed: () =>
+                                          _applyMention(suggestion.address),
+                                      child: Text(suggestion.address),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      if (conversation?.kind ==
+                          models.LoomConversationKind.group)
+                        LoomActiveGroupCallBanner(
+                          conversation!.id,
+                          key: ValueKey(conversation.id),
+                        ),
                       if (preview || conversation != null)
                         Padding(
                           padding: EdgeInsets.fromLTRB(
                             10,
-                            4,
+                            6,
                             10,
-                            10 + MediaQuery.paddingOf(context).bottom,
+                            expressionsOpen
+                                ? 4
+                                : 8 + MediaQuery.paddingOf(context).bottom,
                           ),
                           child: _InlineVoiceComposer(
-                            key: ValueKey('voice-${conversation?.id ?? "preview"}'),
+                            expressions: IconButton(
+                              tooltip: expressionsOpen
+                                  ? tr(context, 'Keyboard', 'صفحه‌کلید')
+                                  : tr(
+                                      context,
+                                      'Emoji and GIFs',
+                                      'ایموجی و گیف',
+                                    ),
+                              onPressed: canCompose ? _toggleExpressions : null,
+                              icon: expressionsOpen
+                                  ? const Icon(
+                                      LoomIcons.keyboard_arrow_down_rounded,
+                                    )
+                                  : gifTab
+                                  ? const Icon(LoomIcons.gif_box_outlined)
+                                  : CustomPaint(
+                                      size: const Size.square(24),
+                                      painter: _CaptionSmile(
+                                        context.loom.textSecondary,
+                                      ),
+                                    ),
+                            ),
+                            key: ValueKey(
+                              'voice-${conversation?.id ?? "preview"}',
+                            ),
                             controller: composer,
                             focusNode: composerFocus,
                             enabled: canCompose,
                             sending: sending,
-                            onContentInserted: !preview && canCompose
-                                ? (content) => unawaited(_insertKeyboardMedia(content))
+                            onContentInserted:
+                                !preview && canCompose && !_uploading
+                                ? (content) =>
+                                      unawaited(_insertKeyboardMedia(content))
                                 : null,
                             onSend: preview ? null : _send,
-                            onAttach: canCompose ? _attach : null,
-                            onAttachmentOrigin: (rect) => _attachmentOrigin = rect,
+                            onAttach: canCompose && !_uploading
+                                ? _attach
+                                : null,
+                            onAttachmentOrigin: (rect) =>
+                                _attachmentOrigin = rect,
                             onVideoSend: (file, duration) async {
                               final target = conversation;
                               final session = messaging;
@@ -2058,7 +3129,8 @@ class _ConversationPaneState extends State<_ConversationPane>
                                 duration: duration,
                                 reply: reply,
                               );
-                              if (ok && widget.drafts.replies[target.id] == reply) {
+                              if (ok &&
+                                  widget.drafts.replies[target.id] == reply) {
                                 widget.drafts.replies.remove(target.id);
                               }
                               return ok;
@@ -2082,13 +3154,32 @@ class _ConversationPaneState extends State<_ConversationPane>
                                 duration: duration,
                                 reply: reply,
                               );
-                              if (ok && widget.drafts.replies[target.id] == reply) {
+                              if (ok &&
+                                  widget.drafts.replies[target.id] == reply) {
                                 widget.drafts.replies.remove(target.id);
                               }
                               if (mounted) setState(() {});
                               return ok;
                             },
                           ),
+                        ),
+                      if (expressionsOpen && canCompose)
+                        _ExpressionsPanel(
+                          key: ValueKey(_draftId),
+                          identity: messaging
+                              ?.onboarding
+                              .committedIdentity
+                              ?.identityId,
+                          gif: gifTab,
+                          switchTab: (gif) => setState(() => gifTab = gif),
+                          insert: _insertExpression,
+                          selectGif: (id) {
+                            if (sending || _uploading || _mediaPreviewOpen) {
+                              return;
+                            }
+                            setState(() => expressionsOpen = false);
+                            unawaited(_sendAttachment('gif', selectedGif: id));
+                          },
                         ),
                     ],
                   ),
@@ -2100,13 +3191,50 @@ class _ConversationPaneState extends State<_ConversationPane>
             top: 0,
             left: 0,
             right: 0,
-            child: LoomTopGlassFade(height: headerInset + 32),
+            height: headerInset + 12,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      context.loom.background.withValues(alpha: .95),
+                      context.loom.background.withValues(alpha: 0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
           PositionedDirectional(
             top: topInset + 8,
             start: 10,
             end: 10,
-            child: header,
+            child: _selectedMessageIds.isEmpty
+                ? PopScope(
+                    canPop: !searching && !expressionsOpen,
+                    onPopInvokedWithResult: (didPop, _) {
+                      if (!didPop && expressionsOpen) {
+                        setState(() => expressionsOpen = false);
+                      } else if (!didPop && searching) {
+                        _closeSearch();
+                      }
+                    },
+                    child: header,
+                  )
+                : _MessageSelectionHeader(
+                    count: _selectedMessageIds.length,
+                    onCancel: _clearMessageSelection,
+                    onSaveGif: _selectedGif == null
+                        ? null
+                        : () {
+                            final item = _selectedGif;
+                            if (item != null) unawaited(_saveGifMessage(item));
+                          },
+                    onCopy: () => unawaited(_copySelectedMessages()),
+                    onForward: () => unawaited(_forwardSelectedMessages()),
+                  ),
           ),
         ],
       ),
@@ -2128,7 +3256,13 @@ class _MessageDayLabel extends StatelessWidget {
         : MaterialLocalizations.of(context).formatMediumDate(date);
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        // Density-aware breathing room: compact pulls consecutive days
+        // visibly closer together.
+        padding: EdgeInsets.symmetric(
+          vertical: LoomChatLayoutScope.of(context) == LoomChatDensity.compact
+              ? 5
+              : 12,
+        ),
         child: LoomGlassSurface(
           blur: false,
           radius: LoomRadii.pill,
@@ -2136,6 +3270,28 @@ class _MessageDayLabel extends StatelessWidget {
           child: Text(label, style: Theme.of(context).textTheme.labelSmall),
         ),
       ),
+    );
+  }
+}
+
+/// Typing chip driven by the controller's dedicated ephemeral typing
+/// listenable, so incoming typing frames update the chip without rebuilding
+/// the whole conversation pane.
+class _LiveTypingIndicator extends StatelessWidget {
+  const _LiveTypingIndicator({
+    required this.session,
+    required this.conversationId,
+  });
+
+  final LoomMessagingSessionController session;
+  final String conversationId;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<Map<String, Map<String, DateTime>>>(
+      valueListenable: session.typingPeers,
+      builder: (context, _, __) =>
+          _TypingIndicator(peers: session.typingPeersFor(conversationId)),
     );
   }
 }

@@ -1,10 +1,11 @@
-import { AccessToken, RoomServiceClient, TokenVerifier, TrackSource, WebhookReceiver } from 'livekit-server-sdk';
+import { ParticipantInfo_State, AccessToken, RoomServiceClient, TokenVerifier, TrackSource, WebhookReceiver } from 'livekit-server-sdk';
 import type { LoomNodeConfig } from '../config/config.ts';
 import type { GroupCallParticipant, GroupCallRecord } from './group_call_policy.ts';
 export type MediaPermission={subscribe:boolean;microphone:boolean;camera:boolean};
 export type MediaClaims={identity:string;room:string};
 export type MediaEvent={id:string;event:string;room?:{name:string;sid?:string};participant?:{identity:string;sid:string}};
 export interface GroupCallMedia {
+  activePeers?(room:string):Promise<Map<string,string>>;
   create(call:GroupCallRecord):Promise<void>; remove(room:string,participant:string):Promise<void>;
   close(room:string):Promise<void>; permission(room:string,participant:string,p:MediaPermission):Promise<void>;
   token(call:GroupCallRecord,p:GroupCallParticipant):Promise<string>; verify(token:string):Promise<MediaClaims>;
@@ -17,6 +18,11 @@ export class LiveKitGroupCallMedia implements GroupCallMedia {
   constructor(settings:NonNullable<LoomNodeConfig['groupCalls']>){
     this.settings=settings;this.rooms=new RoomServiceClient(settings.apiUrl,settings.apiKey,settings.apiSecret,{requestTimeout:5,failover:false});
     this.verifier=new TokenVerifier(settings.apiKey,settings.apiSecret);this.receiver=new WebhookReceiver(settings.apiKey,settings.apiSecret);
+  }
+  async activePeers(room:string){
+    const peers=await this.rooms.listParticipants(room);
+    return new Map(peers.filter(p=>p.state===ParticipantInfo_State.ACTIVE && !!p.sid)
+      .map(p=>[p.identity,p.sid] as const));
   }
   async create(c:GroupCallRecord){await this.rooms.createRoom({name:c.room,maxParticipants:this.settings.maxParticipants,emptyTimeout:120,departureTimeout:30});}
   async remove(room:string,p:string){try{await this.rooms.removeParticipant(room,p);}catch(e){if(!absent(e))throw e;}}

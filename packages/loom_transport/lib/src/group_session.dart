@@ -9,13 +9,14 @@ import 'package:loom_storage/loom_storage.dart';
 import 'package:cryptography/cryptography.dart';
 
 /// Adapter for the native core. No Dart MLS primitives or fallback encryption.
-typedef LoomGroupCryptoRunner =
-    Future<({LoomMlsSealedState state, Map<String, Object?> result})> Function({
-      required String operation,
-      required LoomMlsSealedState? state,
-      String? groupId,
-      required Map<String, Object?> arguments,
-    });
+typedef LoomGroupCryptoRunner
+    = Future<({LoomMlsSealedState state, Map<String, Object?> result})>
+        Function({
+  required String operation,
+  required LoomMlsSealedState? state,
+  String? groupId,
+  required Map<String, Object?> arguments,
+});
 typedef LoomGroupTrustedDeviceResolver = Future<LoomDeviceKeyBundle> Function(
   LoomGroupMember member,
 );
@@ -90,8 +91,13 @@ class LoomGroupSession {
       'mls_${List<int>.generate(24, (_) => _random.nextInt(256)).map((b) => b.toRadixString(16).padLeft(2, '0')).join()}';
   String _path(String id) => '/api/v1/groups/${Uri.encodeComponent(id)}';
   void _idle() {
-    if (store.outbox.isNotEmpty)
-      throw StateError('Finish pending group delivery first');
+    // Native MLS operations serialize through one sealed state. Only an
+    // undelivered commit invalidates follow-up staging (its receipt rewrites
+    // the state afterwards), while queued messages, typing frames and
+    // key-package publications acknowledge without touching the state and
+    // may accumulate while the device is offline.
+    if (store.outbox.any((pending) => pending.checkpoint != null))
+      throw StateError('Finish pending group commit first');
   }
 
   void _metadata(String title, List<LoomGroupMember> members) {
@@ -109,8 +115,7 @@ class LoomGroupSession {
 
   Future<void> _verifyRoster(LoomGroupState state) async {
     if (state.members.map((m) => m.deviceId).toSet().length !=
-        state.members.length)
-      throw StateError('Duplicate group device');
+        state.members.length) throw StateError('Duplicate group device');
     for (final member in state.members)
       await verifyLoomGroupMember(member, await trustedDevice(member));
     _guard();
@@ -145,16 +150,15 @@ class LoomGroupSession {
           type: KeyPairType.ed25519,
         ),
       ),
-    ))
-      throw StateError('Untrusted key package');
+    )) throw StateError('Untrusted key package');
   }
 
   Future<void> initialize() => _serialized(() async {
-    if (store.state == null) {
-      final version = store.version, created = await _run('new');
-      store.saveState(version, created.state);
-    }
-  });
+        if (store.state == null) {
+          final version = store.version, created = await _run('new');
+          store.saveState(version, created.state);
+        }
+      });
   Future<LoomGroupMember> ownMember({String role = 'owner'}) =>
       _serialized(() => _ownMember(role));
   Future<LoomGroupMember> _ownMember(String role) async {
@@ -186,10 +190,10 @@ class LoomGroupSession {
   }
 
   Future<void> publishCredential() => _serialized(() async {
-    final member = await _ownMember('member');
-    await client.publishCredential(member);
-    _guard();
-  });
+        final member = await _ownMember('member');
+        await client.publishCredential(member);
+        _guard();
+      });
 
   /// Keep single-use invitations available without resetting the native store.
   Future<void> ensureKeyPackages({int minimum = 5}) async {
@@ -205,41 +209,41 @@ class LoomGroupSession {
   }
 
   Future<void> publishKeyPackage() => _serialized(() async {
-    _idle();
-    final version = store.version, result = await _run('keyPackage');
-    final bytes = (result.result['bytes'] as List).cast<int>(), id = _id();
-    final expiresAt = DateTime.fromMillisecondsSinceEpoch(
-      DateTime.now().millisecondsSinceEpoch + 7 * 86400000,
-      isUtc: true,
-    ).toIso8601String();
-    final binding = await loomKeyPackageBinding(
-      identityId: identityId,
-      deviceId: deviceId,
-      id: id,
-      serialized: bytes,
-      expiresAt: expiresAt,
-    );
-    final signature = await client.deviceProof.signer(binding);
-    _guard();
-    store.stage(
-      version,
-      result.state,
-      LoomGroupOutbox(
-        id: id,
-        groupId: 'key-packages',
-        path: '/api/v1/groups/key-packages',
-        body: {
-          'id': id,
-          'serialized': base64Encode(bytes),
-          'expiresAt': expiresAt,
-          'signature': base64Encode(signature),
-        },
-        checkpoint: null,
-        localPayload: null,
-      ),
-    );
-    await _drain();
-  });
+        _idle();
+        final version = store.version, result = await _run('keyPackage');
+        final bytes = (result.result['bytes'] as List).cast<int>(), id = _id();
+        final expiresAt = DateTime.fromMillisecondsSinceEpoch(
+          DateTime.now().millisecondsSinceEpoch + 7 * 86400000,
+          isUtc: true,
+        ).toIso8601String();
+        final binding = await loomKeyPackageBinding(
+          identityId: identityId,
+          deviceId: deviceId,
+          id: id,
+          serialized: bytes,
+          expiresAt: expiresAt,
+        );
+        final signature = await client.deviceProof.signer(binding);
+        _guard();
+        store.stage(
+          version,
+          result.state,
+          LoomGroupOutbox(
+            id: id,
+            groupId: 'key-packages',
+            path: '/api/v1/groups/key-packages',
+            body: {
+              'id': id,
+              'serialized': base64Encode(bytes),
+              'expiresAt': expiresAt,
+              'signature': base64Encode(signature),
+            },
+            checkpoint: null,
+            localPayload: null,
+          ),
+        );
+        await _drain();
+      });
   Future<List<Object>> _packages(
     List<LoomGroupMember> added,
     Map<String, String> claims,
@@ -271,8 +275,7 @@ class LoomGroupSession {
                 m.deviceId == deviceId &&
                 m.accountId == accountId &&
                 m.role == 'owner',
-          ))
-        throw ArgumentError('The creator must be an owner');
+          )) throw ArgumentError('The creator must be an owner');
       final groupId = _id(),
           operationId = _id(),
           version = store.version,
@@ -328,12 +331,15 @@ class LoomGroupSession {
       _idle();
       _metadata(title, members);
       await _syncGroup(groupId);
-      final old = store.groups.singleWhere((g) => g.id == groupId);
+      final old = store.groups.where((g) => g.id == groupId).firstOrNull;
+      if (old == null) throw StateError('Unknown group');
       final fresh = await client.get(groupId);
       if (fresh.sequence != store.cursor(groupId) ||
           fresh.revision != old.revision)
         throw StateError('Group changed; synchronize before editing');
-      final actor = old.members.singleWhere((m) => m.deviceId == deviceId);
+      final actor =
+          old.members.where((m) => m.deviceId == deviceId).firstOrNull;
+      if (actor == null) throw StateError('No longer a group member');
       if (actor.role == 'member')
         throw StateError('Group administrator required');
       final added = members
@@ -355,14 +361,17 @@ class LoomGroupSession {
         added.isNotEmpty
             ? 'add'
             : removed.isNotEmpty
-            ? 'remove'
-            : 'rotate',
+                ? 'remove'
+                : 'rotate',
         groupId: groupId,
         arguments: added.isNotEmpty
             ? {'packages': packages}
             : removed.isNotEmpty
-            ? {'remove': removed.map((m) => utf8.encode(m.deviceId)).toList()}
-            : {},
+                ? {
+                    'remove':
+                        removed.map((m) => utf8.encode(m.deviceId)).toList()
+                  }
+                : {},
       );
       final welcome = result.result['welcome'] == null
           ? null
@@ -405,7 +414,8 @@ class LoomGroupSession {
         _idle();
         await _syncGroup(groupId);
         _idle();
-        final group = store.groups.singleWhere((g) => g.id == groupId);
+        final group = store.groups.where((g) => g.id == groupId).firstOrNull;
+        if (group == null) throw StateError('Unknown group');
         if (group.epoch != epoch ||
             !group.members.any(
               (m) => m.deviceId == deviceId && m.accountId == accountId,
@@ -442,12 +452,15 @@ class LoomGroupSession {
     content = Map<String, Object?>.from(jsonDecode(jsonEncode(content)) as Map);
     return _serialized(() async {
       _idle();
-      final group = store.groups.singleWhere((g) => g.id == groupId);
+      final group = store.groups.where((g) => g.id == groupId).firstOrNull;
+      if (group == null) throw StateError('Unknown group');
       if (!group.members.any((m) => m.deviceId == deviceId))
         throw StateError('No longer a group member');
       final profileEvent = content.containsKey('groupProfile');
       if (profileEvent) {
-        final actor = group.members.singleWhere((m) => m.deviceId == deviceId);
+        final actor =
+            group.members.where((m) => m.deviceId == deviceId).firstOrNull;
+        if (actor == null) throw StateError('No longer a group member');
         if (actor.role == 'member')
           throw StateError('Group administrator required');
         if (content.length != 1 || content['groupProfile'] is! Map) {
@@ -492,11 +505,75 @@ class LoomGroupSession {
           localPayload: localPayload,
         ),
       );
+      await _drainBestEffort();
+    });
+  }
+
+  /// Delivers staged frames, but never reports an offline Home Node as a send
+  /// failure: the encrypted frame and its local history payload are already
+  /// durable, and the next [drain] retries them. Protocol and epoch errors
+  /// still surface so the caller can recover or resynchronize.
+  Future<void> _drainBestEffort() async {
+    try {
+      await _drain();
+    } on LoomGroupProtocolException {
+      rethrow;
+    } on StateError {
+      rethrow;
+    } on ArgumentError {
+      rethrow;
+    } catch (_) {
+      // Transport unavailable: keep the outbox entry for the next drain.
+    }
+  }
+
+  Future<void> drain() => _serialized(_drain);
+
+  /// Ephemeral MLS control frame (typing).
+  ///
+  /// It is omitted from local history, but it still advances the MLS sender
+  /// ratchet. Persist that transition with the exact delivery request so a
+  /// timeout can be retried safely and the sender's inbox echo is recognized.
+  Future<void> sendEphemeral(String groupId, Map<String, Object?> content) {
+    final normalized = Map<String, Object?>.from(
+      jsonDecode(jsonEncode(content)) as Map,
+    );
+    return _serialized(() async {
+      _idle();
+      final group = store.groups.where((g) => g.id == groupId).firstOrNull;
+      if (group == null) throw StateError('Unknown group');
+      if (!group.members.any((m) => m.deviceId == deviceId)) {
+        throw StateError('No longer a group member');
+      }
+      final version = store.version, operationId = _id();
+      final result = await _run(
+        'encrypt',
+        groupId: groupId,
+        arguments: {'bytes': utf8.encode(jsonEncode(normalized))},
+      );
+      _guard();
+      store.stage(
+        version,
+        result.state,
+        LoomGroupOutbox(
+          id: operationId,
+          groupId: groupId,
+          path: '${_path(groupId)}/messages',
+          body: {
+            'operationId': operationId,
+            'epoch': result.result['epoch'],
+            'ciphertext': base64Encode(
+              (result.result['bytes'] as List).cast<int>(),
+            ),
+          },
+          checkpoint: null,
+          localPayload: null,
+        ),
+      );
       await _drain();
     });
   }
 
-  Future<void> drain() => _serialized(_drain);
   Future<void> _drain() async {
     for (final pending in store.outbox) {
       _guard();
@@ -535,20 +612,18 @@ class LoomGroupSession {
       }
       final group = LoomGroupState.fromJson(receipt);
       await _verifyRoster(group);
-      final wanted =
-          (pending.body['members'] as List)
-              .map((m) => Map<String, Object?>.from(m as Map))
-              .toList()
-            ..sort(
-              (a, b) =>
-                  (a['deviceId'] as String).compareTo(b['deviceId'] as String),
-            );
+      final wanted = (pending.body['members'] as List)
+          .map((m) => Map<String, Object?>.from(m as Map))
+          .toList()
+        ..sort(
+          (a, b) =>
+              (a['deviceId'] as String).compareTo(b['deviceId'] as String),
+        );
       if (group.id != pending.groupId ||
           group.title != pending.body['title'] ||
           group.epoch != pending.body['epoch'] ||
           jsonEncode(group.members.map((m) => m.toJson()).toList()) !=
-              jsonEncode(wanted))
-        throw StateError('Group receipt mismatch');
+              jsonEncode(wanted)) throw StateError('Group receipt mismatch');
       final version = store.version,
           result = await _run(
             'acceptPending',
@@ -565,22 +640,62 @@ class LoomGroupSession {
   }
 
   Future<void> sync() => _serialized(() async {
-    await _drain();
-    for (final groupId in await client.list()) await _syncGroup(groupId);
-  });
+        await _drain();
+        Object? first;
+        StackTrace? trace;
+        for (final groupId in await client.list()) {
+          _guard();
+          try {
+            await _syncGroup(groupId);
+          } catch (e, s) {
+            _guard();
+            first ??= e;
+            trace ??= s;
+          }
+        }
+        if (first != null) Error.throwWithStackTrace(first, trace!);
+      });
+  Future<void> syncGroup(String groupId) => _serialized(() async {
+        await _drain();
+        await _syncGroup(groupId);
+      });
   Future<void> _syncGroup(String groupId) async {
     var more = true;
     while (more) {
       final page = await client.inbox(groupId, store.cursor(groupId));
-      for (final raw in page['events'] as List)
-        await _apply(groupId, Map<String, Object?>.from(raw as Map));
+      String? verified;
+      for (final raw in page['events'] as List) {
+        final event = Map<String, Object?>.from(raw as Map);
+        try {
+          await _apply(groupId, event, (state) async {
+            final snapshot = jsonEncode([
+              state.epoch,
+              state.revision,
+              state.members.map((m) => m.toJson()).toList()
+            ]);
+            if (verified == snapshot) return;
+            await _verifyRoster(state);
+            verified = snapshot;
+          });
+        } on Object catch (error) {
+          // Only skip definitively malformed payloads. Network, roster,
+          // key, storage and epoch failures must retain the retry cursor.
+          _guard();
+          if (error is! _BadGroupPayload ||
+              event['kind'] != 'message' ||
+              !store.quarantine(groupId, event['sequence'] as int, '$error')) {
+            rethrow;
+          }
+        }
+      }
       more = page['hasMore'] == true;
       if (more && (page['events'] as List).isEmpty)
         throw StateError('Empty group sync page');
     }
   }
 
-  Future<void> _apply(String groupId, Map<String, Object?> event) async {
+  Future<void> _apply(String groupId, Map<String, Object?> event,
+      Future<void> Function(LoomGroupState) verify) async {
     _guard();
     final sequence = event['sequence'] as int;
     if (event['groupId'] != groupId || sequence <= store.cursor(groupId))
@@ -609,7 +724,7 @@ class LoomGroupSession {
       return;
     }
     final kind = event['kind'] as String;
-    await _verifyRoster(state);
+    await verify(state);
     if (kind == 'welcome' && previous != null)
       throw StateError('Unexpected repeated Welcome');
     if (kind == 'commit' &&
@@ -620,20 +735,24 @@ class LoomGroupSession {
     if (kind == 'message' &&
         (previous == null || event['epoch'] != previous.epoch))
       throw StateError('Group message epoch gap');
-    final bytes = base64Decode(
-      event[kind == 'welcome'
-              ? 'welcome'
-              : kind == 'commit'
-              ? 'commit'
-              : 'ciphertext']
-          as String,
-    );
-    final version = store.version,
-        result = await _run(
-          kind == 'welcome' ? 'join' : 'receive',
-          groupId: groupId,
-          arguments: {'bytes': bytes.toList(), 'pins': state.nativePins},
-        );
+    final version = store.version;
+    late final ({LoomMlsSealedState state, Map<String, Object?> result}) result;
+    try {
+      final bytes = base64Decode(
+        event[kind == 'welcome'
+            ? 'welcome'
+            : kind == 'commit'
+                ? 'commit'
+                : 'ciphertext'] as String,
+      );
+      result = await _run(
+        kind == 'welcome' ? 'join' : 'receive',
+        groupId: groupId,
+        arguments: {'bytes': bytes.toList(), 'pins': state.nativePins},
+      );
+    } on FormatException {
+      throw const _BadGroupPayload();
+    }
     String? encrypted;
     if (kind == 'message') {
       final application = Map<String, Object?>.from(
@@ -644,15 +763,21 @@ class LoomGroupSession {
           !state.members.any(
             (m) =>
                 m.deviceId == sender && m.accountId == event['senderAccountId'],
-          ))
-        throw StateError('MLS sender mismatch');
-      final content = Map<String, Object?>.from(
-        jsonDecode(utf8.decode((application['plaintext'] as List).cast<int>()))
-            as Map,
-      );
+          )) throw StateError('MLS sender mismatch');
+      late final Map<String, Object?> content;
+      try {
+        final decoded = jsonDecode(
+            utf8.decode((application['plaintext'] as List).cast<int>()));
+        if (decoded is! Map<String, Object?>) throw const _BadGroupPayload();
+        content = decoded;
+      } on FormatException {
+        throw const _BadGroupPayload();
+      }
       final profileEvent = content.containsKey('groupProfile');
       if (profileEvent) {
-        final actor = state.members.singleWhere((m) => m.deviceId == sender);
+        final actor =
+            state.members.where((m) => m.deviceId == sender).firstOrNull;
+        if (actor == null) throw StateError('MLS sender mismatch');
         LoomGroupProfile? profile;
         if (actor.role != 'member' && content['groupProfile'] is Map) {
           try {
@@ -677,9 +802,11 @@ class LoomGroupSession {
     } else if (kind == 'commit') {
       final commit = Map<String, Object?>.from(result.result['Commit'] as Map);
       final sender = utf8.decode((commit['sender'] as List).cast<int>());
-      final actor = previous!.members.singleWhere((m) => m.deviceId == sender);
-      if (sender != event['senderDeviceId'] || actor.role == 'member')
-        throw StateError('Unauthorized group commit');
+      final actor =
+          previous!.members.where((m) => m.deviceId == sender).firstOrNull;
+      if (actor == null ||
+          sender != event['senderDeviceId'] ||
+          actor.role == 'member') throw StateError('Unauthorized group commit');
     }
     _guard();
     store.apply(
@@ -690,4 +817,8 @@ class LoomGroupSession {
       encryptedPayload: encrypted,
     );
   }
+}
+
+class _BadGroupPayload implements Exception {
+  const _BadGroupPayload();
 }

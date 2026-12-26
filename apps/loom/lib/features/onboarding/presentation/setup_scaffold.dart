@@ -13,6 +13,7 @@ class LoomSetupScaffold extends StatelessWidget {
     this.actions,
     this.step,
     this.canPop = true,
+    this.error,
     super.key,
   });
   final String title, subtitle;
@@ -20,6 +21,10 @@ class LoomSetupScaffold extends StatelessWidget {
   final Widget? actions;
   final int? step;
   final bool canPop;
+
+  /// Persistent inline error rendered above the form card, so screens stop
+  /// improvising their own error rows.
+  final String? error;
 
   @override
   Widget build(BuildContext context) {
@@ -35,28 +40,85 @@ class LoomSetupScaffold extends StatelessWidget {
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     final compact = constraints.maxHeight < 680;
+                    final hideSubtitle =
+                        keyboardOpen && constraints.maxHeight < 610;
+                    final reduceMotion = LoomAccessibility.fromContext(
+                      context,
+                    ).reduceMotion;
+                    final motionDuration = reduceMotion
+                        ? Duration.zero
+                        : LoomMotion.component;
                     return Padding(
-                      padding: EdgeInsets.all(compact ? 16 : 24),
+                      padding: EdgeInsets.all(
+                        compact ? LoomSpacing.md : LoomSpacing.lg,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           LoomSetupHeader(step: step, canPop: canPop),
-                          SizedBox(height: compact ? 12 : 20),
-                          Text(
-                            title,
-                            style: Theme.of(context).textTheme.headlineSmall
-                                ?.copyWith(fontWeight: FontWeight.w700),
+                          SizedBox(
+                            height: compact ? LoomSpacing.sm : LoomSpacing.ml,
                           ),
-                          const SizedBox(height: 6),
-                          if (!keyboardOpen) ...[
-                            Text(
-                              subtitle,
-                              style: Theme.of(context).textTheme.bodyMedium
-                                  ?.copyWith(
-                                    color: context.loom.textSecondary,
-                                  ),
+                          AnimatedSwitcher(
+                            duration: motionDuration,
+                            child: Text(
+                              title,
+                              key: ValueKey(title),
+                              style: Theme.of(context).textTheme.headlineSmall
+                                  ?.copyWith(fontWeight: FontWeight.w700),
                             ),
-                            const SizedBox(height: 16),
+                          ),
+                          if (!hideSubtitle) ...[
+                            const SizedBox(height: 6),
+                            AnimatedSwitcher(
+                              duration: motionDuration,
+                              child: Text(
+                                subtitle,
+                                key: ValueKey(subtitle),
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(
+                                      color: context.loom.textSecondary,
+                                    ),
+                              ),
+                            ),
+                            const SizedBox(height: LoomSpacing.md),
+                          ],
+                          if (error != null) ...[
+                            AnimatedSize(
+                              duration: motionDuration,
+                              curve: LoomMotion.standard,
+                              alignment: Alignment.topCenter,
+                              child: LoomGlassSurface(
+                                blur: false,
+                                radius: LoomRadii.control,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: LoomSpacing.md,
+                                  vertical: LoomSpacing.sm,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      LoomIcons.error_outline_rounded,
+                                      size: LoomIconSize.compact,
+                                      color: context.loom.critical,
+                                    ),
+                                    const SizedBox(width: LoomSpacing.sm),
+                                    Expanded(
+                                      child: Text(
+                                        error!,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall
+                                            ?.copyWith(
+                                              color: context.loom.critical,
+                                            ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: LoomSpacing.sm),
                           ],
                           Expanded(
                             child: SingleChildScrollView(
@@ -65,7 +127,9 @@ class LoomSetupScaffold extends StatelessWidget {
                               child: LoomGlassSurface(
                                 blur: false,
                                 radius: LoomRadii.surface,
-                                padding: EdgeInsets.all(compact ? 12 : 20),
+                                padding: EdgeInsets.all(
+                                  compact ? LoomSpacing.sm : LoomSpacing.ml,
+                                ),
                                 child: Column(
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
@@ -75,7 +139,7 @@ class LoomSetupScaffold extends StatelessWidget {
                             ),
                           ),
                           if (actions != null) ...[
-                            const SizedBox(height: 12),
+                            const SizedBox(height: LoomSpacing.sm),
                             SizedBox(width: double.infinity, child: actions!),
                           ],
                         ],
@@ -93,13 +157,21 @@ class LoomSetupScaffold extends StatelessWidget {
 }
 
 class LoomSetupHeader extends StatelessWidget {
-  const LoomSetupHeader({this.step, this.canPop = true, super.key});
+  const LoomSetupHeader({
+    this.step,
+    this.canPop = true,
+    this.trailing,
+    super.key,
+  });
   final int? step;
   final bool canPop;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     final current = step;
+    final reduceMotion = LoomAccessibility.fromContext(context).reduceMotion;
+    final motionDuration = reduceMotion ? Duration.zero : LoomMotion.component;
     final labels = [
       tr(context, 'Home server', 'سرور میزبان'),
       tr(context, 'You', 'تو'),
@@ -113,7 +185,7 @@ class LoomSetupHeader extends StatelessWidget {
           children: [
             if (Navigator.of(context).canPop()) ...[
               LoomGlassSurface(
-                radius: 28,
+                radius: LoomRadii.sheet,
                 blur: false,
                 child: SizedBox.square(
                   dimension: 48,
@@ -136,17 +208,22 @@ class LoomSetupHeader extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'Loom',
+                LoomStrings.of(context).appName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
+            if (trailing != null) trailing!,
             if (current != null)
-              Text(
-                '$current / 4',
-                textDirection: TextDirection.ltr,
-                style: Theme.of(context).textTheme.labelMedium,
+              AnimatedSwitcher(
+                duration: motionDuration,
+                child: Text(
+                  '$current / 4',
+                  key: ValueKey('setup-step-count-$current'),
+                  textDirection: TextDirection.ltr,
+                  style: Theme.of(context).textTheme.labelMedium,
+                ),
               ),
           ],
         ),
@@ -164,20 +241,18 @@ class LoomSetupHeader extends StatelessWidget {
                   for (var index = 0; index < 4; index++)
                     Expanded(
                       child: AnimatedContainer(
-                        duration:
-                            LoomAccessibility.fromContext(
-                              context,
-                            ).reduceMotion
-                            ? Duration.zero
-                            : LoomMotion.component,
-                        height: 4,
+                        duration: motionDuration,
+                        height: index + 1 == current ? 6 : 4,
+                        curve: LoomMotion.standard,
                         margin: EdgeInsetsDirectional.only(
                           end: index == 3 ? 0 : 6,
                         ),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(4),
-                          color: index < current
+                          color: index + 1 == current
                               ? context.loom.primary
+                              : index < current
+                              ? context.loom.primary.withValues(alpha: .55)
                               : context.loom.borderStrong,
                         ),
                       ),
@@ -187,9 +262,13 @@ class LoomSetupHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Text(
-            labels[current - 1],
-            style: Theme.of(context).textTheme.labelSmall,
+          AnimatedSwitcher(
+            duration: motionDuration,
+            child: Text(
+              labels[current - 1],
+              key: ValueKey('setup-step-label-$current'),
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
           ),
         ],
       ],
@@ -204,27 +283,14 @@ class LoomSetupBackdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          context.loom.primary.withAlphaFraction(.14),
-          context.loom.background,
-          context.loom.primary.withAlphaFraction(.04),
-        ],
-        stops: const [0, .48, 1],
+      gradient: RadialGradient(
+        center: const Alignment(0, -.72),
+        radius: 1.04,
+        colors: [context.loom.primaryContainer, context.loom.background],
+        stops: const [0, 1],
       ),
     ),
-    child: Stack(
-      children: [
-        Positioned.fill(
-          child: ColoredBox(
-            color: context.loom.background.withAlphaFraction(.25),
-          ),
-        ),
-        child,
-      ],
-    ),
+    child: child,
   );
 }
 

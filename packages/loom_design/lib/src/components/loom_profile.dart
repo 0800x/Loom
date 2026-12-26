@@ -39,9 +39,9 @@ class LoomProfileHero extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color.alphaBlend(p.primary.withAlphaFraction(.12), p.surface),
+            p.surfaceElevated,
             p.surface,
-            Color.alphaBlend(p.secondary.withAlphaFraction(.06), p.surface),
+            p.surfaceMuted,
           ],
         ),
         border: Border(bottom: BorderSide(color: p.border)),
@@ -56,7 +56,7 @@ class LoomProfileHero extends StatelessWidget {
               gradient: LinearGradient(colors: [p.primary, p.secondary]),
               boxShadow: [
                 BoxShadow(
-                  color: p.shadow.withAlphaFraction(.16),
+                  color: p.shadow.withAlphaFraction(.10),
                   blurRadius: 24,
                   offset: const Offset(0, 10),
                 ),
@@ -75,9 +75,10 @@ class LoomProfileHero extends StatelessWidget {
           const SizedBox(height: LoomSpacing.xxs),
           Text(
             presence,
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(color: p.connectivity),
+            style: Theme.of(context)
+                .textTheme
+                .bodySmall
+                ?.copyWith(color: p.connectivity),
           ),
           if (address != null) ...[
             const SizedBox(height: LoomSpacing.xxs),
@@ -102,6 +103,5 @@ class LoomRouteMark extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) =>
-      LoomBrandMark(size: size, glow: false);
+  Widget build(BuildContext context) => LoomBrandMark(size: size, glow: false);
 }

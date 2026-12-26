@@ -1,248 +1,163 @@
 <div align="center">
-  <img src="assets/brand/loom-logo.png" width="96" alt="Loom logo" />
+<img src="assets/brand/png/loom-app-icon-1024.png" width="72" alt="Loom" />
 
 # Loom
 
-### Conversations that can take more than one route.
+**A messenger for Android and desktop with a server you can run yourself.**
 
-Encrypted messaging · Self-hosted nodes · Android Nearby
+[![0.6.18 Alpha](https://img.shields.io/badge/0.6.18-alpha-087F74)](https://github.com/0800x/Loom/releases/tag/preview-0.6.18-9db5b8d0ebce)
+[![Checks](https://img.shields.io/github/actions/workflow/status/0800x/Loom/checks.yml?branch=main&label=checks)](https://github.com/0800x/Loom/actions/workflows/checks.yml)
+[![Downloads](https://img.shields.io/github/downloads/0800x/Loom/total?color=087F74&label=downloads)](https://github.com/0800x/Loom/releases)
+[![Stars](https://img.shields.io/github/stars/0800x/Loom?color=4462AA)](https://github.com/0800x/Loom/stargazers)
 
-`0.1.0-alpha.1`
-
-<details>
-<summary>Builds and project activity</summary>
-
-<p>
-  <a href="https://github.com/0800x/Loom/actions/workflows/loom-alpha.yml"><img src="https://github.com/0800x/Loom/actions/workflows/loom-alpha.yml/badge.svg?branch=main" alt="Build status" /></a>
-  <a href="https://github.com/0800x/Loom/releases"><img src="https://img.shields.io/github/v/release/0800x/Loom?include_prereleases&amp;style=flat-square&amp;label=release" alt="Latest release" /></a>
-  <a href="https://github.com/0800x/Loom/releases"><img src="https://img.shields.io/github/downloads/0800x/Loom/total?style=flat-square" alt="Release downloads" /></a>
-  <a href="https://github.com/0800x/Loom/stargazers"><img src="https://img.shields.io/github/stars/0800x/Loom?style=flat-square" alt="GitHub stars" /></a>
-  <a href="https://github.com/0800x/Loom/network/members"><img src="https://img.shields.io/github/forks/0800x/Loom?style=flat-square" alt="GitHub forks" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPLv3--only-596579?style=flat-square" alt="GPL version 3 only" /></a>
-  <a href="https://hits.sh/github.com/0800x/Loom/"><img src="https://hits.sh/github.com/0800x/Loom.svg?style=flat-square&amp;label=README%20views&amp;color=596579" alt="README badge views" /></a>
-</p>
-
-Public activity badges become available when the repository is public.
-
-</details>
-
-[Get started](#get-started) · [Screenshots](#screenshots) · [Host a node](#host-a-node) · [Documentation](docs/README.md) · [Telegram](https://t.me/LoomMessanger) · [فارسی](README.fa.md)
+[فارسی](README.fa.md)　·　[Android](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-arm64-v8a.apk)　·　[Windows](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-windows-x64-installer.exe)　·　[macOS](https://github.com/0800x/Loom/releases/tag/preview-0.6.18-9db5b8d0ebce)　·　[Linux](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-linux-x64.tar.gz)　·　[Node](docs/node-setup.md)　·　[Community](https://t.me/LoomMessanger)
 
 </div>
 
-Loom is a messenger for mobile and desktop. Choose a Home Node, create your
-identity, and keep your conversations in one app. Messages can travel through
-verified nodes, a local network, or compatible Android devices encountered along
-the way.
+<p align="center">
+  <a href="docs/screenshots/0.6.14/music-header.png"><img src="docs/screenshots/0.6.14/music-header.png" width="32%" alt="Music in Chats" /></a>
+  <a href="docs/screenshots/0.6.14/dark-conversation.png"><img src="docs/screenshots/0.6.14/dark-conversation.png" width="32%" alt="Conversation" /></a>
+  <a href="docs/screenshots/0.6.14/contacts.png"><img src="docs/screenshots/0.6.14/contacts.png" width="32%" alt="Search contacts" /></a>
+  <br/>
+  <a href="docs/screenshots/0.6.14/live-location.png"><img src="docs/screenshots/0.6.14/live-location.png" width="32%" alt="Live duration selector" /></a>
+  <a href="docs/screenshots/0.6.14/gallery.png"><img src="docs/screenshots/0.6.14/gallery.png" width="32%" alt="Gallery picker" /></a>
+  <a href="docs/screenshots/0.6.14/oled-settings.png"><img src="docs/screenshots/0.6.14/oled-settings.png" width="32%" alt="OLED settings" /></a>
+</p>
 
-This first alpha is for testing. Native media, background behavior and Nearby
-still need device testing. Keep a recovery backup; the project has not received
-an independent security audit.
+Flutter previews with fictional accounts and an illustrated map.
 
-## Inside Loom
+When your connection drops, Loom keeps outgoing messages on your device. A reachable Home Node can hold them while your contact is offline. A clock marks a pending message. Look for a receipt from the destination to confirm delivery.
 
-| Conversations | Connections | Your device |
+## Download · 0.6.18 Alpha · Build 55
+
+| Device | Package | Signing |
 | --- | --- | --- |
-| Direct messages and MLS groups | Self-hosted Home Nodes | English and Persian |
-| Photos, files and stickers | Verified federation | LTR and RTL layouts |
-| Voice notes, video and music | Verified local delivery | Light, dark and OLED themes |
-| Voice and video calls | Android store/carry/forward | Recovery and device linking |
+| Android | [ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-arm64-v8a.apk) · [ARMv7](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-armeabi-v7a.apk) · [x86_64](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-x86_64.apk) | Release signed |
+| Windows | [x64 · EXE](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-windows-x64-installer.exe) · [Portable ZIP](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-windows-x64-portable.zip) | Unsigned |
+| macOS | [Apple Silicon](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-macos-arm64-adhoc.dmg) · [Intel](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-macos-x64-adhoc.dmg) | Ad hoc, unnotarized |
+| Linux | [x64 · tar.gz](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-linux-x64.tar.gz) | Unsigned |
 
-Group calls require a media service configured by the node operator. Nearby
-requires supported hardware, permissions, compatible peers and trusted device
-keys. Calls require live connectivity.
+[Other architectures, portable clients and SHA256SUMS](https://github.com/0800x/Loom/releases/tag/preview-0.6.18-9db5b8d0ebce)
 
-## Screenshots
+**Host on your network**　[Windows x64 server setup](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-node-windows-x64-setup.exe) · [Linux x64](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-node-linux-amd64-easy.tar.gz) · [Linux ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-node-linux-arm64-easy.tar.gz) · [Quick start](#host-a-home-node)
 
-The messenger images render the actual Flutter widgets with fictional contacts
-and synthetic messages. Playback state is mocked. The terminal images capture the
-running Bubble Tea interface in an isolated, read-only fixture. The node page is
-a browser capture of a running local server.
+### Inside the monorepo
 
-<table>
-  <tr>
-    <td align="center"><strong>Conversations</strong></td>
-    <td align="center"><strong>Chat</strong></td>
-    <td align="center"><strong>Settings</strong></td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/loom-current/mobile-dark-chats-en.png" width="240" alt="Mobile chat list, dark theme" /></td>
-    <td><img src="docs/screenshots/loom-current/mobile-dark-conversation-en.png" width="240" alt="Mobile conversation, dark theme" /></td>
-    <td><img src="docs/screenshots/loom-current/mobile-light-settings-en.png" width="240" alt="Mobile settings, light theme" /></td>
-  </tr>
-</table>
-
-<details>
-<summary>Onboarding</summary>
-
-<img src="docs/screenshots/loom-current/mobile-light-onboarding-en.png" width="280" alt="Onboarding widget render; development Design Lab entry is visible" />
-
-</details>
-
-### Desktop
-
-![Desktop conversation — production widget render](docs/screenshots/loom-current/desktop-light-conversation-en.png)
-
-<details>
-<summary>Music player</summary>
-
-![Music player — production widgets with mocked playback](docs/screenshots/loom-current/desktop-light-music-player-en.png)
-
-</details>
-
-### Node manager
-
-| Overview | Services |
+| Component | Source and builds |
 | --- | --- |
-| ![Terminal overview](docs/screenshots/loom-current/tui-overview-en.png) | ![Terminal services](docs/screenshots/loom-current/tui-services-en.png) |
-| **Calling** | **Updates** |
-| ![Terminal calling configuration](docs/screenshots/loom-current/tui-calling-en.png) | ![Terminal update status](docs/screenshots/loom-current/tui-updates-en.png) |
+| [Messenger](apps/loom) | [Android](https://github.com/0800x/Loom/actions/workflows/android.yml) · [Windows / macOS / Linux](https://github.com/0800x/Loom/actions/workflows/packages.yml) |
+| [Home Node](services/loom_server) · 0.10.15 | [Linux x64](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-node-linux-amd64-source-bundle.tar.gz) · [ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-node-linux-arm64-source-bundle.tar.gz) · [Windows](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-node-windows-amd64-source-bundle.zip) |
+| [Manager](tools/loom_node_manager) · 0.8.12 | [Linux x64](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-manager-linux-amd64) · [ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-manager-linux-arm64) · [Windows](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-manager-windows-amd64.exe) |
+| [Node UI](apps/loom_node_ui) | Flutter source |
+| [Shared packages](packages) | [CI](https://github.com/0800x/Loom/actions/workflows/checks.yml) · [Docs](docs/README.md) |
 
-<details>
-<summary>Public node page</summary>
+**[Upgrade an existing Linux Node](release/node-upgrade.md)** · [amd64](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-Node-0.10.15-Manager-0.8.12-linux-amd64.zip) · [arm64](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-Node-0.10.15-Manager-0.8.12-linux-arm64.zip)
 
-![Public connection page — running local fixture server](docs/screenshots/loom-current/node-landing-en.png)
+**Upgrading?** Back up first and install over your existing copy. Recovery words alone cannot restore conversations.
 
-</details>
+## First conversation
 
-[Capture details and image hashes](docs/screenshots/loom-current/provenance.json).
-Messenger widget renders do not establish native playback, device or radio support.
+1. Scan a trusted Home Node QR code or enter its address. Confirm the fingerprint with the operator.
+2. Keep your recovery material private. Add a contact by QR code or full address.
+3. Send a short message and check that it arrives on the second device.
 
-## Get started
+## Try this build
 
-1. Add a trusted Home Node using its connection link or QR code. Loom checks signed
-   discovery; review a changed server fingerprint before connecting.
-2. Create an identity or restore your recovery kit. Store recovery material privately.
-3. Add a contact and start a conversation, or create a group on your Home Node.
-4. Enable Nearby on compatible Android devices when you want local delivery.
+[Desktop player and queue](docs/screenshots/0.6.14/desktop-light-music-player-en.png)
 
-Source and build instructions are available below. Validated installable binaries
-are not yet available for every platform; see the [release status](release/README.md).
-
-## How messages travel
-
-**Compose → encrypt → save to the persistent outbox → deliver over a verified route.**
-
-Messages are encrypted on the sending device. The outbox preserves queued work
-across restarts, and failed sends retain ciphertext for retry. Photos, files,
-audio and video are encrypted before upload; their keys travel inside the encrypted
-message.
-
-```mermaid
-flowchart TD
-    Compose["Compose on your device"] --> Encrypt["Encrypt for authorized recipient devices"]
-    Encrypt --> Outbox["Persist in the local outbox"]
-    Outbox --> Route{"Available verified route?"}
-    Route --> Home["Home Node"]
-    Home -->|Same node| Recipient["Recipient device"]
-    Home --> Remote["Recipient Home Node when federated"]
-    Remote --> Recipient
-    Route --> LAN["Verified local-network delivery"]
-    LAN --> Recipient
-    Route --> Carry["Encrypted Nearby store / carry / forward"]
-    Carry --> Peer["Compatible carrier encounters"]
-    Peer --> Recipient
-    Peer -. "Gateway when available" .-> Home
-```
-
-| Route | How it works |
+| While you… | Try… |
 | --- | --- |
-| Home Node | Authenticated delivery and synchronization for your account |
-| Federation | Verified delivery between compatible Home Nodes |
-| Local network | Direct delivery using verified device information |
-| Android Nearby | Encrypted packets stored, carried and forwarded during compatible device encounters |
+| Profile | On Android and iOS, choose an album and preview the circular photo inside Loom. |
+| Lock | Enter four or six digits on the circular keypad. Retry a wrong PIN without returning to biometrics. |
+| Group calls | Tap Join on a live banner to enter that call with the microphone and camera off. [Media setup and troubleshooting](docs/group-calls.md) |
+| Desktop | Drag the chat divider to resize. Double-click to reset. Ctrl or Command + N starts a chat. Ctrl or Command + comma opens Settings. |
+| Appearance | Pick one of eight colour themes. Each changes the display mode and accent while keeping the wallpaper. Preview chat tabs in Settings → Chat Folders. |
+| Contacts | Drag along the right edge to jump between initials, or search by name or address. Scroll up to bring the add button back. |
+| Groups | Open a group and tap the handset. Admins can allow all members to start calls. Tap **Join call** to enter with your microphone and camera off. |
+| Listen | Select **Settings → Appearance → Top**. The Loom title stays visible during playback. Reopen a chat to play a downloaded song from cache. Open the desktop player and resize the window to reveal the queue. |
+| Write | Long-press an animation and choose **Save as GIF**. Send a saved GIF with a draft in progress. Your draft should stay in place. Imported GIFs open in preview first. |
+| Talk | Start an audio call from the handset. Open the conversation menu for search and video calls. |
+| Share | Switch live sharing on and off over the map. Send a photo with a caption and check its encrypted thumbnail before downloading the original. |
 
-A different route does not create a different conversation. Authentication and
-key-verification failures remain failures; Loom does not bypass them by switching
-transports or regenerating an identity.
+## Before testing
 
-### Federation: conversations across Home Nodes
+Keep a backup before updating. Recovery material alone cannot restore chat history. Some services still depend on your original Home Node. Nearby delivery depends on available hardware, permissions and a route to the recipient. Calls require a live connection. This alpha has not received an independent security audit.
 
-Maya can use one Home Node while Ethan uses another. An address such as
-`ethan@chat.example.net` tells Maya's node where to discover the recipient. The
-nodes exchange encrypted messages; the receiving device decrypts them.
+If a chat crashes or a text stays queued, reopen Loom and copy the sanitized report from **Settings → About Loom**. Include the build number and exact steps. Leave private messages, addresses and recovery material out of public reports. Optional update checks contact GitHub directly.
 
-Discovery uses HTTPS and signed `/.well-known/loom/server` metadata. Loom checks
-the endpoint, node identity and signatures before routing. Federation requests
-also carry authenticated envelopes, timestamps and replay protection. A valid
-signature establishes a node's identity; the operator's federation policy decides
-whether that node is allowed. A changed identity is not silently trusted.
+## Host a Home Node
 
-```mermaid
-sequenceDiagram
-    participant Maya as Maya's device
-    participant A as Home Node A
-    participant B as Home Node B
-    participant Ethan as Ethan's device
-    Maya->>A: Encrypted message for ethan@chat.example.net
-    A->>B: HTTPS discovery and identity verification
-    B-->>A: Signed node metadata
-    Note over A,B: Apply federation trust policy
-    A->>B: Authenticated envelope with ciphertext
-    B-->>A: Node acceptance
-    B->>Ethan: Encrypted message
-    Note over Maya,Ethan: Recipient delivery evidence is separate from node acceptance
-```
+### Private network · Home Node 0.10.15
 
-In Node Manager, open **Federation**, inspect the discovered domain and fingerprint,
-then **Verify** and **Trust** the intended peer. Each operator controls their own
-policy; for two-way conversations, both directions must be permitted. Remote nodes
-are discovered when an address needs them, rather than through a global directory.
+For a family or small team on the same reachable network. The package includes Node.js, SQLite, file storage and a local HTTPS certificate generator. No Docker, public domain or online certificate service is required. Download before an outage. Without a network path to the host, delivery still has to wait.
 
-| Mode | Allowed peers |
-| --- | --- |
-| Trusted | Explicitly trusted nodes; guided setup default |
-| Open | Any compatible, cryptographically verified node |
-| Local | Local/private network nodes |
-| Hybrid | Trusted public nodes plus local/private nodes |
-| Disabled | No federation |
+**Windows x64** · [Run the server installer](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-node-windows-x64-setup.exe), then open **Loom Home Node → Start server**. The installer is unsigned. Compare the download's SHA-256 with [the release checksums](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/SHA256SUMS) before running it.
 
-**Federation Queue** shows pending, retrying and failed deliveries. Temporary
-network failures can retry; an authentication failure does not authorize another
-transport. Federation does not make calls offline, restore lost group keys or
-provide cross-node MLS membership in this alpha. See the
-[federation and operator guide](docs/node-manager.md#federation).
-
-### Store, carry and forward
-
-A compatible Android device can hold an encrypted packet and forward it during a
-later encounter. BLE, Wi-Fi Direct and Wi-Fi Aware support depends on the device
-and operating system. A carrier may reach the recipient directly or reach an
-available gateway.
-
-Packets have expiry, hop and copy limits. Carrier custody means an intermediate
-device holds a copy; it does not mean the recipient received it. Without a suitable
-encounter before expiry, delivery can fail.
-
-### Delivery states
-
-| State | Meaning |
-| --- | --- |
-| Queued | The message is stored locally and waiting to send |
-| Accepted | A node or transport accepted the outbound message |
-| Delivered | Delivery evidence from the recipient exists |
-| Read | Read evidence exists for that message |
-| Failed | Sending needs attention or an explicit retry |
-
-An intermediate carrier cannot produce a recipient delivery receipt. A signed
-receipt from the destination can return in an encrypted packet over a later route;
-the sender checks it against trusted device keys. Fully offline **read** receipts
-are not implemented, so an offline delivery receipt establishes Delivered, not Read.
-
-### Groups and calls
-
-MLS group membership and invitations currently use a shared Home Node. An
-administrator device must create the MLS Welcome before an approved member can
-join. New members do not automatically receive earlier history. Account recovery
-does not restore a lost MLS ratchet. See [groups and invitations](docs/groups-mls-v1.md).
-
-Calls use authenticated signaling and live WebRTC media, with TURN where configured.
-Group calls use the operator's media service. Calls cannot enter the delayed outbox
-or be carried by a Nearby peer.
-
-## Build Loom
+**Linux x64 or ARM64** · On a recent glibc system with Bash, curl, tar and coreutils, run as your normal user. The helper checks the release hash, tests HTTPS and starts the server.
 
 ```bash
+bash -c 'set -e; f=$(mktemp); curl -fsSL --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/preview-0.6.18-9db5b8d0ebce/easy.sh -o "$f"; echo "01afa58f6bcb67c7e4fac03f07ca0a8a8caf7a525abf4fac55aadfee00487466  $f" | sha256sum -c -; bash "$f" easy; rm -f "$f"' && "$HOME/.local/bin/loom-easy"
+```
+
+For an offline installation, verify the Linux archive against the checksums in advance and unpack it into an empty private folder. From that folder run `./node --experimental-strip-types easy.mjs`.
+
+1. Choose a stable private IPv4 address. Reserve it on your router. Allow TCP 7483 only from trusted devices on your private network. Keep the console open.
+2. Enter the displayed address in Loom, e.g. `192.168.1.20:7483`. Select **Import local HTTPS certificate**, transfer only **Loom-public.pem**, and compare the entire SHA-256 fingerprint with the operator over a trusted channel. Confirm only a match. Never share private.pem or install system-wide trust.
+3. Register from the client. Press **P** and Enter in the console, verify the request, then enter `a 1` to approve the first request or `r 1` to reject it. **I** shows connection details. **Q** shuts down.
+4. To update, stop first and back up the entire data folder including keys. Run the new installer or the new Linux command with the same account. Restart on Linux with `~/.local/bin/loom-easy`. State lives in `%LOCALAPPDATA%\LoomNodeData` or `~/.local/share/loom-node-easy`. Before expiry, stop the server, choose **Renew certificate** or run `~/.local/bin/loom-easy --renew`, then repeat verification on each client.
+
+### Operator controls
+
+| Task | Windows and Linux LAN console | Linux Docker Manager |
+| --- | --- | --- |
+| Review registrations | P | Registration |
+| Inspect user uploads | U · latest 500 accounts | Users · select a row |
+| Set maximum encrypted file size | L · 1–2048 MiB, restart with Q and reopen | Storage · choose a preset and confirm |
+| Check group calls | Requires the full deployment | Calls → Check group media service |
+
+Upload counters start at Node 0.10.15. They count accepted encrypted file bytes and files per account. They exclude older files, downloads and message traffic. Retries that create another upload also count. No file names or per-file ownership index are added. Proxy and client limits can be lower.
+
+### Existing Linux Docker server · Manager 0.8.12
+
+For federation and [group media](docs/group-calls.md), use the full deployment. The LAN edition runs in the foreground with registration approval and calls and federation disabled. It creates a separate node and does not migrate Docker accounts.
+
+Already following previews? Use `sudo loom update --check`, then `sudo loom update`. The dashboard reports the selected channel and never installs in the background. Old managers with missing commands or metadata errors can use this **one-time upgrade** on a healthy /opt/loom-node installation with Docker Compose v2, curl, unzip, flock and sha256sum. Close Manager, back up data and configuration, and expect a brief restart. Keep the printed folder for [rollback](release/node-upgrade.md).
+
+```bash
+sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/preview-0.6.18-9db5b8d0ebce/easy.sh -o "$f"; echo "01afa58f6bcb67c7e4fac03f07ca0a8a8caf7a525abf4fac55aadfee00487466  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
+```
+
+The command leaves channel policy unchanged. To opt in to future previews on an existing publisher-policy setup with Python 3 and the standard CLI, replace `upgrade;` with `upgrade-track;` before running. For manual approval, use the [step-by-step checks](release/node-upgrade.md).
+
+[Linux installation and upgrades](docs/node-setup.md) · [Node Manager](docs/node-manager.md) · [Deployment reference](services/loom_server/deploy/README.md)
+
+<a id="persian-home-node-guide"></a>
+
+**[راهنمای کامل فارسی نصب سرور، تنظیم دامنه، میرورهای ایران و به‌روزرسانی](docs/node-setup.fa.md)**
+
+<details>
+<summary>Delivery routes and security limits</summary>
+
+## Architecture
+
+| Route | Availability |
+| --- | --- |
+| Home Node | Queues encrypted envelopes for recipient devices |
+| Federation | Direct messages between compatible nodes that permit the route |
+| Local network | Requires verified device information |
+| Android Nearby | Opportunistic forwarding between compatible devices. Delivery is confirmed separately. |
+
+**Alpha limitations.** Loom has no independent security audit. Operators can observe timing and routing metadata. The current direct-message protocol lacks forward secrecy and post-compromise security. MLS groups require a shared node, and recovery words cannot recover lost group state. Group calls require the optional media service. Use non-critical conversations for testing.
+
+[Delivery and compatibility guide](docs/messenger-guide.md) · [Protocol compatibility](docs/compatibility.md)
+
+</details>
+
+## Build from source
+
+Use Flutter 3.47.0 to match CI. Native libraries require Rust. Android also needs Java, the SDK and NDK.
+
+```sh
 git clone https://github.com/0800x/Loom.git
 cd Loom/apps/loom
 flutter pub get
@@ -251,180 +166,15 @@ flutter test
 flutter run
 ```
 
-Flutter 3.44+ and Dart 3.12+ are required. Workflows pin their exact toolchains.
-Native MLS libraries require Rust. Android builds also need the SDK, NDK and Java.
+Run `bash scripts/validate.sh` from the repository root for the full suite. See the [toolchain and repository map](docs/messenger-guide.md#build-from-source) and [Android signing guide](docs/android-release-signing.md).
 
-| Platform | Build targets | Packaging |
-| --- | --- | --- |
-| Android | ARMv7, ARM64, x86_64 | Separate APKs; optional universal APK from the build script |
-| Windows | x64 | Complete application ZIP and installer |
-| Linux | x64 | Application bundle with [runtime dependencies](release/linux-runtime.md) |
-| macOS | Intel x64, Apple Silicon arm64 | Complete `.app` ZIP and DMG; ad-hoc signing; not notarized |
-| Node and terminal manager | Linux amd64/arm64, Windows amd64 | Server source bundle and manager binary |
+[Documentation](docs/README.md) · [Report a bug](https://github.com/0800x/Loom/issues) · [Traffic for maintainers](https://github.com/0800x/Loom/graphs/traffic)
 
-Build and signing status is described in the [artifact matrix](release/ARTIFACT-MATRIX.md).
-Physical-device behavior, background delivery and cross-network calls need testing
-on your actual devices and deployment.
-32-bit x86, Windows ARM64 and Linux ARM64 messenger packages are not advertised.
-Node source bundles do not include offline Docker images.
+### Optional project support
 
-### Android
+[Support Loom](https://nowpayments.io/donation/loom) · [Configured destinations](services/loom_server/src/config/project_support.json)
 
-From the repository root on Windows:
+- USDT · BNB Smart Chain (BEP-20)  `0x5D303A4DF69C5058c70E0ECf3280BDA600824685`
+- USDT · Ethereum (ERC-20)  `0x5D303A4DF69C5058c70E0ECf3280BDA600824685`
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-android.ps1
-```
-
-The script builds `armeabi-v7a`, `arm64-v8a` and `x86_64`. Add `-Universal` for a
-combined APK. Keep the existing release keystore for future updates. Missing
-release credentials do not fall back to debug signing.
-
-See [Android signing](docs/android-release-signing.md) and the
-[artifact and signing matrix](release/ARTIFACT-MATRIX.md).
-
-## Host a node
-
-### One-command Home Node setup
-
-Point your domain directly to a Linux server, allow TCP **80/443**, connect over
-SSH and run:
-
-```bash
-bash <(curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/0800x/Loom/main/install.sh)
-```
-
-Choose **Official / Liara / Arvan** download sources, then **Public / Local HTTPS**.
-Type your hostname or IPv4 address; use **Up/Down and Enter** to select registration, federation, voice calls, video and
-group calls. Review the summary and press Enter. The installer provisions Docker,
-PostgreSQL, attachment storage, HTTPS and the selected media services, then opens
-Node Manager. It generates service credentials privately and preserves existing
-data and identity on reruns.
-
-Package routes cover maintained Debian/Ubuntu, Fedora, CentOS Stream/RHEL,
-Rocky/AlmaLinux, Arch/Manjaro and openSUSE/SLES hosts. Use **systemd** and **x64 or
-arm64**. The [setup guide](docs/node-setup.md) explains DNS, distribution limits,
-provider firewall ports and troubleshooting; [راهنمای فارسی](docs/node-setup.fa.md)
-is available too. Iran mirror profiles cover Docker images, Go/npm dependencies,
-Alpine container packages and supported APT host packages without restarting
-Docker or replacing system repository settings. They do not guarantee offline installation.
-
-**HTTPS:** Public mode uses a publicly trusted certificate. Local mode creates a
-certificate for your hostname or IPv4 address without contacting a certificate
-authority. Transfer its public PEM file to the device, compare its SHA256
-fingerprint with the installer, and use **Import local HTTPS certificate** in
-Loom's server selection screen. Restart Loom after importing. Local certificates
-are never accepted automatically after a public certificate failure.
-
-**Calls:** Auto setup installs TURN, creates or preserves its secret, configures
-the Node and checks relay authentication. Later, select **Calls → Set up TURN
-automatically** in Node Manager. Group calls add the media service.
-Allow TCP/UDP **3478** and UDP **49160–49200** for TURN, plus TCP **7881** and UDP
-**50000–50100** for group media in your provider firewall. Text/MLS groups do not
-require group-call media. Calls require live connectivity.
-
-The bootstrap pins and verifies source before privileged setup. It preserves an
-existing Loom proxy selection, uses active host Nginx when detected, otherwise
-Caddy, and refuses to take over unrelated listeners. For advanced source
-approval, Windows and offline preparation, see the
-[deployment reference](services/loom_server/deploy/README.md).
-
-**Easy Mode** uses host Node.js, SQLite and filesystem attachments for local
-development. Public Home Nodes use the installation above; client connections
-need trusted HTTPS.
-
-### Operate with Node Manager
-
-Run `loom` after installation (`loom-node` is also an alias). Navigate with arrow
-keys, use **Tab** to switch between the sidebar, table and actions, and **Enter**
-to select. **?** opens help; **r** refreshes; **q** exits. Destructive actions ask
-for confirmation.
-
-| Page | What to do |
-| --- | --- |
-| Overview / Services | Check readiness, runtime revision and service health |
-| Users / Registrations | Review accounts and approve registration requests |
-| Federation / Federation Queue | Verify peers, manage trust and inspect delivery retries |
-| Calls | Configure TURN, voice/video and optional group-call media |
-| Groups / Public page | Inspect groups and manage the public connection page |
-| Network & TLS / Logs | Diagnose DNS, certificates, connectivity and service errors |
-| Backup / Updates | Review backup operations and install an approved source update |
-
-Use `loom setup` to change the wizard choices later.
-See the [Node Manager guide](docs/node-manager.md) for daily operations,
-federation setup, calling and update diagnostics.
-
-### Source updates
-
-Node Manager **checks automatically every 60 seconds while it is running**.
-**Updates → Install update** starts the source update after operator approval;
-there is no background unattended installer. Official installations follow the project's publisher channel over authenticated
-HTTPS. The channel supplies a fixed source revision and archive checksum;
-installation still requires your explicit action. An operator-managed approval
-policy remains available.
-
-The updater downloads and verifies that exact source, builds the manager,
-preserves configuration and persistent data, backs up installed code, rebuilds
-the Node and checks readiness plus the running revision. A moving branch cannot
-change the selected update. Restarting interrupts active connections and calls;
-a failed update retains the backup and does not automatically roll back.
-
-For an existing reviewed checkout, manual recovery and prepared offline images,
-follow [updates and offline transfer](docs/loom-node-update-and-offline.md).
-Source bundles contain source and manager binaries; they do not contain every
-Docker image or provide a fully offline fresh installation.
-
-## Compatibility
-
-This alpha uses the Loom protocol namespace. Earlier namespace packets, signed
-headers, discovery URLs, recovery containers and protected-vault envelopes are not
-accepted. Upgrade all participating clients and nodes together on a fresh test
-installation. Do not overwrite an existing installation or delete its recovery
-material. Export protected data using the original application first.
-
-The 24-word entropy-to-Ed25519 key derivation is unchanged. Restoring the same
-words preserves the public key and fingerprint; incompatible files and state
-fail explicitly. There is no automatic conversion of conversation history or MLS
-state. See [compatibility](docs/compatibility.md).
-
-## Development
-
-| Directory | Contents |
-| --- | --- |
-| `apps/loom` | Flutter messenger |
-| `apps/loom_node_ui` | Desktop Node management UI |
-| `packages/loom_*` | Shared UI, storage, transport and cryptographic boundaries |
-| `services/loom_server` | Node runtime and deployment |
-| `tools/loom_node_manager` | Terminal manager |
-| `native` | Native cryptographic implementations |
-
-Use focused changes and include relevant checks. Report the platform, revision
-and reproduction steps without private conversations, credentials or recovery
-material. The evaluation v2 session provider is not enabled as a production
-cryptographic provider; see the [architecture notes](docs/architecture-v2.md).
-
-## Support Loom
-
-Help fund development, testing and device support.
-
-<p>
-  <a href="https://nowpayments.io/donation/loom" target="_blank" rel="noopener noreferrer">
-    <img src="https://nowpayments.io/images/embeds/donation-button-white.svg" width="220" alt="Donate with NOWPayments" />
-  </a>
-</p>
-
-| Currency | Network | Address |
-| --- | --- | --- |
-| USDT | BNB Smart Chain · BEP-20 | `0x5D303A4DF69C5058c70E0ECf3280BDA600824685` |
-| USDT | Ethereum · ERC-20 | `0x5D303A4DF69C5058c70E0ECf3280BDA600824685` |
-
-Choose the matching network when sending. Thank you for supporting Loom.
-
-## License
-
-GNU General Public License, version 3 only. See [LICENSE](LICENSE) and
-[COPYRIGHT](COPYRIGHT). Third-party components retain their respective licenses.
-
-[Telegram](https://t.me/LoomMessanger) · [Documentation](docs/README.md) · [فارسی](README.fa.md)
-
-<sub>README views count badge requests, not unique visitors. Download totals come from GitHub release assets.</sub>
+[GPL-3.0-only](LICENSE) · [Copyright and third-party notices](COPYRIGHT)

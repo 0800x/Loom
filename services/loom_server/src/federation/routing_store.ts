@@ -1,3 +1,4 @@
+import { queueLimits, requireQueueCapacity, type FederationQueueLimits } from './queue_limits.ts';
 import type { PublicAvatar } from '../profile/profile.ts';
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
@@ -70,19 +71,21 @@ function deliveryFromRow(r: Record<string, unknown>): OutboxDelivery {
 
 export class FederationRoutingStore {
   private readonly sqlite?: DatabaseSync;
+  private readonly queueBudget: FederationQueueLimits;
   private readonly pool?: PgPool;
 
-  private constructor(sqlite?: DatabaseSync, pool?: PgPool) {
+  private constructor(sqlite?: DatabaseSync, pool?: PgPool, budget=queueLimits()) {
+    this.queueBudget=budget;
     this.sqlite = sqlite;
     this.pool = pool;
   }
 
-  static sqliteStore(dataDirectory: string) {
+  static sqliteStore(dataDirectory: string, budget=queueLimits()) {
     const path = resolve(dataDirectory, 'loom.sqlite3');
     mkdirSync(dirname(path), { recursive: true });
     const db = new DatabaseSync(path);
     db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
-    const s = new FederationRoutingStore(db);
+    const s = new FederationRoutingStore(db,undefined,budget);
     s.migrateSqlite();
     return s;
   }
@@ -102,11 +105,11 @@ export class FederationRoutingStore {
   }
 
   private migrateSqlite() {
-    this.sqlite!.exec(`CREATE TABLE IF NOT EXISTS federation_profile_avatars(address TEXT PRIMARY KEY,avatar_json TEXT NOT NULL);CREATE TABLE IF NOT EXISTS federation_remote_users(address TEXT PRIMARY KEY COLLATE NOCASE,username TEXT NOT NULL,domain TEXT NOT NULL,home_node_id TEXT NOT NULL,display_name TEXT NOT NULL,identity_id TEXT NOT NULL,identity_public_key TEXT NOT NULL,identity_fingerprint TEXT NOT NULL,version TEXT NOT NULL,updated_at TEXT NOT NULL,expires_at TEXT NOT NULL);CREATE INDEX IF NOT EXISTS idx_federation_remote_users_domain ON federation_remote_users(domain);CREATE TABLE IF NOT EXISTS conversation_remote_members(conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,remote_address TEXT NOT NULL COLLATE NOCASE,remote_node_id TEXT NOT NULL,PRIMARY KEY(conversation_id,remote_address));CREATE INDEX IF NOT EXISTS idx_conversation_remote_address ON conversation_remote_members(remote_address);CREATE TABLE IF NOT EXISTS federation_remote_messages(id TEXT PRIMARY KEY,event_id TEXT NOT NULL UNIQUE,conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,sender_address TEXT NOT NULL,client_id TEXT NOT NULL,type TEXT NOT NULL,ciphertext TEXT NOT NULL,protocol_version TEXT NOT NULL,reply_to_message_id TEXT,metadata_json TEXT NOT NULL DEFAULT '{}',server_order INTEGER NOT NULL UNIQUE,created_at TEXT NOT NULL);CREATE INDEX IF NOT EXISTS idx_federation_remote_messages_conversation_order ON federation_remote_messages(conversation_id,server_order);CREATE TABLE IF NOT EXISTS federation_inbox(event_id TEXT PRIMARY KEY,origin_node_id TEXT NOT NULL,payload_hash TEXT NOT NULL,received_at TEXT NOT NULL);CREATE INDEX IF NOT EXISTS idx_federation_inbox_origin ON federation_inbox(origin_node_id,received_at);CREATE TABLE IF NOT EXISTS federation_outbox(delivery_id TEXT PRIMARY KEY,event_id TEXT NOT NULL,destination_node_id TEXT NOT NULL,destination_domain TEXT NOT NULL,destination_endpoint TEXT NOT NULL,payload_json TEXT NOT NULL,source_message_id TEXT,status TEXT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0,next_attempt_at TEXT NOT NULL,created_at TEXT NOT NULL,delivered_at TEXT,last_error TEXT,UNIQUE(event_id,destination_node_id));CREATE INDEX IF NOT EXISTS idx_federation_outbox_due ON federation_outbox(status,next_attempt_at);CREATE INDEX IF NOT EXISTS idx_federation_outbox_destination ON federation_outbox(destination_node_id,status);CREATE TABLE IF NOT EXISTS federation_metrics(key TEXT PRIMARY KEY,value INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL);`);
+    this.sqlite!.exec(`CREATE TABLE IF NOT EXISTS loom_upload_usage(account_id TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE, uploaded_bytes BIGINT NOT NULL DEFAULT 0, uploaded_files BIGINT NOT NULL DEFAULT 0);CREATE TABLE IF NOT EXISTS federation_profile_avatars(address TEXT PRIMARY KEY,avatar_json TEXT NOT NULL);CREATE TABLE IF NOT EXISTS federation_remote_users(address TEXT PRIMARY KEY COLLATE NOCASE,username TEXT NOT NULL,domain TEXT NOT NULL,home_node_id TEXT NOT NULL,display_name TEXT NOT NULL,identity_id TEXT NOT NULL,identity_public_key TEXT NOT NULL,identity_fingerprint TEXT NOT NULL,version TEXT NOT NULL,updated_at TEXT NOT NULL,expires_at TEXT NOT NULL);CREATE INDEX IF NOT EXISTS idx_federation_remote_users_domain ON federation_remote_users(domain);CREATE TABLE IF NOT EXISTS conversation_remote_members(conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,remote_address TEXT NOT NULL COLLATE NOCASE,remote_node_id TEXT NOT NULL,PRIMARY KEY(conversation_id,remote_address));CREATE INDEX IF NOT EXISTS idx_conversation_remote_address ON conversation_remote_members(remote_address);CREATE TABLE IF NOT EXISTS federation_remote_messages(id TEXT PRIMARY KEY,event_id TEXT NOT NULL UNIQUE,conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,sender_address TEXT NOT NULL,client_id TEXT NOT NULL,type TEXT NOT NULL,ciphertext TEXT NOT NULL,protocol_version TEXT NOT NULL,reply_to_message_id TEXT,metadata_json TEXT NOT NULL DEFAULT '{}',server_order INTEGER NOT NULL UNIQUE,created_at TEXT NOT NULL);CREATE INDEX IF NOT EXISTS idx_federation_remote_messages_conversation_order ON federation_remote_messages(conversation_id,server_order);CREATE TABLE IF NOT EXISTS federation_inbox(event_id TEXT PRIMARY KEY,origin_node_id TEXT NOT NULL,payload_hash TEXT NOT NULL,received_at TEXT NOT NULL);CREATE INDEX IF NOT EXISTS idx_federation_inbox_origin ON federation_inbox(origin_node_id,received_at);CREATE TABLE IF NOT EXISTS federation_outbox(delivery_id TEXT PRIMARY KEY,event_id TEXT NOT NULL,destination_node_id TEXT NOT NULL,destination_domain TEXT NOT NULL,destination_endpoint TEXT NOT NULL,payload_json TEXT NOT NULL,source_message_id TEXT,status TEXT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0,next_attempt_at TEXT NOT NULL,created_at TEXT NOT NULL,delivered_at TEXT,last_error TEXT,UNIQUE(event_id,destination_node_id));CREATE INDEX IF NOT EXISTS idx_federation_outbox_due ON federation_outbox(status,next_attempt_at);CREATE INDEX IF NOT EXISTS idx_federation_outbox_destination ON federation_outbox(destination_node_id,status);CREATE TABLE IF NOT EXISTS federation_metrics(key TEXT PRIMARY KEY,value INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL);`);
   }
 
   private async migratePostgres() {
-    await this.pool!.query(`CREATE TABLE IF NOT EXISTS federation_profile_avatars(address TEXT PRIMARY KEY,avatar_json TEXT NOT NULL);CREATE TABLE IF NOT EXISTS federation_remote_users(address TEXT PRIMARY KEY,username TEXT NOT NULL,domain TEXT NOT NULL,home_node_id TEXT NOT NULL,display_name TEXT NOT NULL,identity_id TEXT NOT NULL,identity_public_key TEXT NOT NULL,identity_fingerprint TEXT NOT NULL,version TEXT NOT NULL,updated_at TIMESTAMPTZ NOT NULL,expires_at TIMESTAMPTZ NOT NULL);CREATE INDEX IF NOT EXISTS idx_federation_remote_users_domain ON federation_remote_users(domain);CREATE TABLE IF NOT EXISTS conversation_remote_members(conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,remote_address TEXT NOT NULL,remote_node_id TEXT NOT NULL,PRIMARY KEY(conversation_id,remote_address));CREATE INDEX IF NOT EXISTS idx_conversation_remote_address ON conversation_remote_members((lower(remote_address)));CREATE TABLE IF NOT EXISTS federation_remote_messages(id TEXT PRIMARY KEY,event_id TEXT NOT NULL UNIQUE,conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,sender_address TEXT NOT NULL,client_id TEXT NOT NULL,type TEXT NOT NULL,ciphertext TEXT NOT NULL,protocol_version TEXT NOT NULL,reply_to_message_id TEXT,metadata_json JSONB NOT NULL DEFAULT '{}'::jsonb,server_order BIGINT NOT NULL UNIQUE DEFAULT nextval('message_server_order_seq'),created_at TIMESTAMPTZ NOT NULL);CREATE INDEX IF NOT EXISTS idx_federation_remote_messages_conversation_order ON federation_remote_messages(conversation_id,server_order);CREATE TABLE IF NOT EXISTS federation_inbox(event_id TEXT PRIMARY KEY,origin_node_id TEXT NOT NULL,payload_hash TEXT NOT NULL,received_at TIMESTAMPTZ NOT NULL);CREATE INDEX IF NOT EXISTS idx_federation_inbox_origin ON federation_inbox(origin_node_id,received_at);CREATE TABLE IF NOT EXISTS federation_outbox(delivery_id TEXT PRIMARY KEY,event_id TEXT NOT NULL,destination_node_id TEXT NOT NULL,destination_domain TEXT NOT NULL,destination_endpoint TEXT NOT NULL,payload_json JSONB NOT NULL,source_message_id TEXT,status TEXT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0,next_attempt_at TIMESTAMPTZ NOT NULL,created_at TIMESTAMPTZ NOT NULL,delivered_at TIMESTAMPTZ,last_error TEXT,UNIQUE(event_id,destination_node_id));CREATE INDEX IF NOT EXISTS idx_federation_outbox_due ON federation_outbox(status,next_attempt_at);CREATE INDEX IF NOT EXISTS idx_federation_outbox_destination ON federation_outbox(destination_node_id,status);CREATE TABLE IF NOT EXISTS federation_metrics(key TEXT PRIMARY KEY,value BIGINT NOT NULL DEFAULT 0,updated_at TIMESTAMPTZ NOT NULL);`);
+    await this.pool!.query(`CREATE TABLE IF NOT EXISTS loom_upload_usage(account_id TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE, uploaded_bytes BIGINT NOT NULL DEFAULT 0, uploaded_files BIGINT NOT NULL DEFAULT 0);CREATE TABLE IF NOT EXISTS federation_profile_avatars(address TEXT PRIMARY KEY,avatar_json TEXT NOT NULL);CREATE TABLE IF NOT EXISTS federation_remote_users(address TEXT PRIMARY KEY,username TEXT NOT NULL,domain TEXT NOT NULL,home_node_id TEXT NOT NULL,display_name TEXT NOT NULL,identity_id TEXT NOT NULL,identity_public_key TEXT NOT NULL,identity_fingerprint TEXT NOT NULL,version TEXT NOT NULL,updated_at TIMESTAMPTZ NOT NULL,expires_at TIMESTAMPTZ NOT NULL);CREATE INDEX IF NOT EXISTS idx_federation_remote_users_domain ON federation_remote_users(domain);CREATE TABLE IF NOT EXISTS conversation_remote_members(conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,remote_address TEXT NOT NULL,remote_node_id TEXT NOT NULL,PRIMARY KEY(conversation_id,remote_address));CREATE INDEX IF NOT EXISTS idx_conversation_remote_address ON conversation_remote_members((lower(remote_address)));CREATE TABLE IF NOT EXISTS federation_remote_messages(id TEXT PRIMARY KEY,event_id TEXT NOT NULL UNIQUE,conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,sender_address TEXT NOT NULL,client_id TEXT NOT NULL,type TEXT NOT NULL,ciphertext TEXT NOT NULL,protocol_version TEXT NOT NULL,reply_to_message_id TEXT,metadata_json JSONB NOT NULL DEFAULT '{}'::jsonb,server_order BIGINT NOT NULL UNIQUE DEFAULT nextval('message_server_order_seq'),created_at TIMESTAMPTZ NOT NULL);CREATE INDEX IF NOT EXISTS idx_federation_remote_messages_conversation_order ON federation_remote_messages(conversation_id,server_order);CREATE TABLE IF NOT EXISTS federation_inbox(event_id TEXT PRIMARY KEY,origin_node_id TEXT NOT NULL,payload_hash TEXT NOT NULL,received_at TIMESTAMPTZ NOT NULL);CREATE INDEX IF NOT EXISTS idx_federation_inbox_origin ON federation_inbox(origin_node_id,received_at);CREATE TABLE IF NOT EXISTS federation_outbox(delivery_id TEXT PRIMARY KEY,event_id TEXT NOT NULL,destination_node_id TEXT NOT NULL,destination_domain TEXT NOT NULL,destination_endpoint TEXT NOT NULL,payload_json JSONB NOT NULL,source_message_id TEXT,status TEXT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0,next_attempt_at TIMESTAMPTZ NOT NULL,created_at TIMESTAMPTZ NOT NULL,delivered_at TIMESTAMPTZ,last_error TEXT,UNIQUE(event_id,destination_node_id));CREATE INDEX IF NOT EXISTS idx_federation_outbox_due ON federation_outbox(status,next_attempt_at);CREATE INDEX IF NOT EXISTS idx_federation_outbox_destination ON federation_outbox(destination_node_id,status);CREATE TABLE IF NOT EXISTS federation_metrics(key TEXT PRIMARY KEY,value BIGINT NOT NULL DEFAULT 0,updated_at TIMESTAMPTZ NOT NULL);`);
   }
 
   async close() {
@@ -221,10 +224,41 @@ export class FederationRoutingStore {
     const now = new Date().toISOString();
     const deliveryId = `fdlv_${randomUUID()}`;
     const payload = JSON.stringify(envelope);
+    const bytes=Buffer.byteLength(payload,'utf8');
     if (this.sqlite) {
+      const db=this.sqlite;db.exec('BEGIN IMMEDIATE');
+      try {
+        const existing=db.prepare('SELECT 1 FROM federation_outbox WHERE event_id=? AND destination_node_id=?').get(envelope.eventId,envelope.destinationNodeId);
+        if(!existing){
+          const stats=db.prepare(`SELECT COUNT(*) total_items,COALESCE(SUM(length(CAST(payload_json AS BLOB))),0) total_bytes,
+            COALESCE(SUM(CASE WHEN destination_node_id=? THEN 1 ELSE 0 END),0) peer_items,
+            COALESCE(SUM(CASE WHEN destination_node_id=? THEN length(CAST(payload_json AS BLOB)) ELSE 0 END),0) peer_bytes
+            FROM federation_outbox WHERE status IN ('pending','retrying','failed')`).get(envelope.destinationNodeId,envelope.destinationNodeId) as Record<string,unknown>;
+          requireQueueCapacity(stats,bytes,this.queueBudget);
       this.sqlite.prepare(`INSERT OR IGNORE INTO federation_outbox(delivery_id,event_id,destination_node_id,destination_domain,destination_endpoint,payload_json,source_message_id,status,attempts,next_attempt_at,created_at) VALUES(?,?,?,?,?,?,?,'pending',0,?,?)`).run(deliveryId, envelope.eventId, envelope.destinationNodeId, envelope.destinationDomain, destinationEndpoint, payload, sourceMessageId ?? null, now, now);
+        }
+        db.exec('COMMIT');
+      }catch(error){db.exec('ROLLBACK');throw error;}
     } else {
-      await this.pool!.query(`INSERT INTO federation_outbox(delivery_id,event_id,destination_node_id,destination_domain,destination_endpoint,payload_json,source_message_id,status,attempts,next_attempt_at,created_at) VALUES($1,$2,$3,$4,$5,$6::jsonb,$7,'pending',0,$8,$8) ON CONFLICT(event_id,destination_node_id) DO NOTHING`, [deliveryId, envelope.eventId, envelope.destinationNodeId, envelope.destinationDomain, destinationEndpoint, payload, sourceMessageId ?? null, now]);
+      const client=await this.pool!.connect();
+      try {
+        await client.query('BEGIN');
+        // All admissions, including admissions from other Node processes, use
+        // the same transaction-scoped lock. Never check outside the lock.
+        await client.query('SELECT pg_advisory_xact_lock(7483001)');
+        const existing=await client.query('SELECT 1 FROM federation_outbox WHERE event_id=$1 AND destination_node_id=$2',[envelope.eventId,envelope.destinationNodeId]);
+        if(!existing.rowCount){
+          const stats=(await client.query(`SELECT COUNT(*) total_items,COALESCE(SUM(octet_length(payload_json::text)),0) total_bytes,
+            COUNT(*) FILTER (WHERE destination_node_id=$1) peer_items,
+            COALESCE(SUM(octet_length(payload_json::text)) FILTER (WHERE destination_node_id=$1),0) peer_bytes
+            FROM federation_outbox WHERE status IN ('pending','retrying','failed')`,[envelope.destinationNodeId])).rows[0];
+          // jsonb serialization can add whitespace; use a conservative upper
+          // bound for this JSON value rather than undercount its persisted size.
+          requireQueueCapacity(stats,bytes*2,this.queueBudget);
+      await client.query(`INSERT INTO federation_outbox(delivery_id,event_id,destination_node_id,destination_domain,destination_endpoint,payload_json,source_message_id,status,attempts,next_attempt_at,created_at) VALUES($1,$2,$3,$4,$5,$6::jsonb,$7,'pending',0,$8,$8) ON CONFLICT(event_id,destination_node_id) DO NOTHING`, [deliveryId, envelope.eventId, envelope.destinationNodeId, envelope.destinationDomain, destinationEndpoint, payload, sourceMessageId ?? null, now]);
+        }
+        await client.query('COMMIT');
+      }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
     }
     const d = await this.getDeliveryByEvent(envelope.eventId, envelope.destinationNodeId);
     if (!d) throw new Error('federation_enqueue_failed');
@@ -499,7 +533,7 @@ export class FederationRoutingStore {
       const ins = db.prepare(`INSERT OR IGNORE INTO federation_inbox(event_id,origin_node_id,payload_hash,received_at) VALUES(?,?,?,?)`).run(envelope.eventId, envelope.originNodeId, hash, now);
       if (Number(ins.changes) === 0) {
         db.exec('COMMIT');
-        void this.increment('duplicate_events_rejected');
+        this.increment('duplicate_events_rejected').catch(error => console.error('[loom-node] federation metric update failed:', error));
         return { duplicate: true };
       }
       const recipient = parseLoomAddress(envelope.recipientAddresses[0]);
@@ -541,7 +575,7 @@ export class FederationRoutingStore {
       const payload = { id: messageId, clientId: envelope.payload.clientId, conversationId, senderAddress: envelope.senderAddress, type: envelope.payload.type, ciphertext: envelope.payload.ciphertext, protocolVersion: envelope.payload.protocolVersion, replyToMessageId: envelope.payload.replyToMessageId ?? null, metadata: envelope.payload.metadata ?? {}, serverOrder: order, createdAt: (envelope.payload.createdAt ?? envelope.createdAt) };
       db.prepare(`INSERT INTO events(event_id,account_id,kind,event_order,payload_json,created_at) VALUES(?,?,?,?,?,?)`).run(`evt_${randomUUID()}`, accountId, 'message.created', eventOrder, JSON.stringify(payload), now);
       db.exec('COMMIT');
-      void this.increment('received_events_total');
+      this.increment('received_events_total').catch(error => console.error('[loom-node] federation metric update failed:', error));
       return { duplicate: false, conversationId, messageId };
     } catch (e) {
       try { db.exec('ROLLBACK'); } catch { }
@@ -630,11 +664,23 @@ export class FederationRoutingStore {
     return { queue, counters: Object.fromEntries(metrics.map(r => [String(r.key), Number(r.value)])) };
   }
 
+  // Aggregate only. No filename, object identifier, recipient or message linkage.
+  async countUpload(accountId: string, bytes: number) {
+    if (!Number.isSafeInteger(bytes) || bytes <= 0) throw new RangeError('Invalid upload size');
+    const values = this.sqlite ? '?, ?, 1' : '$1, $2, 1';
+    const sql = `INSERT INTO loom_upload_usage(account_id, uploaded_bytes, uploaded_files)
+      VALUES (${values}) ON CONFLICT(account_id) DO UPDATE SET
+      uploaded_bytes=loom_upload_usage.uploaded_bytes+excluded.uploaded_bytes,
+      uploaded_files=loom_upload_usage.uploaded_files+1`;
+    if (this.sqlite) this.sqlite.prepare(sql).run(accountId, bytes);
+    else await this.pool!.query(sql, [accountId, bytes]);
+  }
+
   async listUsers(limit = 200): Promise<Array<Record<string, unknown>>> {
     const n = Math.max(1, Math.min(500, limit));
     if (this.sqlite) {
-      return (this.sqlite.prepare(`SELECT a.id,a.username,a.display_name,a.created_at,(SELECT COUNT(*) FROM devices d WHERE d.account_id=a.id AND d.revoked_at IS NULL) device_count,(SELECT COUNT(*) FROM sessions s WHERE s.account_id=a.id AND s.expires_at>CURRENT_TIMESTAMP) active_session_count FROM accounts a ORDER BY a.created_at DESC LIMIT ?`).all(n) as Array<Record<string, unknown>>).map(r => ({ accountId: r.id, username: r.username, displayName: r.display_name, createdAt: iso(r.created_at), deviceCount: Number(r.device_count), activeSessionCount: Number(r.active_session_count) }));
+      return (this.sqlite.prepare(`SELECT usage_row.uploaded_bytes,usage_row.uploaded_files,a.id,a.username,a.display_name,a.created_at,(SELECT COUNT(*) FROM devices d WHERE d.account_id=a.id AND d.revoked_at IS NULL) device_count,(SELECT COUNT(*) FROM sessions s WHERE s.account_id=a.id AND s.expires_at>CURRENT_TIMESTAMP) active_session_count FROM accounts a LEFT JOIN loom_upload_usage usage_row ON usage_row.account_id=a.id ORDER BY a.created_at DESC LIMIT ?`).all(n) as Array<Record<string, unknown>>).map(r => ({ uploadedBytes: Number(r.uploaded_bytes ?? 0), uploadedFiles: Number(r.uploaded_files ?? 0), accountId: r.id, username: r.username, displayName: r.display_name, createdAt: iso(r.created_at), deviceCount: Number(r.device_count), activeSessionCount: Number(r.active_session_count) }));
     }
-    return (await this.pool!.query(`SELECT a.id,a.username,a.display_name,a.created_at,(SELECT COUNT(*) FROM devices d WHERE d.account_id=a.id AND d.revoked_at IS NULL) device_count,(SELECT COUNT(*) FROM sessions s WHERE s.account_id=a.id AND s.expires_at>CURRENT_TIMESTAMP) active_session_count FROM accounts a ORDER BY a.created_at DESC LIMIT $1`, [n])).rows.map(r => ({ accountId: r.id, username: r.username, displayName: r.display_name, createdAt: iso(r.created_at), deviceCount: Number(r.device_count), activeSessionCount: Number(r.active_session_count) }));
+    return (await this.pool!.query(`SELECT usage_row.uploaded_bytes,usage_row.uploaded_files,a.id,a.username,a.display_name,a.created_at,(SELECT COUNT(*) FROM devices d WHERE d.account_id=a.id AND d.revoked_at IS NULL) device_count,(SELECT COUNT(*) FROM sessions s WHERE s.account_id=a.id AND s.expires_at>CURRENT_TIMESTAMP) active_session_count FROM accounts a LEFT JOIN loom_upload_usage usage_row ON usage_row.account_id=a.id ORDER BY a.created_at DESC LIMIT $1`, [n])).rows.map(r => ({ uploadedBytes: Number(r.uploaded_bytes ?? 0), uploadedFiles: Number(r.uploaded_files ?? 0), accountId: r.id, username: r.username, displayName: r.display_name, createdAt: iso(r.created_at), deviceCount: Number(r.device_count), activeSessionCount: Number(r.active_session_count) }));
   }
 }

@@ -1,10 +1,13 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
 import 'package:livekit_client/livekit_client.dart' as lk;
+
 import 'group_call_models.dart';
 import 'group_call_subscription.dart';
+
 import 'package:flutter/services.dart';
 
 abstract class LoomGroupCallMedia extends ChangeNotifier {
@@ -256,13 +259,18 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
   Future<void> speakerphone(bool enabled) => supportsSpeakerphone
       ? rtc.Helper.setSpeakerphoneOn(enabled)
       : Future<void>.value();
+  bool _switchingCamera = false;
+
   @override
   Future<void> switchCamera() async {
+    if (_closed || _switchingCamera) return;
     final track = _room?.localParticipant?.videoTrackPublications
         .where((p) => p.source == lk.TrackSource.camera)
         .firstOrNull
         ?.track;
-    if (track is lk.LocalVideoTrack) {
+    if (track is! lk.LocalVideoTrack) return;
+    _switchingCamera = true;
+    try {
       await track.setCameraPosition(
         track.currentOptions is lk.CameraCaptureOptions &&
                 (track.currentOptions as lk.CameraCaptureOptions)
@@ -271,6 +279,8 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
             ? lk.CameraPosition.back
             : lk.CameraPosition.front,
       );
+    } finally {
+      _switchingCamera = false;
     }
   }
 
@@ -280,7 +290,9 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
     if (_closed || room == null) {
       return null;
     }
-    if (id == room.localParticipant?.identity) {
+    final ownIdentity = room.localParticipant?.identity;
+    final isLocal = id == ownIdentity;
+    if (isLocal) {
       final track = room.localParticipant?.videoTrackPublications
           .where(
             (p) =>
@@ -290,7 +302,14 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
           )
           .firstOrNull
           ?.track;
-      return track != null ? lk.VideoTrackRenderer(track) : null;
+      // Local preview mirrors like a physical mirror; remote tiles must not.
+      return track != null
+          ? lk.VideoTrackRenderer(
+              track,
+              fit: lk.VideoViewFit.cover,
+              mirrorMode: lk.VideoViewMirrorMode.mirror,
+            )
+          : null;
     }
     final track = room.remoteParticipants[id]?.videoTrackPublications
         .where(
@@ -301,7 +320,13 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
         )
         .firstOrNull
         ?.track;
-    return track != null ? lk.VideoTrackRenderer(track) : null;
+    return track != null
+        ? lk.VideoTrackRenderer(
+            track,
+            fit: lk.VideoViewFit.cover,
+            mirrorMode: lk.VideoViewMirrorMode.off,
+          )
+        : null;
   }
 
   Future<void> _destroyKeys() async {

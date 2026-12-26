@@ -11,6 +11,7 @@ class LoomLanResilienceController {
   Future<List<LoomMessagingRoute>> routesForHomeNode({
     required LoomNodeDescriptor trustedNode,
     required Uri homeEndpoint,
+    LoomMessagingApi? homeClient,
     required LoomAccessTokenProvider accessTokenProvider,
     required LoomDeviceRequestProofProvider deviceProofProvider,
     Future<bool> Function(String rejectedToken)? refreshRejectedToken,
@@ -40,7 +41,9 @@ class LoomLanResilienceController {
           endpoint: homeEndpoint,
           identityVerified: true,
         ),
-        api: clientFor(homeEndpoint),
+        // Reuse the authenticated HTTPS pool already serving presence.
+        // On network generation changes refresh() creates a fresh transport.
+        api: homeClient ?? clientFor(homeEndpoint),
         refreshOnNetworkChange: refresh,
       ),
     ];

@@ -1,9 +1,34 @@
 import 'package:camera/camera.dart';
+import 'package:loom_crypto_bridge/loom_crypto_bridge.dart';
 
-/// Chooses a physical lens for a new take. An active recording is never
-/// switched; changing this preference is applied after the draft is discarded.
+/// Tracks the preferred and active physical lens for video-note capture.
 class LoomVideoNoteCameraSelection {
+  static const _preferenceKey = 'loom.media.video_note.last_camera.v1';
+
   CameraLensDirection preferredLens = CameraLensDirection.front;
+  bool _preferenceLoaded = false;
+
+  /// Remember the last selected facing across app launches, with front as the
+  /// safe default when storage is unavailable or contains an unknown value.
+  Future<void> loadPreference() async {
+    if (_preferenceLoaded) return;
+    _preferenceLoaded = true;
+    try {
+      final value = await LoomSecretStorage().read(key: _preferenceKey);
+      if (value == 'back') preferredLens = CameraLensDirection.back;
+      if (value == 'front') preferredLens = CameraLensDirection.front;
+    } catch (_) {}
+  }
+
+  Future<void> savePreference() async {
+    try {
+      await LoomSecretStorage().write(
+        key: _preferenceKey,
+        value: preferredLens == CameraLensDirection.back ? 'back' : 'front',
+      );
+    } catch (_) {}
+  }
+
   List<CameraDescription> _devices = const [];
   CameraLensDirection? _selectedLens;
 
@@ -17,6 +42,17 @@ class LoomVideoNoteCameraSelection {
     final selected = preferred.isEmpty ? _devices.first : preferred.first;
     _selectedLens = selected.lensDirection;
     return selected;
+  }
+
+  CameraDescription? selectLens(CameraLensDirection direction) {
+    for (final camera in _devices) {
+      if (camera.lensDirection == direction) {
+        preferredLens = direction;
+        _selectedLens = direction;
+        return camera;
+      }
+    }
+    return null;
   }
 
   CameraLensDirection? get alternateLens {

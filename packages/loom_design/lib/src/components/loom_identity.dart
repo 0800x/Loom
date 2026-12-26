@@ -29,6 +29,8 @@ class LoomAvatar extends StatelessWidget {
             .take(2)
             .map((e) => e.characters.first.toUpperCase())
             .join();
+    // Deterministic palette from the label (no blue default, no warm tones).
+    final (avatarBg, avatarFg) = p.avatarColorsFor(label);
     return SizedBox.square(
       dimension: size,
       child: Stack(
@@ -36,11 +38,11 @@ class LoomAvatar extends StatelessWidget {
         children: [
           Positioned.fill(
             child: CircleAvatar(
-              backgroundColor: p.primary.withAlphaFraction(0.13),
+              backgroundColor: avatarBg,
               foregroundImage: image,
               child: Text(
                 initials,
-                style: TextStyle(color: p.primary, fontWeight: FontWeight.w700),
+                style: TextStyle(color: avatarFg, fontWeight: FontWeight.w700),
               ),
             ),
           ),
@@ -63,10 +65,17 @@ class LoomPresenceIndicator extends StatelessWidget {
   const LoomPresenceIndicator({
     this.size = LoomSpacing.sm,
     this.semanticLabel,
+    this.color,
     super.key,
   });
   final double size;
   final String? semanticLabel;
+
+  /// Overrides the online teal, so an idle or offline presence can be shown
+  /// with the same shape instead of a misleading "online" dot.
+  /// The dot always carries a 2dp ring in `surface` so it reads on any
+  /// background.
+  final Color? color;
   @override
   Widget build(BuildContext context) {
     final p = context.loom;
@@ -77,11 +86,8 @@ class LoomPresenceIndicator extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: p.connectivity,
-          border: Border.all(
-            color: p.surface,
-            width: LoomBorders.selectedRail,
-          ),
+          color: color ?? p.online,
+          border: Border.all(color: p.surface, width: 2),
         ),
       ),
     );

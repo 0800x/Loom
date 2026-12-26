@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:loom_crypto_bridge/loom_crypto_bridge.dart';
 import 'package:loom_models/loom_models.dart';
 import 'package:loom_next/features/groups/application/groups_controller.dart';
@@ -33,9 +34,7 @@ void main() {
         FlutterSecureStorage.setMockInitialValues({});
         LoomAppLock.instance.enabled = false;
         LoomAppLock.instance.locked = false;
-        final support = await Directory.systemTemp.createTemp(
-          'loom-app-mls-',
-        );
+        final support = await Directory.systemTemp.createTemp('loom-app-mls-');
         final messenger =
             TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
         const paths = MethodChannel('plugins.flutter.io/path_provider');
@@ -412,6 +411,11 @@ void main() {
             c.saveDraft(id, 'late keyboard event');
             expect(c.draft(id), isEmpty);
           }
+          LoomAppLock.instance.locked = false;
+          LoomAppLock.instance.notifyListeners();
+          expect(await controllers.first.open(), isTrue);
+          expect(controllers.first.groups.any((g) => g.id == inviteId), isTrue);
+          expect(controllers.first.groupPhoto(inviteId), photo);
         } finally {
           for (final c in controllers) {
             c.dispose();

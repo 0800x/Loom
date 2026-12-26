@@ -140,11 +140,12 @@ class _FakeApi implements LoomMessagingApi {
     required String conversationId,
     required File encryptedFile,
     required String contentType,
-  }) async => LoomAttachmentReceipt(
-    attachmentId: 'att-1',
-    sizeBytes: await encryptedFile.length(),
-    contentType: contentType,
-  );
+  }) async =>
+      LoomAttachmentReceipt(
+        attachmentId: 'att-1',
+        sizeBytes: await encryptedFile.length(),
+        contentType: contentType,
+      );
 
   @override
   Future<LoomSyncPage> sync({String? cursor, int limit = 200}) async => page;
@@ -187,7 +188,9 @@ void main() {
       }
     },
   );
-  test('blocked conversation does not hold a healthy send; same chat sends sequentially', () async {
+  test(
+      'blocked conversation does not hold a healthy send; same chat sends sequentially',
+      () async {
     final store = LoomMessagingStore.openInMemory();
     addTearDown(store.close);
     final api = _ControlledApi()
@@ -230,7 +233,9 @@ void main() {
     expect(store.pendingSendCount, 0);
   });
 
-  test('403 stops automatic retries but explicit retry keeps ciphertext and client id', () async {
+  test(
+      '403 stops automatic retries but explicit retry keeps ciphertext and client id',
+      () async {
     final store = LoomMessagingStore.openInMemory();
     addTearDown(store.close);
     final api = _ControlledApi()..rejectStatus = 403;
@@ -344,6 +349,87 @@ void main() {
       expect(store.pendingSendCount, 0);
     },
   );
+
+  test('outbox deadlines stay ordered across a millisecond boundary', () async {
+    final store = LoomMessagingStore.openInMemory();
+    addTearDown(store.close);
+    final engine = _engine(store, _ControlledApi());
+    addTearDown(engine.dispose);
+    await engine.queueText(conversationId: 'conv-1', plaintext: 'offline');
+    final op = store.dueOperations(DateTime.utc(9999)).single;
+    final time = DateTime.utc(2026, 12, 20, 2, 0, 0, 123);
+    const step = Duration(microseconds: 1);
+    void schedule(DateTime at) => store.rescheduleOperation(
+          op.operationId,
+          attemptCount: 1,
+          nextAttemptAt: at,
+          lastError: 'offline',
+        );
+    schedule(time);
+    expect(store.dueOperations(time.subtract(step)), isEmpty);
+    expect(store.dueOperations(time.add(step)).single.clientId, op.clientId);
+    schedule(time.add(step));
+    expect(store.dueOperations(time), isEmpty);
+    expect(store.dueOperations(time.add(step)), hasLength(1));
+    schedule(DateTime.utc(9999));
+    expect(store.nextSendDeadline(), isNull);
+  });
+
+  for (final days in [1, 14, 30]) {
+    test('outbox after $days days: custody, duplicate receipt and retry',
+        () async {
+      final store = LoomMessagingStore.openInMemory();
+      addTearDown(store.close);
+      final api = _ControlledApi()..offline = true;
+      final engine = _engine(store, api);
+      addTearDown(engine.dispose);
+      final message =
+          await engine.queueText(conversationId: 'conv-1', plaintext: 'test');
+      await engine.flushDue();
+      final later = DateTime.now().toUtc().add(Duration(days: days));
+      expect(store.dueOperations(later).single.clientId, message.clientId);
+      expect(store.unconfirmedSendCount, 1);
+      void apply(String kind, String eventId) => engine.applyRealtimeEvent(
+              LoomSyncEvent(eventId: eventId, kind: kind, order: 1, payload: {
+            'clientId': message.clientId,
+            'deliveryEvidence': 'recipient-device'
+          }));
+      apply('message.nodeAccepted', 'custody');
+      expect(store.messageByClientId(message.clientId)!.deliveryState,
+          LoomDeliveryState.sent);
+      expect(store.unconfirmedSendCount, 0);
+      expect(store.pendingSendCount, 1);
+      apply('message.delivered', 'recipient');
+      apply('message.delivered', 'recipient');
+      store.retryPendingSends();
+      api.offline = false;
+      await engine.flushDue();
+      expect(store.listMessages('conv-1').single.deliveryState,
+          LoomDeliveryState.delivered);
+      expect(store.pendingSendCount, 0);
+      expect(api.attempts.map((pair) => pair.$1).toSet(), {message.clientId});
+    });
+  }
+
+  test(
+      'a stalled chat yields after one failed send without dropping other entries',
+      () async {
+    final store = LoomMessagingStore.openInMemory();
+    addTearDown(store.close);
+    final api = _ControlledApi()..offline = true;
+    final engine = _engine(store, api);
+    addTearDown(engine.dispose);
+    await engine.queueText(conversationId: 'conv-1', plaintext: 'first');
+    await engine.queueText(conversationId: 'conv-1', plaintext: 'second');
+    await engine.flushDue();
+    expect(api.attempts.length, 1);
+    expect(store.pendingSendCount, 2);
+    api.offline = false;
+    store.retryPendingSends();
+    await engine.flushDue();
+    expect(store.pendingSendCount, 0);
+    expect(store.listMessages('conv-1').length, 2);
+  });
 
   test('late HTTP acknowledgement cannot downgrade a read receipt', () async {
     final store = LoomMessagingStore.openInMemory();

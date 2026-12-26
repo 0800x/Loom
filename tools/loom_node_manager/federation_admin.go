@@ -62,6 +62,8 @@ type federationQueue struct {
 }
 
 type adminUser struct {
+	UploadedBytes uint64 `json:"uploadedBytes"`
+	UploadedFiles uint64 `json:"uploadedFiles"`
 	AccountID          string `json:"accountId"`
 	Username           string `json:"username"`
 	DisplayName        string `json:"displayName"`

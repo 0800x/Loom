@@ -119,6 +119,7 @@ void main() {
         return Map<String, Object?>.from(jsonDecode(utf8.decode(plain)) as Map);
       }
 
+      var verificationOffline = false;
       LoomGroupSession session(int i, LoomGroupStore store) {
         final native = LoomNativeMlsCore(libraryPath: library),
             receipt = fixtures[i]['receipt'] as Map;
@@ -129,26 +130,28 @@ void main() {
           client: clients[i],
           store: store,
           unlocked: () => true,
-          trustedDevice: (member) async =>
-              bundles.singleWhere((b) => b.deviceId == member.deviceId),
+          trustedDevice: (member) async {
+            if (verificationOffline)
+              throw const SocketException('temporary verification outage');
+            return bundles.singleWhere((b) => b.deviceId == member.deviceId);
+          },
           sealHistory: seal,
-          crypto:
-              ({
-                required operation,
-                required state,
-                groupId,
-                required arguments,
-              }) async {
-                final result = await native.execute(
-                  deviceId: bundles[i].deviceId,
-                  sealingKey: List<int>.filled(32, i + 1),
-                  operation: operation,
-                  state: state,
-                  groupId: groupId,
-                  arguments: arguments,
-                );
-                return (state: result.state, result: result.result);
-              },
+          crypto: ({
+            required operation,
+            required state,
+            groupId,
+            required arguments,
+          }) async {
+            final result = await native.execute(
+              deviceId: bundles[i].deviceId,
+              sealingKey: List<int>.filled(32, i + 1),
+              operation: operation,
+              state: state,
+              groupId: groupId,
+              arguments: arguments,
+            );
+            return (state: result.state, result: result.result);
+          },
         );
       }
 
@@ -212,11 +215,53 @@ void main() {
       );
       await sessions[0].send(id, {'text': 'hello'});
       await sessions[0].sync();
-      await sessions[1].sync();
+      final beforeRetry = stores[1].cursor(id);
+      verificationOffline = true;
+      await expectLater(sessions[1].sync(), throwsA(isA<SocketException>()));
+      expect(stores[1].cursor(id), beforeRetry);
+      expect(stores[1].history(id), isEmpty);
+      verificationOffline = false;
+      await sessions[1].syncGroup(id);
+      expect(stores[1].historySummary(id).count, 1);
       expect(
         (await open(id, stores[1].history(id).single.payload))['content'],
         {'text': 'hello'},
       );
+      final generationBeforeTyping = stores[0].state!.generation;
+      (clients[0] as LostAckClient).loseNextReceipt = true;
+      await expectLater(
+        sessions[0].sendEphemeral(id, {
+          'control': {'op': 'typing'},
+        }),
+        throwsA(isA<SocketException>()),
+      );
+      expect(
+        stores[0].state!.generation,
+        generationBeforeTyping + 1,
+        reason:
+            'An encrypted typing frame must advance and persist the sender ratchet',
+      );
+      expect(stores[0].outbox.single.localPayload, isNull);
+      final typingOperationId = stores[0].outbox.single.id;
+      final typingBody = Map<String, Object?>.of(stores[0].outbox.single.body);
+      await sessions[0].drain();
+      expect(stores[0].outbox, isEmpty);
+      expect(stores[0].state!.generation, generationBeforeTyping + 1);
+      expect(typingOperationId, isNotEmpty);
+      expect(typingBody['operationId'], typingOperationId);
+      await sessions[0].sync();
+      await sessions[1].sync();
+      expect(stores[0].history(id).length, 1);
+      expect(stores[1].history(id).length, 2);
+      expect((await open(id, stores[1].history(id).last.payload))['content'], {
+        'control': {'op': 'typing'},
+      });
+      await sessions[1].send(id, {'text': 'after typing'});
+      await sessions[1].sync();
+      await sessions[0].sync();
+      expect((await open(id, stores[0].history(id).last.payload))['content'], {
+        'text': 'after typing',
+      });
       final mutable = <String, Object?>{'text': 'immutable snapshot'};
       final send = sessions[0].send(id, mutable);
       mutable['text'] = 'changed after send';
@@ -227,10 +272,9 @@ void main() {
         'text': 'immutable snapshot',
       });
       (clients[0] as LostAckClient).loseNextReceipt = true;
-      await expectLater(
-        sessions[0].send(id, {'text': 'lost receipt'}),
-        throwsA(isA<SocketException>()),
-      );
+      // A lost receipt is no longer reported as a failed send: the frame
+      // stays staged in the durable outbox and the next drain retries it.
+      await sessions[0].send(id, {'text': 'lost receipt'});
       final exact = Map<String, Object?>.of(stores[0].outbox.single.body),
           generation = stores[0].state!.generation;
       sessions[0].close();
@@ -243,7 +287,7 @@ void main() {
       expect(stores[0].outbox, isEmpty);
       await sessions[0].sync();
       await sessions[1].sync();
-      expect(stores[1].history(id).length, 3);
+      expect(stores[1].history(id).length, 5);
       // Reopen SQLite and rebuild the stateless native bridge with its sealed state.
       sessions[1].close();
       stores[1].close();
@@ -251,8 +295,8 @@ void main() {
       sessions[1] = session(1, stores[1]);
       await sessions[1].send(id, {'text': 'after restart'});
       await sessions[0].sync();
-      (clients[0] as LostAckClient).beforeCommit = () =>
-          sessions[1].send(id, {'text': 'during commit'});
+      (clients[0] as LostAckClient).beforeCommit =
+          () => sessions[1].send(id, {'text': 'during commit'});
       await sessions[0].update(
         groupId: id,
         title: 'Friends',
@@ -292,13 +336,12 @@ void main() {
       // Profiles use the real MLS/application and encrypted history path.
       final photo = LoomGroupProfile.fromJson({
         'v': 1,
-        'png': 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aZbkAAAAASUVORK5CYII=',
+        'png':
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aZbkAAAAASUVORK5CYII=',
       });
       (clients[0] as LostAckClient).loseNextReceipt = true;
-      await expectLater(
-        sessions[0].send(id, {'groupProfile': photo.toJson()}),
-        throwsA(isA<SocketException>()),
-      );
+      // Same durable-outbox semantics apply to group profile events.
+      await sessions[0].send(id, {'groupProfile': photo.toJson()});
       expect(stores[0].outbox.length, 1);
       await sessions[0].sync();
       expect(stores[0].outbox, isEmpty);

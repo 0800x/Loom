@@ -61,7 +61,14 @@ class LoomNativeMlsCore {
     } finally {
       (request['key'] as List<int>).fillRange(0, 32, 0);
     }
-    if (response['error'] != null) throw StateError('MLS operation rejected');
+    if (response['error'] != null) {
+      final reason = response['reason'];
+      throw StateError(
+        reason is String && reason.isNotEmpty
+            ? 'MLS operation rejected: $reason'
+            : 'MLS operation rejected',
+      );
+    }
     final next = LoomMlsSealedState(
       generation: response['generation'] as int,
       bytes: (response['state'] as List).cast<int>(),
@@ -80,9 +87,7 @@ class LoomNativeMlsCore {
     Map<String, Object?> request,
   ) {
     final library = DynamicLibrary.open(path);
-    final call = library.lookupFunction<_CallNative, _Call>(
-      'loom_mls_request',
-    );
+    final call = library.lookupFunction<_CallNative, _Call>('loom_mls_request');
     final release = library.lookupFunction<_ReleaseNative, _Release>(
       'loom_mls_release',
     );

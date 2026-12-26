@@ -394,6 +394,21 @@ void main() {
       sessions.gate!.complete();
       expect(await afterUnlock, isTrue);
       expect(controller.receipt?.deviceId, receipt.deviceId);
+      // A failed Home Node on cold restore must not route to registration.
+      controller.clearTransientSecrets();
+      sessions.gate = Completer<void>();
+      sessions.started = Completer<void>();
+      expect(await controller.restorePersistedSession(), isTrue);
+      await sessions.started!.future;
+      final offline = controller.refreshAccessToken();
+      sessions.gate!.completeError(TimeoutException('offline'));
+      expect(await offline, isFalse);
+      expect(controller.status, LoomOnboardingStatus.complete);
+      expect(controller.committedIdentity?.identityId, identity.identityId);
+      expect(controller.receipt?.deviceId, receipt.deviceId);
+      expect(controller.accessToken, isNull);
+      expect(vault.session?.receipt.accountId, receipt.accountId);
+      expect(credentials.token, 'new-refresh-token');
       expect(vault.clears, 0);
     },
   );

@@ -1,12 +1,14 @@
 import 'dart:io';
 import 'dart:convert';
 import 'dart:ui' as ui;
+
 import 'package:loom_design/loom_design.dart';
 import 'package:loom_next/features/home/presentation/messenger_shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'widget_smoke_test.dart' show host;
 
 void main() {

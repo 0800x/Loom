@@ -39,13 +39,4 @@ Glass quality is disabled for deterministic widget captures: these are not GPU
 blur/native-runner screenshots. They also do not prove camera, calls or recording
 integration works. Visually inspect every generated PNG before publishing.
 
-Fresh PNGs were not generated in the editing environment: Flutter was unavailable
-and its SDK download endpoint failed. The test target is prepared but has not run
-here. Do not substitute generated mockups or outdated captures and label them
-as current Loom screenshots. After reviewing the captures, add the chosen PNGs
-and their revision to the root README; retain this provenance distinction.
-
-The `English product captures` CI workflow runs this same target and uploads PNGs
-with revision/renderer provenance. A successful artifact must be downloaded and
-visually reviewed before README inclusion; merely configuring the workflow does
-not establish that any image was generated.
+The messenger job in [Repository checks](../.github/workflows/checks.yml) uploads the rendered PNGs as messenger-previews. The [0.6.5 capture manifest](screenshots/loom-current/provenance.json) records the source revision and hashes of the images retained after review. Desktop conversation captures include both panes. The audio call uses a simulated engine. The profile uses the built-in preview identity. The attachment picker uses the run’s own screenshots as a simulated album. Capturing the whole navigator also captures Flutter’s debug ribbon in that fixture. It is absent from release builds.

@@ -30,6 +30,21 @@ class _NativeVoiceBackend implements VoiceRecorderBackend {
   Stream<double> get amplitudes => recorder
       .onAmplitudeChanged(const Duration(milliseconds: 120))
       .map((a) => ((a.current + 60) / 60).clamp(0.0, 1.0).toDouble());
+
+  @override
+  Future<void> pause() async {
+    try {
+      await recorder.pause();
+    } catch (_) {}
+  }
+
+  @override
+  Future<void> resume() async {
+    try {
+      await recorder.resume();
+    } catch (_) {}
+  }
+
   @override
   Future<File?> stop() async {
     final path = await recorder.stop();
@@ -56,9 +71,11 @@ class _NativeVoiceBackend implements VoiceRecorderBackend {
 class _VideoNoteBackend implements VoiceRecorderBackend {
   CameraController? camera;
   Directory? _folder;
+  Future<void>? _cameraSwitch;
   final cameraSelection = LoomVideoNoteCameraSelection();
   @override
   Future<bool> permission() async {
+    await cameraSelection.loadPreference();
     final devices = await availableCameras();
     final selected = cameraSelection.updateDevices(devices);
     if (selected == null) return false;
@@ -75,25 +92,105 @@ class _VideoNoteBackend implements VoiceRecorderBackend {
   @override
   Future<void> start() async {
     await LoomPlaybackController.pauseAll();
+    _persistent = true;
     final temp = await getTemporaryDirectory();
     final root = await Directory(
       '${temp.path}/loom_media_record',
     ).create(recursive: true);
     _folder = await root.createTemp('video_');
-    await camera!.startVideoRecording();
+    // Android requires persistent recording to let CameraController switch
+    // camera descriptions without terminating the active capture.
+    try {
+      await camera!.startVideoRecording(enablePersistentRecording: true);
+    } on CameraException {
+      if (camera!.value.isRecordingVideo) rethrow;
+      await camera!.startVideoRecording(enablePersistentRecording: false);
+      _persistent = false;
+    }
+  }
+
+  bool _persistent = true;
+  Future<bool> switchCamera() async {
+    if (!_persistent) return false;
+    if (_cameraSwitch != null) return false;
+    final current = camera;
+    if (current == null ||
+        !current.value.isInitialized ||
+        !current.value.isRecordingVideo) {
+      return false;
+    }
+    final lens = cameraSelection.alternateLens;
+    if (lens == null) return false;
+    final target = cameraSelection.selectLens(lens);
+    if (target == null) return false;
+    // Publish the in-flight operation before yielding so stop/cancel serialize
+    // behind it instead of racing the platform camera session.
+    final switching = current.setDescription(target);
+    _cameraSwitch = switching;
+    try {
+      // This is the camera plugin's in-place switch API. Never dispose or
+      // recreate the controller here: doing so can truncate the active take.
+      await switching;
+      unawaited(cameraSelection.savePreference());
+      return true;
+    } catch (_) {
+      cameraSelection.selectLens(current.description.lensDirection);
+      return false;
+    } finally {
+      if (identical(_cameraSwitch, switching)) _cameraSwitch = null;
+    }
+  }
+
+  Future<void> _waitForCameraSwitch() async {
+    try {
+      await _cameraSwitch;
+    } catch (_) {}
   }
 
   @override
   Stream<double> get amplitudes => const Stream.empty();
+
+  @override
+  Future<void> pause() async {
+    await _waitForCameraSwitch();
+    try {
+      await camera?.pauseVideoRecording();
+    } catch (_) {}
+  }
+
+  @override
+  Future<void> resume() async {
+    await _waitForCameraSwitch();
+    try {
+      await camera?.resumeVideoRecording();
+    } catch (_) {}
+  }
+
   @override
   Future<File?> stop() async {
+    await _waitForCameraSwitch();
     final capture = await camera!.stopVideoRecording();
     final source = File(capture.path);
     try {
       final output = '${_folder!.path}/video.mp4';
       if (Platform.isAndroid) {
-        await normalizeLoomVideoNote(source.path, output);
-        return File(output);
+        try {
+          await normalizeLoomVideoNote(source.path, output);
+          return File(output);
+        } on PlatformException catch (error) {
+          // A codec may reject a usable camera recording. Preserve only a
+          // verified take inside the same disposable private draft directory.
+          if (error.code != 'encoding_failed' &&
+              error.code != 'invalid_geometry') {
+            rethrow;
+          }
+          final info = await LoomMediaPreparation.dimensions(
+            source,
+            'video_note',
+          );
+          if (!loomUsableVideoTake(info)) rethrow;
+          return await source.copy('${_folder!.path}/capture.mp4');
+        }
       }
       return await source.copy(output);
     } finally {
@@ -110,6 +207,7 @@ class _VideoNoteBackend implements VoiceRecorderBackend {
 
   @override
   Future<void> cancel() async {
+    await _waitForCameraSwitch();
     final current = camera;
     camera = null;
     try {
@@ -144,6 +242,7 @@ class _InlineVoiceComposer extends StatefulWidget {
     required this.sending,
     required this.onSend,
     required this.onAttach,
+    required this.expressions,
     required this.onVoiceSend,
     required this.onVideoSend,
     this.onContentInserted,
@@ -156,6 +255,7 @@ class _InlineVoiceComposer extends StatefulWidget {
   final FocusNode focusNode;
   final bool enabled, sending;
   final VoidCallback? onSend, onAttach;
+  final Widget expressions;
   final Future<bool> Function(File, Duration) onVideoSend;
   final Future<bool> Function(File, List<double>, Duration) onVoiceSend;
   @override
@@ -175,6 +275,7 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
   int _gestureEpoch = 0;
   bool _previewAllowed = true;
   bool _retaking = false;
+  bool _switchingCamera = false;
   LoomCallSessionController? _calls;
   bool _video = false;
   bool _held = false;
@@ -184,8 +285,8 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
     super.initState();
     _previewMotion = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 280),
-      reverseDuration: const Duration(milliseconds: 180),
+      duration: LoomMotion.base,
+      reverseDuration: LoomMotion.fast,
     );
     _audio = VoiceDraftController(_NativeVoiceBackend())..addListener(_changed);
     _camera = _VideoNoteBackend();
@@ -201,9 +302,7 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
   void _changed() {
     if (mounted) {
       final showPreview =
-          _previewAllowed &&
-          _videoDraft.active &&
-          !LoomAppLock.instance.locked;
+          _previewAllowed && _videoDraft.active && !LoomAppLock.instance.locked;
       if (showPreview &&
           (!_overlay.isShowing ||
               _previewMotion.status == AnimationStatus.reverse ||
@@ -259,6 +358,7 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
         );
       }
     }
+    _recordPointer = null;
     _held = false;
     _gestureEpoch++;
     unawaited(_closePreview());
@@ -352,19 +452,67 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
     final cancelDirection = Directionality.of(context) == TextDirection.rtl
         ? 1
         : -1;
-    if (delta.dx * cancelDirection > 90) {
-      _cancel();
-      unawaited(HapticFeedback.selectionClick());
-    } else if (delta.dy < -70) {
+    if (delta.dy < -54 && -delta.dy >= delta.dx.abs() * .75) {
+      // Latch the gesture even during camera permission and initialization.
+      // Later pointer-up/cancel events no longer own a locked capture.
+      _held = false;
       _voice.lock();
       unawaited(HapticFeedback.selectionClick());
+    } else if (delta.dx * cancelDirection > 90 &&
+        delta.dx.abs() > delta.dy.abs()) {
+      _cancel();
+      unawaited(HapticFeedback.selectionClick());
     }
+  }
+
+  // Measure from pointer-down, including the distance before gesture slop.
+  // Keep the lock latch independent of the recognizer that wins the arena.
+  int? _recordPointer;
+  Offset _down = Offset.zero;
+  void _trackSlide(Offset position) {
+    final delta = position - _down;
+    if (!_video ||
+        delta.dy > -46 ||
+        -delta.dy < delta.dx.abs() ||
+        !_canRetake(_gestureEpoch)) {
+      return;
+    }
+    if (_held) {
+      _held = false;
+      _voice.lock();
+    } else if (!_voice.active &&
+        !_retaking &&
+        widget.controller.text.trim().isEmpty) {
+      _gestureEpoch++;
+      _previewAllowed = true;
+      widget.focusNode.unfocus();
+      unawaited(_voice.start(locked: true));
+    } else {
+      return;
+    }
+    _recordPointer = null;
+    unawaited(HapticFeedback.selectionClick());
   }
 
   Future<void> _sendVoice() async {
     if (_retaking) return;
     await _closePreview();
     if (!mounted || _retaking || LoomAppLock.instance.locked) return;
+    await _voice.send(
+      (file, peaks, duration) => _video
+          ? widget.onVideoSend(file, duration)
+          : widget.onVoiceSend(file, peaks, duration),
+    );
+  }
+
+  /// Direct send (locked recording bar): stops capture and uploads without
+  /// opening the review draft — Telegram's "send without listening".
+  Future<void> _sendNow() async {
+    if (_retaking || !_voice.capturing && !_voice.paused) return;
+    await _closePreview();
+    if (!mounted || LoomAppLock.instance.locked) return;
+    await _voice.stop();
+    if (!mounted || LoomAppLock.instance.locked) return;
     await _voice.send(
       (file, peaks, duration) => _video
           ? widget.onVideoSend(file, duration)
@@ -398,14 +546,18 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
     if (overlayBox is RenderBox) {
       source = overlayBox.globalToLocal(source.topLeft) & source.size;
     }
-    final bottom = source.top - 16;
+    final bottom = math.min(
+      source.top - 8,
+      size.height - media.viewInsets.bottom - 64,
+    );
     final available = Rect.fromLTRB(
       16,
       media.padding.top + 16,
       size.width - 16,
       math.max(media.padding.top + 17, bottom),
     );
-    final controlsHeight = media.textScaler.scale(14) * 4 + 56;
+    final controlsHeight =
+        media.textScaler.scale(14) * 3 + 92 + (available.width < 260 ? 56 : 0);
     final previewSize = LoomVideoNoteGeometry.circularPreviewSize(
       Size(available.width, math.max(1, available.height - controlsHeight)),
     );
@@ -417,15 +569,29 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
     final camera = _camera.camera;
     final alternateLens = _camera.cameraSelection.alternateLens;
     final capturing = _voice.capturing;
+    final paused = _voice.paused;
+    final reduceMotion = LoomAccessibility.fromContext(context).reduceMotion;
     return Positioned.fill(
       child: Stack(
         children: [
+          // Frosted dark backdrop: the chat stays visible but unreadable, so
+          // overlay controls keep full contrast (Telegram recording style).
           Positioned.fill(
-            bottom: math.max(0, size.height - bottom),
+            // Cover the composer too. IgnorePointer keeps the active gesture alive.
             child: IgnorePointer(
               child: FadeTransition(
                 opacity: _previewMotion,
-                child: ColoredBox(color: Colors.black.withValues(alpha: .24)),
+                child: ClipRect(
+                  child: BackdropFilter(
+                    filter: ui.ImageFilter.blur(
+                      sigmaX: reduceMotion ? 0 : 18,
+                      sigmaY: reduceMotion ? 0 : 18,
+                    ),
+                    child: ColoredBox(
+                      color: Colors.black.withValues(alpha: .42),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -433,50 +599,55 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
             animation: _previewMotion,
             origin: source,
             destination: destination,
+            curvedStretch: true,
             child: Material(
               color: Colors.transparent,
               child: SingleChildScrollView(
                 child: Column(
                   children: [
-                    SizedBox(
-                      width: previewSize.width,
-                      height: previewSize.height,
-                      child: LoomCircularVideoPreview(
-                        diameter: previewSize.width,
-                        progress: capturing
-                            ? _voice.duration.inMilliseconds /
-                                  const Duration(seconds: 60).inMilliseconds
-                            : null,
-                        child: !_previewAllowed
-                            ? const SizedBox.shrink()
-                            : _voice.file != null
-                            ? _LocalVideoPreview(
-                                file: _voice.file!,
-                                round: true,
-                                active: _voice.phase == VoicePhase.draft,
-                              )
-                            : camera?.value.isInitialized == true
-                            ? FittedBox(
-                                fit: BoxFit.cover,
-                                child: SizedBox(
-                                  width: 480,
-                                  height: 480 * camera!.value.aspectRatio,
-                                  child: CameraPreview(camera),
+                    RepaintBoundary(
+                      child: SizedBox(
+                        width: previewSize.width,
+                        height: previewSize.height,
+                        child: LoomCircularVideoPreview(
+                          diameter: previewSize.width,
+                          progress: capturing
+                              ? _voice.duration.inMilliseconds /
+                                    const Duration(seconds: 60).inMilliseconds
+                              : null,
+                          child: !_previewAllowed
+                              ? const SizedBox.shrink()
+                              : _voice.file != null
+                              ? _LocalVideoPreview(
+                                  file: _voice.file!,
+                                  fill: true,
+                                  active: _voice.phase == VoicePhase.draft,
+                                )
+                              : camera?.value.isInitialized == true
+                              ? Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    FittedBox(
+                                      fit: BoxFit.cover,
+                                      child: SizedBox(
+                                        width: 480,
+                                        height: 480 * camera!.value.aspectRatio,
+                                        child: CameraPreview(camera),
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : const ColoredBox(
+                                  color: Colors.black,
+                                  child: Center(
+                                    child: CircularProgressIndicator(),
+                                  ),
                                 ),
-                              )
-                            : const ColoredBox(
-                                color: Colors.black,
-                                child: Center(
-                                  child: CircularProgressIndicator(),
-                                ),
-                              ),
+                        ),
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
+                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
                       child: Semantics(
                         liveRegion: true,
                         child: Text(
@@ -498,73 +669,120 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
                                   'Review before sending',
                                   'قبل از ارسال بازبینی کنید',
                                 )
-                              : '${capturing ? tr(context, 'Recording', 'در حال ضبط') : tr(context, 'Video draft', 'پیش‌نویس ویدیو')} · ${mediaTime(_voice.duration)}',
+                              : '${paused
+                                    ? tr(context, 'Paused', 'متوقف')
+                                    : capturing
+                                    ? tr(context, 'Recording', 'در حال ضبط')
+                                    : tr(context, 'Video draft', 'پیش‌نویس ویدیو')} · ${mediaTime(_voice.duration)}',
                           textAlign: TextAlign.center,
                           maxLines: 2,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w500,
+                            shadows: [
+                              Shadow(color: Colors.black45, blurRadius: 8),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                    if (_voice.phase == VoicePhase.draft)
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          TextButton(
-                            onPressed: _retaking ? null : () => _retake(),
-                            child: Text(tr(context, 'Retake', 'ضبط دوباره')),
-                          ),
-                          if (alternateLens != null)
-                            TextButton.icon(
-                              onPressed: _retaking
-                                  ? null
-                                  : () => _retake(lens: alternateLens),
-                              icon: const Icon(
-                                LoomIcons.cameraswitch_outlined,
+                    if (_voice.phase == VoicePhase.draft || capturing || paused)
+                      _OverlayControlsCard(
+                        child: Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 6,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (_voice.phase == VoicePhase.draft) ...[
+                              IconButton(
+                                tooltip: tr(context, 'Discard', 'حذف'),
+                                onPressed: _cancel,
+                                icon: const Icon(LoomIcons.delete_outline),
                               ),
-                              label: Text(
-                                alternateLens == CameraLensDirection.back
-                                    ? tr(
-                                        context,
-                                        'Retake with rear camera',
-                                        'ضبط دوباره با دوربین پشت',
-                                      )
-                                    : tr(
-                                        context,
-                                        'Retake with front camera',
-                                        'ضبط دوباره با دوربین جلو',
-                                      ),
+                              IconButton(
+                                tooltip: tr(context, 'Retake', 'ضبط مجدد'),
+                                onPressed: _retaking ? null : () => _retake(),
+                                icon: const Icon(LoomIcons.refresh_rounded),
                               ),
-                            ),
-                          TextButton(
-                            onPressed: _cancel,
-                            child: Text(tr(context, 'Discard', 'حذف')),
-                          ),
-                          FilledButton(
-                            onPressed: _retaking
-                                ? null
-                                : () => unawaited(_sendVoice()),
-                            child: Text(tr(context, 'Send', 'ارسال')),
-                          ),
-                        ],
-                      )
-                    else if (capturing)
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          TextButton(
-                            onPressed: _cancel,
-                            child: Text(tr(context, 'Cancel', 'لغو')),
-                          ),
-                          if (_voice.phase == VoicePhase.recording)
-                            TextButton(
-                              onPressed: _voice.lock,
-                              child: Text(tr(context, 'Lock', 'قفل')),
-                            ),
-                          TextButton(
-                            onPressed: () => unawaited(_voice.stop()),
-                            child: Text(tr(context, 'Stop', 'توقف')),
-                          ),
-                        ],
+                              if (alternateLens != null)
+                                IconButton(
+                                  tooltip: tr(
+                                    context,
+                                    'Retake with other camera',
+                                    'ضبط با دوربین دیگر',
+                                  ),
+                                  onPressed: _retaking
+                                      ? null
+                                      : () => _retake(lens: alternateLens),
+                                  icon: const Icon(
+                                    LoomIcons.cameraswitch_outlined,
+                                  ),
+                                ),
+                              IconButton.filled(
+                                tooltip: tr(context, 'Send', 'ارسال'),
+                                onPressed: _retaking
+                                    ? null
+                                    : () => unawaited(_sendVoice()),
+                                icon: const Icon(LoomIcons.send_rounded),
+                              ),
+                            ] else ...[
+                              if (capturing &&
+                                  alternateLens != null &&
+                                  _camera._persistent)
+                                IconButton(
+                                  tooltip: tr(
+                                    context,
+                                    'Switch camera',
+                                    'تعویض دوربین',
+                                  ),
+                                  onPressed: _switchingCamera
+                                      ? null
+                                      : () => unawaited(_switchCamera()),
+                                  icon: const Icon(
+                                    LoomIcons.cameraswitch_outlined,
+                                  ),
+                                ),
+                              if (_voice.phase == VoicePhase.recording)
+                                IconButton(
+                                  tooltip: tr(context, 'Lock', 'قفل'),
+                                  onPressed: () {
+                                    _held = false;
+                                    _voice.lock();
+                                  },
+                                  icon: const Icon(
+                                    LoomIcons.lock_outline_rounded,
+                                  ),
+                                ),
+                              IconButton(
+                                tooltip: paused
+                                    ? tr(context, 'Resume', 'ادامه')
+                                    : tr(context, 'Pause', 'مکث'),
+                                onPressed: () => unawaited(
+                                  paused ? _voice.resume() : _voice.pause(),
+                                ),
+                                icon: Icon(
+                                  paused
+                                      ? LoomIcons.play_arrow_rounded
+                                      : LoomIcons.pause_rounded,
+                                ),
+                              ),
+                              IconButton.filled(
+                                style: IconButton.styleFrom(
+                                  backgroundColor: context.loom.critical,
+                                  foregroundColor: Colors.white,
+                                ),
+                                tooltip: tr(
+                                  context,
+                                  'Stop and review',
+                                  'توقف و بازبینی',
+                                ),
+                                onPressed: () => unawaited(_voice.stop()),
+                                icon: const Icon(LoomIcons.stop),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
                   ],
                 ),
@@ -590,6 +808,34 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
         lifecycle != AppLifecycleState.detached;
   }
 
+  Future<void> _switchCamera() async {
+    if (_switchingCamera ||
+        LoomAppLock.instance.locked ||
+        !_video ||
+        !_voice.capturing) {
+      return;
+    }
+    setState(() => _switchingCamera = true);
+    try {
+      final switched = await _camera.switchCamera();
+      if (!switched && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              tr(
+                context,
+                'This camera cannot be switched while recording',
+                'در این دستگاه هنگام ضبط نمی‌توان دوربین را عوض کرد',
+              ),
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _switchingCamera = false);
+    }
+  }
+
   Future<void> _retake({CameraLensDirection? lens}) async {
     if (_retaking || !_video || _voice.phase != VoicePhase.draft) return;
     final epoch = _gestureEpoch;
@@ -600,7 +846,10 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
       if (!_canRetake(epoch) || _voice.phase != VoicePhase.draft) return;
       await _voice.cancel();
       if (!_canRetake(epoch)) return;
-      if (lens != null) _camera.cameraSelection.preferredLens = lens;
+      if (lens != null) {
+        _camera.cameraSelection.preferredLens = lens;
+        await _camera.cameraSelection.savePreference();
+      }
       _previewAllowed = true;
       await _voice.start(locked: true);
     } finally {
@@ -620,7 +869,9 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
     final active = _voice.active;
     final p = context.loom;
     final tooltip = phase == VoicePhase.locked
-        ? tr(context, 'Stop and review', 'توقف و بازبینی')
+        ? _video
+              ? tr(context, 'Stop and review', 'توقف و بازبینی')
+              : tr(context, 'Send recording', 'ارسال ضبط')
         : phase == VoicePhase.draft || hasText
         ? tr(context, 'Send', 'ارسال')
         : !LoomMediaCapabilities.cameraCapture
@@ -637,7 +888,31 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
             'برای ضبط نگه دارید · بالا بکشید تا قفل شود · برای ویدیو بزنید',
           );
     Widget? input;
-    if (active) {
+    if (active && _video) {
+      input = Row(
+        children: [
+          IconButton(
+            tooltip: tr(context, 'Discard', 'حذف'),
+            onPressed: phase == VoicePhase.sending ? null : _cancel,
+            icon: const Icon(LoomIcons.close),
+          ),
+          if (_voice.capturing)
+            _RecordingPulse(color: p.critical, paused: false),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              phase == VoicePhase.recording
+                  ? tr(context, '↑ Lock recording', '↑ قفل ضبط')
+                  : phase == VoicePhase.starting
+                  ? tr(context, 'Opening camera…', 'در حال باز کردن دوربین…')
+                  : mediaTime(_voice.duration),
+              overflow: TextOverflow.ellipsis,
+              maxLines: 1,
+            ),
+          ),
+        ],
+      );
+    } else if (active) {
       if (phase == VoicePhase.draft || phase == VoicePhase.sending) {
         input = Row(
           children: [
@@ -657,7 +932,7 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
                   ? const SizedBox.shrink()
                   : LoomAudioTile(
                       file: _voice.file!,
-                      title: tr(context, 'Voice draft', 'پیش‌نویس صوتی'),
+                      title: tr(context, 'Voice draft', 'پیش‌نویس'),
                       compact: true,
                       waveform: _voice.waveform,
                       duration: _voice.duration,
@@ -673,28 +948,57 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
               onPressed: _cancel,
               icon: const Icon(LoomIcons.close),
             ),
-            Icon(LoomIcons.mic, size: 18, color: p.critical),
-            const SizedBox(width: 4),
-            Text(mediaTime(_voice.duration), textDirection: TextDirection.ltr),
+            _RecordingPulse(color: p.critical, paused: _voice.paused),
             const SizedBox(width: 6),
-            Expanded(
-              child: phase == VoicePhase.locked
-                  ? TextButton.icon(
-                      onPressed: () => unawaited(_voice.stop()),
-                      icon: const Icon(LoomIcons.stop),
-                      label: Text(tr(context, 'Stop', 'توقف')),
-                    )
-                  : Text(
-                      tr(
-                        context,
-                        '‹ Slide to cancel · ↑ Lock',
-                        'لغو با کشیدن · ↑ قفل',
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelSmall,
-                    ),
+            Text(
+              mediaTime(_voice.duration),
+              textDirection: TextDirection.ltr,
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                fontFeatures: [const FontFeature.tabularFigures()],
+              ),
             ),
+            const SizedBox(width: 10),
+            // Live input level: the already-captured peaks painted as bars,
+            // so the composer shows what is actually being recorded. The widget
+            // listens to the draft controller directly and repaints at the
+            // native amplitude cadence (~8 Hz) instead of the 1 Hz text guard.
+            Expanded(
+              child: _LiveWaveform(controller: _voice, color: p.critical),
+            ),
+            if (phase == VoicePhase.locked || phase == VoicePhase.paused) ...[
+              const SizedBox(width: 6),
+              _RecordActionButton(
+                tooltip: _voice.paused
+                    ? tr(context, 'Resume', 'ادامه')
+                    : tr(context, 'Pause', 'توقف موقت'),
+                icon: _voice.paused
+                    ? LoomIcons.play_arrow_rounded
+                    : LoomIcons.pause_rounded,
+                onTap: () =>
+                    unawaited(_voice.paused ? _voice.resume() : _voice.pause()),
+              ),
+              const SizedBox(width: 8),
+              _RecordActionButton(
+                tooltip: tr(context, 'Stop and review', 'توقف و بازبینی'),
+                icon: LoomIcons.stop,
+                onTap: () => unawaited(_voice.stop()),
+              ),
+            ] else ...[
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  tr(
+                    context,
+                    '‹ Slide to cancel · ↑ Lock',
+                    'لغو با کشیدن · ↑ قفل',
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelSmall,
+                ),
+              ),
+            ],
           ],
         );
       }
@@ -712,12 +1016,20 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
                 tr(
                   context,
                   _voice.error == 'send_failed'
-                      ? 'Not sent. Your voice draft is kept; tap Send to retry.'
+                      ? 'Not sent. Your draft is kept; tap Send to retry.'
+                      : _voice.error == 'recording_too_short'
+                      ? 'Record for at least one second after capture starts.'
+                      : _voice.error == 'recording_failed'
+                      ? 'Could not save this take. Check available storage and try again.'
                       : _video
                       ? 'Video recording unavailable or too short. Check camera and microphone permissions.'
                       : 'Recording unavailable or too short. Check microphone permission and retry.',
                   _voice.error == 'send_failed'
-                      ? 'ارسال نشد؛ پیش‌نویس صوتی حفظ شد. دوباره ارسال کنید.'
+                      ? 'ارسال نشد؛ پیش‌نویس حفظ شد. دوباره ارسال کنید.'
+                      : _voice.error == 'recording_too_short'
+                      ? 'بعد از شروع ضبط، حداقل یک ثانیه صبر کنید.'
+                      : _voice.error == 'recording_failed'
+                      ? 'ضبط ذخیره نشد. فضای خالی دستگاه را بررسی کنید و دوباره تلاش کنید.'
                       : _video
                       ? 'ضبط ویدیو ممکن نشد یا کوتاه بود؛ مجوز دوربین و میکروفون را بررسی کنید.'
                       : 'ضبط ممکن نشد یا خیلی کوتاه بود؛ مجوز میکروفون را بررسی کنید.',
@@ -728,6 +1040,7 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
               ),
             ),
           LoomGlassComposer(
+            leading: active || _retaking ? null : widget.expressions,
             onContentInserted: widget.onContentInserted,
             controller: widget.controller,
             focusNode: widget.focusNode,
@@ -765,87 +1078,406 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
                         unawaited(_voice.start(locked: true));
                       }
                     : null,
-                child: LoomHoldRecordAction(
-                  onStart: _begin,
-                  onMove: _move,
-                  onEnd: (_) async {
-                    final epoch = _gestureEpoch;
-                    final held = _held;
-                    _held = false;
-                    if (!held || _voice.phase == VoicePhase.locked) return;
-                    await _voice.release();
-                    if (mounted && epoch == _gestureEpoch) {
-                      // Releasing stops into a local preview. Send is always
-                      // explicit so a user can inspect or discard the recording.
-                      _changed();
+                child: Listener(
+                  behavior: HitTestBehavior.opaque,
+                  onPointerDown: (e) {
+                    if (_recordPointer == null &&
+                        _video &&
+                        !active &&
+                        !hasText &&
+                        widget.enabled &&
+                        !widget.sending) {
+                      _recordPointer = e.pointer;
+                      _down = e.position;
                     }
                   },
-                  onCancel: () {
-                    if (_held) _cancel();
+                  onPointerMove: (e) {
+                    if (_recordPointer == e.pointer) _trackSlide(e.position);
                   },
-                  onTap: !widget.enabled || busy || widget.sending
-                      ? null
-                      : () {
-                          if (phase == VoicePhase.draft) {
-                            unawaited(_sendVoice());
-                          } else if (phase == VoicePhase.locked) {
-                            unawaited(_voice.stop());
-                          } else if (!active && hasText) {
-                            widget.onSend?.call();
-                          } else if (!active &&
-                              LoomMediaCapabilities.cameraCapture) {
-                            unawaited(HapticFeedback.selectionClick());
-                            setState(() => _video = !_video);
-                          } else if (!active) {
-                            unawaited(_voice.start(locked: true));
-                          }
-                        },
-                  child: LoomPressable(enabled: widget.enabled && !busy && !widget.sending, child: AnimatedContainer(
-                    duration:
-                        LoomAccessibility.fromContext(context).reduceMotion
-                        ? Duration.zero
-                        : const Duration(milliseconds: 220),
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: _voice.capturing ? p.critical : p.primary,
-                      shape: BoxShape.circle,
-                    ),
-                    child: busy || widget.sending
-                        ? Padding(
-                            padding: const EdgeInsets.all(14),
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: p.onPrimary,
-                            ),
-                          )
-                        : LoomComposerMorph(
-                            child: Icon(
-                              phase == VoicePhase.locked
-                                  ? LoomIcons.stop
-                                  : phase == VoicePhase.draft || hasText
-                                  ? LoomIcons.arrow_upward_rounded
-                                  : _video
-                                  ? LoomIcons.videocam_rounded
-                                  : LoomIcons.mic_rounded,
-                              key: ValueKey(
-                                phase == VoicePhase.locked
-                                    ? 'stop'
-                                    : phase == VoicePhase.draft || hasText
-                                    ? 'send'
-                                    : _video
-                                    ? 'video'
-                                    : 'voice',
+                  onPointerUp: (e) {
+                    if (_recordPointer == e.pointer) {
+                      _trackSlide(e.position);
+                      _recordPointer = null;
+                    }
+                  },
+                  onPointerCancel: (e) {
+                    if (_recordPointer == e.pointer) _recordPointer = null;
+                  },
+                  child: LoomHoldRecordAction(
+                    onStart: _begin,
+                    onMove: _move,
+                    onEnd: (details) async {
+                      if (_held && _video) _trackSlide(details.globalPosition);
+                      final epoch = _gestureEpoch;
+                      final held = _held;
+                      _held = false;
+                      if (!held || _voice.phase == VoicePhase.locked) return;
+                      final preparing =
+                          _video && _voice.phase == VoicePhase.starting;
+                      await _voice.release();
+                      if (preparing &&
+                          context.mounted &&
+                          epoch == _gestureEpoch &&
+                          !_voice.active &&
+                          !LoomAppLock.instance.locked) {
+                        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              tr(
+                                context,
+                                'Hold until the camera opens, or swipe up to lock recording.',
+                                'تا باز شدن دوربین نگه دارید یا برای قفل ضبط، دکمه را بالا بکشید.',
                               ),
-                              color: p.onPrimary,
                             ),
                           ),
-                  )),
+                        );
+                      }
+                      if (mounted && epoch == _gestureEpoch) {
+                        // Releasing stops into a local preview. Send is always
+                        // explicit so a user can inspect or discard the recording.
+                        _changed();
+                      }
+                    },
+                    onCancel: () {
+                      if (_held) _cancel();
+                    },
+                    onTap: !widget.enabled || busy || widget.sending
+                        ? null
+                        : () {
+                            if (phase == VoicePhase.draft) {
+                              unawaited(_sendVoice());
+                            } else if (phase == VoicePhase.locked ||
+                                phase == VoicePhase.paused) {
+                              // The lock bar owns pause/stop; the circle sends.
+                              if (_video) {
+                                unawaited(_voice.stop());
+                              } else {
+                                unawaited(_sendNow());
+                              }
+                            } else if (!active && hasText) {
+                              widget.onSend?.call();
+                            } else if (!active &&
+                                LoomMediaCapabilities.cameraCapture) {
+                              unawaited(HapticFeedback.selectionClick());
+                              setState(() => _video = !_video);
+                            } else if (!active) {
+                              unawaited(_voice.start(locked: true));
+                            }
+                          },
+                    child: LoomPressable(
+                      enabled: widget.enabled && !busy && !widget.sending,
+                      child: AnimatedContainer(
+                        duration:
+                            LoomAccessibility.fromContext(context).reduceMotion
+                            ? Duration.zero
+                            : LoomMotion.base,
+                        margin: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: _voice.capturing
+                              ? p.critical
+                              : !active && !hasText
+                              ? p.primaryContainer
+                              : p.primary,
+                          shape: BoxShape.circle,
+                        ),
+                        child: busy || widget.sending
+                            ? Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: p.onPrimary,
+                                ),
+                              )
+                            : LoomComposerMorph(
+                                child: Icon(
+                                  phase == VoicePhase.locked ||
+                                          phase == VoicePhase.paused
+                                      ? _video
+                                            ? LoomIcons.stop
+                                            : LoomIcons.send_rounded
+                                      : phase == VoicePhase.draft || hasText
+                                      ? LoomIcons.arrow_upward_rounded
+                                      : _video
+                                      ? LoomIcons.videocam_rounded
+                                      : LoomIcons.mic_rounded,
+                                  key: ValueKey(
+                                    phase == VoicePhase.locked ||
+                                            phase == VoicePhase.paused
+                                        ? 'send'
+                                        : phase == VoicePhase.draft || hasText
+                                        ? 'send'
+                                        : _video
+                                        ? 'video'
+                                        : 'voice',
+                                  ),
+                                  color: !active && !hasText
+                                      ? p.primaryStrong
+                                      : p.onPrimary,
+                                ),
+                              ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Live recording level indicator. Mirrors the playback waveform look so the
+/// recorded voice draft and the draft player read as the same material.
+/// Listens to the draft controller itself so bars glide at the amplitude
+/// stream cadence without rebuilding the surrounding composer.
+class _LiveWaveform extends StatefulWidget {
+  const _LiveWaveform({required this.controller, required this.color});
+
+  final VoiceDraftController controller;
+  final Color color;
+
+  @override
+  State<_LiveWaveform> createState() => _LiveWaveformState();
+}
+
+class _LiveWaveformState extends State<_LiveWaveform> {
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_changed);
+  }
+
+  @override
+  void didUpdateWidget(covariant _LiveWaveform oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_changed);
+      widget.controller.addListener(_changed);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_changed);
+    super.dispose();
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = LoomAccessibility.fromContext(context).reduceMotion;
+    final peaks = widget.controller.waveform;
+    return CustomPaint(
+      size: const Size(double.infinity, 26),
+      painter: _LiveWaveformPainter(
+        peaks: peaks,
+        color: widget.color,
+        baseline: reduceMotion || peaks.isEmpty,
+      ),
+    );
+  }
+}
+
+/// A compact circular recording action in the same material language as the
+/// voice-sender button: tinted red for secondary acts (pause, stop-to-review)
+/// and solid red for the primary one.
+class _RecordActionButton extends StatelessWidget {
+  const _RecordActionButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.loom;
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: p.critical.withValues(alpha: .14),
+        shape: const CircleBorder(side: BorderSide(color: Colors.transparent)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            width: 38,
+            height: 38,
+            child: Icon(icon, size: 19, color: p.critical),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Pulsing red dot that keeps the recording bar feeling alive while capture
+/// runs, and rests as a hollow ring while paused.
+class _RecordingPulse extends StatefulWidget {
+  const _RecordingPulse({required this.color, required this.paused});
+
+  final Color color;
+  final bool paused;
+
+  @override
+  State<_RecordingPulse> createState() => _RecordingPulseState();
+}
+
+class _RecordingPulseState extends State<_RecordingPulse>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _motion = AnimationController(
+    vsync: this,
+    duration: const Duration(
+      milliseconds: 850,
+    ), // repeating: keep literal period
+  );
+  bool _reduceMotion = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = LoomAccessibility.fromContext(context).reduceMotion;
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(covariant _RecordingPulse oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sync();
+  }
+
+  void _sync() {
+    if (!widget.paused && !_reduceMotion) {
+      if (!_motion.isAnimating) _motion.repeat(reverse: true);
+    } else {
+      _motion.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _motion.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.paused) {
+      return Container(
+        width: 11,
+        height: 11,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: widget.color.withValues(alpha: .25),
+        ),
+      );
+    }
+    return AnimatedBuilder(
+      animation: _motion,
+      builder: (context, _) {
+        final t = LoomMotion.inOut.transform(_motion.value);
+        return Transform.scale(
+          scale: _reduceMotion ? 1 : .8 + .35 * t,
+          child: Container(
+            width: 11,
+            height: 11,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: widget.color.withValues(alpha: .5 + .5 * t),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _LiveWaveformPainter extends CustomPainter {
+  _LiveWaveformPainter({
+    required this.peaks,
+    required this.color,
+    required this.baseline,
+  });
+
+  final List<double> peaks;
+  final Color color;
+  final bool baseline;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (baseline) {
+      final track = Paint()
+        ..color = color.withAlphaFraction(.22)
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round;
+      canvas.drawLine(
+        Offset(0, size.height / 2),
+        Offset(size.width, size.height / 2),
+        track,
+      );
+      return;
+    }
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round;
+    const gap = 2.6;
+    final count = (size.width / (2.4 + gap)).floor().clamp(2, 96);
+    final middle = size.height / 2;
+    for (var i = 0; i < count; i++) {
+      // Newest sample at the leading edge (right in LTR, left in RTL).
+      final sourceIndex = peaks.length - 1 - i;
+      if (sourceIndex < 0) break;
+      final peak = peaks[sourceIndex].clamp(0.0, 1.0);
+      final height = (size.height * .92 * peak).clamp(2.5, size.height * .92);
+      final x = size.width - (i * (2.4 + gap)) - 1.2;
+      canvas.drawLine(
+        Offset(x, middle - height / 2),
+        Offset(x, middle + height / 2),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LiveWaveformPainter old) =>
+      old.baseline != baseline ||
+      old.color != color ||
+      old.peaks.length != peaks.length ||
+      (peaks.isNotEmpty &&
+          old.peaks.isNotEmpty &&
+          old.peaks.last != peaks.last);
+}
+
+/// Flat elevated card hosting the recording overlay controls, so buttons stay
+/// readable over the blurred chat backdrop.
+class _OverlayControlsCard extends StatelessWidget {
+  const _OverlayControlsCard({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.loom;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      child: Material(
+        color: p.surfaceElevated,
+        elevation: 6,
+        shadowColor: Colors.black45,
+        borderRadius: BorderRadius.circular(32),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: child,
+        ),
       ),
     );
   }

@@ -6,9 +6,17 @@ reopens the same choices. Allow the media ports in your provider firewall too.
 The steps below cover configuration through the TUI or advanced scripts.
 
 
-Client **0.0.21+27**, Node **0.10.8**, Manager **0.8.3**. Group calls use a self-hosted LiveKit SFU;
+Client **0.6.18+55**, Node **0.10.15**, Manager **0.8.12**. Group calls use a self-hosted LiveKit SFU;
 there is no LiveKit Cloud dependency. Updating Node alone does not enable the
 optional SFU. Existing one-to-one calls retain their TURN configuration.
+
+## Joining a live call
+
+Use the banner in an open group to join with the microphone and camera off. If the call has ended or changed, reopen the lobby and confirm the current call. A locked room, removal or a different device already connected to the same account can block entry.
+
+For a connection error, check the exact public hostname and port, WebSocket upgrade forwarding for `/conference/rtc`, then the media firewall below. For an admission timeout, check the authenticated media API and webhook delivery. Node periodically compares joining participants with the active identities reported by the private media service. It still checks membership, device status, lease and epoch before granting access.
+
+The Windows and Linux LAN-only packages do not ship the media service. Use the full deployment below.
 
 ## Installed server
 
@@ -68,6 +76,11 @@ credentials and signed webhook in the SFU. Never reuse admin, S3, or TURN secret
 Calling policy and SFU environment overrides apply to existing JSON configs too.
 
 ## Call experience
+
+With Node 0.10.13 and client 0.6.15, admins can enable **Anyone can start calls**
+in an individual group's call lobby. The default is admins only. Members who
+start an open call receive no moderation privileges. The conversation banner
+opens the lobby and never joins or captures media automatically.
 
 Open the ordinary group chat and tap its call button. Owners/admins start a voice
 or video call, choose everyone-can-speak or approval-to-speak, lock admission and

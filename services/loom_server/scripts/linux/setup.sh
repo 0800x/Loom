@@ -29,6 +29,8 @@ PLAN=0
 TEXT_UI=0
 DOWNLOAD_PROFILE=official
 DOWNLOAD_SET=0
+GO_MIRROR=profile
+GO_MIRROR_SET=0
 TLS_MODE=public
 TLS_SET=0
 CALLS_ONLY=0
@@ -38,19 +40,18 @@ if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then
   BOLD=$'\033[1m'
   DIM=$'\033[2m'
   PURPLE=$'\033[38;5;141m'
-  CYAN=$'\033[38;5;45m'
+  CYAN=$'\033[38;5;85m'
+  SELECT=$'\033[48;5;23m\033[38;5;231m'
   GREEN=$'\033[38;5;84m'
   YELLOW=$'\033[38;5;220m'
   RED=$'\033[38;5;203m'
 else
-  RESET="" BOLD="" DIM="" PURPLE="" CYAN="" GREEN="" YELLOW="" RED=""
+  RESET="" BOLD="" DIM="" PURPLE="" CYAN="" GREEN="" YELLOW="" RED="" SELECT=""
 fi
 
 logo() {
-  printf '%b' "$PURPLE$BOLD"
-  printf '\nLoom · Home Node\n'
-  printf '%b\n' "$RESET"
-  printf '%bLoom Node Setup%b  %bsecure self-hosted messaging%b\n\n' "$BOLD" "$RESET" "$DIM" "$RESET"
+  printf '\n%bLOOM%b  Home Node\n' "$CYAN$BOLD" "$RESET"
+  printf '%bYour server. Your conversations.%b\n\n' "$DIM" "$RESET"
 }
 
 usage() {
@@ -62,6 +63,7 @@ Usage:
 
 Options:
   --downloads official|liara|arvan  Per-install dependency sources
+  --go-mirror profile|official|liara|runflare|parspack|goproxy-cn  Override Go downloads only
   --tls public|local    Public CA or explicitly trusted local certificate
   --domain HOSTNAME     Hostname or IPv4 address
   --operator-name NAME
@@ -89,6 +91,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --calls-only) CALLS_ONLY=1; shift ;;
     --tls) TLS_MODE="${2:-}"; TLS_SET=1; shift 2 ;;
+    --go-mirror) GO_MIRROR="${2:-}"; GO_MIRROR_SET=1; shift 2 ;;
     --downloads) DOWNLOAD_PROFILE="${2:-}"; DOWNLOAD_SET=1; shift 2 ;;
     --domain) DOMAIN="${2:-}"; DOMAIN_SET=1; shift 2 ;;
     --operator-name) OPERATOR_NAME="${2:-}"; OPERATOR_SET=1; shift 2 ;;
@@ -300,6 +303,7 @@ disable_calls() {
 
 if [[ -f "$ENV_FILE" ]]; then
   EXISTING_INSTALL=1
+  if [[ $GO_MIRROR_SET -eq 0 ]]; then GO_MIRROR="$(read_env_value "$ENV_FILE" LOOM_GO_MIRROR)"; GO_MIRROR="${GO_MIRROR:-profile}"; fi
   if [[ $TLS_SET -eq 0 ]]; then TLS_MODE="$(read_env_value "$ENV_FILE" LOOM_TLS_MODE)"; TLS_MODE="${TLS_MODE:-public}"; fi
   if [[ $DOWNLOAD_SET -eq 0 ]]; then DOWNLOAD_PROFILE="$(read_env_value "$ENV_FILE" LOOM_DOWNLOAD_PROFILE)"; DOWNLOAD_PROFILE="${DOWNLOAD_PROFILE:-official}"; fi
   load_existing_default "$DOMAIN_SET" DOMAIN LOOM_PUBLIC_DOMAIN
@@ -333,6 +337,7 @@ case "$VIDEO" in yes|no) ;; *) echo 'Invalid video choice' >&2; exit 2 ;; esac
 case "$GROUP_CALLS" in on|off|keep) ;; *) echo 'Invalid group calls choice' >&2; exit 2 ;; esac
 
 loom_download_profile "$DOWNLOAD_PROFILE"
+loom_go_mirror "$GO_MIRROR"
 case "$TLS_MODE" in public|local) ;; *) echo "TLS mode must be public or local" >&2; exit 2 ;; esac
 if [[ "$TLS_MODE" == local && $EXISTING_INSTALL -eq 0 && $GROUP_SET -eq 0 ]]; then GROUP_CALLS=off; fi
 
@@ -361,9 +366,18 @@ choice_description() {
   case "$1:$2" in
     'HTTPS mode:public') echo 'Public certificate for an internet domain' ;;
     'HTTPS mode:local') echo 'Offline certificate; import and verify it on clients' ;;
+    'HTTPS proxy:auto') echo 'Preserve existing choice; otherwise detect Nginx or use Caddy' ;;
+    'HTTPS proxy:caddy') echo 'Bundled Caddy; automatic HTTPS' ;;
+    'HTTPS proxy:nginx') echo 'Host Nginx + Certbot; still needs inbound TCP 80/443' ;;
     'Download sources:official') echo 'Upstream registries and configured OS repositories' ;;
-    'Download sources:liara') echo 'Iran: Liara Docker, Go, npm and package mirrors' ;;
-    'Download sources:arvan') echo 'Iran: Arvan Docker; Liara Go, npm and packages' ;;
+    'Download sources:liara') echo 'Iran: Liara Docker Hub and host package mirrors' ;;
+    'Download sources:arvan') echo 'Arvan Docker Hub/Ubuntu/Alpine; Liara Debian' ;;
+    'Go modules:profile') echo 'Follow the package source selection' ;;
+    'Go modules:official') echo 'Go official module proxy' ;;
+    'Go modules:liara') echo 'Liara · Iran' ;;
+    'Go modules:parspack') echo 'ParsPack · Iran' ;;
+    'Go modules:runflare') echo 'Runflare · Iran' ;;
+    'Go modules:goproxy-cn') echo 'Goproxy.cn · independent Go proxy' ;;
     Registration:approval) echo 'Review registration requests' ;;
     Registration:open) echo 'Anyone can create an account' ;;
     Registration:closed) echo 'Existing accounts only' ;;
@@ -385,7 +399,7 @@ choice_description() {
 terminal_choice_into() {
   local target="$1" label="$2" default="$3" allowed="$4"
   local -a choices
-  local selected=0 i key tail lines=0 rows cols rendered
+  local selected=0 i key tail lines=0 rows cols rendered marker description
   read -r -a choices <<< "$allowed"
   for i in "${!choices[@]}"; do
     [[ "${choices[i]}" != "$default" ]] || selected=$i
@@ -398,18 +412,36 @@ terminal_choice_into() {
     rendered="$label  (Up/Down, Enter; Esc cancels)"
     printf '\r\033[K%.*s\n' "$cols" "$rendered" >/dev/tty
     for i in "${!choices[@]}"; do
-      if (( i == selected )); then
-        rendered="  > ${choices[i]} - $(choice_description "$label" "${choices[i]}")"
+      marker=' '
+      (( i != selected )) || marker='>'
+      description="$(choice_description "$label" "${choices[i]}")"
+      if (( cols >= 64 )); then
+        printf -v rendered '  %s %-14s %s' "$marker" "${choices[i]}" "$description"
       else
-        rendered="    ${choices[i]} - $(choice_description "$label" "${choices[i]}")"
+        rendered="  $marker ${choices[i]}"
       fi
-      printf '\r\033[K%.*s\n' "$cols" "$rendered" >/dev/tty
+      if (( i == selected )); then
+        printf '\r\033[K%b%.*s%b\n' "$SELECT$BOLD" "$cols" "$rendered" "$RESET" >/dev/tty
+      else
+        printf '\r\033[K%b%.*s%b\n' "$DIM" "$cols" "$rendered" "$RESET" >/dev/tty
+      fi
     done
-    lines=$((${#choices[@]} + 1))
+    rendered="$(choice_description "$label" "${choices[selected]}")"
+    printf '\r\033[K%b%.*s%b\n' "$DIM" "$cols" "$rendered" "$RESET" >/dev/tty
+    rendered='Up/Down: choose   Enter: continue   Esc: cancel'
+    printf '\r\033[K%b%.*s%b\n' "$DIM" "$cols" "$rendered" "$RESET" >/dev/tty
+    lines=$((${#choices[@]} + 3))
     key=''
     IFS= read -r -s -n 1 key </dev/tty || { echo 'Setup input closed' >&2; exit 2; }
     case "$key" in
-      '') printf -v "$target" '%s' "${choices[selected]}"; return ;;
+      '')
+        # Keep only a compact receipt instead of every completed menu.
+        printf '\033[%sA' "$lines" >/dev/tty
+        for ((i=0; i<lines; i++)); do printf '\r\033[K\n' >/dev/tty; done
+        printf '\033[%sA' "$lines" >/dev/tty
+        rendered="$label: ${choices[selected]}"
+        printf '\r\033[K%b%.*s%b\n' "$CYAN$BOLD" "$cols" "$rendered" "$RESET" >/dev/tty
+        printf -v "$target" '%s' "${choices[selected]}"; return ;;
       $'\033')
         tail=''
         IFS= read -r -s -n 2 -t 0.3 tail </dev/tty || true
@@ -466,16 +498,21 @@ fi
 
 if [[ $interactive -eq 1 ]]; then
   printf '%bConfiguration%b\n' "$BOLD" "$RESET"
-  printf '%bType your domain. Use Up/Down and Enter for the remaining choices. Use --text for line prompts.%b\n\n' "$DIM" "$RESET"
+  printf '%bUse Up/Down and Enter to choose. Only the server address needs typing.%b\n\n' "$DIM" "$RESET"
 
   if [[ $DOWNLOAD_SET -eq 0 ]]; then
-    printf '\nChoose download sources. This does not change Docker or repository settings for other applications.\n'
+    printf '\nChoose a source for system packages and container images.\n'
     prompt_choice_into DOWNLOAD_PROFILE "Download sources" "$DOWNLOAD_PROFILE" 'official liara arvan'
     loom_download_profile "$DOWNLOAD_PROFILE"
+    loom_go_mirror "$GO_MIRROR"
   fi
 
   if [[ $TLS_SET -eq 0 ]]; then
     prompt_choice_into TLS_MODE "HTTPS mode" "$TLS_MODE" 'public local'
+  fi
+  if [[ "$TLS_MODE" == public && $PROXY_SET -eq 0 ]]; then
+    printf '\nChoose the reverse proxy for public HTTPS. Caddy and Nginx both require inbound TCP ports 80 and 443.\n'
+    prompt_choice_into PROXY "HTTPS proxy" "$PROXY" 'auto caddy nginx'
   fi
   if [[ "$TLS_MODE" == local && $EXISTING_INSTALL -eq 0 && $GROUP_SET -eq 0 ]]; then GROUP_CALLS=off; fi
   if [[ $DOMAIN_SET -eq 0 ]]; then
@@ -523,7 +560,7 @@ if [[ "$TLS_MODE" == local ]]; then
   [[ "$PROXY" != caddy ]] || { echo 'Local certificates use the Nginx proxy; select auto or nginx.' >&2; exit 2; }
   PROXY=nginx
 fi
-printf '\n%bReady to %s%b\n' "$BOLD" "$([[ $EXISTING_INSTALL -eq 1 ]] && echo reconfigure || echo install)" "$RESET"
+printf '\n%bReview · ready to %s%b\n' "$BOLD" "$([[ $EXISTING_INSTALL -eq 1 ]] && echo reconfigure || echo install)" "$RESET"
 printf '  %-18s %s\n' 'Download sources' "$DOWNLOAD_PROFILE"
 printf '  %-18s %s\n' 'Domain' "$DOMAIN"
 printf '  %-18s %s\n' 'Operator' "$OPERATOR_NAME"
@@ -554,6 +591,7 @@ fi
 args=(
   --tls "$TLS_MODE"
   --downloads "$DOWNLOAD_PROFILE"
+  --go-mirror "$GO_MIRROR"
   --domain "$DOMAIN"
   --operator-name "$OPERATOR_NAME"
   --jurisdiction "$JURISDICTION"

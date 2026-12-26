@@ -1,0 +1,107 @@
+"""Opt-in Linux preview updates from the fixed Loom publisher."""
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import subprocess
+import sys
+import tempfile
+import urllib.request
+import zipfile
+
+API = 'https://api.github.com/repos/0800x/Loom'
+POLICY = Path('/etc/loom/update-policy')
+TRACK = Path('/etc/loom/preview-updates')
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def version(value):
+    require(re.fullmatch(r'[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}', value), 'Invalid version')
+    return tuple(map(int, value.split('.')))
+
+
+def select(releases, arch):
+    found = []
+    for item in releases:
+        match = re.fullmatch(r'preview-([0-9]+\.[0-9]+\.[0-9]+)-([0-9a-f]{12})', item['tag_name'])
+        if not match or item['draft'] or not item['prerelease']:
+            continue
+        assets = [a for a in item['assets'] if re.fullmatch(
+            r'Loom-Node-[0-9.]+-Manager-[0-9.]+-linux-' + arch + r'\.zip', a['name'])]
+        if len(assets) == 1:
+            found.append((version(match[1]), item['tag_name'], assets[0]))
+    require(found, 'No matching Loom Linux preview in recent releases')
+    return max(found, key=lambda x: x[0])
+
+
+def fetch(url, limit):
+    req = urllib.request.Request(url, headers={'User-Agent': 'Loom-Node-Update'})
+    with urllib.request.urlopen(req, timeout=60) as response:
+        require(response.url.startswith('https://'), 'Expected HTTPS')
+        data = response.read(limit + 1)
+        require(len(data) <= limit, 'Oversized response')
+        return data
+
+
+def verify(data, expected):
+    require(hashlib.sha256(data).hexdigest() == expected, 'Unexpected archive SHA256')
+
+
+def main(mode):
+    require(os.geteuid() == 0 and mode in ('check', 'install'), 'Use loom update [--check]')
+    for file in (POLICY.parent, POLICY, TRACK):
+        stat = file.lstat()
+        require(not file.is_symlink() and stat.st_uid == 0 and not stat.st_mode & 0o022,
+                'Unsafe preview policy')
+    require(POLICY.read_text().strip() == 'publisher', 'Manual approval policy retained')
+    arch = {'x86_64': 'amd64', 'aarch64': 'arm64'}.get(platform.machine())
+    require(arch, 'Unsupported Linux architecture')
+    installed = version(TRACK.read_text().strip())
+    latest, tag, asset = select(json.loads(fetch(API+'/releases?per_page=30', 8 << 20)), arch)
+    if latest <= installed:
+        print('No newer Linux preview available')
+        return
+    name = asset['name']
+    digest = asset.get('digest') or ''
+    require(re.fullmatch('sha256:[a-f0-9]{64}', digest), 'Missing GitHub archive digest')
+    release = tag.split('-')[1]
+    pins = fetch(f'https://raw.githubusercontent.com/0800x/Loom/{tag}/release/{release}-SHA256SUMS.txt', 65536)
+    require(f'{digest[7:]}  {name}' in pins.decode().splitlines(), 'Archive disagrees with publisher pin')
+    print(f'Available {tag} • {name}', flush=True)
+    if mode == 'check':
+        return
+    with tempfile.TemporaryDirectory(dir='/var/tmp') as folder:
+        root = Path(folder)
+        archive = root / 'update.zip'
+        data = fetch(f'https://github.com/0800x/Loom/releases/download/{tag}/{name}', 320 << 20)
+        verify(data, digest[7:])
+        archive.write_bytes(data)
+        del data
+        with zipfile.ZipFile(archive) as bundle:
+            names = bundle.namelist()
+            require(len(set(names)) == len(names) and all(re.fullmatch('[a-zA-Z0-9_.-]+', n)
+                    and n not in ('.','..','update.zip') for n in names), 'Unexpected archive layout')
+            require(sum(i.file_size for i in bundle.infolist()) <= 640 << 20, 'Oversized archive')
+            bundle.extractall(root)
+        revision = (root/'revision.txt').read_text().strip()
+        require(re.fullmatch('[0-9a-f]{40}', revision) and tag.endswith('-'+revision[:12])
+                and (root/'version.txt').read_text().strip() == release, 'Package revision mismatch')
+        for action in ('--check', '--install'):
+            subprocess.run(['/bin/bash', 'node-candidate.sh', action], cwd=root, check=True)
+
+
+if __name__ == '__main__':
+    os.umask(0o077)
+    try:
+        with open('/run/lock/loom-node-update.lock', 'a') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            main(sys.argv[1])
+    except (OSError, ValueError, KeyError, subprocess.CalledProcessError, zipfile.BadZipFile) as exc:
+        sys.exit(f'Loom update failed: {exc}')

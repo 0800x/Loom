@@ -35,18 +35,53 @@ Use **↑/↓** (or **j/k**) to select, **Tab / Shift+Tab** to change focus and
 | --- | --- |
 | Overview | Manager, installed and running Node revisions; readiness; resource use |
 | Services | Container health and deliberate service operations |
-| Users / Registrations | Account list and pending registration approvals |
+| Users / Registrations | Select a user for uploaded bytes and file count. Review pending registrations separately. |
 | Federation | Verified discovery, identity fingerprints, trust and health |
 | Federation Queue | Pending, retrying, failed and delivered federation work |
 | Calls / Groups | Calling configuration and group administration |
 | Public page | Published connection information and optional operator support links |
 | Network & TLS | Public endpoint, DNS, certificate expiry and reachability |
-| Database / Storage / Logs | Persistence, attachments and diagnostics |
+| Database / Storage / Logs | Storage shows the active encrypted upload ceiling. Choose 10–2048 MiB and confirm the restart. |
 | Security / Backup / Maintenance | Identity/configuration checks and backup operations |
-| Updates | Selected repository/branch, exact revisions and update progress |
+| Updates | Active channel and revision. Preview upgrades use sudo loom update. |
+
+**Switches** show the current value for voice, video, calls and public process metrics. Select a switch and review the confirmation before applying. Active calls can drop during a Node restart.
+
+**Usage** is cumulative from Node 0.10.15 onward. The counters cover successful encrypted uploads, including repeat uploads. They exclude downloads and historical files. For actual disk space check the host storage separately. In the standalone console use U for upload totals, L for the file limit and Q before restarting.
 
 An unavailable probe is not a healthy result. Diagnose the reported service,
 certificate or identity failure before changing trust or retrying delivery.
+
+## Maps and tile caching
+
+The **Maps** page reads the Node's persistent raster tile cache, reports disk
+usage and warm-up progress, and can start country-bounded warm-up jobs or purge
+the cache. Tiles requested by active map viewports are cached under the Node data
+directory, which is mounted on the persistent `loom-node-data` Docker volume.
+
+Bulk prefetch is **disabled by default**. The standard OpenStreetMap tile server
+does not permit country/area prefetching or offline downloads, and Google map
+tiles are not a permitted cache source. Normal interactive tile requests can
+still use the Node cache. To enable warm-up, configure a provider whose licence
+explicitly allows bulk downloads and offline caching, set its XYZ template in
+`LOOM_TILE_CACHE_UPSTREAM`, and set
+`LOOM_TILE_CACHE_ALLOW_PREFETCH=true` in the protected Node `.env`, then recreate the `loom-node` container so it reloads the environment. The server
+still blocks the known OSM standard and Google tile hosts. Do not enable this
+flag merely to bypass a provider's terms.
+
+Country warm-up currently offers Iran, Germany and Turkey at zoom levels 0–10.
+Use a licensed/self-hosted tile source for offline map packages; this cache is
+not a substitute for a complete vector/raster tile server.
+
+### One-time upgrade from older Managers
+
+Manager builds older than 0.8.7 contain a stale publisher-channel URL and cannot
+discover the fixed channel themselves. The Node Manager release now also ships
+the integrity-pinned `loom-install.sh` bootstrap. Download that asset from the
+matching `node-manager-<Loom-version>-<commit12>` release and run it on the
+existing Linux Node host. It preserves the existing Node data volume, identity
+and production secrets while replacing the Manager and runtime with the
+verified release.
 
 ## Federation
 

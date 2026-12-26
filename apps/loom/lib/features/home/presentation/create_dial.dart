@@ -14,10 +14,15 @@ class LoomCreateDial extends StatefulWidget {
     required this.onCall,
     required this.onSaved,
     this.onGroups,
+    this.bottomInset = 0,
     super.key,
   });
   final VoidCallback onChat, onContact, onCall, onSaved;
   final VoidCallback? onGroups;
+
+  /// Extra bottom offset applied while the docked mini player is visible, so
+  /// the create button always floats above it instead of hiding behind it.
+  final double bottomInset;
   @override
   State<LoomCreateDial> createState() => _LoomCreateDialState();
 }
@@ -57,9 +62,7 @@ class _LoomCreateDialState extends State<LoomCreateDial> {
   Widget build(BuildContext context) {
     final p = context.loom;
     final reduced = LoomAccessibility.fromContext(context).reduceMotion;
-    final duration = reduced
-        ? Duration.zero
-        : const Duration(milliseconds: 220);
+    final duration = reduced ? Duration.zero : LoomMotion.base;
     final actions = <(IconData, String, Color, VoidCallback)>[
       if (widget.onGroups != null)
         (
@@ -142,9 +145,9 @@ class _LoomCreateDialState extends State<LoomCreateDial> {
                                             action.$2,
                                             maxLines: 2,
                                             textAlign: TextAlign.end,
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .labelMedium,
+                                            style: Theme.of(
+                                              context,
+                                            ).textTheme.labelMedium,
                                           ),
                                         ),
                                       ),
@@ -189,7 +192,7 @@ class _LoomCreateDialState extends State<LoomCreateDial> {
                   ),
                 PositionedDirectional(
                   end: 18,
-                  bottom: 84,
+                  bottom: 84 + widget.bottomInset,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.end,
@@ -203,13 +206,14 @@ class _LoomCreateDialState extends State<LoomCreateDial> {
                         AnimatedSize(
                           duration: duration,
                           alignment: Alignment.bottomCenter,
-                          curve: Curves.easeOutCubic,
+                          curve: LoomMotion.standard,
                           child: menu,
                         ),
                       LoomGlassSurface(
                         liveBackdrop: true,
                         strength: LoomGlassStrength.strong,
-                        radius: 28,
+                        tint: context.loom.primaryContainer,
+                        radius: 22,
                         padding: EdgeInsets.zero,
                         child: SizedBox.square(
                           dimension: 56,
@@ -225,11 +229,13 @@ class _LoomCreateDialState extends State<LoomCreateDial> {
                               setState(() => _open = !_open);
                             },
                             icon: AnimatedRotation(
-                              turns: _open ? .125 : 0,
+                              turns: _open ? .25 : 0,
                               duration: duration,
                               child: Icon(
-                                LoomIcons.add_rounded,
-                                size: 29,
+                                _open
+                                    ? LoomIcons.close_rounded
+                                    : LoomIcons.edit_rounded,
+                                size: 25,
                                 color: context.loom.primary,
                               ),
                             ),

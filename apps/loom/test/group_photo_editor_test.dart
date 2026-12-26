@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+
 import 'package:loom_design/loom_design.dart';
 import 'package:loom_next/features/groups/application/groups_controller.dart';
 import 'package:loom_next/features/groups/presentation/group_photo_editor.dart';
@@ -9,6 +10,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loom_crypto_bridge/loom_crypto_bridge.dart';
 import 'package:image/image.dart' as img;
+
 import 'support/ux_evidence.dart';
 
 class PhotoGroups extends LoomGroupsController {

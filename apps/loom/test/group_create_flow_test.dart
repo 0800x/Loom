@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
+
 import 'package:image/image.dart' as img;
 
 import 'package:loom_crypto_bridge/loom_crypto_bridge.dart';
@@ -174,7 +175,13 @@ void main() {
           final member = find.byKey(
             const ValueKey('create-member-@bob:home.test'),
           );
-          await tester.ensureVisible(member);
+          // Place the row 30% down the viewport so the bottom action bar does
+          // not cover it (ensureVisible aligns to the bottom edge).
+          await Scrollable.ensureVisible(
+            tester.element(member),
+            alignment: 0.3,
+          );
+          await tester.pumpAndSettle();
           await tester.tap(member);
           await tester.pumpAndSettle();
           await tester.ensureVisible(

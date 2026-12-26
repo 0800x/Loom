@@ -1,12 +1,47 @@
 package main
 
 import (
+	"os"
 	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 )
+
+func TestNetworkTLSShowsRenewalAndExposesCertbotControls(t *testing.T) {
+	home := t.TempDir()
+	mgr := newManager(home)
+	if err := os.MkdirAll(mgr.deployDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(mgr.envPath, []byte("LOOM_PROXY_MODE=nginx\nLOOM_TLS_MODE=public\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	m := initialModel(mgr)
+	for i, page := range pages {
+		if page == "Network & TLS" {
+			m.page = i
+			break
+		}
+	}
+	m.snapshot.TLS = tlsSnapshot{RenewalMode: "Certbot", RenewalStatus: "Not active"}
+	view := m.networkView()
+	if !strings.Contains(view, "Renewal mode") || !strings.Contains(view, "Auto-renewal") {
+		t.Fatalf("TLS view omits renewal status: %s", view)
+	}
+	actions := m.actions()
+	if len(actions) < 4 || actions[2].kind != "certbot-timer" || actions[3].kind != "certbot-renew" {
+		t.Fatalf("expected explicit Certbot controls, got %+v", actions)
+	}
+	m.snapshot.TLS.RenewalStatus = "Automatic (timer active)"
+	actions = m.actions()
+	for _, action := range actions {
+		if action.kind == "certbot-timer" {
+			t.Fatal("active renewal timer should not offer enable action")
+		}
+	}
+}
 
 func TestUpdateVersionLabelIncludesCommit(t *testing.T) {
 	got := updateVersionLabel("0.7.0", "1234567890abcdef")
@@ -141,5 +176,18 @@ func TestInstallActionUsesSelectionBeforeUpdatingUIState(t *testing.T) {
 	message, ok := command().(updateApplyMsg)
 	if !ok || message.err == nil || !strings.Contains(message.err.Error(), "invalid selected update commit") {
 		t.Fatalf("the reviewed selection was replaced by UI state: %+v", message)
+	}
+}
+
+func TestPreviewCheckSeparateFromProductionInstaller(t *testing.T) {
+	for line, state := range map[string]string{
+		"No newer Linux preview available": "preview_current",
+		"Available preview-0.6.17-123456789abc • Loom-Node-0.10.14-Manager-0.8.11-linux-amd64.zip": "preview_available",
+		"unexpected\noutput": "preview_failed",
+	} {
+		got := previewResult(updateStatus{}, line)
+		if got.State != state || got.AvailableCommit != "" {
+			t.Fatal(got)
+		}
 	}
 }

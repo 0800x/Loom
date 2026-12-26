@@ -1,10 +1,15 @@
 import 'dart:async';
+
 import 'package:loom_design/loom_design.dart';
 import 'package:flutter/material.dart';
+
 import '../../../app/loom_strings.dart';
 
-/// Only the status clock rebuilds. The map, message key and scroll anchor stay
-/// intact; a missing GPS update is shown as stale rather than extrapolated.
+/// Modern live-location status card.
+///
+/// Only the status clock rebuilds. The map, message key and scroll anchor
+/// stay intact; a missing GPS update is shown as stale rather than
+/// extrapolated. The host map supplies the glass background.
 class LoomLocationStatus extends StatefulWidget {
   const LoomLocationStatus({
     required this.location,
@@ -19,39 +24,72 @@ class LoomLocationStatus extends StatefulWidget {
   State<LoomLocationStatus> createState() => _LoomLocationStatusState();
 }
 
-class _LoomLocationStatusState extends State<LoomLocationStatus> {
+class _LoomLocationStatusState extends State<LoomLocationStatus>
+    with SingleTickerProviderStateMixin {
   Timer? _clock;
+  AnimationController? _pulse;
+  bool? _reduceMotion;
+
   bool get active =>
       widget.location['stopped'] != true &&
       (widget.location['until'] as int) > DateTime.now().millisecondsSinceEpoch;
+
   @override
   void initState() {
     super.initState();
-    _schedule();
+    _syncTimer();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Reading inherited accessibility state is only legal after dependencies
+    // are mounted; initState must never touch context.
+    final reduceMotion = LoomAccessibility.fromContext(context).reduceMotion;
+    if (reduceMotion != _reduceMotion) {
+      _reduceMotion = reduceMotion;
+      _syncPulse();
+    }
   }
 
   @override
   void didUpdateWidget(covariant LoomLocationStatus old) {
     super.didUpdateWidget(old);
-    _schedule();
+    _syncTimer();
   }
 
-  void _schedule() {
+  void _syncTimer() {
     if (!active) {
       _clock?.cancel();
       _clock = null;
+      _pulse?.stop();
       return;
     }
     _clock ??= Timer.periodic(const Duration(seconds: 15), (_) {
       if (!mounted) return;
-      _schedule();
+      _syncTimer();
       setState(() {});
     });
+    _syncPulse();
+  }
+
+  void _syncPulse() {
+    if (!active || (_reduceMotion ?? false)) {
+      _pulse?.stop();
+      return;
+    }
+    _pulse ??= AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1600),
+      lowerBound: .35,
+      upperBound: 1,
+    )..repeat(reverse: true);
   }
 
   @override
   void dispose() {
     _clock?.cancel();
+    _pulse?.dispose();
     super.dispose();
   }
 
@@ -64,11 +102,17 @@ class _LoomLocationStatusState extends State<LoomLocationStatus> {
     );
     final remaining = (((widget.location['until'] as int) - now) / 60000)
         .ceil();
+    final stale = active && age > 75;
+    final p = context.loom;
+    final liveColor = p.primary;
+    final staleColor = p.warning;
+    final accent = stale ? staleColor : liveColor;
+
     final label = !active
         ? widget.location['stopped'] == true
               ? tr(context, 'Sharing stopped', 'اشتراک متوقف شد')
               : tr(context, 'Sharing expired', 'اشتراک پایان یافت')
-        : age > 75
+        : stale
         ? tr(context, 'No recent update', 'به‌روزرسانی تازه‌ای نرسیده')
         : tr(
             context,
@@ -84,29 +128,57 @@ class _LoomLocationStatusState extends State<LoomLocationStatus> {
             'Updated ${age ~/ 60} min ago',
             '${age ~/ 60} دقیقه پیش به‌روز شد',
           );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
+
+    final dot = AnimatedBuilder(
+      animation: _pulse ?? kAlwaysCompleteAnimation,
+      builder: (context, _) {
+        final scale = active && !stale ? (_pulse?.value ?? 1) : 1.0;
+        return Opacity(
+          opacity: active && !stale ? .25 + .75 * scale : 1,
+          child: Container(
+            width: 11,
+            height: 11,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: accent),
+          ),
+        );
+      },
+    );
+
+    return Row(
       children: [
-        Text(
-          label,
-          style: Theme.of(
-            context,
-          ).textTheme.labelMedium?.copyWith(color: widget.foreground),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          updated,
-          style: Theme.of(
-            context,
-          ).textTheme.labelSmall?.copyWith(color: widget.foreground),
+        dot,
+        const SizedBox(width: 7),
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: widget.foreground,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                updated,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: widget.foreground.withAlphaFraction(.76),
+                ),
+              ),
+            ],
+          ),
         ),
         if (active && widget.onStop != null)
-          TextButton.icon(
+          IconButton(
+            tooltip: tr(context, 'Stop', 'توقف'),
             onPressed: widget.onStop,
-            style: TextButton.styleFrom(foregroundColor: widget.foreground),
-            icon: const Icon(LoomIcons.stop_circle_outlined, size: 18),
-            label: Text(tr(context, 'Stop sharing', 'توقف اشتراک')),
+            visualDensity: VisualDensity.compact,
+            icon: Icon(LoomIcons.stop_circle_outlined, color: p.critical),
           ),
       ],
     );

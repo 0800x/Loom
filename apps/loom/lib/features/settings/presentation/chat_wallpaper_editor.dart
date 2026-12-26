@@ -108,19 +108,19 @@ class _WallpaperEditorState extends State<LoomWallpaperEditor> {
 
   Widget _preset(BuildContext context, LoomWallpaper draft, String style) {
     final label = switch (style) {
-      'pattern' => tr(context, 'Pattern', 'الگو'),
-      'plain' => tr(context, 'Plain', 'ساده'),
-      'ocean' => tr(context, 'Ocean', 'اقیانوس'),
-      'sage' => tr(context, 'Sage', 'سبز'),
-      'dusk' => tr(context, 'Dusk', 'غروب'),
-      'sand' => tr(context, 'Sand', 'شن'),
-      'aurora' => tr(context, 'Aurora', 'شفق قطبی'),
-      'rose' => tr(context, 'Rose', 'رز'),
-      'midnight' => tr(context, 'Midnight', 'نیمه‌شب'),
-      'lavender' => tr(context, 'Lavender', 'اسطوخودوس'),
-      'ice' => tr(context, 'Ice', 'یخ'),
-      'ember' => tr(context, 'Ember', 'اخگر'),
-      _ => tr(context, 'Forest', 'جنگل'),
+      'weave' => tr(context, 'Doodles', 'طرحک‌ها'),
+      'warp' => tr(context, 'Waves', 'موج‌ها'),
+      'knots' => tr(context, 'Stars', 'ستاره‌ها'),
+      'solid' => tr(context, 'Solid', 'یکدست'),
+      'lagoon' => tr(context, 'Lagoon', 'تالاب'),
+      'sakura' => tr(context, 'Blossom', 'شکوفه'),
+      'citrus' => tr(context, 'Citrus', 'مرکبات'),
+      'lilac' => tr(context, 'Lilac', 'یاسی'),
+      'jade' => tr(context, 'Jade', 'یشم'),
+      'twilight' => tr(context, 'Twilight', 'شفق'),
+      'clay' => tr(context, 'Clay', 'سفال'),
+      'glacier' => tr(context, 'Glacier', 'یخچال'),
+      _ => tr(context, 'Gradient', 'گرادیان'),
     };
     return Semantics(
       button: true,
@@ -140,7 +140,7 @@ class _WallpaperEditorState extends State<LoomWallpaperEditor> {
           decoration: BoxDecoration(
             border: Border.all(
               color: draft.style == style
-                  ? context.loom.primary
+                  ? context.loom.primaryStrong
                   : context.loom.borderStrong,
               width: draft.style == style ? 2 : 1,
             ),
@@ -176,8 +176,8 @@ class _WallpaperEditorState extends State<LoomWallpaperEditor> {
   @override
   Widget build(BuildContext context) {
     final draft = _draft;
-    return Scaffold(
-      appBar: LoomGlassAppBar(
+    return LoomSettingsPage(
+      appBar: LoomSettingsAppBar(
         title: Text(
           tr(
             context,
@@ -218,7 +218,10 @@ class _WallpaperEditorState extends State<LoomWallpaperEditor> {
           child: draft == null
               ? const Center(child: CircularProgressIndicator())
               : ListView(
-                  padding: const EdgeInsets.all(20),
+                  padding: LoomSettingsPage.inset(
+                    context,
+                    const EdgeInsets.all(20),
+                  ),
                   children: [
                     ConstrainedBox(
                       constraints: const BoxConstraints(minHeight: 230),
@@ -258,12 +261,10 @@ class _WallpaperEditorState extends State<LoomWallpaperEditor> {
                               dimension: 20,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Icon(
-                              LoomIcons.add_photo_alternate_outlined,
-                            ),
+                          : const Icon(LoomIcons.add_photo_alternate_outlined),
                       label: Text(tr(context, 'Your photo', 'عکس شما')),
                     ),
-                    if (draft.style != 'plain' && draft.style != 'pattern') ...[
+                    if (draft.style == 'photo') ...[
                       const SizedBox(height: 20),
                       Text(tr(context, 'Dim background', 'تیرگی پس‌زمینه')),
                       Slider(

@@ -1,8 +1,10 @@
 import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 
-/// Upright display-space crop; the native encoder applies the same centered
-/// cover crop after reading the source rotation metadata.
+/// Display-space video-note framing constants. The circular preview and player
+/// cover-crop their source to a square viewport; Android encoding also writes
+/// a fixed 4:3, rotation-free output for consistent playback geometry.
 class LoomVideoNoteGeometry {
   static const aspectRatio = 4 / 3;
   static Size circularPreviewSize(Size available) {
@@ -45,4 +47,18 @@ Future<String> normalizeLoomVideoNote(String path, String output) async {
     throw StateError('video_note_geometry_invalid');
   }
   return output;
+}
+
+/// Native metadata reports milliseconds. Reject missing or truncated tracks.
+bool loomUsableVideoTake(Map<String, Object?> metadata) {
+  final width = metadata['width'],
+      height = metadata['height'],
+      ms = metadata['durationMs'];
+  return width is int &&
+      width > 0 &&
+      height is int &&
+      height > 0 &&
+      ms is int &&
+      ms >= 700 &&
+      ms <= 62000;
 }

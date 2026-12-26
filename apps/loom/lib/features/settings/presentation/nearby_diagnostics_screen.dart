@@ -435,14 +435,13 @@ class _LoomNearbyDiagnosticsScreenState
         expiresAt: DateTime.now().toUtc().add(const Duration(minutes: 2)),
       );
 
-  static LoomProximityGatewayBearer _gatewayBearer(
-    LoomNearbyBearer bearer,
-  ) => switch (bearer) {
-    LoomNearbyBearer.bluetoothLowEnergy => LoomProximityGatewayBearer.ble,
-    LoomNearbyBearer.wifiDirect => LoomProximityGatewayBearer.wifiDirect,
-    LoomNearbyBearer.wifiAware => LoomProximityGatewayBearer.wifiAware,
-    _ => throw UnsupportedError('Unsupported last-mile bearer: $bearer'),
-  };
+  static LoomProximityGatewayBearer _gatewayBearer(LoomNearbyBearer bearer) =>
+      switch (bearer) {
+        LoomNearbyBearer.bluetoothLowEnergy => LoomProximityGatewayBearer.ble,
+        LoomNearbyBearer.wifiDirect => LoomProximityGatewayBearer.wifiDirect,
+        LoomNearbyBearer.wifiAware => LoomProximityGatewayBearer.wifiAware,
+        _ => throw UnsupportedError('Unsupported last-mile bearer: $bearer'),
+      };
 
   static String _newRendezvousId() {
     final random = Random.secure();
@@ -467,102 +466,110 @@ class _LoomNearbyDiagnosticsScreenState
       LoomNearbyBearer.wifiDirect,
       LoomNearbyBearer.wifiAware,
     ];
-    return Scaffold(
-      appBar: LoomGlassAppBar(
+    return LoomSettingsPage(
+      appBar: LoomSettingsAppBar(
         title: Text(tr(context, 'Nearby diagnostics', 'عیب‌یابی Nearby')),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(LoomSpacing.md),
+        padding: LoomSettingsPage.inset(
+          context,
+          const EdgeInsets.all(LoomSpacing.md),
+        ),
         children: [
           LoomSettingsCard(
             padding: const EdgeInsets.all(LoomSpacing.md),
             child: Text(
               tr(
                 context,
-                'Radio diagnostics plus the Internet-to-Nearby last-mile test. Offline Recipient creates a recipient-signed short lease; Gateway Deliver uses the Internet to fetch only that recipient’s encrypted pending traffic and forwards it over the selected nearby bearer.',
-                'عیب‌یابی رادیو و تست آخرین‌مایل اینترنت به Nearby. حالت گیرنده آفلاین یک مجوز کوتاه‌عمر امضاشده توسط خود دستگاه می‌سازد؛ Gateway Deliver فقط پیام‌های رمز‌شده همان گیرنده را از اینترنت می‌گیرد و با bearer انتخابی تحویل می‌دهد.',
+                'Check each nearby radio or test delivery to an offline recipient.',
+                'اتصال رادیوهای اطراف یا تحویل پیام به گیرندهٔ آفلاین را بررسی کن.',
               ),
             ),
           ),
           const SizedBox(height: LoomSpacing.md),
           for (final bearer in nativeBearers)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(LoomSpacing.sm),
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: Icon(
-                        _supported.contains(bearer)
-                            ? LoomIcons.check_circle_rounded
-                            : LoomIcons.error_outline_rounded,
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: LoomGlassSurface(
+                radius: 24,
+                blur: false,
+                child: Padding(
+                  padding: const EdgeInsets.all(LoomSpacing.sm),
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: Icon(
+                          _supported.contains(bearer)
+                              ? LoomIcons.check_circle_rounded
+                              : LoomIcons.error_outline_rounded,
+                        ),
+                        title: Text(_label(bearer)),
+                        subtitle: Text(
+                          _supported.contains(bearer)
+                              ? 'Supported by this device'
+                              : 'Not reported as supported',
+                        ),
                       ),
-                      title: Text(_label(bearer)),
-                      subtitle: Text(
-                        _supported.contains(bearer)
-                            ? 'Supported by this device'
-                            : 'Not reported as supported',
-                      ),
-                    ),
-                    if (_supported.contains(bearer)) ...[
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton(
-                              onPressed: _busy
-                                  ? null
-                                  : _advertisingSessions.containsKey(bearer)
-                                  ? () => _stopAdvertising(bearer)
-                                  : () => _startAdvertising(bearer),
-                              child: Text(
-                                _advertisingSessions.containsKey(bearer)
-                                    ? 'Stop advertise'
-                                    : 'Diagnostic advertise',
+                      if (_supported.contains(bearer)) ...[
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: _busy
+                                    ? null
+                                    : _advertisingSessions.containsKey(bearer)
+                                    ? () => _stopAdvertising(bearer)
+                                    : () => _startAdvertising(bearer),
+                                child: Text(
+                                  _advertisingSessions.containsKey(bearer)
+                                      ? 'Stop advertise'
+                                      : 'Diagnostic advertise',
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: LoomSpacing.sm),
-                          Expanded(
-                            child: OutlinedButton(
-                              onPressed: _busy ? null : () => _scan(bearer),
-                              child: const Text('Diagnostic scan'),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: LoomSpacing.sm),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: FilledButton(
-                              onPressed: _busy
-                                  ? null
-                                  : _lastMileRecipientBearer == bearer
-                                  ? _stopLastMileRecipient
-                                  : _lastMileRecipientBearer == null
-                                  ? () => _startLastMileRecipient(bearer)
-                                  : null,
-                              child: Text(
-                                _lastMileRecipientBearer == bearer
-                                    ? 'Stop Offline Recipient'
-                                    : 'Start Offline Recipient',
+                            const SizedBox(width: LoomSpacing.sm),
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: _busy ? null : () => _scan(bearer),
+                                child: const Text('Diagnostic scan'),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: LoomSpacing.sm),
-                          Expanded(
-                            child: FilledButton(
-                              onPressed:
-                                  _busy || _lastMileRecipientBearer != null
-                                  ? null
-                                  : () => _deliverAsGateway(bearer),
-                              child: const Text('Gateway Deliver'),
+                          ],
+                        ),
+                        const SizedBox(height: LoomSpacing.sm),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: FilledButton(
+                                onPressed: _busy
+                                    ? null
+                                    : _lastMileRecipientBearer == bearer
+                                    ? _stopLastMileRecipient
+                                    : _lastMileRecipientBearer == null
+                                    ? () => _startLastMileRecipient(bearer)
+                                    : null,
+                                child: Text(
+                                  _lastMileRecipientBearer == bearer
+                                      ? 'Stop Offline Recipient'
+                                      : 'Start Offline Recipient',
+                                ),
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
+                            const SizedBox(width: LoomSpacing.sm),
+                            Expanded(
+                              child: FilledButton(
+                                onPressed:
+                                    _busy || _lastMileRecipientBearer != null
+                                    ? null
+                                    : () => _deliverAsGateway(bearer),
+                                child: const Text('Gateway Deliver'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -616,7 +623,20 @@ class _LoomNearbyDiagnosticsScreenState
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
                   ),
-                Expanded(child: Text(_status)),
+                Expanded(
+                  child: Text(
+                    _status.contains('aware_attach_failed') ||
+                            _status.contains('Wi-Fi Aware attach failed')
+                        ? tr(
+                            context,
+                            'Android could not start Wi-Fi Aware. Check Nearby permissions, turn off hotspot and try again.',
+                            'اندروید نتوانست Wi-Fi Aware را فعال کند. مجوز دستگاه‌های اطراف را بررسی کن، هات‌اسپات را ببند و دوباره تلاش کن.',
+                          )
+                        : _status,
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ],
             ),
           ),
@@ -625,4 +645,3 @@ class _LoomNearbyDiagnosticsScreenState
     );
   }
 }
-

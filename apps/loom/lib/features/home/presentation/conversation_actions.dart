@@ -11,6 +11,8 @@ class _ConversationDrafts {
   }
 
   final replies = <String, LoomVisibleMessage>{};
+  final beforeEdit = <String, TextEditingValue>{};
+  final editing = <String, LoomVisibleMessage>{};
   TextEditingValue? operator [](String? id) => _text[id];
   void operator []=(String id, TextEditingValue value) => _text[id] = value;
   TextEditingValue? remove(String id) => _text.remove(id);
@@ -78,14 +80,12 @@ Future<String?> _conversationContextMenu(
       Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
   final origin = LoomOrigin.of(context) ?? const Rect.fromLTWH(16, 16, 1, 1);
   final point = overlay.globalToLocal(position ?? origin.topRight);
-  return showMenu<String>(
+  return showLoomAnchoredMenu<String>(
     context: context,
     position: RelativeRect.fromRect(
       point & const Size(1, 1),
       Offset.zero & overlay.size,
     ),
-    color: context.loom.surfaceElevated,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     items: [
       for (final item in [
         (
@@ -179,36 +179,23 @@ Future<bool> _manageConversation(
       case 'unread':
         await messaging.markConversationUnread(id);
       case 'delete':
-        if (await _confirmLocalDeletion(context, chat: true)) {
-          await messaging.deleteLocalConversation(id);
+        if (!await _confirmLocalDeletion(context, chat: true)) {
+          return false;
         }
+        await messaging.deleteLocalConversation(id);
       case 'clear':
-        final confirmed = await showDialog<bool>(
+        final confirmed = await showLoomConfirmDialog(
           context: context,
-          builder: (dialog) => AlertDialog(
-            title: Text(
-              tr(context, 'Clear local history?', 'پاک کردن تاریخچهٔ محلی؟'),
-            ),
-            content: Text(
-              tr(
-                context,
-                'Removes messages and pending sends from this device. The chat and contact stay. Copies on other devices remain.',
-                'پیام‌ها و ارسال‌های در صف از این دستگاه حذف می‌شوند. گفتگو و مخاطب باقی می‌مانند؛ نسخهٔ دستگاه‌های دیگر حفظ می‌شود.',
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialog, false),
-                child: Text(tr(context, 'Cancel', 'انصراف')),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(dialog, true),
-                child: Text(tr(context, 'Clear', 'پاک کردن')),
-              ),
-            ],
+          title: tr(context, 'Clear local history?', 'پاک کردن تاریخچهٔ محلی؟'),
+          message: tr(
+            context,
+            'Removes messages and pending sends from this device. The chat and contact stay. Copies on other devices remain.',
+            'پیام‌ها و ارسال‌های در صف از این دستگاه حذف می‌شوند. گفتگو و مخاطب باقی می‌مانند؛ نسخهٔ دستگاه‌های دیگر حفظ می‌شود.',
           ),
+          confirmLabel: tr(context, 'Clear', 'پاک کردن'),
+          destructive: true,
         );
-        if (confirmed == true) {
+        if (confirmed) {
           await messaging.clearLocalConversationHistory(id);
         }
       default:
@@ -229,93 +216,330 @@ Future<bool> _manageConversation(
   return true;
 }
 
-Future<models.LoomCallKind?> _chooseConversationCall(
-  BuildContext context,
-  String name, {
-  required bool enabled,
-}) => showLoomActionSheet<models.LoomCallKind>(
-  context: context,
-  title: tr(context, 'Call $name', 'تماس با $name'),
-  subtitle: tr(
-    context,
-    'Choose how you want to connect.',
-    'صوتی صحبت کنیم یا تصویری؟',
-  ),
-  builder: (context) => LoomActionGrid(
-    children: [
-      LoomActionTile(
-        icon: LoomIcons.call_outlined,
-        label: tr(context, 'Audio call', 'تماس صوتی'),
-        subtitle: tr(context, 'Just your voice', 'فقط صدا'),
-        color: context.loom.connectivity,
-        onTap: enabled
-            ? () => Navigator.pop(context, models.LoomCallKind.audio)
-            : null,
-      ),
-      LoomActionTile(
-        icon: LoomIcons.videocam_outlined,
-        label: tr(context, 'Video call', 'تماس ویدیویی'),
-        subtitle: tr(context, 'Face to face', 'رو در رو'),
-        onTap: enabled
-            ? () => Navigator.pop(context, models.LoomCallKind.video)
-            : null,
-      ),
-    ],
-  ),
-);
+class _MessageSelectionHeader extends StatelessWidget {
+  const _MessageSelectionHeader({
+    required this.count,
+    required this.onCancel,
+    required this.onCopy,
+    required this.onForward,
+    this.onSaveGif,
+  });
+  final int count;
+  final VoidCallback onCancel, onCopy, onForward;
+  final VoidCallback? onSaveGif;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 56,
+    padding: const EdgeInsets.symmetric(horizontal: 6),
+    decoration: BoxDecoration(
+      color: context.loom.surfaceElevated.withValues(alpha: .96),
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: context.loom.border.withValues(alpha: .55)),
+      boxShadow: [
+        BoxShadow(
+          color: context.loom.shadow.withValues(alpha: .18),
+          blurRadius: 18,
+          offset: const Offset(0, 6),
+        ),
+      ],
+    ),
+    child: Row(
+      children: [
+        IconButton(
+          onPressed: onCancel,
+          tooltip: tr(context, 'Cancel selection', 'لغو انتخاب'),
+          icon: const Icon(LoomIcons.close_rounded),
+        ),
+        Expanded(
+          child: Text(
+            tr(context, '$count selected', '$count انتخاب‌شده'),
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+        ),
+        if (onSaveGif != null)
+          IconButton(
+            tooltip: tr(context, 'Save as GIF', 'ذخیره به‌عنوان گیف'),
+            onPressed: onSaveGif,
+            icon: const Icon(LoomIcons.gif_box_outlined),
+          ),
+        IconButton(
+          onPressed: onForward,
+          tooltip: tr(context, 'Forward selected', 'فوروارد موارد انتخاب‌شده'),
+          icon: const Icon(LoomIcons.ios_share_rounded),
+        ),
+        IconButton(
+          onPressed: onCopy,
+          tooltip: tr(context, 'Copy selected', 'کپی موارد انتخاب‌شده'),
+          icon: const Icon(LoomIcons.copy_outlined),
+        ),
+      ],
+    ),
+  );
+}
+
+const _quickReactions = <String>['👍', '👎', '❤️', '😂', '😮', '😢', '🙏'];
 
 Future<String?> _chooseMessageAction(
   BuildContext context,
   LoomVisibleMessage message, {
   Rect? origin,
-}) => showLoomActionSheet<String>(
-  context: context,
-  title: tr(context, 'Message', 'پیام'),
-  origin: origin,
-  builder: (context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: context.loom.surfaceMuted,
-          borderRadius: BorderRadius.circular(12),
-          border: BorderDirectional(
-            start: BorderSide(color: context.loom.primary, width: 3),
+  required bool canDeleteForEveryone,
+  required bool canEdit,
+}) {
+  final actions = <({String value, IconData icon, String label})>[];
+  if (message.readable) {
+    actions
+      ..add((
+        value: 'reply',
+        icon: LoomIcons.reply_rounded,
+        label: tr(context, 'Reply', 'پاسخ'),
+      ))
+      ..add((
+        value: 'forward',
+        icon: LoomIcons.ios_share_rounded,
+        label: tr(context, 'Forward', 'فوروارد'),
+      ));
+  }
+  if (message.readable) {
+    actions.add((
+      value: 'info',
+      icon: LoomIcons.info_outline_rounded,
+      label: tr(context, 'Message info', 'اطلاعات پیام'),
+    ));
+  }
+  if (canEdit) {
+    actions.add((
+      value: 'edit',
+      icon: LoomIcons.edit_outlined,
+      label: tr(context, 'Edit', 'ویرایش'),
+    ));
+  }
+  if (canDeleteForEveryone) {
+    actions.add((
+      value: 'deleteEveryone',
+      icon: LoomIcons.delete_outline_rounded,
+      label: tr(context, 'Delete for everyone', 'حذف برای همه'),
+    ));
+  }
+  if (message.record.protocolVersion != models.loomGroupProtocol) {
+    actions.add((
+      value: 'delete',
+      icon: LoomIcons.delete_outline_rounded,
+      label: tr(context, 'Delete from this device', 'حذف از این دستگاه'),
+    ));
+  }
+  if (message.readable) {
+    if (_isGifMessage(message)) {
+      actions.add((
+        value: 'saveGif',
+        icon: LoomIcons.gif_box_outlined,
+        label: tr(context, 'Save as GIF', 'ذخیره به‌عنوان گیف'),
+      ));
+    }
+    actions.add((
+      value: 'selectMessage',
+      icon: LoomIcons.check_circle_rounded,
+      label: tr(context, 'Select message', 'انتخاب پیام'),
+    ));
+    if (message.content.text.isNotEmpty) {
+      actions
+        ..add((
+          value: 'copy',
+          icon: LoomIcons.copy_outlined,
+          label: tr(context, 'Copy text', 'کپی متن'),
+        ))
+        ..add((
+          value: 'select',
+          icon: LoomIcons.text_fields,
+          label: tr(context, 'Select text', 'انتخاب متن'),
+        ));
+    }
+  }
+  return showGeneralDialog<String>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: Colors.black.withValues(alpha: .30),
+    transitionDuration: LoomAccessibility.fromContext(context).reduceMotion
+        ? Duration.zero
+        : LoomMotion.fast,
+    pageBuilder: (context, animation, secondaryAnimation) {
+      final safe = MediaQuery.paddingOf(context);
+      return CustomSingleChildLayout(
+        delegate: _MessageContextMenuLayout(
+          origin: origin,
+          safeTop: safe.top + 12,
+          safeBottom: safe.bottom + 12,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: LoomGlassSurface(
+            strength: LoomGlassStrength.strong,
+            radius: 22,
+            liveBackdrop: true,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 360, maxHeight: 560),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (message.readable)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          children: [
+                            for (final emoji in _quickReactions)
+                              SizedBox(
+                                width: 38,
+                                height: 44,
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(14),
+                                  onTap: () =>
+                                      Navigator.pop(context, 'react:$emoji'),
+                                  child: Center(
+                                    child: Text(
+                                      emoji,
+                                      style: const TextStyle(fontSize: 23),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    Container(
+                      margin: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        10,
+                        8,
+                        10,
+                        8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: context.loom.surfaceMuted.withValues(alpha: .75),
+                        borderRadius: BorderRadius.circular(13),
+                        border: BorderDirectional(
+                          start: BorderSide(
+                            color: context.loom.primary,
+                            width: 2.5,
+                          ),
+                        ),
+                      ),
+                      child: Text(
+                        message.content.text.trim().isEmpty
+                            ? _messageActionPreview(context, message)
+                            : message.content.text,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                    for (final action in actions)
+                      InkWell(
+                        borderRadius: BorderRadius.circular(13),
+                        onTap: () => Navigator.pop(context, action.value),
+                        child: SizedBox(
+                          height: 44,
+                          child: Row(
+                            children: [
+                              const SizedBox(width: 10),
+                              Icon(
+                                action.icon,
+                                size: 20,
+                                color: context.loom.textSecondary,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  action.label,
+                                  style: Theme.of(context).textTheme.bodyMedium,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
-        child: Text(message.text, maxLines: 3, overflow: TextOverflow.ellipsis),
-      ),
-      const SizedBox(height: 8),
-      if (message.readable)
-        ListTile(
-          leading: const Icon(LoomIcons.reply_rounded),
-          title: Text(tr(context, 'Reply', 'پاسخ')),
-          onTap: () => Navigator.pop(context, 'reply'),
-        ),
-      if (message.record.protocolVersion != models.loomGroupProtocol)
-        ListTile(
-          leading: const Icon(LoomIcons.delete_outline_rounded),
-          title: Text(
-            tr(context, 'Delete from this device', 'حذف از این دستگاه'),
+      );
+    },
+    transitionBuilder: (context, animation, secondaryAnimation, child) =>
+        FadeTransition(
+          opacity: animation,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: .94, end: 1).animate(
+              CurvedAnimation(parent: animation, curve: LoomMotion.standard),
+            ),
+            child: child,
           ),
-          onTap: () => Navigator.pop(context, 'delete'),
         ),
-      if (message.readable && message.content.text.isNotEmpty) ...[
-        ListTile(
-          leading: const Icon(LoomIcons.copy_outlined),
-          title: Text(tr(context, 'Copy', 'کپی')),
-          onTap: () => Navigator.pop(context, 'copy'),
-        ),
-        ListTile(
-          leading: const Icon(LoomIcons.text_fields),
-          title: Text(tr(context, 'Select text', 'انتخاب متن')),
-          onTap: () => Navigator.pop(context, 'select'),
-        ),
-      ],
-    ],
-  ),
-);
+  );
+}
+
+String _messageActionPreview(BuildContext context, LoomVisibleMessage message) {
+  final kind = message.content.attachment?['kind'];
+  return switch (kind) {
+    'image' => tr(context, 'Photo', 'عکس'),
+    'video' => tr(context, 'Video', 'ویدیو'),
+    'video_note' => tr(context, 'Video message', 'پیام ویدیویی'),
+    'audio' =>
+      message.content.attachment?['music'] == true
+          ? tr(context, 'Music', 'موسیقی')
+          : tr(context, 'Voice message', 'پیام صوتی'),
+    _ => tr(context, 'Message', 'پیام'),
+  };
+}
+
+class _MessageContextMenuLayout extends SingleChildLayoutDelegate {
+  const _MessageContextMenuLayout({
+    required this.origin,
+    required this.safeTop,
+    required this.safeBottom,
+  });
+  final Rect? origin;
+  final double safeTop, safeBottom;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      BoxConstraints(
+        maxWidth: math.min(360.0, constraints.maxWidth - 24),
+        maxHeight: constraints.maxHeight - safeTop - safeBottom,
+      );
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    final source = origin;
+    if (source == null) {
+      return Offset(
+        (size.width - childSize.width) / 2,
+        (size.height - childSize.height) / 2,
+      );
+    }
+    final left = (source.center.dx - childSize.width / 2)
+        .clamp(12.0, size.width - childSize.width - 12)
+        .toDouble();
+    var top = source.top - childSize.height - 10;
+    if (top < safeTop) top = source.bottom + 10;
+    top = top
+        .clamp(safeTop, size.height - safeBottom - childSize.height)
+        .toDouble();
+    return Offset(left, top);
+  }
+
+  @override
+  bool shouldRelayout(covariant _MessageContextMenuLayout oldDelegate) =>
+      oldDelegate.origin != origin ||
+      oldDelegate.safeTop != safeTop ||
+      oldDelegate.safeBottom != safeBottom;
+}
 
 Future<void> _showDeliveryGuide(BuildContext context) =>
     showLoomActionSheet<void>(
@@ -335,10 +559,7 @@ Future<void> _showDeliveryGuide(BuildContext context) =>
             ),
           ),
           ListTile(
-            leading: Icon(
-              LoomIcons.done_all,
-              color: context.loom.textMuted,
-            ),
+            leading: Icon(LoomIcons.done_all, color: context.loom.textMuted),
             title: Text(tr(context, 'Delivered', 'دریافت‌شده')),
             subtitle: Text(
               tr(
@@ -404,3 +625,286 @@ Future<bool> _confirmLocalDeletion(
       ),
     ) ??
     false;
+
+/// Conversation picker for forwarding. Returns the target conversation id or
+/// null when cancelled. Includes Saved Messages, direct chats and groups.
+Future<String?> _forwardMessagePicker(
+  BuildContext context,
+  LoomMessagingSessionController messaging,
+) {
+  final queryFocus = FocusNode();
+  var filter = '';
+  return showLoomActionSheet<String>(
+    context: context,
+    title: tr(context, 'Forward to', 'فوروارد به'),
+    builder: (sheetContext) => StatefulBuilder(
+      builder: (sheetContext, setSheetState) {
+        final query = filter.trim().toLowerCase();
+        final targets = messaging.conversations
+            .where(
+              (conversation) =>
+                  !messaging.isPeerBlocked(conversation.peerAddress) &&
+                  (query.isEmpty ||
+                      (conversation.title ?? '').toLowerCase().contains(query)),
+            )
+            .toList(growable: false);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              autofocus: true,
+              focusNode: queryFocus,
+              onChanged: (value) => setSheetState(() => filter = value),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(LoomIcons.search_rounded),
+                hintText: tr(context, 'Search', 'جستجو'),
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Flexible(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.heightOf(sheetContext) * 0.42,
+                ),
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: targets.length,
+                  itemBuilder: (itemContext, index) {
+                    final conversation = targets[index];
+                    return ListTile(
+                      leading: Icon(
+                        conversation.kind == models.LoomConversationKind.group
+                            ? LoomIcons.groups_outlined
+                            : conversation.kind ==
+                                  models.LoomConversationKind.self
+                            ? LoomIcons.bookmark_border_rounded
+                            : LoomIcons.person_outline,
+                      ),
+                      title: Text(
+                        conversation.title ??
+                            tr(context, 'Conversation', 'گفتگو'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      onTap: () => Navigator.pop(sheetContext, conversation.id),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    ),
+  ).whenComplete(queryFocus.dispose);
+}
+
+/// Compact reaction chips under a bubble. Each chip shows the emoji and the
+/// number of senders; the caller's own reaction is highlighted.
+class _MessageReactionChips extends StatelessWidget {
+  const _MessageReactionChips({
+    required this.reactions,
+    required this.ownAddress,
+    this.onTap,
+  });
+
+  final List<LoomReactionEntry> reactions;
+  final String? ownAddress;
+  final ValueChanged<String>? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final own = ownAddress?.toLowerCase();
+    final grouped = <String, int>{};
+    var ownEmoji = '';
+    for (final reaction in reactions) {
+      grouped[reaction.emoji] = (grouped[reaction.emoji] ?? 0) + 1;
+      if (own != null && reaction.sender.toLowerCase() == own) {
+        ownEmoji = reaction.emoji;
+      }
+    }
+    final entries = grouped.entries.toList(growable: false);
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 2),
+      child: Wrap(
+        spacing: 5,
+        runSpacing: 4,
+        children: [
+          for (final entry in entries)
+            LoomStaggerReveal(
+              key: ValueKey<String>(entry.key),
+              duration: LoomMotion.base,
+              offset: 6,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: onTap == null ? null : () => onTap!(entry.key),
+                child: AnimatedContainer(
+                  duration: LoomAccessibility.fromContext(context).reduceMotion
+                      ? Duration.zero
+                      : LoomMotion.fast,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: entry.key == ownEmoji
+                        ? context.loom.primary.withValues(alpha: .18)
+                        : context.loom.surfaceElevated.withValues(alpha: .82),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: entry.key == ownEmoji
+                          ? context.loom.primary.withValues(alpha: .55)
+                          : context.loom.border.withValues(alpha: .4),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(entry.key, style: const TextStyle(fontSize: 14)),
+                      if (entry.value > 1) ...[
+                        const SizedBox(width: 3),
+                        Text(
+                          '${entry.value}',
+                          style: Theme.of(context).textTheme.labelSmall,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Typing row shown above the composer while peers are actively typing.
+class _TypingIndicator extends StatefulWidget {
+  const _TypingIndicator({required this.peers});
+
+  final Map<String, DateTime> peers;
+
+  @override
+  State<_TypingIndicator> createState() => _TypingIndicatorState();
+}
+
+class _TypingIndicatorState extends State<_TypingIndicator>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _clock = AnimationController(
+    vsync: this,
+    duration: LoomMotion.typingLoop,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncClock();
+  }
+
+  @override
+  void didUpdateWidget(covariant _TypingIndicator oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncClock();
+  }
+
+  /// The clock only runs while someone is actually typing; an idle indicator
+  /// must stay still so background tabs and tests never spin forever.
+  void _syncClock() {
+    final shouldRun =
+        widget.peers.isNotEmpty &&
+        !LoomAccessibility.fromContext(context).reduceMotion;
+    if (shouldRun && !_clock.isAnimating) {
+      _clock.repeat();
+    } else if (!shouldRun && _clock.isAnimating) {
+      _clock.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _clock.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.peers.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final names = widget.peers.keys.toList(growable: false);
+    final label = names.length == 1
+        ? tr(
+            context,
+            '${names.first} is typing…',
+            '${names.first} در حال نوشتن…',
+          )
+        : names.length == 2
+        ? tr(context, 'Two people are typing…', 'دو نفر در حال نوشتن…')
+        : tr(context, 'Several people are typing…', 'چند نفر در حال نوشتن…');
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 2),
+      child: Row(
+        children: [
+          SizedBox(
+            height: 14,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < 3; i++) ...[
+                  if (i > 0) const SizedBox(width: 3),
+                  _TypingDot(
+                    clock: _clock,
+                    index: i,
+                    color: context.loom.primary,
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(
+                context,
+              ).textTheme.labelSmall?.copyWith(color: context.loom.textMuted),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TypingDot extends StatelessWidget {
+  const _TypingDot({
+    required this.clock,
+    required this.index,
+    required this.color,
+  });
+
+  final Animation<double> clock;
+  final int index;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: clock,
+    builder: (context, _) {
+      final wave = math.sin((clock.value - index * 0.18) * 2 * math.pi);
+      return Container(
+        width: 5,
+        height: 5,
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: .35 + .55 * (wave * .5 + .5)),
+          shape: BoxShape.circle,
+        ),
+      );
+    },
+  );
+}

@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import 'account_scope.dart';
+
 // Loom is pre-release: use one explicit namespace/config and avoid plugin
 // migration machinery entirely. App Lock performs its own authenticated
 // wrapping, so flutter_secure_storage remains a stable non-biometric backing
@@ -66,6 +68,9 @@ class LoomAppLock extends ChangeNotifier {
   bool initialized = false;
   bool available = false;
   bool enabled = false;
+  bool hasPin = false;
+  bool automatic = false;
+  int delaySeconds = 0;
   bool locked = false;
   bool authenticating = false;
   bool changing = false;
@@ -117,6 +122,9 @@ class LoomAppLock extends ChangeNotifier {
         status['reason'] as String? ?? 'authenticator_unavailable';
     enabled = status['enabled'] == true;
     locked = status['locked'] == true;
+    hasPin = status['pin'] == true;
+    automatic = status['automatic'] == true;
+    delaySeconds = status['delay'] as int? ?? 0;
     notifyListeners();
   }
 
@@ -142,12 +150,14 @@ class LoomAppLock extends ChangeNotifier {
     return result;
   }
 
-  Future<bool> _authenticateNative(String method, String title) async {
+  Future<bool> _authenticateNative(String method, String title,
+      {Uint8List? pin}) async {
     bool accepted;
     try {
       accepted = await _atStage(
             '${method}_native_start',
-            () => _channel.invokeMethod<bool>(method, {'title': title}),
+            () => _channel.invokeMethod<bool>(
+                method, {'title': title, if (pin != null) 'pin': pin}),
           ) ==
           true;
     } on MissingPluginException {
@@ -186,7 +196,29 @@ class LoomAppLock extends ChangeNotifier {
     }
   }
 
-  Future<bool> unlock(String title) async {
+  Future<void> preferences({required bool auto, required int delay}) async {
+    if (!enabled || locked || authenticating || changing) return;
+    await _channel
+        .invokeMethod<void>('preferences', {'automatic': auto, 'delay': delay});
+    await _refresh();
+  }
+
+  Future<bool> setPin(String title, Uint8List digits) async {
+    if (!enabled || locked || authenticating || changing) return false;
+    authenticating = true;
+    notifyListeners();
+    try {
+      if (!await _authenticateNative('unlock', title)) return false;
+      return await _channel.invokeMethod<bool>('setPin', {'pin': digits}) ==
+          true;
+    } finally {
+      digits.fillRange(0, digits.length, 0);
+      authenticating = false;
+      await _refresh();
+    }
+  }
+
+  Future<bool> unlock(String title, {Uint8List? pin}) async {
     await initialize();
     if (!enabled) {
       return true;
@@ -197,7 +229,9 @@ class LoomAppLock extends ChangeNotifier {
     authenticating = true;
     notifyListeners();
     try {
-      if (!await _authenticateNative('unlock', title)) {
+      if (!await _authenticateNative(
+          pin == null ? 'unlock' : 'unlockPin', title,
+          pin: pin)) {
         return false;
       }
       await _serial(() async {
@@ -414,7 +448,7 @@ class LoomSecretStorage {
       if (_lock.locked) {
         throw StateError('Loom is locked');
       }
-      final value = await _storage.read(key: key);
+      final value = await _storage.read(key: LoomAccountScope.scopedKey(key));
       if (_lock.locked) {
         throw StateError('Loom is locked');
       }
@@ -423,7 +457,10 @@ class LoomSecretStorage {
       }
       LoomAppLock._requireSupportedEnvelope(value);
       if (value.startsWith(LoomAppLock._prefix)) {
-        final opened = await _lock._open(key, value);
+        final opened = await _lock._open(
+          LoomAccountScope.scopedKey(key),
+          value,
+        );
         if (_lock.locked) {
           throw StateError('Loom is locked');
         }
@@ -440,10 +477,10 @@ class LoomSecretStorage {
         throw StateError('Loom is locked');
       }
       await _storage.write(
-        key: key,
+        key: LoomAccountScope.scopedKey(key),
         value: value == null || !_lock.enabled
             ? value
-            : await _lock._seal(key, value),
+            : await _lock._seal(LoomAccountScope.scopedKey(key), value),
       );
     });
   }
@@ -454,7 +491,7 @@ class LoomSecretStorage {
       if (_lock.locked) {
         throw StateError('Loom is locked');
       }
-      await _storage.delete(key: key);
+      await _storage.delete(key: LoomAccountScope.scopedKey(key));
     });
   }
 }

@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 import 'incoming_ice_buffer.dart';
+import 'call_verification.dart';
 
 class LoomCallSnapshot {
   const LoomCallSnapshot({
@@ -29,6 +30,8 @@ class LoomCallSnapshot {
     this.endReason,
     this.reconnectAttempts = 0,
     this.error,
+    this.encryptionDigits,
+    this.encryptionEmoji,
   });
 
   final LoomCallLifecycle lifecycle;
@@ -50,6 +53,12 @@ class LoomCallSnapshot {
   final LoomCallEndReason? endReason;
   final int reconnectAttempts;
   final Object? error;
+
+  /// End-to-end encryption check code derived from the negotiated DTLS
+  /// certificates once the connection is established. Both participants see
+  /// the same value and can compare it verbally.
+  final String? encryptionDigits;
+  final List<String>? encryptionEmoji;
 
   bool get active => switch (lifecycle) {
         LoomCallLifecycle.preparing ||
@@ -88,6 +97,8 @@ class LoomCallSnapshot {
     int? reconnectAttempts,
     Object? error,
     bool clearError = false,
+    String? encryptionDigits,
+    List<String>? encryptionEmoji,
   }) =>
       LoomCallSnapshot(
         lifecycle: lifecycle ?? this.lifecycle,
@@ -109,6 +120,8 @@ class LoomCallSnapshot {
         endReason: endReason ?? this.endReason,
         reconnectAttempts: reconnectAttempts ?? this.reconnectAttempts,
         error: clearError ? null : error ?? this.error,
+        encryptionDigits: encryptionDigits ?? this.encryptionDigits,
+        encryptionEmoji: encryptionEmoji ?? this.encryptionEmoji,
       );
 }
 
@@ -219,14 +232,20 @@ class LoomCallEngine extends ChangeNotifier {
       throw const LoomProtocolException('Pending call has expired');
     }
     _starting = true;
-    final gathered =
-        _incomingIce.take(pending.callId, pending.callerIdentityId);
+    final gathered = _incomingIce.take(
+      pending.callId,
+      pending.callerIdentityId,
+    );
     _resetPerCallInternals();
-    _pendingRemoteCandidates.addAll(gathered.map((signal) => RTCIceCandidate(
+    _pendingRemoteCandidates.addAll(
+      gathered.map(
+        (signal) => RTCIceCandidate(
           signal.candidate,
           signal.sdpMid,
           signal.sdpMLineIndex,
-        )));
+        ),
+      ),
+    );
     _set(
       LoomCallSnapshot(
         lifecycle: LoomCallLifecycle.preparing,
@@ -327,9 +346,19 @@ class LoomCallEngine extends ChangeNotifier {
     }
   }
 
+  bool _switchingCamera = false;
+
   Future<void> switchCamera() async {
+    if (_switchingCamera || _disposed) return;
     final tracks = _localStream?.getVideoTracks() ?? const <MediaStreamTrack>[];
-    if (tracks.isNotEmpty) await Helper.switchCamera(tracks.first);
+    if (tracks.isEmpty) return;
+    final track = tracks.first;
+    _switchingCamera = true;
+    try {
+      await Helper.switchCamera(track);
+    } finally {
+      _switchingCamera = false;
+    }
   }
 
   Future<void> setSpeakerEnabled(bool enabled) async {
@@ -337,8 +366,7 @@ class LoomCallEngine extends ChangeNotifier {
     _set(_state.copyWith(speakerEnabled: enabled));
   }
 
-  Future<void> hangUp() =>
-      _finish(LoomCallEndReason.localHangup, signal: true);
+  Future<void> hangUp() => _finish(LoomCallEndReason.localHangup, signal: true);
 
   Future<void> restartIce() async {
     final peer = _peer;
@@ -376,9 +404,7 @@ class LoomCallEngine extends ChangeNotifier {
     final config = await api.fetchRtcConfiguration();
     _requireActiveAttempt(callId);
     if (!config.expiresAt.isAfter(DateTime.now().toUtc())) {
-      throw const LoomProtocolException(
-        'RTC credentials are already expired',
-      );
+      throw const LoomProtocolException('RTC credentials are already expired');
     }
     localRenderer = RTCVideoRenderer();
     remoteRenderer = RTCVideoRenderer();
@@ -477,6 +503,7 @@ class LoomCallEngine extends ChangeNotifier {
               clearError: true,
             ),
           );
+          unawaited(_deriveEncryptionCode());
           _startStats();
           break;
         case RTCPeerConnectionState.RTCPeerConnectionStateDisconnected:
@@ -514,11 +541,13 @@ class LoomCallEngine extends ChangeNotifier {
         signal.candidate != null &&
         !_remoteDescriptionSet) {
       if (_pendingRemoteCandidates.length < 256) {
-        _pendingRemoteCandidates.add(RTCIceCandidate(
-          signal.candidate,
-          signal.sdpMid,
-          signal.sdpMLineIndex,
-        ));
+        _pendingRemoteCandidates.add(
+          RTCIceCandidate(
+            signal.candidate,
+            signal.sdpMid,
+            signal.sdpMLineIndex,
+          ),
+        );
       }
       return;
     }
@@ -674,6 +703,39 @@ class LoomCallEngine extends ChangeNotifier {
           sdpMLineIndex: candidate.sdpMLineIndex,
         );
       }
+    }
+  }
+
+  /// Derives the short encryption verification code from the negotiated
+  /// DTLS-SRTP certificates once the peer connection is established. This is
+  /// a display-only safety indicator: both participants must see the same
+  /// digits and emoji, otherwise a man in the middle terminates the DTLS
+  /// handshake with its own certificate. Failures are silently ignored — the
+  /// label simply stays in its generic "encrypted" state.
+  Future<void> _deriveEncryptionCode() async {
+    final peer = _peer;
+    if (peer == null || _state.encryptionDigits != null) return;
+    try {
+      final local = await peer.getLocalDescription();
+      final remote = await peer.getRemoteDescription();
+      final verification = await LoomCallVerification.fromDtlsFingerprints(
+        localSdp: local?.sdp,
+        remoteSdp: remote?.sdp,
+      );
+      if (verification == null ||
+          _disposed ||
+          _peer != peer ||
+          !_state.active) {
+        return;
+      }
+      _set(
+        _state.copyWith(
+          encryptionDigits: verification.digits,
+          encryptionEmoji: verification.emoji,
+        ),
+      );
+    } catch (_) {
+      // Verification display is best effort; the call itself is unaffected.
     }
   }
 

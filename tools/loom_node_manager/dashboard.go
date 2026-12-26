@@ -31,12 +31,12 @@ type dashboardModel struct {
 }
 
 func initialDashboardModel(mgr manager) dashboardModel { return dashboardModel{inner: initialModel(mgr), updateBusy: true, refreshBusy: true, tlsBusy: true, statsBusy: true, updateStage: "Checking for updates"} }
-func checkUpdateCmd(mgr manager) tea.Cmd { return func() tea.Msg { return updateCheckMsg{status: checkNodeUpdate(mgr)} } }
+func checkUpdateCmd(mgr manager) tea.Cmd { return func() tea.Msg { return updateCheckMsg{status: checkDashboardUpdate(mgr)} } }
 func waitUpdateEventCmd(events <-chan tea.Msg) tea.Cmd { return func() tea.Msg { if events == nil { return nil }; msg, ok := <-events; if !ok { return nil }; return msg } }
 func updateLabel(status updateStatus) string { if status.AvailableVersion != "" { return status.AvailableVersion + " • " + shortCommit(status.AvailableCommit) }; return shortCommit(status.AvailableCommit) }
 func updateCheckTickCmd() tea.Cmd { return tea.Tick(updateCheckInterval, func(time.Time) tea.Msg { return updateCheckTickMsg{} }) }
 func systemStatsTickCmd() tea.Cmd { return tea.Tick(2*time.Second, func(time.Time) tea.Msg { return systemStatsTickMsg{} }) }
-func (m dashboardModel) Init() tea.Cmd { return tea.Batch(dashboardStatusCmd(m.inner.mgr, true, m.inner.groupsAfter), dashboardTLSCmd(m.inner.mgr), systemStatsCmd(), checkUpdateCmd(m.inner.mgr), updateCheckTickCmd(), systemStatsTickCmd(), dashboardStatusTickCmd(), dashboardTLSTickCmd()) }
+func (m dashboardModel) Init() tea.Cmd { return tea.Batch(dashboardStatusCmd(m.inner.mgr, true, m.inner.groupsAfter), dashboardTLSCmd(m.inner.mgr), systemStatsCmd(), mapsCacheCmd(m.inner.mgr), checkUpdateCmd(m.inner.mgr), updateCheckTickCmd(), systemStatsTickCmd(), dashboardStatusTickCmd(), dashboardTLSTickCmd()) }
 
 func (m dashboardModel) startUpdate() (dashboardModel, tea.Cmd) {
 	selected := m.inner.update
@@ -69,7 +69,9 @@ func (m dashboardModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, dashboardStatusTickCmd()
 		}
 		m.refreshBusy = true
-		return m, tea.Batch(dashboardStatusCmd(m.inner.mgr, pages[m.inner.page] == "Users", m.inner.groupsAfter), dashboardStatusTickCmd())
+		commands := []tea.Cmd{dashboardStatusCmd(m.inner.mgr, pages[m.inner.page] == "Users", m.inner.groupsAfter), dashboardStatusTickCmd()}
+		if pages[m.inner.page] == "Maps" { commands = append(commands, mapsCacheCmd(m.inner.mgr)) }
+		return m, tea.Batch(commands...)
 	case dashboardStatusMsg:
 		m.refreshBusy = false
 		busy, message, selectedID := m.inner.busy, m.inner.message, m.inner.selectedRowID()
@@ -134,7 +136,7 @@ func (m dashboardModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		switch msg.status.State {
 		case "update_available":
 			m.inner.message = "Selected revision: " + updateLabel(msg.status) + ". Open Updates to install it manually or repair a mismatched Node."
-		case "approval_required":
+		case "approval_required", "preview", "preview_current", "preview_available", "preview_failed":
 			m.inner.message = msg.status.Detail
 		case "up_to_date":
 			if pages[m.inner.page] == "Updates" {

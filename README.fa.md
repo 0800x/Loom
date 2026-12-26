@@ -1,134 +1,149 @@
 <div align="center">
-<img src="assets/brand/loom-logo.png" width="88" alt="لوم" />
+<img src="assets/brand/png/loom-app-icon-1024.png" width="72" alt="Loom" />
 
 # لوم
 
-**پیام‌رسانی با چند مسیر تحویل**
+**پیام‌رسان اندروید و دسکتاپ با امکان راه‌اندازی سرور شخصی**
 
-نسخهٔ آزمایشی آلفا · `0.1.0-alpha.1`
+[![0.6.18 Alpha](https://img.shields.io/badge/0.6.18-alpha-087F74)](https://github.com/0800x/Loom/releases/tag/preview-0.6.18-9db5b8d0ebce)
+[![Checks](https://img.shields.io/github/actions/workflow/status/0800x/Loom/checks.yml?branch=main&label=checks)](https://github.com/0800x/Loom/actions/workflows/checks.yml)
+[![Downloads](https://img.shields.io/github/downloads/0800x/Loom/total?color=087F74&label=downloads)](https://github.com/0800x/Loom/releases)
+[![Stars](https://img.shields.io/github/stars/0800x/Loom?color=4462AA)](https://github.com/0800x/Loom/stargazers)
 
-[English](README.md) · [کانال تلگرام](https://t.me/LoomMessanger) · [مستندات](docs/README.md)
+[English](README.md)　·　[Android](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-arm64-v8a.apk)　·　[Windows](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-windows-x64-installer.exe)　·　[macOS](https://github.com/0800x/Loom/releases/tag/preview-0.6.18-9db5b8d0ebce)　·　[Linux](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-linux-x64.tar.gz)　·　[Node](docs/node-setup.fa.md)　·　[تلگرام](https://t.me/LoomMessanger)
+
 </div>
 
-لوم یک پیام‌رسان برای موبایل و دسکتاپ است. حساب روی نود خانگی شما قرار می‌گیرد؛
-نودهای سازگار می‌توانند با یکدیگر ارتباط برقرار کنند. در اندروید، مسیرهای محلی و
-Nearby هم می‌توانند برای جابه‌جایی فرصت‌طلبانهٔ پیام‌های رمزگذاری‌شده استفاده شوند.
-
-این نسخه برای آزمایش است و ممیزی امنیتی مستقل ندارد. تماس، اجرای پس‌زمینه و
-قابلیت‌های بومی هنوز به بررسی روی دستگاه‌های واقعی نیاز دارند. کیت بازیابی را
-پشتیبان بگیرید و این نسخه را تنها محل نگهداری گفتگوهای مهم قرار ندهید.
-
-## امکانات
-
-- گفتگو، عکس، فایل، استیکر، موسیقی و پیام صوتی.
-- گروه‌های MLS و دعوت‌نامه روی نود خانگی مشترک.
-- تماس صوتی و تصویری؛ تماس گروهی به سرویس رسانهٔ تنظیم‌شده توسط مدیر نود نیاز دارد.
-- صف ارسال پایدار و حمل‌ونقل فرصت‌طلبانهٔ پیام در اندروید.
-- بازیابی حساب، اتصال دستگاه و قفل اختیاری اندروید.
-- فارسی و انگلیسی، راست‌به‌چپ و چپ‌به‌راست، تم روشن، تاریک و OLED.
-
-Nearby اتصال همیشگی را تضمین نمی‌کند. دستگاه، مجوز، کلیدهای معتبر و مسیر قابل‌دسترسی
-لازم‌اند. تماس به ارتباط زنده نیاز دارد؛ رسید خواندن کاملاً آفلاین پیاده‌سازی نشده است.
-
-## تصاویر
-
-[گالری برنامه، مدیر نود و صفحهٔ سرور](README.md#screenshots)
-
-## ساخت و نصب
-
-[README انگلیسی](README.md) مرجع کامل نسخه‌ها و دستورات ساخت است.
-Flutter حداقل ۳٫۴۴ و Dart حداقل ۳٫۱۲ لازم‌اند. ساخت اندروید از اسکریپت
-`scripts/build-android.ps1`، با تنظیم امضای موجود، خروجی‌های جداگانهٔ
-`armeabi-v7a`، `arm64-v8a` و `x86_64` می‌سازد.
-
-## نود خانگی خودتان را راه‌اندازی کنید
-
-دامنه را مستقیم به سرور لینوکسی وصل کنید، پورت‌های TCP 80 و 443 را در پنل VPS
-باز کنید، با SSH وارد سرور شوید و این فرمان را بزنید:
-
-```bash
-bash <(curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/0800x/Loom/main/install.sh)
-```
-
-دامنه را وارد کنید و برای ثبت‌نام، فدراسیون، تماس صوتی، تصویری و گروهی انتخاب
-کنید. نصب‌کننده پیش‌نیازها، HTTPS، پایگاه داده، فایل‌ها و سرویس‌های تماس
-انتخاب‌شده را تنظیم می‌کند و مدیر نود را باز می‌کند.
-
-مسیر نصب برای Debian/Ubuntu، Fedora، CentOS Stream/RHEL، Rocky/AlmaLinux،
-Arch/Manjaro و openSUSE/SLES وجود دارد؛ نسخهٔ تحت پشتیبانی با systemd و معماری
-x64 یا arm64 لازم است. توضیح محدودیت‌ها، پورت‌های تماس و مراحل اتصال در
-[راهنمای نصب آسان فارسی](docs/node-setup.fa.md) آمده است.
-
-بعداً با `loom` مدیر نود و با `loom setup` ویزارد تنظیمات باز می‌شود.
-آپدیت‌ها خودکار بررسی می‌شوند؛ نصب نسخهٔ تأییدشده را از **Updates** انتخاب
-می‌کنید. [راهنمای مدیر نود](docs/node-manager.md) و
-[آپدیت و انتقال آفلاین](docs/loom-node-update-and-offline.md) جزئیات بیشتری دارند.
-
-## پیام چطور به مقصد می‌رسد؟
-
-پیام روی دستگاه رمزگذاری و در صف محلی ذخیره می‌شود. در مسیر آنلاین، نود خانگی
-پیام را می‌پذیرد و برای مخاطبِ روی نود دیگر، federation تأییدشده آن را به نود
-مقصد می‌رساند. مسیر محلیِ معتبر نیز می‌تواند استفاده شود؛ رد احراز هویت، مجوز
-دور زدن امنیت از یک مسیر دیگر نیست.
-
-در اندروید و با دستگاه‌های سازگار، بستهٔ رمزگذاری‌شده می‌تواند نگهداری شود و
-در برخورد بعدی از BLE، Wi-Fi Direct یا Wi-Fi Aware عبور کند. بسته‌ها محدودیت
-زمان، پرش و کپی دارند؛ بدون مسیر یا برخورد مناسب، تحویل تضمین نمی‌شود.
-
-پذیرش توسط نود یا تحویل به یک حامل با رسیدن به دستگاه مخاطب متفاوت است.
-رسید تحویلِ امضاشدهٔ مخاطب می‌تواند در برخورد بعدی برگردد. «خوانده‌شده» به مدرک
-خواندن نیاز دارد؛ رسید خواندن کاملاً آفلاین هنوز پیاده‌سازی نشده است. تماس هم
-ارتباط زندهٔ WebRTC می‌خواهد و در صفِ تحویلِ تأخیری قرار نمی‌گیرد.
-
-[شرح کامل مسیرها، وضعیت‌ها و معماری](README.md#how-messages-travel)
-
-## فدراسیون و مدیریت سرور
-
-دو نفر می‌توانند روی نودهای خانگی متفاوت گفتگو کنند. نود فرستنده، دامنهٔ مخاطب
-را از آدرسی مثل `ethan@chat.example.net` پیدا می‌کند، اطلاعات امضاشدهٔ نود مقصد
-را روی HTTPS بررسی می‌کند و سپس مطابق سیاست اعتماد، پیام رمزگذاری‌شده را می‌فرستد.
-امضای معتبر به‌تنهایی به معنی اعتماد اپراتور نیست. در حالت پیش‌فرض **Trusted**،
-اپراتور باید اثرانگشت نود مقصد را بررسی و آن را تأیید کند؛ برای ارتباط دوطرفه،
-سیاست هر دو نود باید اجازه بدهد. گروه‌های MLS این آلفا هنوز نود خانگی مشترک می‌خواهند.
-
-[توضیح و نمودار فدراسیون](README.md#federation-conversations-across-home-nodes)
-
-برای نصب عمومی، دامنه و پورت‌های ۸۰/۴۴۳ لازم است. نصب‌کننده پس از تأیید سورس،
-Docker Compose، پایگاه داده، فضای فایل و TLS را آماده می‌کند و Node Manager را
-باز می‌کند. حالت **Easy Mode** مخصوص توسعهٔ محلی است و مسیر استقرار عمومی نیست.
-با `loom` مدیر نود را باز کنید؛ کلید Tab بین پنل‌ها حرکت می‌کند و Enter عمل را
-انتخاب می‌کند. صفحه‌های Federation، Calls، Network & TLS و Updates برای مدیریت
-اعتماد، تماس، گواهی و آپدیت‌اند.
-
-مدیر نود هنگام اجرا هر ۶۰ ثانیه آپدیت سورس را بررسی می‌کند. نصب با انتخاب صریح
-**Install update** و تنها برای revision و checksum تأییدشده انجام می‌شود؛ نصب
-بی‌اجازه در پس‌زمینه وجود ندارد. تنظیمات و داده‌ها حفظ می‌شوند و پس از بازسازی،
-آمادگی و revision سرویس بررسی می‌شود. [نصب آسان و راهنمای مدیر نود](docs/node-manager.md)
-و [به‌روزرسانی و انتقال آفلاین](docs/loom-node-update-and-offline.md).
-
-## حمایت از توسعهٔ لوم
-
-<p>
-  <a href="https://nowpayments.io/donation/loom" target="_blank" rel="noopener noreferrer">
-    <img src="https://nowpayments.io/images/embeds/donation-button-white.svg" width="220" alt="حمایت با NOWPayments" />
-  </a>
+<p align="center">
+  <a href="docs/screenshots/0.6.14/music-header.png"><img src="docs/screenshots/0.6.14/music-header.png" width="32%" alt="Music in Chats" /></a>
+  <a href="docs/screenshots/0.6.14/dark-conversation.png"><img src="docs/screenshots/0.6.14/dark-conversation.png" width="32%" alt="Conversation" /></a>
+  <a href="docs/screenshots/0.6.14/contacts.png"><img src="docs/screenshots/0.6.14/contacts.png" width="32%" alt="Search contacts" /></a>
+  <br/>
+  <a href="docs/screenshots/0.6.14/live-location.png"><img src="docs/screenshots/0.6.14/live-location.png" width="32%" alt="Live duration selector" /></a>
+  <a href="docs/screenshots/0.6.14/gallery.png"><img src="docs/screenshots/0.6.14/gallery.png" width="32%" alt="Gallery picker" /></a>
+  <a href="docs/screenshots/0.6.14/oled-settings.png"><img src="docs/screenshots/0.6.14/oled-settings.png" width="32%" alt="OLED settings" /></a>
 </p>
 
-| دارایی | شبکه | آدرس |
+پیش‌نمایش‌های فلاتر با حساب‌های ساختگی و نقشهٔ نمونه.
+
+وقتی ارتباط قطع می‌شود، پیام در صف گوشی می‌ماند. اگر سرور در دسترس باشد، می‌تواند پیام را تا زمان اتصال مخاطب نگه دارد. علامت ساعت یعنی پیام هنوز منتظر ارسال است. برای اطمینان از تحویل، رسید مقصد را بررسی کنید.
+
+## دانلود آلفای ۰.۶.۱۸ · ساخت ۵۵
+
+| پلتفرم | فایل نصب | امضا |
 | --- | --- | --- |
-| USDT | BNB Smart Chain — BEP-20 | `0x5D303A4DF69C5058c70E0ECf3280BDA600824685` |
-| USDT | Ethereum — ERC-20 | `0x5D303A4DF69C5058c70E0ECf3280BDA600824685` |
+| Android | [ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-arm64-v8a.apk) · [ARMv7](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-armeabi-v7a.apk) · [x86_64](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-x86_64.apk) | امضای انتشار |
+| Windows | [x64 · EXE](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-windows-x64-installer.exe) · [Portable ZIP](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-windows-x64-portable.zip) | بدون امضا |
+| macOS | [Apple Silicon](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-macos-arm64-adhoc.dmg) · [Intel](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-macos-x64-adhoc.dmg) | امضای محلی، بدون تأیید اپل |
+| Linux | [x64 · tar.gz](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-linux-x64.tar.gz) | بدون امضا |
 
-شبکهٔ انتقال را مطابق جدول انتخاب کنید. ممنون که به توسعه و آزمایش لوم کمک می‌کنید.
+[سایر معماری‌ها، نسخه‌های پرتابل و SHA256SUMS](https://github.com/0800x/Loom/releases/tag/preview-0.6.18-9db5b8d0ebce)
 
-## حریم خصوصی و مجوز
+**سرور شبکهٔ داخلی**　[ستاپ ویندوز](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-node-windows-x64-setup.exe) · [لینوکس x64](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-node-linux-amd64-easy.tar.gz) · [لینوکس ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-node-linux-arm64-easy.tar.gz)
 
-رمزگذاری، تمام اطلاعات عملیاتی مثل حساب، زمان اتصال و مسیر را پنهان نمی‌کند.
-لوم تضمین ناشناس‌بودن ندارد. شناسهٔ برنامه `app.loom.messenger` است و نصب آن از
-برنامهٔ قبلی جداست؛ داده‌های قدیمی خودکار منتقل نمی‌شوند. این آلفا از قراردادهای Loom استفاده می‌کند و با نسخه‌های دارای نام‌فضای قدیمی سازگار نیست.
-همهٔ کلاینت‌ها و نودهای آزمایشی را با هم ارتقا دهید. کلید عمومی حاصل از همان ۲۴ کلمه
-ثابت می‌ماند؛ فایل و state ناسازگار با خطای روشن رد می‌شود. دادهٔ قبلی خودکار تبدیل
-یا پاک نمی‌شود. [جزئیات سازگاری](docs/compatibility.md).
+### اجزای مخزن
 
-مجوز پروژه **GPLv3-only** است. [LICENSE](LICENSE)، [COPYRIGHT](COPYRIGHT) و
-مجوزهای اجزای ثالث حفظ شده‌اند.
+| بخش | سورس و بیلدها |
+| --- | --- |
+| [Messenger](apps/loom) | [Android](https://github.com/0800x/Loom/actions/workflows/android.yml) · [Windows / macOS / Linux](https://github.com/0800x/Loom/actions/workflows/packages.yml) |
+| [Home Node](services/loom_server) · 0.10.15 | [Linux x64](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-node-linux-amd64-source-bundle.tar.gz) · [ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-node-linux-arm64-source-bundle.tar.gz) · [Windows](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-node-windows-amd64-source-bundle.zip) |
+| [Manager](tools/loom_node_manager) · 0.8.12 | [Linux x64](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-manager-linux-amd64) · [ARM64](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-manager-linux-arm64) · [Windows](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-manager-windows-amd64.exe) |
+| [Node UI](apps/loom_node_ui) | سورس فلاتر |
+| [Shared packages](packages) | [CI](https://github.com/0800x/Loom/actions/workflows/checks.yml) · [Docs](docs/README.md) |
+
+**[ارتقای سرور لینوکسی موجود](release/node-upgrade.fa.md)** · [amd64](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-Node-0.10.15-Manager-0.8.12-linux-amd64.zip) · [arm64](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-Node-0.10.15-Manager-0.8.12-linux-arm64.zip)
+
+**قبل از ارتقا نسخهٔ پشتیبان بگیرید.** برنامه را روی نسخهٔ قبلی نصب کنید. عبارت بازیابی به‌تنهایی تاریخچهٔ گفتگو را برنمی‌گرداند.
+
+## اولین گفتگو
+
+۱. کد QR سروری را که به آن اعتماد دارید اسکن کنید یا نشانی آن را وارد کنید. اثر انگشت سرور را با مدیر آن تطبیق دهید.
+
+۲. اطلاعات بازیابی را در جای امنی نگه دارید. مخاطب را با کد QR یا نشانی کامل اضافه کنید.
+
+۳. یک پیام کوتاه بفرستید و دریافتش را روی دستگاه مقصد بررسی کنید.
+
+## در این نسخه امتحان کنید
+
+- **پروفایل** در موبایل آلبوم را داخل لوم انتخاب کنید و پیش‌نمایش گرد عکس را ببینید.
+- **قفل** رمز چهار یا شش رقمی را روی صفحه‌کلید گرد بزنید. در صورت اشتباه روی همان صفحه دوباره امتحان کنید.
+- **تماس گروهی** دکمهٔ ورود روی بنر شما را با دوربین و میکروفن خاموش وارد همان تماس می‌کند. [راهنمای سرویس رسانه](docs/group-calls.md)
+- **دسکتاپ** عرض فهرست را با کشیدن جداکننده تغییر دهید. دوبار کلیک آن را بازنشانی می‌کند. با Ctrl+N گفتگوی تازه و با Ctrl+, تنظیمات را باز کنید. در مک از Command استفاده کنید.
+- **ظاهر** هشت تم تازه، حالت نمایش و رنگ اصلی را با هم تغییر می‌دهند. پس‌زمینه حفظ می‌شود. در تنظیمات پوشه‌ها پیش‌نمایش تب‌ها و ترتیبشان را ببینید.
+
+- **مخاطبین** انگشتتان را روی حروف سمت راست بکشید یا نام و نشانی را جستجو کنید. با پیمایش به بالا دکمهٔ افزودن برمی‌گردد.
+- **گروه‌ها** در گروه روی گوشی تلفن بزنید. مدیر می‌تواند شروع تماس را برای همه فعال کند. ورود اختیاری است و میکروفن و دوربین در ابتدا خاموش‌اند.
+
+[نمای پخش‌کننده و صف موسیقی دسکتاپ](docs/screenshots/0.6.14/desktop-light-music-player-en.png)
+
+- **موسیقی** در تنظیمات ← ظاهر، جای پخش‌کننده را روی «بالا» بگذارید. نام لوم کنار آهنگ می‌ماند. آهنگ دانلودشده در صورت وجود نسخهٔ محلی از حافظه پخش می‌شود. در دسکتاپ پنجره را بازتر کنید تا صف پخش را ببینید.
+- **موقعیت و رسانه** کلید زنده را روی نقشه تغییر دهید. پیش‌نمایش عکس‌های جدید را قبل از دانلود فایل اصلی بررسی کنید.
+- **گیف و ایموجی** روی یک گیف نگه دارید و «ذخیره به‌عنوان گیف» را بزنید. متن شما باید در کادر بماند. برای گیف جدید ابتدا پیش‌نمایش را بررسی کنید.
+- **گفتگو** از دکمهٔ تلفن برای تماس صوتی و منوی سه‌نقطه برای جستجو یا تماس تصویری استفاده کنید. انتخاب آهنگ، ویرایش عکس و باز کردن موقعیت در نقشه را هم امتحان کنید.
+
+<a id="architecture"></a>
+
+## مسیر پیام
+
+در اندروید، دستگاه‌های نزدیک و سازگار می‌توانند بسته‌های رمزگذاری‌شده را جابه‌جا کنند. پذیرش بسته توسط یک واسطه به معنی تحویل به مخاطب نیست. گفتگوی مستقیم بین دو سرور به تأیید مسیر از طرف هر دو مدیر نیاز دارد.
+
+## محدودیت‌ها و گزارش مشکل
+
+این نسخه آزمایشی است. اطلاعات بازیابی به‌تنهایی تاریخچهٔ گفتگو را برنمی‌گرداند. بعضی سرویس‌ها هنوز به سرور اولیه وابسته‌اند. تماس به ارتباط زنده نیاز دارد و ارسال از طریق دستگاه‌های نزدیک به مجوز، سخت‌افزار و مسیر ارتباطی وابسته است. بررسی اختیاری آپدیت مستقیماً به گیت‌هاب وصل می‌شود.
+
+اگر برنامه بسته شد یا پیام در صف ماند، از **تنظیمات ← دربارهٔ لوم** گزارش تشخیصی را کپی کنید. فقط گزارش پاک‌سازی‌شده و مراحل بازتولید را بفرستید. متن گفتگو، نشانی حساب و اطلاعات بازیابی را منتشر نکنید.
+
+لوم هنوز ممیزی امنیتی مستقل ندارد. مدیر سرور می‌تواند زمان فعالیت و اطلاعات مسیریابی را ببیند. پیام مستقیم فعلاً محرمانگی پیشرو ندارد. عبارت بازیابی هم وضعیت رمزنگاری ازدست‌رفتهٔ گروه را برنمی‌گرداند. برای آزمایش از گفتگوهای غیرحساس استفاده کنید.
+
+## راه‌اندازی سرور
+
+### شبکهٔ داخلی با IP و HTTPS
+
+بستهٔ سبک نسخهٔ 0.10.15 برای شبکهٔ خصوصی است. Node.js، دیتابیس SQLite و ابزار ساخت گواهی همراه بسته‌اند. فایل‌ها را قبل از قطعی اینترنت بگیرید. برای کارکرد پیام‌رسان باید مسیر شبکه بین دستگاه‌ها و سرور برقرار بماند.
+
+**ویندوز ۶۴ بیتی** · [نصب‌کنندهٔ سرور](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/Loom-0.6.18-node-windows-x64-setup.exe) امضای دیجیتال ندارد. هش فایل را با [فهرست انتشار](https://github.com/0800x/Loom/releases/download/preview-0.6.18-9db5b8d0ebce/SHA256SUMS) مقایسه کنید. پس از نصب از منوی Start گزینهٔ Loom Home Node → Start server را اجرا کنید.
+
+**لینوکس x64 و ARM64** · با کاربر عادی روی توزیع جدید مبتنی بر glibc با Bash و curl و tar و coreutils اجرا کنید.
+
+```bash
+bash -c 'set -e; f=$(mktemp); curl -fsSL --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/preview-0.6.18-9db5b8d0ebce/easy.sh -o "$f"; echo "01afa58f6bcb67c7e4fac03f07ca0a8a8caf7a525abf4fac55aadfee00487466  $f" | sha256sum -c -; bash "$f" easy; rm -f "$f"' && "$HOME/.local/bin/loom-easy"
+```
+
+برای نصب آفلاین، آرشیو لینوکس را از قبل بررسی و در پوشه‌ای خصوصی و خالی استخراج کنید و داخل آن `./node --experimental-strip-types easy.mjs` را اجرا کنید.
+
+۱. یک IPv4 خصوصی ثابت انتخاب کنید و آن را در روتر رزرو کنید. پورت TCP شمارهٔ 7483 را فقط برای دستگاه‌های مورد اعتماد باز کنید. پنجرهٔ سرور باید باز بماند.
+
+۲. در صفحهٔ انتخاب سرور، نشانی نمایش‌داده‌شده مثل `192.168.1.20:7483` را وارد کنید. «وارد کردن گواهی HTTPS محلی» را بزنید و فقط فایل Loom-public.pem را بگیرید. کل اثر انگشت SHA-256 را از راهی مطمئن با سرور تطبیق دهید و سپس تأیید کنید. private.pem را هرگز به کسی ندهید. نصب گواهی روی سیستم‌عامل لازم نیست.
+
+۳. بعد از درخواست ثبت‌نام، روی سرور P و Enter را بزنید. هویت درخواست‌کننده را بررسی کنید. برای تأیید نفر اول `a 1` و برای رد `r 1` را بزنید. I مشخصات اتصال را نشان می‌دهد و Q سرور را می‌بندد.
+
+۴. برای ارتقا ابتدا سرور را ببندید و از کل پوشهٔ داده و کلیدها در `%LOCALAPPDATA%\LoomNodeData` یا `~/.local/share/loom-node-easy` پشتیبان بگیرید. نسخهٔ جدید را با همان کاربر نصب کنید. دستور اجرای مجدد لینوکس `~/.local/bin/loom-easy` است. پیش از انقضای گواهی، سرور را ببندید و از Renew certificate یا `~/.local/bin/loom-easy --renew` استفاده کنید. گواهی جدید روی همهٔ کلاینت‌ها باید دوباره تأیید شود.
+
+### مدیریت سرور
+
+| کار | کنسول نسخهٔ سبک ویندوز و لینوکس | مدیر نسخهٔ کامل لینوکس |
+| --- | --- | --- |
+| ثبت‌نام | P | Registration |
+| آمار آپلود هر کاربر | U برای ۵۰۰ حساب اخیر | انتخاب کاربر در Users |
+| سقف فایل رمزگذاری‌شده | L از ۱ تا ۲۰۴۸ مگابایت دودویی، سپس خروج با Q و اجرای مجدد | انتخاب اندازه در Storage و تأیید |
+| بررسی تماس گروهی | نیاز به استقرار کامل دارد | Calls → Check group media service |
+
+از نود 0.10.15 تعداد و حجم فایل‌های رمزگذاری‌شدهٔ آپلودشده به تفکیک حساب ثبت می‌شود. فایل‌های قبلی، دانلود و ترافیک پیام‌ها در این عدد نیستند. آپلود موفق تکراری هم شمرده می‌شود. محدودیت کلاینت یا پراکسی ممکن است کمتر باشد.
+
+### ارتقای سرور قبلی لینوکس
+
+برای تماس، [رسانهٔ گروهی](docs/group-calls.md) و ارتباط بین سرورها از استقرار کامل استفاده کنید. در نصب سبک تماس و فدراسیون غیرفعال‌اند. این نصب سرور مستقلی می‌سازد و حساب‌های Docker را منتقل نمی‌کند.
+
+اگر دریافت آلفا را قبلاً فعال کرده‌اید، `sudo loom update --check` و سپس `sudo loom update` را اجرا کنید. مدیر 0.8.12 کانال فعال را بررسی می‌کند. نصب خودکار انجام نمی‌شود.
+
+اگر مدیر قدیمی خطای متادیتا می‌دهد یا دستور آپدیت ندارد، برای ارتقای یک‌بارهٔ نصب سالم Docker Compose v2 در /opt/loom-node ابتدا از داده و تنظیمات بکاپ بگیرید و مدیر را ببندید. ابزارهای curl، unzip، flock و sha256sum لازم‌اند. سرویس لحظه‌ای ری‌استارت می‌شود. پوشهٔ چاپ‌شده را برای [بازگشت](release/node-upgrade.fa.md) نگه دارید.
+
+```bash
+sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/preview-0.6.18-9db5b8d0ebce/easy.sh -o "$f"; echo "01afa58f6bcb67c7e4fac03f07ca0a8a8caf7a525abf4fac55aadfee00487466  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
+```
+
+برای فعال کردن دریافت آلفاهای بعدی با دستور آپدیت، فقط اگر سیاست فعلی publisher است و Python 3 و CLI استاندارد دارید، قبل از اجرا `upgrade;` را به `upgrade-track;` تغییر دهید. برای تأیید دستی از [راهنمای مرحله‌ای](release/node-upgrade.fa.md) استفاده کنید.
+
+[نصب سرور، دامنه و به‌روزرسانی](docs/node-setup.fa.md) · [مستندات](docs/README.md) · [مجوز](LICENSE) · [حمایت از پروژه](https://nowpayments.io/donation/loom)
+
+[راهنمای مسیرهای ارسال](docs/messenger-guide.md) · [ساخت از سورس](README.md#build-from-source) · [آمار بازدید برای مدیران مخزن](https://github.com/0800x/Loom/graphs/traffic)

@@ -52,8 +52,7 @@ class _ComposerKeyboardState extends State<LoomComposerKeyboard> {
       return KeyEventResult.ignored;
     }
     final keyboard = HardwareKeyboard.instance;
-    final desktop =
-        !kIsWeb &&
+    final desktop = !kIsWeb &&
         (defaultTargetPlatform == TargetPlatform.windows ||
             defaultTargetPlatform == TargetPlatform.linux ||
             defaultTargetPlatform == TargetPlatform.macOS);
@@ -99,19 +98,19 @@ class _ComposerKeyboardState extends State<LoomComposerKeyboard> {
 
   @override
   Widget build(BuildContext context) => Shortcuts.manager(
-    manager: _manager,
-    child: Actions(
-      actions: {
-        _ComposerEnterIntent: CallbackAction<_ComposerEnterIntent>(
-          onInvoke: (intent) {
-            _enter(intent);
-            return null;
+        manager: _manager,
+        child: Actions(
+          actions: {
+            _ComposerEnterIntent: CallbackAction<_ComposerEnterIntent>(
+              onInvoke: (intent) {
+                _enter(intent);
+                return null;
+              },
+            ),
           },
+          child: widget.child,
         ),
-      },
-      child: widget.child,
-    ),
-  );
+      );
 }
 
 class LoomGlassComposer extends StatefulWidget {
@@ -131,12 +130,13 @@ class LoomGlassComposer extends StatefulWidget {
     this.onSubmitted,
     this.onChanged,
     this.onContentInserted,
+    this.leading,
     this.inputOverride,
     this.actionOverride,
     super.key,
   });
 
-  final Widget? inputOverride, actionOverride;
+  final Widget? leading, inputOverride, actionOverride;
   final String hintText;
   final String attachTooltip;
   final String voiceTooltip;
@@ -210,53 +210,50 @@ class _LoomGlassComposerState extends State<LoomGlassComposer> {
       child: LoomGlassSurface(
         strength: LoomGlassStrength.standard,
         liveBackdrop: true,
-        radius: 30,
-        padding: const EdgeInsets.fromLTRB(6, 3, 6, 3),
+        tint: p.surfaceElevated,
+        radius: 26,
+        // Symmetric horizontal padding: the same breathing room on both
+        // sides of the input, in LTR and RTL alike.
+        padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            if (widget.onAttach != null)
-              IconButton(
-                key: widget.attachmentKey,
-                onPressed: widget.enabled ? widget.onAttach : null,
-                icon: const Icon(LoomIcons.attach_file_rounded),
-                color: p.textSecondary,
-                tooltip: widget.attachTooltip,
-              ),
+            if (widget.leading != null) widget.leading!,
             Expanded(
               child: AnimatedSize(
-                duration: reduceMotion
-                    ? Duration.zero
-                    : const Duration(milliseconds: 200),
-                curve: Curves.easeOutQuart,
+                duration: reduceMotion ? Duration.zero : LoomMotion.fast,
+                curve: Curves.easeOutCubic,
                 alignment: Alignment.bottomCenter,
-                child:
-                    widget.inputOverride ??
+                child: widget.inputOverride ??
                     LoomComposerKeyboard(
                       controller: _controller,
-                      enabled:
-                          widget.enabled &&
+                      enabled: widget.enabled &&
                           !widget.sending &&
                           widget.onSend != null,
                       onSend: _submit,
                       child: TextField(
                         contentInsertionConfiguration:
                             widget.onContentInserted == null
-                            ? null
-                            : ContentInsertionConfiguration(
-                                onContentInserted: widget.onContentInserted!,
-                                allowedMimeTypes: const [
-                                  'image/gif',
-                                  'image/png',
-                                  'image/jpeg',
-                                  'image/webp',
-                                ],
-                              ),
+                                ? null
+                                : ContentInsertionConfiguration(
+                                    onContentInserted:
+                                        widget.onContentInserted!,
+                                    allowedMimeTypes: const [
+                                      'image/gif',
+                                      'image/png',
+                                      'image/jpeg',
+                                      'image/webp',
+                                    ],
+                                  ),
                         controller: _controller,
                         focusNode: widget.focusNode,
                         enabled: widget.enabled,
                         minLines: 1,
-                        maxLines: 5,
+                        maxLines: MediaQuery.sizeOf(context).height -
+                                    MediaQuery.viewInsetsOf(context).bottom <
+                                420
+                            ? 3
+                            : 5,
                         textAlign: TextAlign.start,
                         textAlignVertical: TextAlignVertical.center,
                         maxLength: 32000,
@@ -264,9 +261,10 @@ class _LoomGlassComposerState extends State<LoomGlassComposer> {
                         textInputAction: TextInputAction.newline,
                         onSubmitted: widget.onSubmitted,
                         onChanged: widget.onChanged,
-                        style: Theme.of(context).textTheme.bodyMedium,
+                        style: Theme.of(context).textTheme.bodyLarge,
                         decoration: InputDecoration(
                           hintText: widget.hintText,
+                          // Match the touch targets with one line, then grow upward.
                           isDense: true,
                           constraints: const BoxConstraints(minHeight: 48),
                           counterText: '',
@@ -275,16 +273,27 @@ class _LoomGlassComposerState extends State<LoomGlassComposer> {
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,
                           contentPadding: const EdgeInsets.symmetric(
-                            horizontal: LoomSpacing.sm,
-                            vertical: 12,
+                            horizontal: 6,
+                            vertical: 10,
                           ),
                         ),
                       ),
                     ),
               ),
             ),
+            if (widget.onAttach != null)
+              IconButton(
+                key: widget.attachmentKey,
+                onPressed: widget.enabled ? widget.onAttach : null,
+                icon: const Icon(LoomIcons.attach_file_rounded),
+                color: p.textSecondary,
+                tooltip: widget.attachTooltip,
+              ),
             if (widget.actionOverride != null)
-              widget.actionOverride!
+              SizedBox.square(
+                  key: const ValueKey('composer-action'),
+                  dimension: 48,
+                  child: widget.actionOverride!)
             else
               LoomPressable(
                 enabled: _canSend || _canVoice,
@@ -292,8 +301,8 @@ class _LoomGlassComposerState extends State<LoomGlassComposer> {
                   onPressed: _canVoice
                       ? widget.onVoice
                       : _canSend
-                      ? _submit
-                      : null,
+                          ? _submit
+                          : null,
                   style: IconButton.styleFrom(
                     backgroundColor: p.primary,
                     foregroundColor: p.onPrimary,
@@ -327,9 +336,8 @@ class _LoomGlassComposerState extends State<LoomGlassComposer> {
                             key: ValueKey(_voiceMode ? 'voice' : 'send'),
                           ),
                   ),
-                  tooltip: _voiceMode
-                      ? widget.voiceTooltip
-                      : widget.sendTooltip,
+                  tooltip:
+                      _voiceMode ? widget.voiceTooltip : widget.sendTooltip,
                 ),
               ),
           ],

@@ -64,3 +64,17 @@ func validatePrivilegedHome(home string) error {
 	}
 	return nil
 }
+
+func trustedPreviewChecker() bool {
+	const path = "/opt/loom-node/bin/preview-update.py"
+	if os.Geteuid() != 0 || validatePrivilegedHome("/opt/loom-node") != nil ||
+		requirePrivateRootFile("/etc/loom/preview-updates") != nil {
+		return false
+	}
+	info, err := os.Lstat(path)
+	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0022 != 0 {
+		return false
+	}
+	stat, ok := info.Sys().(*syscall.Stat_t)
+	return ok && stat.Uid == 0
+}

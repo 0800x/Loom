@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'dart:typed_data';
+
+import 'package:loom_calls/loom_calls.dart' show LoomCallVerification;
 import 'package:loom_crypto_bridge/loom_crypto_bridge.dart';
 import 'package:loom_models/loom_models.dart';
 import 'package:loom_protocol/loom_protocol.dart';
 import 'package:flutter/widgets.dart';
+
 import '../../calls/application/call_platform_bridge.dart';
 import '../../media/application/playback_controller.dart';
 import 'groups_controller.dart';
@@ -15,8 +18,10 @@ class LoomGroupCallLobby {
     this.available,
     this.video,
     this.maximum,
-    this.call,
-  );
+    this.call, [
+    this.memberStart,
+  ]);
+  final bool? memberStart;
   final bool available, video;
   final int maximum;
   final LoomGroupCallSnapshot? call;
@@ -50,6 +55,18 @@ class LoomGroupCallController extends ChangeNotifier {
   int _generation = 0;
   Timer? _heartbeat, _watchdog;
   DateTime? _lastAuthorized, _admissionDeadline;
+
+  /// Client-side join instant; powers the in-call duration readout.
+  DateTime? connectedAt;
+
+  /// End-to-end encryption check derived from the exported MLS group call
+  /// key: every legitimate member derives the same digits and emoji at the
+  /// same epoch and can compare them inside the call.
+  String? encryptionDigits;
+  List<String>? encryptionEmoji;
+  Duration get connectedDuration => connectedAt == null
+      ? Duration.zero
+      : DateTime.now().difference(connectedAt!);
   Uint8List? _connectingKey;
   Future<void>? _leaving;
   Future<void> _mediaTail = Future.value();
@@ -60,9 +77,7 @@ class LoomGroupCallController extends ChangeNotifier {
   LoomGroupCallParticipant? get own =>
       call?.participants.where((p) => p.id == ownParticipantId).firstOrNull;
   void _guard(int generation) {
-    if (_disposed ||
-        LoomAppLock.instance.locked ||
-        generation != _generation) {
+    if (_disposed || LoomAppLock.instance.locked || generation != _generation) {
       throw StateError('Call closed');
     }
   }
@@ -92,6 +107,7 @@ class LoomGroupCallController extends ChangeNotifier {
       r['video'] != false,
       r['maximum'] as int? ?? 16,
       await _decode(id, r['call']),
+      r['memberStart'] as bool?,
     );
   }
 
@@ -118,6 +134,7 @@ class LoomGroupCallController extends ChangeNotifier {
   Future<bool> join(
     String id, {
     String? startKind,
+    String? expectedCallId,
     String mode = 'open',
   }) async {
     if (_disposed ||
@@ -146,12 +163,20 @@ class LoomGroupCallController extends ChangeNotifier {
       _guard(generation);
       final selected = await _decode(id, r['call']);
       _guard(generation);
-      if (selected == null || selected.phase != 'active') {
+      if (selected == null ||
+          selected.phase != 'active' ||
+          (expectedCallId != null && expectedCallId != selected.id)) {
         throw StateError('No active call');
       }
       call = selected;
       key = await groups.exportCallKey(id, selected.id, selected.epoch);
       _guard(generation);
+      final verification = await LoomCallVerification.fromGroupCallKey(
+        selected.id,
+        key,
+      );
+      encryptionDigits = verification.digits;
+      encryptionEmoji = verification.emoji;
       _connectingKey = key;
       final joined = await groups.callRequest(id, 'join', {
         'callId': selected.id,
@@ -185,11 +210,20 @@ class LoomGroupCallController extends ChangeNotifier {
           unawaited(leave(reason: 'authorization_lost'));
         }
       });
-      await next.connect(uri, token, key);
+      try {
+        await next
+            .connect(uri, token, key)
+            .timeout(const Duration(seconds: 26));
+      } on StateError {
+        rethrow;
+      } catch (_) {
+        throw StateError('Media connection failed');
+      }
       _guard(generation);
       key.fillRange(0, key.length, 0);
       _connectingKey = null;
       phase = LoomGroupCallPhase.connected;
+      connectedAt = DateTime.now();
       busy = false;
       await _poll();
       _guard(generation);
@@ -210,10 +244,32 @@ class LoomGroupCallController extends ChangeNotifier {
     }
   }
 
+  String failureCode(Object failure) => _safe(failure);
+
   String _safe(Object failure) {
+    if (failure is TimeoutException) return 'authorization_lost';
+    if (failure is StateError) {
+      switch (failure.message) {
+        case 'Group keys changed':
+        case 'Group call key unavailable':
+        case 'Group call membership unavailable':
+          return 'keys_changed';
+        case 'Media connection failed':
+          return 'media_connect';
+        case 'Unsafe media endpoint':
+          return 'endpoint';
+        case 'Encrypted media unavailable':
+          return 'media_unavailable';
+        case 'No active call':
+          return 'changed';
+      }
+    }
     if (failure is LoomGroupProtocolException) {
       return switch (failure.code) {
         'not_found' => 'server_update_required',
+        'group_call_transport_unavailable' => 'transport',
+        'group_paused' => 'paused',
+        'video_calls_disabled' => 'video_disabled',
         'group_calls_not_configured' => 'not_configured',
         'group_call_removed' => 'removed',
         'group_call_join_locked' => 'join_locked',
@@ -264,7 +320,7 @@ class LoomGroupCallController extends ChangeNotifier {
       }
       if (_admissionDeadline != null &&
           DateTime.now().isAfter(_admissionDeadline!)) {
-        await leave(reason: 'unavailable');
+        await leave(reason: 'admission_timeout');
         return;
       }
       await media?.applyPolicy(next, ownParticipantId!);
@@ -371,7 +427,17 @@ class LoomGroupCallController extends ChangeNotifier {
   Future<void> toggleMicrophone() =>
       _capture((m) => m.microphone(!m.microphoneEnabled));
   Future<void> toggleCamera() => _capture((m) => m.camera(!m.cameraEnabled));
-  Future<void> switchCamera() => _capture((m) => m.switchCamera());
+  bool _switchingCamera = false;
+
+  Future<void> switchCamera() {
+    // Rapid flips collapse into a single switch: a queued duplicate would
+    // run right after the first and land back on the original lens.
+    if (_switchingCamera) return Future<void>.value();
+    _switchingCamera = true;
+    final pending = _capture((m) => m.switchCamera());
+    return pending.whenComplete(() => _switchingCamera = false);
+  }
+
   Future<void> toggleSpeaker() => _capture((m) async {
     if (!m.supportsSpeakerphone) return;
     final enabled = !speakerEnabled;
@@ -414,6 +480,7 @@ class LoomGroupCallController extends ChangeNotifier {
     _polling = false;
     _mediaTail = Future.value();
     phase = LoomGroupCallPhase.ending;
+    connectedAt = null;
     _heartbeat?.cancel();
     _heartbeat = null;
     _watchdog?.cancel();
@@ -441,16 +508,23 @@ class LoomGroupCallController extends ChangeNotifier {
         /* clear local state anyway */
       }
       _nativeActivity = null;
-      if (id != null && callId != null) {
-        unawaited(
-          groups
-              .callRequest(id, 'leave', {'callId': callId})
-              .catchError((Object _) => <String, Object?>{}),
-        );
+      if (id != null && callId != null && ownParticipantId != null) {
+        try {
+          await groups
+              .callRequest(id, 'leave', {
+                'callId': callId,
+                'participantId': ownParticipantId,
+              })
+              .timeout(const Duration(seconds: 3));
+        } catch (_) {
+          /* The server lease expires if the network disappeared. */
+        }
       }
       call = null;
       activeGroupId = null;
       ownParticipantId = null;
+      encryptionDigits = null;
+      encryptionEmoji = null;
       busy = false;
       phase = LoomGroupCallPhase.idle;
       if (!_disposed) {
@@ -489,15 +563,13 @@ class LoomGroupCallController extends ChangeNotifier {
   }
 }
 
-class LoomGroupCallScope
-    extends InheritedNotifier<LoomGroupCallController> {
+class LoomGroupCallScope extends InheritedNotifier<LoomGroupCallController> {
   const LoomGroupCallScope({
     required LoomGroupCallController controller,
     required super.child,
     super.key,
   }) : super(notifier: controller);
-  static LoomGroupCallController of(BuildContext context) =>
-      maybeOf(context)!;
+  static LoomGroupCallController of(BuildContext context) => maybeOf(context)!;
   static LoomGroupCallController? maybeOf(BuildContext context) => context
       .dependOnInheritedWidgetOfExactType<LoomGroupCallScope>()
       ?.notifier;

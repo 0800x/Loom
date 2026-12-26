@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../loom_accessibility.dart';
 import '../loom_glass.dart';
@@ -12,8 +13,8 @@ class LoomGlassNavigation extends StatelessWidget {
     required this.onSelected,
     required this.destinations,
     super.key,
-  }) : assert(destinations.length > 0),
-       assert(selectedIndex >= 0 && selectedIndex < destinations.length);
+  })  : assert(destinations.length > 0),
+        assert(selectedIndex >= 0 && selectedIndex < destinations.length);
 
   final int selectedIndex;
   final ValueChanged<int> onSelected;
@@ -28,7 +29,7 @@ class LoomGlassNavigation extends StatelessWidget {
       child: LoomGlassSurface(
         strength: LoomGlassStrength.standard,
         liveBackdrop: true,
-        radius: 28,
+        radius: LoomRadii.sheet,
         padding: const EdgeInsets.all(LoomSpacing.xxs),
         child: Stack(
           children: [
@@ -49,17 +50,9 @@ class LoomGlassNavigation extends StatelessWidget {
                     padding: const EdgeInsets.all(2),
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            p.primary.withAlphaFraction(.17),
-                            p.primary.withAlphaFraction(.055),
-                          ],
-                        ),
-                        borderRadius: BorderRadius.circular(22),
-                        border: Border.all(
-                          color: p.primary.withAlphaFraction(.15),
+                        color: p.primaryContainer,
+                        borderRadius: BorderRadius.circular(
+                          LoomRadii.navigation - 2,
                         ),
                       ),
                     ),
@@ -79,6 +72,9 @@ class LoomGlassNavigation extends StatelessWidget {
                     excludeSemantics: true,
                     onTap: () {
                       if (!selected) {
+                        if (!reduceMotion) {
+                          HapticFeedback.selectionClick();
+                        }
                         onSelected(index);
                       }
                     },
@@ -115,10 +111,12 @@ class LoomGlassNavigation extends StatelessWidget {
                                   item.label,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context).textTheme.labelSmall
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelSmall
                                       ?.copyWith(
                                         color: selected
-                                            ? p.primary
+                                            ? p.primaryStrong
                                             : p.textSecondary,
                                         fontWeight: selected
                                             ? FontWeight.w700
@@ -165,7 +163,7 @@ class _AnimatedNavigationIcon extends StatelessWidget {
       builder: (context, progress, _) {
         final baseColor = Color.lerp(
           p.textSecondary,
-          p.primary.withAlphaFraction(.72),
+          p.primaryStrong,
           progress,
         );
         return Transform.translate(
@@ -184,7 +182,7 @@ class _AnimatedNavigationIcon extends StatelessWidget {
                     child: Icon(
                       selectedIcon,
                       size: LoomIconSize.standard,
-                      color: p.primary,
+                      color: p.primaryStrong,
                     ),
                   ),
                 ],

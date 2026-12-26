@@ -1,240 +1,185 @@
-# Set up your Loom Home Node
+# Loom Home Node setup
 
-Use a Linux VPS or server with root/sudo access, x64 or arm64, systemd and public
-internet access. Start with 2 CPU cores and 4 GB RAM; group calls need more
-capacity as participants increase. For public HTTPS, point a domain's **A record** directly to the
-server's public IPv4. Disable a CDN proxy for this hostname. If an AAAA record
-exists, its IPv6 address must also reach this server.
+A Home Node is the server that stores account state, synchronizes encrypted
+messages, serves attachments and provides the public connection endpoint for
+your Loom clients. You operate it yourself; Loom does not assign a hosted domain
+or run a managed public service for you.
 
-## Install
+## Requirements
 
-Connect over SSH and paste:
+- Linux on **amd64/x86_64 or arm64/aarch64**, booted with **systemd**.
+- Root access or a sudo-capable account.
+- Git, curl, OpenSSL, `ss`, `tar`, Docker Engine and Docker Compose v2. The bootstrap installs supported prerequisites when possible.
+- A maintained Linux distribution with working vendor repositories.
+- For a small initial deployment, start with **2 CPU cores and 4 GB RAM**. More capacity is needed as concurrent users, attachments and calls increase. A 1 GB RAM VPS is a constrained test host; do not enable group-call media on it.
+- For public HTTPS, a DNS hostname and inbound reachability on TCP **80 and 443**.
+
+The production installer uses prebuilt Node and MinIO images. The Home Node
+does not compile the Loom server, Go tools, Node.js packages or MinIO on the
+VPS. GitHub Actions builds and publishes those artifacts.
+
+## Before running the installer
+
+1. Create a DNS **A** record for your hostname that points to the VPS provider's public ingress IPv4.
+2. If the hostname has an **AAAA** record, make sure that IPv6 address also reaches this server. Remove a stale AAAA record rather than leaving clients or certificate authorities to reach the wrong host.
+3. For public certificate issuance, turn off a CDN/proxy layer for this hostname unless it is explicitly configured to pass the ACME challenge and forward the traffic correctly.
+4. Allow inbound TCP **80 and 443** in the VPS provider firewall/security group and any host firewall. The installer opens these ports in active UFW or firewalld rules when applicable, but it cannot change the provider's external firewall.
+5. Make the `loom-node` and `loom-minio` packages in GitHub Container Registry public so a fresh server can pull them.
+
+## One-command installation or reconfiguration
+
+Connect to the server over SSH and run:
 
 ```bash
-bash <(curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/0800x/Loom/main/install.sh)
+curl --proto '=https' --tlsv1.2 -fsSL \
+  https://raw.githubusercontent.com/0800x/Loom/main/install.sh \
+  -o /tmp/loom-install.sh &&
+bash /tmp/loom-install.sh
 ```
 
-The domain is the only required free-text answer. Use **Up/Down and Enter**
-for the remaining choices; **Esc** cancels before installation. No option names
-need typing. Use `--text` for line prompts on a basic terminal. The menus offer defaults:
+The installer downloads a bootstrap that pins and verifies an immutable source
+revision and its archive before privileged setup. Use the official repository
+URL above. Do not pipe an unverified branch snapshot directly into a root shell,
+disable TLS verification, or remove the source-integrity checks.
 
-| Question | Choices |
-| --- | --- |
-| Download sources | `official`, `liara` (Iran mirrors), or `arvan` (Arvan Docker/Ubuntu/Alpine, Liara Go/npm/Debian) |
-| HTTPS mode | `public` for a public CA certificate; `local` for an explicitly trusted local certificate |
-| Server address | Your hostname or IPv4 address, without a scheme, port or path |
-| Registration | `approval` to review requests, `open` to allow sign-ups, `closed` to stop new registrations |
-| Federation | `trusted` for approved peers, `disabled` for a standalone node, `open` for verified compatible peers |
-| Voice calls | `auto` installs TURN, `manual` keeps an external relay, `off` disables calls |
-| Video calls | `yes` or `no`, when calls are enabled |
-| Group calls | `on` installs the media service, `off` disables it, `keep` preserves existing settings |
+The interactive wizard asks for the server hostname or IP and lets you select
+the remaining options with **Up/Down** and **Enter**. On a basic terminal, add
+`--text` to use line prompts. **Esc** cancels before installation starts.
 
-For local HTTPS, use a hostname resolvable by your devices or an IPv4 address. No public DNS or certificate issuance is required.
+## Wizard options
 
-Review the summary and press Enter to install. Docker Engine/Compose,
-PostgreSQL, attachment storage, HTTPS, the terminal manager and the selected
-media services are provisioned for you. Credentials are generated privately;
-there are no database passwords or TURN secrets to copy into a form.
-
-The bootstrap contains a fixed source revision and two SHA256 pins. It verifies
-the helper and complete source archive before privileged application setup.
-Obtain this initial script through the project's trusted GitHub URL. For
-independent source approval and offline preparation, see the
-[deployment reference](../services/loom_server/deploy/README.md).
-
-The install takes several minutes because it builds the server, manager and
-[pinned storage service](../services/loom_server/deploy/STORAGE.md). Existing
-MinIO binaries and storage formats are retained during a source update.
-It stops on failed source verification, service startup or HTTPS validation.
-Existing data, identity and valid service secrets are retained on reruns.
-An unrelated web server or TURN service is never replaced automatically.
-
-## Installing from Iran
-
-The first menu selects **Official**, **Liara**, or **Arvan Docker + Liara Go/npm**. Arvan also supplies Ubuntu host and Alpine container package mirrors; Debian host packages use Liara.
-The selected policy is saved for later setup and source updates. For unattended
-setup, add `--downloads liara` or `--downloads arvan` to the installer arguments.
-The default is `official`; no IP geolocation or silent mirror switching is used.
-
-| Dependency | Liara profile | Arvan profile |
+| Setting | Choices | Meaning |
 | --- | --- | --- |
-| Docker Hub images, including build bases and call services | `docker-mirror.liara.ir` | `docker.arvancloud.ir` |
-| Go modules | Liara Go proxy | Liara Go proxy |
-| Node packages | Liara npm registry, with the committed dependency lock | Same |
-| Alpine packages inside build/runtime images | Liara Alpine mirror | Arvan Alpine mirror |
-| Ubuntu amd64 host packages | Temporary Liara APT sources | Temporary Arvan APT sources |
-| Debian host packages | Temporary Liara APT sources | Temporary Liara APT sources |
-| Docker Engine on Ubuntu and Debian 13+ | Signed distribution packages | Signed distribution packages |
-| Other host distributions | Existing configured repositories | Existing configured repositories |
+| Download sources | `official`, `liara`, `arvan` | Choose upstream sources or the supported regional mirrors described below |
+| HTTPS mode | `public`, `local` | Public CA certificate, or a locally generated certificate that each client must explicitly trust |
+| HTTPS proxy | `auto`, `caddy`, `nginx` | Preserve/detect a proxy, use bundled Caddy, or configure host Nginx with Certbot |
+| Registration | `approval`, `open`, `closed` | Review new registrations, allow them automatically, or stop new registrations |
+| Federation | `trusted`, `disabled`, `open` | Approved peers, no federation, or any compatible cryptographically verified peer |
+| Voice calls | `auto`, `manual`, `off` | Configure local TURN, keep relay configuration operator-managed, or disable calling |
+| Video calls | `yes`, `no` | Enable or disable video calling when calls are enabled |
+| Group calls | `on`, `off`, `keep` | Install group media, disable it, or retain the existing setting during reconfiguration |
 
-Docker mirror prefixes apply only to Loom image references. Setup does not edit
-`/etc/docker/daemon.json`, restart Docker to change mirrors, overwrite host
-repository files, or modify global Go/npm configuration. Ubuntu ARM64 uses
-Ubuntu Ports, which this profile does not configure; set up a supported host
-package mirror separately before installing. Package signatures, existing image
-digests, archive hashes, TLS checks and Go checksum verification remain enabled.
-Changing a tagged image's registry explicitly trusts the selected mirror for that
-tag; a digest-pinned image must still match the original digest.
+`auto` proxy mode preserves the existing Loom choice on reconfiguration. On a
+fresh install it detects host Nginx when available; otherwise it uses bundled
+Caddy. Public Caddy and public Nginx both need inbound TCP 80/443 for automatic
+certificate issuance. Switching proxies does not bypass a provider firewall
+or blocked inbound ports.
 
-These profiles **do not provide a fully offline installation**. GitHub source,
-uncached dependencies, the Go checksum service when needed, initial bootstrap prerequisites and public certificate issuance can still require international access.
-A failed checksum never falls back to another source. If a selected mirror is
-unavailable, installation fails; rerun setup and explicitly choose another profile.
+Local HTTPS uses Nginx and a locally generated certificate. The installer
+prints the SHA256 fingerprint and the path to the public certificate:
+`/opt/loom-node/deploy/tls-local/fullchain.pem`. Transfer **only** that public
+certificate to the client, compare the fingerprint, and use Loom's
+**Import local HTTPS certificate** action. Keep `privkey.pem` on the server.
+Local certificates are not a silent fallback after a public certificate error.
 
-Provider references: [Liara Go](https://docs.liara.ir/mirrors/go/),
-[Docker](https://docs.liara.ir/mirrors/docker/),
-[npm](https://docs.liara.ir/mirrors/npm/),
-[Ubuntu](https://docs.liara.ir/mirrors/ubuntu/),
-[Debian](https://docs.liara.ir/mirrors/debian/),
-[Alpine](https://docs.liara.ir/mirrors/alpine-linux/), and
-[Arvan Docker](https://www.arvancloud.ir/fa/dev/docker) and
+## Regional download sources for servers in Iran
+
+For a server whose route to upstream package registries is unreliable, choose
+**Liara** or **Arvan** in the wizard, or pass `--downloads liara` or
+`--downloads arvan` to the installer. The profiles redirect selected Docker Hub
+image references and supported Ubuntu/Debian package-manager operations to
+regional mirrors.
+
+| Component | `liara` | `arvan` |
+| --- | --- | --- |
+| Docker Hub images used by the stack (for example PostgreSQL, Caddy and LiveKit) | `docker-mirror.liara.ir` | `docker.arvancloud.ir` |
+| Ubuntu host package downloads | Temporary Liara APT sources (amd64) | Temporary Arvan Ubuntu APT sources (amd64) |
+| Debian host package downloads | Temporary Liara APT sources | Temporary Liara Debian APT sources |
+| Loom Node and MinIO images | GitHub Container Registry (`ghcr.io`) | GitHub Container Registry (`ghcr.io`) |
+| GitHub bootstrap and source archive | GitHub | GitHub |
+
+The mirror profile does **not** change the entire server's network route.
+It does not install a VPN, proxy arbitrary HTTPS traffic, tunnel inbound
+connections, or make every blocked service reachable. In particular:
+
+- The bootstrap and source archive still come from GitHub.
+- Loom Node and MinIO images still come from GHCR; the Docker Hub prefix does
+  not rewrite `ghcr.io`.
+- The public HTTPS certificate authority must still be reachable in `public`
+  mode.
+- For distributions other than Ubuntu and Debian, host packages continue to
+  use the repositories configured for that distribution.
+- Ubuntu ARM64 uses Ubuntu Ports; the built-in APT mirror profile does not
+  configure that repository automatically.
+- When a mirror profile must install Docker Engine from distribution packages,
+  the automated fresh-install route covers Ubuntu and Debian 13+. On an older
+  Debian release, provide a working Docker Engine plus Compose v2 first, or
+  use the official package route where your network permits it.
+- Home Node setup is pull-only. It does not locally compile Go, run npm
+  installs or build Alpine-based images. Go/npm/Alpine mirror settings belong
+  to separate maintainer build workflows, not a magic fix for a blocked GHCR
+  or GitHub connection.
+
+These profiles keep TLS, repository signatures, immutable source verification
+and any image digest pins already defined by the deployment enabled. The
+installer does not silently fall back to another mirror after a download or
+checksum error. If a selected mirror is unavailable, rerun setup and explicitly
+choose another source. Mirror availability and terms are controlled by their
+operators; verify the provider's current service status before depending on it.
+
+Provider references: [Liara Docker](https://docs.liara.ir/mirrors/docker/),
+[Liara Ubuntu](https://docs.liara.ir/mirrors/ubuntu/),
+[Liara Debian](https://docs.liara.ir/mirrors/debian/),
+[Arvan Docker](https://www.arvancloud.ir/fa/dev/docker),
 [Arvan Linux repositories](https://www.arvancloud.ir/fa/dev/linux-repository).
 
-## Linux distributions
+## Public network ports
 
-Automatic package routes cover Ubuntu, Debian, Fedora, CentOS Stream, RHEL,
-Rocky Linux, AlmaLinux, Arch/Manjaro and openSUSE/SLES. Use a maintained release
-with working vendor repositories and Compose 2.24.4 or newer. Arch follows a full system upgrade when
-installing missing packages. RHEL-family Docker uses Docker's official RPM
-repository; subscriptions/repository access must already work on your host.
-openSUSE uses its distribution packages. Older CentOS Linux releases and every
-historical Linux version are not supported.
+| Feature | Inbound ports | Notes |
+| --- | --- | --- |
+| Home page, messaging, discovery and public HTTPS | TCP 80, 443 | Required for public proxy and certificate setup |
+| Caddy HTTP/3 | UDP 443 | Optional transport; TCP 443 is still required |
+| TURN voice/video relay | TCP and UDP 3478; UDP 49160–49200 | Needed when local TURN is selected |
+| Group-call media | TCP 7881; UDP 50000–50100 | Needed only when group calls are enabled |
 
-Docker, TLS and call media still need verification on each actual host. The
-installer tests exercise package selection with command doubles; they do not
-establish that every distribution has passed a complete live deployment.
-Other distributions can reuse an existing functional Docker Engine/Compose
-installation, with curl, Git, OpenSSL, `ss` and systemd available.
-
-## Open the right ports
-
-| Feature | Public inbound ports |
-| --- | --- |
-| Website, certificates, messaging | TCP 80 and 443 |
-| Voice/video relay | TCP and UDP 3478; UDP 49160–49200 |
-| Group-call media | TCP 7881; UDP 50000–50100 |
-
-The installer updates active UFW/firewalld rules for selected services. In the
-VPS provider's firewall/security group, allow the same ports yourself. Custom
-nftables/iptables rules and router NAT forwarding remain under your control.
-Database, object-storage administration and group-media TCP 7880 stay private.
+The database, object-storage ports, Node's internal port 7483 and the group
+media control port 7880 are not intended to be exposed publicly. The Node
+container binds to `127.0.0.1:7483`; Caddy or host Nginx proxies public HTTPS
+to that loopback address.
 
 ## After installation
 
-Node Manager opens automatically. Run `loom` whenever you want to return.
-Arrow keys navigate; Tab changes focus; Enter selects; `?` opens help; `q` exits.
+The terminal Node Manager opens after setup. Run `loom` to open it again
+(`loom-node` is an alias). Arrow keys select items, **Tab** changes focus,
+**Enter** opens an action, **?** displays help, **r** refreshes and **q** exits
+the interface. Exiting the interface does not stop the server.
 
-1. Open **Overview** and **Services** and check readiness.
-2. Visit `https://YOUR_DOMAIN` from another network. Add this Home Node in Loom
-   using the public page's link or QR code.
-3. With approval registration, accept the account in **Registrations**.
-4. Test messages and a call between two devices on different networks. Local
-   STUN/TURN checks and an authenticated media API probe do not prove that your
-   provider's firewall permits audio/video.
-
-`trusted` federation does not automatically trust strangers. Use **Federation**
-to verify and approve peers. Group-call media is independent of MLS group
-membership; keep **Group calls** off if you only want text/media groups.
-
-## Change settings and update
+Useful commands:
 
 ```bash
-loom setup
-loom
+loom                 # Open Node Manager
+loom setup           # Reopen the verified setup wizard
+loom doctor          # Diagnose services and readiness
+loom stop            # Stop the Home Node without deleting data
+loom start           # Start the existing Home Node
 ```
 
-`loom setup` fetches the installation's exact verified source and reopens the
-wizard. Existing choices are defaults. `manual` TURN retains operator-managed
-credentials; configure them in **Calls → Configure TURN**. Invalid existing
-secrets produce an error instead of silent replacement.
+Use **Overview** and **Services** to check readiness. Use **Registrations**
+to approve new accounts when registration is set to `approval`. Use
+**Federation** to inspect fingerprints and approve peers. Use **Calls** to
+configure TURN or group-call media, and **Network & TLS** to diagnose public
+connectivity and certificate expiry.
 
-**Updates** checks the source channel automatically while the manager runs.
-Review and select **Install update** to apply a publisher-approved revision.
-The official installer configures that trusted HTTPS channel and protected
-approval state automatically. Automatic checks do not mean unattended installation;
-existing operator-managed approval policies are preserved. See
-[Node Manager](node-manager.md) and [verified updates](loom-node-update-and-offline.md).
+To connect a client, open `https://YOUR_DOMAIN` from another network and scan
+the QR code or use the connection link. Test sending and receiving messages
+between two physical devices. Test calls on different networks; a healthy
+container or a passing control-plane check does not prove that the provider
+firewall permits media traffic.
 
-For a preview without changing services, download `install.sh` and run
-`bash install.sh --plan`. A non-interactive installation can use:
+## Updating and preserving data
 
-```bash
-bash install.sh --yes --domain chat.example.org --registration approval \
-  --federation trusted --turn auto --video yes --group-calls on --no-manager
-```
+Node Manager checks the configured update channel while it is running.
+A check does not install anything automatically. Review **Updates → Install
+update** to apply a publisher-approved immutable revision.
 
-`chat.example.org` is an example; replace it with your actual domain.
+Rerunning the verified Home Node installer is also supported. Existing
+configuration, `.env` secrets, Node identity and persistent data are preserved
+when the install directory is intact. Never delete Docker volumes as a routine
+troubleshooting step. Keep backups of the database, attachments, Node identity
+and configuration. Do not publish `.env`, database credentials, admin tokens,
+TURN secrets, private keys or recovery phrases.
 
-## If setup stops
-
-| Message or symptom | What to check |
-| --- | --- |
-| `curl: command not found` | Install curl through your distribution's package manager, then retry |
-| Source checksum mismatch | Stop and obtain a fresh bootstrap from the trusted project URL; do not remove verification |
-| No public HTTPS | DNS A/AAAA, CDN proxy, TCP 80/443, and any existing listener |
-| Existing TURN service / port 3478 | Choose `manual` and configure the existing relay; auto setup will not take it over |
-| Messages work but calls do not | TURN/group-media ports in both host and provider firewalls; **Calls** diagnostics |
-| No systemd / unsupported CPU | Use a systemd Linux server with x64 or arm64 |
-| Missing update approval metadata | Rerun the trusted installer once; existing operator policies are retained |
-| PostgreSQL rejects its password | Restore the original `.env` matching retained database volumes; do not delete volumes or generate another identity |
-| Existing volumes but missing `.env` | Restore the original configuration backup before installation can proceed |
-| Module download returns `403 Forbidden` | The selected source is refusing this host. Rerun setup and select Liara or Arvan for an Iran server. Checksums remain mandatory; deleting data will not help |
-| TUI closed | Run `loom`; exiting the manager does not stop the server |
-
-Keep backups of Node identity, database, attachments and configuration. Do not
-post `.env`, media configuration, recovery exports, tokens or raw signaling logs.
-
-For a startup summary without changing services or printing secrets, run
-`sudo loom doctor`. For an older manager without that command, the current
-bootstrap supports `bash install.sh --diagnose` after downloading it from the
-trusted project URL. This does not reset database credentials or recreate identity.
-
-A normal uninstall retains Docker data and saves the matching private reinstall
-configuration under `/opt/loom-backups/config-*`. Keep that backup private and
-restore its `deploy/.env` before reusing retained volumes. Removing backups while
-keeping data is rejected. A previous uninstall cannot retroactively recover
-configuration that was already deleted.
-
-## Local HTTPS and IPv4 addresses
-
-Choose **Local** in the HTTPS menu, or pass `--tls local --domain 192.0.2.24`.
-Replace the example IP with the server address reachable by your devices.
-This mode uses Nginx, generates a 365-day certificate with an explicit DNS/IP
-Subject Alternative Name, and verifies readiness with that exact certificate.
-It makes no ACME request and does not silently fall back from public HTTPS.
-
-The installer prints the SHA256 certificate fingerprint. Transfer only
-`/opt/loom-node/deploy/tls-local/fullchain.pem` to the device through a trusted
-channel. Never transfer `privkey.pem`. In Loom, open server selection, choose
-**Import local HTTPS certificate**, compare the fingerprint with the server,
-and explicitly confirm trust. Restart Loom before connecting. Use **Manage
-local HTTPS trust** to remove a certificate; restart afterwards to release
-existing TLS contexts. Existing older APKs do not have these controls.
-
-Certificate trust does not bypass the Node's signed identity verification.
-Hostname/IP checks, expiry and normal TLS validation remain enabled. Rerunning
-setup preserves the certificate and private key. An expired certificate, a key
-mismatch or a changed hostname causes an error instead of silent regeneration.
-The normal private configuration backup includes local TLS material.
-
-Native media playback, platform browsers and third-party call/media components
-may require additional OS certificate trust; verify them on the target device.
-Public federation peers also need their own explicit trust configuration.
-For a standalone LAN, choose federation **disabled**. MLS text groups do not
-require the group-call media service. Its current setup requires a public IPv4;
-it is not advertised as an offline LAN conferencing server. Direct calls still
-need live connectivity between devices, even when that connectivity is local.
-
-## Automatic TURN
-
-Select **Voice calls → auto** during installation. Setup installs the pinned
-relay image through the selected Docker source, uses the server hostname/IP,
-creates a strong shared secret only if none exists, opens supported host firewall
-ports, configures STUN/TURN on the Node, and checks service readiness. Provider
-firewalls and NAT still need the ports listed above. Keep the shared secret
-private; clients receive short-lived call credentials from the Node.
-
-After installation, **Calls → Set up TURN automatically** runs the same verified
-setup for calls only; it does not rebuild the Node or replace a valid secret.
-**Configure TURN** remains available for an operator-managed external relay.
-An unrelated relay already using port 3478 is not stopped or replaced.
+For manual update recovery and prepared transfers, see
+[updates and offline transfer](loom-node-update-and-offline.md). A source
+bundle is not a complete offline fresh-install bundle; offline deployments
+must also stage every required image and package separately.

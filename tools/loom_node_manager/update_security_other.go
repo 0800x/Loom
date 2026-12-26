@@ -16,3 +16,4 @@ func prepareUnprivilegedDirectory(string, string) error {
 }
 
 func validatePrivilegedHome(string) error { return nil }
+func trustedPreviewChecker() bool { return false }

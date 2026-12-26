@@ -49,9 +49,82 @@ class MainActivity : AudioServiceActivity() {
     private var pendingIncomingNotification: Map<*, *>? = null
     private val ringback = CallRingback()
     private var ongoingCall = false
+    private val earAudio by lazy { LoomEarAudio(applicationContext) }
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        super.onCreate(savedInstanceState)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        val health = getSharedPreferences("loom_health", MODE_PRIVATE)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "loom/music_art").setMethodCallHandler { call, result ->
+            if (call.method != "embedded") {
+                result.notImplemented()
+            } else {
+                val path = call.arguments as? String
+                Thread {
+                    val bytes = runCatching {
+                        val root = java.io.File(cacheDir, "loom_music_library").canonicalFile
+                        val file = java.io.File(requireNotNull(path)).canonicalFile
+                        require(file.parentFile?.parentFile == root && file.name.startsWith("track."))
+                        val reader = android.media.MediaMetadataRetriever()
+                        try {
+                            reader.setDataSource(file.path)
+                            reader.embeddedPicture?.takeIf { it.size in 1..8388608 }
+                        } finally {
+                            reader.release()
+                        }
+                    }.getOrNull()
+                    runOnUiThread { result.success(bytes) }
+                }.start()
+            }
+        }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "loom/health").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "fault" -> {
+                    val code = call.arguments as? Int
+                    if (code != null && code in 0..7) health.edit().putInt("lastFault", code).apply()
+                    result.success(null)
+                }
+                "report" -> {
+                    val am = getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager
+                    val exit = if (Build.VERSION.SDK_INT >= 30) runCatching {
+                        am.getHistoricalProcessExitReasons(packageName, 0, 1).firstOrNull()
+                    }.getOrNull() else null
+                    result.success(mapOf(
+                        "sdk" to Build.VERSION.SDK_INT,
+                        "exitReason" to (if (Build.VERSION.SDK_INT >= 30) exit?.reason ?: -1 else -1),
+                        "signal" to (if (Build.VERSION.SDK_INT >= 30 && exit?.reason == android.app.ApplicationExitInfo.REASON_CRASH_NATIVE) exit.status else -1),
+                        "build" to packageManager.getPackageInfo(packageName, 0).versionCode,
+                        "lastFault" to health.getInt("lastFault", -1),
+                        "lowRam" to (if (am.isLowRamDevice) 1 else 0),
+                        "abi" to listOf("arm64-v8a", "armeabi-v7a", "x86_64").indexOf(Build.SUPPORTED_ABIS.firstOrNull() ?: "")
+                    ))
+                }
+                else -> result.notImplemented()
+            }
+        }
+        runCatching { LoomReleaseJob.schedule(applicationContext) }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "loom/releases").setMethodCallHandler { call, result ->
+            val app = applicationContext
+            when (call.method) {
+                "enabled" -> result.success(LoomReleaseJob.enabled(app))
+                "setEnabled" -> runCatching {
+                    LoomReleaseJob.schedule(app, call.arguments == true)
+                    result.success(null)
+                }.onFailure { result.error("schedule", null, null) }
+                "check" -> kotlin.concurrent.thread {
+                    val checked = runCatching { LoomReleaseJob.latest(app) }
+                    runOnUiThread {
+                        if (checked.isSuccess) result.success(checked.getOrNull())
+                        else result.error("unavailable", null, null)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "loom/maps")
             .setMethodCallHandler(LoomMapLauncher(this)::handle)
         groupLinkChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "loom/group_links").also { channel ->
@@ -193,6 +266,9 @@ class MainActivity : AudioServiceActivity() {
             }
         }
         deliverAction(intent)
+        // Warm-start taps on message notifications must drain too, otherwise
+        // the conversation never opens while the process is already alive.
+        messageNotifications?.consume(intent)
     }
 
     override fun onRequestPermissionsResult(
@@ -204,6 +280,12 @@ class MainActivity : AudioServiceActivity() {
             if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
                 pendingIncomingNotification?.let { showIncomingCall(it) }
             }
+            return
+        }
+        if (requestCode == LoomMessageNotifications.PERMISSION_REQUEST_CODE) {
+            messageNotifications?.onPermissionResult(
+                grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED,
+            )
             return
         }
         if (bleBridge?.onRequestPermissionsResult(requestCode, permissions, grantResults) == true) return
@@ -222,6 +304,7 @@ class MainActivity : AudioServiceActivity() {
     }
 
     override fun onDestroy() {
+        earAudio.update(false, false)
         wallpaperMotion?.stop()
         wallpaperMotionChannel?.setStreamHandler(null)
         wallpaperMotionChannel = null
@@ -318,12 +401,22 @@ class MainActivity : AudioServiceActivity() {
                     val camera = args?.get("cameraActive") as? Boolean ?: video
                     startCallForegroundService(callId, peerName, video, microphone, camera)
                     ongoingCall = true
+                    earAudio.update(false, false)
                     result.success(null)
                 }
                 "stopOngoing" -> {
                     ringback.stop()
                     stopService(Intent(this, CallForegroundService::class.java))
                     ongoingCall = false
+                    earAudio.update(false, false)
+                    result.success(null)
+                }
+                "voicePlayback" -> {
+                    if (!ongoingCall) earAudio.update(call.arguments == true, false)
+                    result.success(null)
+                }
+                "earpieceCall" -> {
+                    if (ongoingCall) earAudio.update(false, call.arguments == true)
                     result.success(null)
                 }
                 "prepareMediaPlayback" -> {

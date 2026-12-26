@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' show FontFeature, ImageFilter;
 
 import 'package:loom_design/loom_design.dart';
 import 'package:flutter/material.dart';
@@ -16,11 +18,294 @@ Duration _motionDuration(BuildContext context, int milliseconds) =>
     ? Duration.zero
     : Duration(milliseconds: milliseconds);
 
-String mediaTime(Duration v) =>
-    '${v.inMinutes}:${(v.inSeconds % 60).toString().padLeft(2, '0')}';
+String mediaTime(Duration v) {
+  final h = v.inHours;
+  final m = v.inMinutes.remainder(60);
+  final s = v.inSeconds.remainder(60).toString().padLeft(2, '0');
+  return h > 0 ? '$h:$m:$s' : '${v.inMinutes}:$s';
+}
+
+/// Seek bar that owns its drag state: while the user drags, position ticks
+/// from the player cannot snap the thumb back, and the decoder only receives
+/// one seek per gesture (on release) instead of one per pixel.
+class _SeekSlider extends StatefulWidget {
+  const _SeekSlider({
+    required this.position,
+    required this.duration,
+    required this.enabled,
+    required this.onSeek,
+  });
+
+  final Duration position;
+  final Duration duration;
+  final bool enabled;
+  final ValueChanged<Duration> onSeek;
+
+  @override
+  State<_SeekSlider> createState() => _SeekSliderState();
+}
+
+class _SeekSliderState extends State<_SeekSlider> {
+  double? _dragValue;
+
+  @override
+  void didUpdateWidget(covariant _SeekSlider oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // A new track invalidates any in-flight drag value.
+    if (oldWidget.duration != widget.duration) {
+      _dragValue = null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final double max = widget.duration.inMilliseconds.toDouble().clamp(
+      1.0,
+      double.infinity,
+    );
+    final double value =
+        (_dragValue ?? widget.position.inMilliseconds.toDouble()).clamp(
+          0.0,
+          max,
+        );
+    return Slider(
+      value: value,
+      max: max,
+      onChanged: widget.enabled ? (v) => setState(() => _dragValue = v) : null,
+      onChangeEnd: widget.enabled
+          ? (v) {
+              widget.onSeek(Duration(milliseconds: v.round()));
+              setState(() => _dragValue = null);
+            }
+          : null,
+    );
+  }
+}
+
+/// A soft circular header action for the fullscreen player's edge buttons.
+class _HeaderAction extends StatelessWidget {
+  const _HeaderAction({
+    required this.tooltip,
+    required this.icon,
+    required this.onTap,
+  });
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final onSurface = Theme.of(context).colorScheme.onSurface;
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: onSurface.withValues(alpha: .09),
+        shape: const CircleBorder(side: BorderSide(color: Colors.transparent)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            width: 42,
+            height: 42,
+            child: Icon(icon, size: 22, color: onSurface.withValues(alpha: .9)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Pill-shaped seek bar for the fullscreen player. Owns its drag state like
+/// [_SeekSlider]: the thumb cannot be snapped back by position ticks and the
+/// decoder receives a single seek per gesture, on release.
+class _PillSeekSlider extends StatefulWidget {
+  const _PillSeekSlider({
+    required this.position,
+    required this.duration,
+    required this.enabled,
+    required this.onSeek,
+  });
+  final Duration position;
+  final Duration duration;
+  final bool enabled;
+  final ValueChanged<Duration> onSeek;
+  @override
+  State<_PillSeekSlider> createState() => _PillSeekSliderState();
+}
+
+class _PillSeekSliderState extends State<_PillSeekSlider> {
+  double? _dragValue;
+  bool _dragging = false;
+
+  @override
+  void didUpdateWidget(covariant _PillSeekSlider oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.duration != widget.duration) _dragValue = null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.loom;
+    final max = widget.duration.inMilliseconds.toDouble().clamp(
+      1.0,
+      double.infinity,
+    );
+    final value = (_dragValue ?? widget.position.inMilliseconds.toDouble())
+        .clamp(0.0, max);
+    final fraction = (value / max).clamp(0.0, 1.0);
+    final onSurface = Theme.of(context).colorScheme.onSurface;
+    return Semantics(
+      label: 'Seek',
+      value: mediaTime(Duration(milliseconds: value.round())),
+      enabled: widget.enabled,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onHorizontalDragStart: widget.enabled
+            ? (details) => setState(() {
+                _dragging = true;
+                _dragValue = value;
+              })
+            : null,
+        onHorizontalDragUpdate: widget.enabled
+            ? (details) => setState(
+                () => _dragValue =
+                    ((_dragValue ?? 0) +
+                            details.delta.dx / (context.size?.width ?? 1) * max)
+                        .clamp(0.0, max),
+              )
+            : null,
+        onHorizontalDragEnd: widget.enabled
+            ? (_) {
+                widget.onSeek(
+                  Duration(milliseconds: (_dragValue ?? 0).round()),
+                );
+                setState(() {
+                  _dragging = false;
+                  _dragValue = null;
+                });
+              }
+            : null,
+        onTapUp: widget.enabled
+            ? (details) {
+                final width = context.size?.width ?? 1;
+                widget.onSeek(
+                  Duration(
+                    milliseconds: (max * details.localPosition.dx / width)
+                        .round(),
+                  ),
+                );
+              }
+            : null,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: SizedBox(
+            height: 14,
+            child: LayoutBuilder(
+              builder: (context, bounds) {
+                final thumb = _dragging ? 18.0 : 13.0;
+                final dx = (bounds.maxWidth - thumb) * fraction;
+                return Stack(
+                  alignment: AlignmentDirectional.centerStart,
+                  clipBehavior: Clip.none,
+                  children: [
+                    // Inactive track.
+                    Container(
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: onSurface.withValues(alpha: .16),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                    // Buffered/active fill.
+                    FractionallySizedBox(
+                      widthFactor: fraction == 0 ? 0.001 : fraction,
+                      child: Container(
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: p.primary,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                    ),
+                    // Thumb.
+                    PositionedDirectional(
+                      start: dx,
+                      child: AnimatedContainer(
+                        duration: _dragging ? Duration.zero : LoomMotion.fast,
+                        width: thumb,
+                        height: thumb,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: p.primary,
+                          border: Border.all(
+                            color: Theme.of(context).colorScheme.surface,
+                            width: 2.5,
+                          ),
+                          boxShadow: _dragging
+                              ? [
+                                  BoxShadow(
+                                    color: p.primary.withValues(alpha: .4),
+                                    blurRadius: 12,
+                                  ),
+                                ]
+                              : [],
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens the fullscreen Now Playing surface. The compact docked bar morphs
+/// from [origin] when one is provided, and the bars hide themselves while the
+/// expanded surface is open (the controller exposes `expanded` for that).
+Future<void> showLoomPlaybackDetails(
+  BuildContext context, {
+  Rect? origin,
+}) async {
+  final playback = LoomPlaybackController.instance;
+  if (playback.expanded) return;
+  playback.setExpanded(true);
+  try {
+    final size = MediaQuery.sizeOf(context);
+    final start =
+        origin ?? Rect.fromLTWH(12, size.height - 92, size.width - 24, 60);
+    final duration = _motionDuration(context, 260);
+    await Navigator.of(context, rootNavigator: true).push<void>(
+      PageRouteBuilder<void>(
+        transitionDuration: duration,
+        reverseTransitionDuration: _motionDuration(context, 220),
+        pageBuilder: (_, _, _) => const _PlaybackDetails(),
+        transitionsBuilder: (_, animation, _, child) {
+          final anchor = Alignment(
+            0,
+            start.center.dy < size.height / 2 ? -1 : 1,
+          );
+          final progress = animation.drive(
+            CurveTween(curve: Curves.easeOutCubic),
+          );
+          return SlideTransition(
+            position: Tween<Offset>(
+              begin: Offset(0, anchor.y),
+              end: Offset.zero,
+            ).animate(progress),
+            child: RepaintBoundary(child: child),
+          );
+        },
+      ),
+    );
+  } finally {
+    playback.setExpanded(false);
+  }
+}
 
 class LoomPlaybackHost extends StatelessWidget {
-  static final _miniPlayerKey = GlobalKey();
   const LoomPlaybackHost({
     required this.child,
     required this.navigatorKey,
@@ -30,176 +315,10 @@ class LoomPlaybackHost extends StatelessWidget {
   final GlobalKey<NavigatorState> navigatorKey;
   @override
   Widget build(BuildContext context) {
-    final playback = LoomPlaybackController.instance;
-    return AnimatedBuilder(
-      animation: playback,
-      builder: (context, _) => Overlay.wrap(
-        child: Column(
-          children: [
-            AnimatedSwitcher(
-              duration: LoomAccessibility.fromContext(context).reduceMotion
-                  ? Duration.zero
-                  : const Duration(milliseconds: 260),
-              transitionBuilder: (child, animation) => SizeTransition(
-                sizeFactor: animation,
-                child: FadeTransition(opacity: animation, child: child),
-              ),
-              child: !playback.visible || !playback.music || playback.expanded
-                  ? const SizedBox.shrink()
-                  : LoomGlassSurface(
-                      liveBackdrop: true,
-                      radius: 0,
-                      child: Material(
-                        color: Colors.transparent,
-                        child: SafeArea(
-                          bottom: false,
-                          child: SizedBox(
-                            key: _miniPlayerKey,
-                            height: 60,
-                            child: Row(
-                              children: [
-                                const SizedBox(width: 8),
-                                if (playback.music)
-                                  _Cover(
-                                    file: playback.artwork,
-                                    size: 42,
-                                    playing: playback.playing,
-                                  ),
-                                IconButton(
-                                  tooltip: tr(
-                                    context,
-                                    playback.playing ? 'Pause' : 'Play',
-                                    playback.playing ? 'مکث' : 'پخش',
-                                  ),
-                                  onPressed: playback.loading
-                                      ? null
-                                      : playback.toggle,
-                                  icon: playback.loading
-                                      ? const SizedBox(
-                                          width: 20,
-                                          height: 20,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                          ),
-                                        )
-                                      : Icon(
-                                          playback.playing
-                                              ? LoomIcons.pause_rounded
-                                              : LoomIcons.play_arrow_rounded,
-                                        ),
-                                ),
-                                Expanded(
-                                  child: InkWell(
-                                    onTap: () async {
-                                      final navigator =
-                                          navigatorKey.currentState;
-                                      if (navigator == null) return;
-                                      if (playback.expanded) return;
-                                      final origin = LoomOrigin.of(
-                                        _miniPlayerKey.currentContext,
-                                      );
-                                      playback.setExpanded(true);
-                                      try {
-                                        await showLoomSurface<void>(
-                                          context: navigator.context,
-                                          origin: origin,
-                                          identity: 'music-player',
-                                          fullscreen: true,
-                                          builder: (_) =>
-                                              const _PlaybackDetails(),
-                                        );
-                                      } finally {
-                                        playback.setExpanded(false);
-                                      }
-                                    },
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          playback.title,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: Theme.of(
-                                            context,
-                                          ).textTheme.titleSmall,
-                                        ),
-                                        ValueListenableBuilder<Duration>(
-                                          valueListenable: playback.timeline,
-                                          builder: (context, _, _) => Text(
-                                            playback.error != null
-                                                ? tr(
-                                                    context,
-                                                    'Format unavailable on this device',
-                                                    'فرمت روی این دستگاه پشتیبانی نمی‌شود',
-                                                  )
-                                                : '${playback.subtitle} · ${mediaTime(playback.position)} / ${mediaTime(playback.duration)}',
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: Theme.of(
-                                              context,
-                                            ).textTheme.bodySmall,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                if (playback.music)
-                                  IconButton(
-                                    tooltip: tr(
-                                      context,
-                                      'Next track',
-                                      'آهنگ بعدی',
-                                    ),
-                                    onPressed: () => playback.next(),
-                                    icon: const Icon(
-                                      LoomIcons.skip_next_rounded,
-                                    ),
-                                  )
-                                else
-                                  TextButton(
-                                    onPressed: playback.changeSpeed,
-                                    child: Text('${playback.speed}×'),
-                                  ),
-                                if (Platform.isWindows &&
-                                    MediaQuery.sizeOf(context).width >= 600)
-                                  SizedBox(
-                                    width: 190,
-                                    child: _PlaybackVolumeControl(
-                                      playback: playback,
-                                    ),
-                                  ),
-                                IconButton(
-                                  tooltip: tr(
-                                    context,
-                                    'Close player',
-                                    'بستن پخش‌کننده',
-                                  ),
-                                  onPressed: playback.close,
-                                  icon: const Icon(LoomIcons.close_rounded),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-            ),
-            Expanded(
-              child: MediaQuery.removePadding(
-                context: context,
-                removeTop:
-                    playback.visible && playback.music && !playback.expanded,
-                child: child,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    // The compact player bar docks inside the messenger shell (above the
+    // bottom navigation and the composer); the fullscreen surface opens over
+    // the navigator. The host only provides the global overlay scaffolding.
+    return Overlay.wrap(child: child);
   }
 }
 
@@ -269,6 +388,7 @@ class LoomAudioTile extends StatelessWidget {
     this.foreground,
     this.music = false,
     this.compact = false,
+    this.embedded = false,
     this.artworkBytes,
     super.key,
   });
@@ -278,11 +398,11 @@ class LoomAudioTile extends StatelessWidget {
   final List<double> waveform;
   final Duration? duration;
   final Color? foreground;
-  final bool music, compact;
+  final bool music, compact, embedded;
   final Uint8List? artworkBytes;
   @override
   Widget build(BuildContext context) {
-    final p = music && sourceId != null
+    final p = music
         ? LoomPlaybackController.instance
         : LoomPlaybackController.voice;
     final color = foreground ?? context.loom.textPrimary;
@@ -292,27 +412,42 @@ class LoomAudioTile extends StatelessWidget {
       sourceId: sourceId,
       builder: (context) {
         final active = p.isSource(file, id: sourceId);
-        final progress = active && p.duration.inMilliseconds > 0
-            ? (p.position.inMilliseconds / p.duration.inMilliseconds).clamp(
+        final track = p.track(sourceId ?? '');
+        // Message metadata is available before the decoder finishes probing the
+        // file. Use it as a duration fallback so music progress does not sit at
+        // zero while the player is already advancing its position.
+        final totalDuration = p.duration > Duration.zero
+            ? p.duration
+            : duration ?? Duration.zero;
+        final progress = active && totalDuration.inMilliseconds > 0
+            ? (p.position.inMilliseconds / totalDuration.inMilliseconds).clamp(
                 0.0,
                 1.0,
               )
             : 0.0;
-        final track = p.track(sourceId ?? '');
         final elapsed = active ? p.position : duration ?? Duration.zero;
+        final playSize = music && !embedded ? 36.0 : 44.0;
+        const coverSize = 64.0;
         final play = IconButton(
           tooltip: tr(
             context,
             active && p.playing ? 'Pause' : 'Play',
             active && p.playing ? 'مکث' : 'پخش',
           ),
+          iconSize: music && !embedded ? 20 : 24,
           style: IconButton.styleFrom(
-            foregroundColor: music ? Colors.white : color,
-            backgroundColor: music
-                ? Colors.black.withValues(alpha: .35)
+            foregroundColor: music && !embedded ? Colors.white : color,
+            // A dark player cover gets a bright frosted control; in a chat
+            // bubble, inherit the bubble's own foreground instead of creating
+            // a second high-contrast card treatment.
+            backgroundColor: music && !embedded
+                ? Colors.white.withValues(alpha: .24)
                 : color.withValues(alpha: .12),
-            minimumSize: const Size.square(44),
-            fixedSize: const Size.square(44),
+            // Keep the cover art clean: a stroked halo looked like an extra
+            // selection ring around every music attachment.
+            side: null,
+            minimumSize: Size.square(playSize),
+            fixedSize: Size.square(playSize),
             shape: const CircleBorder(),
           ),
           onPressed: () async {
@@ -331,7 +466,7 @@ class LoomAudioTile extends StatelessWidget {
               id: sourceId,
               subtitle: subtitle,
               waveform: waveform,
-              music: music && sourceId != null,
+              music: music,
             );
           },
           icon: active && p.loading
@@ -394,102 +529,155 @@ class LoomAudioTile extends StatelessWidget {
           active && p.error != null
               ? tr(context, 'Retry playback', 'پخش دوباره')
               : active
-              ? '${mediaTime(elapsed)} / ${mediaTime(p.duration)}'
+              ? '${mediaTime(elapsed)} / ${mediaTime(totalDuration)}'
               : duration != null
               ? mediaTime(elapsed)
               : '',
           textDirection: TextDirection.ltr,
-          style: TextStyle(fontSize: 11, color: color.withValues(alpha: .85)),
+          style: TextStyle(
+            fontSize: 11,
+            color: color.withValues(alpha: .85),
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
         );
-        return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            children: [
-              if (music)
-                SizedBox.square(
-                  dimension: 52,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      if (artworkBytes != null)
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: Image.memory(
-                            artworkBytes!,
-                            width: 52,
-                            height: 52,
-                            cacheWidth: 128,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) =>
-                                const Icon(LoomIcons.music_note_rounded),
-                          ),
-                        )
-                      else
-                        _Cover(
-                          file: track?.artwork,
-                          size: 52,
-                          playing: active && p.playing,
+        // Playback tint animates inside the chat list: own repaint layer.
+        return RepaintBoundary(
+          child: AnimatedContainer(
+            duration: _motionDuration(context, 240),
+            curve: LoomMotion.emphasized,
+            margin: embedded
+                ? EdgeInsets.zero
+                : const EdgeInsets.symmetric(vertical: 4),
+            padding: music && !embedded
+                ? const EdgeInsets.all(12)
+                : EdgeInsets.zero,
+            decoration: music && !embedded
+                ? BoxDecoration(
+                    borderRadius: BorderRadius.circular(18),
+                    gradient: LinearGradient(
+                      begin: AlignmentDirectional.topStart,
+                      end: AlignmentDirectional.bottomEnd,
+                      colors: [
+                        context.loom.primary.withValues(
+                          alpha: active ? .22 : .12,
                         ),
-                      play,
-                    ],
-                  ),
-                )
-              else
-                play,
-              const SizedBox(width: 8),
-              Expanded(
-                child: compact
-                    ? Row(
-                        children: [
-                          Expanded(child: seek),
-                          const SizedBox(width: 6),
-                          time,
-                        ],
-                      )
-                    : Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (music)
-                            Text(
-                              track?.title ?? title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: color,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14,
-                              ),
-                            ),
-                          if (music && (track?.artist ?? subtitle).isNotEmpty)
-                            Text(
-                              track?.artist ?? subtitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: color.withValues(alpha: .8),
-                              ),
-                            ),
-                          seek,
-                          time,
-                        ],
+                        context.loom.surfaceElevated,
+                      ],
+                    ),
+                    border: Border.all(
+                      color: context.loom.primary.withValues(alpha: .18),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: context.loom.shadow.withValues(alpha: .25),
+                        blurRadius: 12,
+                        spreadRadius: -5,
+                        offset: const Offset(0, 4),
                       ),
-              ),
-              if (!music && !compact)
-                TextButton(
-                  style: TextButton.styleFrom(
-                    foregroundColor: color,
-                    minimumSize: const Size(40, 40),
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                  ),
-                  onPressed: active ? p.changeSpeed : null,
-                  child: Text(
-                    '${p.speed}×',
-                    style: const TextStyle(fontSize: 11),
-                  ),
+                    ],
+                  )
+                : null,
+            child: Row(
+              children: [
+                if (music && !embedded)
+                  SizedBox.square(
+                    dimension: coverSize,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        if (artworkBytes != null)
+                          Container(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: .18),
+                              ),
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(14),
+                              child: Image.memory(
+                                artworkBytes!,
+                                width: coverSize,
+                                height: coverSize,
+                                cacheWidth: 160,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) =>
+                                    const Icon(LoomIcons.music_note_rounded),
+                              ),
+                            ),
+                          )
+                        else
+                          _Cover(
+                            file: track?.artwork,
+                            size: coverSize,
+                            playing: active && p.playing,
+                          ),
+                        play,
+                      ],
+                    ),
+                  )
+                else
+                  play,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: compact
+                      ? Row(
+                          children: [
+                            Expanded(child: seek),
+                            const SizedBox(width: 6),
+                            time,
+                          ],
+                        )
+                      : Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (music)
+                              Text(
+                                track?.title ?? title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: color,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13.5,
+                                ),
+                              ),
+                            if (music && (track?.artist ?? subtitle).isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 1),
+                                child: Text(
+                                  track?.artist ?? subtitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: color.withValues(alpha: .75),
+                                  ),
+                                ),
+                              ),
+                            if (music) const SizedBox(height: 7),
+                            seek,
+                            const SizedBox(height: 3),
+                            time,
+                          ],
+                        ),
                 ),
-            ],
+                if (!music && !compact)
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: color,
+                      minimumSize: const Size(40, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                    ),
+                    onPressed: active ? p.changeSpeed : null,
+                    child: Text(
+                      '${p.speed}×',
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                  ),
+              ],
+            ),
           ),
         );
       },
@@ -580,10 +768,102 @@ class _Cover extends StatefulWidget {
   State<_Cover> createState() => _CoverState();
 }
 
+/// Tiny live equalizer shown on the mini-player cover while music plays —
+/// the clearest at-a-glance "sound is coming out" signal, including from
+/// inside a busy chat list.
+class _EqualizerBadge extends StatefulWidget {
+  const _EqualizerBadge({required this.reduceMotion});
+  final bool reduceMotion;
+  @override
+  State<_EqualizerBadge> createState() => _EqualizerBadgeState();
+}
+
+class _EqualizerBadgeState extends State<_EqualizerBadge>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _motion = AnimationController(
+    vsync: this,
+    duration: const Duration(
+      milliseconds: 900,
+    ), // repeating: keep literal period
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.reduceMotion) _motion.repeat();
+  }
+
+  @override
+  void didUpdateWidget(covariant _EqualizerBadge oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.reduceMotion) {
+      _motion.stop();
+    } else if (!_motion.isAnimating) {
+      _motion.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _motion.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 20,
+    height: 20,
+    decoration: BoxDecoration(
+      color: context.loom.primary,
+      shape: BoxShape.circle,
+      border: Border.all(color: context.loom.surfaceElevated, width: 1.5),
+    ),
+    child: RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _motion,
+        builder: (context, _) =>
+            CustomPaint(painter: _EqualizerPainter(progress: _motion.value)),
+      ),
+    ),
+  );
+}
+
+class _EqualizerPainter extends CustomPainter {
+  _EqualizerPainter({required this.progress});
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round;
+    const bars = 3;
+    final midY = size.height / 2;
+    final gap = size.width / (bars + 1);
+    for (var i = 0; i < bars; i++) {
+      final phase = progress * 2 * math.pi + i * .9;
+      final wave = .5 + .5 * math.sin(phase);
+      final half = 1.4 + 3.4 * wave;
+      canvas.drawLine(
+        Offset(gap * (i + 1), midY - half),
+        Offset(gap * (i + 1), midY + half),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_EqualizerPainter oldDelegate) =>
+      oldDelegate.progress != progress;
+}
+
 class _CoverState extends State<_Cover> with SingleTickerProviderStateMixin {
   late final AnimationController _motion = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1800),
+    duration: const Duration(
+      milliseconds: 1800,
+    ), // repeating: keep literal period
   );
   void _update() {
     final animate =
@@ -624,50 +904,53 @@ class _CoverState extends State<_Cover> with SingleTickerProviderStateMixin {
     scale: Tween<double>(
       begin: 1,
       end: 1.035,
-    ).animate(CurvedAnimation(parent: _motion, curve: Curves.easeInOut)),
+    ).animate(CurvedAnimation(parent: _motion, curve: LoomMotion.inOut)),
     child: AnimatedScale(
       scale: playing ? 1 : .94,
       duration: LoomAccessibility.fromContext(context).reduceMotion
           ? Duration.zero
-          : const Duration(milliseconds: 350),
-      curve: Curves.easeOutCubic,
-      child: AnimatedContainer(
-        duration: _motionDuration(context, 350),
-        width: size,
-        height: size,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(size * .16),
-          color: context.loom.surfaceElevated,
-          boxShadow: playing && size > 100
-              ? [
-                  BoxShadow(
-                    color: context.loom.primary.withValues(alpha: .2),
-                    blurRadius: 28,
-                    offset: const Offset(0, 12),
+          : LoomMotion.emphasizedDuration,
+      curve: LoomMotion.standard,
+      // Playing glow animates in-list; boundary sits inside the scaling chrome.
+      child: RepaintBoundary(
+        child: AnimatedContainer(
+          duration: _motionDuration(context, 350),
+          width: size,
+          height: size,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(size * .16),
+            color: context.loom.surfaceElevated,
+            boxShadow: playing && size > 100
+                ? [
+                    BoxShadow(
+                      color: context.loom.primary.withValues(alpha: .2),
+                      blurRadius: 28,
+                      offset: const Offset(0, 12),
+                    ),
+                  ]
+                : [],
+          ),
+          child: AnimatedSwitcher(
+            duration: _motionDuration(context, 240),
+            child: file == null
+                ? Icon(
+                    LoomIcons.music_note_rounded,
+                    size: size * .45,
+                    key: const ValueKey('no-cover'),
+                  )
+                : Image.file(
+                    file!,
+                    key: ValueKey(file!.path),
+                    fit: BoxFit.cover,
+                    width: size,
+                    height: size,
+                    cacheWidth: (size * MediaQuery.devicePixelRatioOf(context))
+                        .round(),
+                    errorBuilder: (_, _, _) =>
+                        Icon(LoomIcons.music_note_rounded, size: size * .45),
                   ),
-                ]
-              : [],
-        ),
-        child: AnimatedSwitcher(
-          duration: _motionDuration(context, 240),
-          child: file == null
-              ? Icon(
-                  LoomIcons.music_note_rounded,
-                  size: size * .45,
-                  key: const ValueKey('no-cover'),
-                )
-              : Image.file(
-                  file!,
-                  key: ValueKey(file!.path),
-                  fit: BoxFit.cover,
-                  width: size,
-                  height: size,
-                  cacheWidth: (size * MediaQuery.devicePixelRatioOf(context))
-                      .round(),
-                  errorBuilder: (_, _, _) =>
-                      Icon(LoomIcons.music_note_rounded, size: size * .45),
-                ),
+          ),
         ),
       ),
     ),
@@ -858,223 +1141,371 @@ class _PlaybackDetails extends StatelessWidget {
         onSave: () => _save(context, p),
       );
     }
-    return LoomPlaybackProgressBuilder(
-      controller: p,
-      builder: (context) => Scaffold(
-        appBar: LoomGlassAppBar(
-          title: Text(tr(context, 'Now playing', 'در حال پخش')),
-        ),
-        body: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, bounds) => SingleChildScrollView(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: bounds.maxHeight),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 12,
+    return ListenableBuilder(
+      listenable: p,
+      builder: (context, _) => Scaffold(
+        backgroundColor: context.loom.background,
+        // The surface route draws its own grabber dead-center at the top, so
+        // the header keeps only edge actions: minimize (left) and queue
+        // (right). No centered title competes with the pull-down handle.
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Ambient backdrop: the artwork blurred behind the controls, like
+            // a Now-playing surface. Falls back to a soft tinted gradient
+            // when the track has no embedded cover.
+            if (p.artwork != null)
+              RepaintBoundary(
+                child: ImageFiltered(
+                  imageFilter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                  child: Transform.scale(
+                    scale: 1.35,
+                    child: Image.file(
+                      p.artwork!,
+                      fit: BoxFit.cover,
+                      gaplessPlayback: true,
+                      cacheWidth: 160,
+                      errorBuilder: (_, _, _) => const SizedBox.expand(),
+                    ),
                   ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _Cover(
-                        file: p.artwork,
-                        size: (bounds.maxHeight * .34)
-                            .clamp(100, 240)
-                            .toDouble(),
-                        playing: p.playing,
-                      ),
-                      const SizedBox(height: 20),
-                      AnimatedSwitcher(
-                        duration: _motionDuration(context, 220),
-                        child: Text(
-                          p.title,
-                          key: ValueKey(p.title),
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        p.subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: context.loom.textSecondary,
-                          fontSize: 14,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      SliderTheme(
-                        data: SliderTheme.of(context).copyWith(
-                          trackHeight: 3,
-                          thumbShape: const RoundSliderThumbShape(
-                            enabledThumbRadius: 6,
-                          ),
-                        ),
-                        child: Slider(
-                          value: p.position.inMilliseconds.toDouble().clamp(
-                            0,
-                            p.duration.inMilliseconds.toDouble().clamp(
-                              1,
-                              double.infinity,
-                            ),
-                          ),
-                          max: p.duration.inMilliseconds.toDouble().clamp(
-                            1,
-                            double.infinity,
-                          ),
-                          onChanged: p.visible
-                              ? (v) => p.seek(Duration(milliseconds: v.round()))
-                              : null,
-                        ),
-                      ),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            mediaTime(p.position),
-                            textDirection: TextDirection.ltr,
-                            style: Theme.of(context).textTheme.labelSmall,
-                          ),
-                          Text(
-                            mediaTime(p.duration),
-                            textDirection: TextDirection.ltr,
-                            style: Theme.of(context).textTheme.labelSmall,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          if (p.music)
-                            IconButton(
-                              tooltip: tr(context, 'Shuffle', 'تصادفی'),
-                              isSelected: p.shuffle,
-                              onPressed: p.toggleShuffle,
-                              icon: const Icon(LoomIcons.shuffle_rounded),
-                            ),
-                          IconButton(
-                            tooltip: tr(context, 'Previous', 'قبلی'),
-                            onPressed: p.music
-                                ? p.previous
-                                : () => p.seek(
-                                    p.position > const Duration(seconds: 10)
-                                        ? p.position -
-                                              const Duration(seconds: 10)
-                                        : Duration.zero,
-                                  ),
-                            icon: Icon(
-                              p.music
-                                  ? LoomIcons.skip_previous_rounded
-                                  : LoomIcons.replay_10_rounded,
-                            ),
-                          ),
-                          IconButton.filled(
-                            key: const ValueKey('full-player-transport'),
-                            iconSize: 36,
-                            style: IconButton.styleFrom(
-                              minimumSize: const Size.square(64),
-                              foregroundColor: context.loom.onPrimary,
-                            ),
-                            tooltip: tr(
-                              context,
-                              p.playing ? 'Pause' : 'Play',
-                              p.playing ? 'مکث' : 'پخش',
-                            ),
-                            onPressed: p.visible && !p.loading
-                                ? p.toggle
-                                : null,
-                            icon: AnimatedSwitcher(
-                              duration: _motionDuration(context, 180),
-                              child: Icon(
-                                p.playing
-                                    ? LoomIcons.pause_rounded
-                                    : LoomIcons.play_arrow_rounded,
-                                key: ValueKey(p.playing),
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: tr(context, 'Next', 'بعدی'),
-                            onPressed: p.music
-                                ? () => p.next()
-                                : () => p.seek(
-                                    p.position + const Duration(seconds: 10),
-                                  ),
-                            icon: Icon(
-                              p.music
-                                  ? LoomIcons.skip_next_rounded
-                                  : LoomIcons.forward_10_rounded,
-                            ),
-                          ),
-                          if (p.music)
-                            IconButton(
-                              tooltip: tr(context, 'Repeat', 'تکرار'),
-                              isSelected: p.repeat != 0,
-                              onPressed: p.cycleRepeat,
-                              icon: Icon(
-                                p.repeat == 2
-                                    ? LoomIcons.repeat_one_rounded
-                                    : LoomIcons.repeat_rounded,
-                              ),
-                            )
-                          else
-                            TextButton(
-                              onPressed: p.changeSpeed,
-                              child: Text('${p.speed}×'),
-                            ),
-                        ],
-                      ),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 360),
-                        child: _PlaybackVolumeControl(playback: p),
-                      ),
-                      if (p.error != null)
-                        Text(
-                          tr(
-                            context,
-                            'Playback unavailable. Choose another file.',
-                            'پخش ممکن نیست؛ فایل دیگری انتخاب کنید.',
-                          ),
-                        ),
-                      const SizedBox(height: 20),
-                      if (p.music)
-                        Wrap(
-                          alignment: WrapAlignment.center,
-                          spacing: 8,
-                          children: [
-                            TextButton.icon(
-                              onPressed: () => _queue(context, p),
-                              icon: const Icon(LoomIcons.queue_music_rounded),
-                              label: Text(
-                                '${tr(context, 'Queue', 'صف پخش')} · ${p.queue.length}',
-                              ),
-                            ),
-                            TextButton.icon(
-                              onPressed: () =>
-                                  _queue(context, p, playlists: true),
-                              icon: const Icon(
-                                LoomIcons.playlist_play_rounded,
-                              ),
-                              label: Text(
-                                tr(context, 'Playlists', 'پلی‌لیست‌ها'),
-                              ),
-                            ),
-                          ],
-                        ),
+                ),
+              )
+            else
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      context.loom.primary.withValues(alpha: .22),
+                      context.loom.surface,
                     ],
                   ),
                 ),
               ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    context.loom.background.withValues(alpha: .58),
+                    context.loom.background.withValues(alpha: .98),
+                  ],
+                ),
+              ),
             ),
-          ),
+            SafeArea(
+              child: LayoutBuilder(
+                builder: (context, bounds) => SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: bounds.maxHeight),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Row(
+                            children: [
+                              _HeaderAction(
+                                tooltip: tr(context, 'Close', 'بستن'),
+                                icon: LoomIcons.keyboard_arrow_down_rounded,
+                                onTap: () => Navigator.of(context).maybePop(),
+                              ),
+                              Expanded(
+                                child: Center(
+                                  child: Text(
+                                    tr(context, 'Now playing', 'در حال پخش'),
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.titleMedium,
+                                  ),
+                                ),
+                              ),
+
+                              if (p.music)
+                                _HeaderAction(
+                                  tooltip: tr(context, 'Queue', 'صف پخش'),
+                                  icon: LoomIcons.queue_music_rounded,
+                                  onTap: () => _queue(context, p),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          _Cover(
+                            file: p.artwork,
+                            size: math.min(
+                              bounds.maxWidth * .72,
+                              (bounds.maxHeight * .36)
+                                  .clamp(120.0, 340.0)
+                                  .toDouble(),
+                            ),
+                            playing: p.playing,
+                          ),
+                          const SizedBox(height: 26),
+                          AnimatedSwitcher(
+                            duration: _motionDuration(context, 220),
+                            child: Text(
+                              p.title,
+                              key: ValueKey(p.title),
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w700,
+                                height: 1.25,
+                                letterSpacing: -.2,
+                              ),
+                            ),
+                          ),
+                          if (p.subtitle.isNotEmpty) ...[
+                            const SizedBox(height: 5),
+                            Text(
+                              p.subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: context.loom.textSecondary,
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                          if (p.error != null) ...[
+                            const SizedBox(height: 10),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  LoomIcons.error_outline_rounded,
+                                  size: 16,
+                                  color: context.loom.critical,
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    tr(
+                                      context,
+                                      'Playback unavailable. Choose another file.',
+                                      'پخش ممکن نیست؛ فایل دیگری انتخاب کنید.',
+                                    ),
+                                    style: TextStyle(
+                                      color: context.loom.critical,
+                                      fontSize: 12.5,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                          const SizedBox(height: 22),
+                          LoomGlassSurface(
+                            radius: 28,
+                            liveBackdrop: true,
+                            padding: const EdgeInsets.fromLTRB(10, 12, 10, 6),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                ValueListenableBuilder<Duration>(
+                                  valueListenable: p.timeline,
+                                  builder: (context, position, _) => Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      _PillSeekSlider(
+                                        position: position,
+                                        duration: p.duration,
+                                        enabled: p.visible,
+                                        onSeek: p.seek,
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text(
+                                            mediaTime(position),
+                                            textDirection: TextDirection.ltr,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .labelSmall
+                                                ?.copyWith(
+                                                  fontFeatures: [
+                                                    const FontFeature.tabularFigures(),
+                                                  ],
+                                                ),
+                                          ),
+                                          Text(
+                                            mediaTime(p.duration),
+                                            textDirection: TextDirection.ltr,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .labelSmall
+                                                ?.copyWith(
+                                                  fontFeatures: [
+                                                    const FontFeature.tabularFigures(),
+                                                  ],
+                                                ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceEvenly,
+                                  children: [
+                                    if (p.music)
+                                      IconButton(
+                                        tooltip: tr(
+                                          context,
+                                          'Shuffle',
+                                          'تصادفی',
+                                        ),
+                                        isSelected: p.shuffle,
+                                        iconSize: 22,
+                                        visualDensity: VisualDensity.compact,
+                                        onPressed: p.toggleShuffle,
+                                        icon: const Icon(
+                                          LoomIcons.shuffle_rounded,
+                                        ),
+                                      ),
+                                    IconButton(
+                                      tooltip: tr(context, 'Previous', 'قبلی'),
+                                      iconSize: 28,
+                                      visualDensity: VisualDensity.compact,
+                                      onPressed: p.music
+                                          ? p.previous
+                                          : () => p.seek(
+                                              p.position >
+                                                      const Duration(
+                                                        seconds: 10,
+                                                      )
+                                                  ? p.position -
+                                                        const Duration(
+                                                          seconds: 10,
+                                                        )
+                                                  : Duration.zero,
+                                            ),
+                                      icon: Icon(
+                                        p.music
+                                            ? LoomIcons.skip_previous_rounded
+                                            : LoomIcons.replay_10_rounded,
+                                      ),
+                                    ),
+                                    IconButton.filled(
+                                      key: const ValueKey(
+                                        'full-player-transport',
+                                      ),
+                                      iconSize: 34,
+                                      style: IconButton.styleFrom(
+                                        minimumSize: const Size.square(60),
+                                        backgroundColor: context.loom.primary,
+                                        foregroundColor: context.loom.onPrimary,
+                                      ),
+                                      tooltip: tr(
+                                        context,
+                                        p.playing ? 'Pause' : 'Play',
+                                        p.playing ? 'مکث' : 'پخش',
+                                      ),
+                                      onPressed: p.visible && !p.loading
+                                          ? p.toggle
+                                          : null,
+                                      icon: AnimatedSwitcher(
+                                        duration: _motionDuration(context, 180),
+                                        child: Icon(
+                                          p.playing
+                                              ? LoomIcons.pause_rounded
+                                              : LoomIcons.play_arrow_rounded,
+                                          key: ValueKey(p.playing),
+                                        ),
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: tr(context, 'Next', 'بعدی'),
+                                      iconSize: 28,
+                                      visualDensity: VisualDensity.compact,
+                                      onPressed: p.music
+                                          ? () => p.next()
+                                          : () => p.seek(
+                                              p.position +
+                                                  const Duration(seconds: 10),
+                                            ),
+                                      icon: Icon(
+                                        p.music
+                                            ? LoomIcons.skip_next_rounded
+                                            : LoomIcons.forward_10_rounded,
+                                      ),
+                                    ),
+                                    if (p.music)
+                                      IconButton(
+                                        tooltip: tr(context, 'Repeat', 'تکرار'),
+                                        isSelected: p.repeat != 0,
+                                        iconSize: 22,
+                                        visualDensity: VisualDensity.compact,
+                                        onPressed: p.cycleRepeat,
+                                        icon: Icon(
+                                          p.repeat == 2
+                                              ? LoomIcons.repeat_one_rounded
+                                              : LoomIcons.repeat_rounded,
+                                        ),
+                                      )
+                                    else
+                                      TextButton(
+                                        onPressed: p.changeSpeed,
+                                        child: Text('${p.speed}×'),
+                                      ),
+                                  ],
+                                ),
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 360,
+                                  ),
+                                  child: _PlaybackVolumeControl(playback: p),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          if (p.music)
+                            // Wrap: the two chips exceed 320px side by side.
+                            Wrap(
+                              alignment: WrapAlignment.center,
+                              spacing: 8,
+                              children: [
+                                TextButton.icon(
+                                  onPressed: () => _queue(context, p),
+                                  icon: const Icon(
+                                    LoomIcons.queue_music_rounded,
+                                    size: 18,
+                                  ),
+                                  label: Text(
+                                    '${tr(context, 'Queue', 'صف پخش')} · ${p.queue.length}',
+                                  ),
+                                ),
+                                TextButton.icon(
+                                  onPressed: () =>
+                                      _queue(context, p, playlists: true),
+                                  icon: const Icon(
+                                    LoomIcons.playlist_play_rounded,
+                                    size: 18,
+                                  ),
+                                  label: Text(
+                                    tr(context, 'Playlists', 'پلی‌لیست‌ها'),
+                                  ),
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

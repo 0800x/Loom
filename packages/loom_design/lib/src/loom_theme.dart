@@ -6,6 +6,11 @@ import 'loom_interactions.dart';
 
 enum LoomThemeMode { light, dark, oled }
 
+/// Delivery routes. Each route always pairs its color with a distinct
+/// icon/shape so state never relies on color alone.
+enum LoomRouteKind { homeNode, federation, lan, nearby }
+
+/// Ink surfaces with a teal accent and independent route and status colors.
 @immutable
 class LoomPalette extends ThemeExtension<LoomPalette> {
   const LoomPalette({
@@ -26,6 +31,18 @@ class LoomPalette extends ThemeExtension<LoomPalette> {
     required this.info,
     required this.onPrimary,
     required this.shadow,
+    required this.primaryStrong,
+    required this.primaryContainer,
+    required this.onPrimaryContainer,
+    required this.bubbleOutgoing,
+    required this.onBubbleOutgoing,
+    required this.bubbleIncoming,
+    required this.onBubbleIncoming,
+    required this.success,
+    required this.routeNearby,
+    required this.avatarBackgrounds,
+    required this.avatarForegrounds,
+    this.scrim = const Color(0x59000000),
   });
 
   final Color background;
@@ -46,6 +63,61 @@ class LoomPalette extends ThemeExtension<LoomPalette> {
   final Color onPrimary;
   final Color shadow;
 
+  /// Barrier colour for modal routes, menus and popups.
+  final Color scrim;
+
+  /// Green text on tinted green surfaces; links on outgoing bubbles.
+  final Color primaryStrong;
+
+  /// Tonal green container: tonal buttons, selected rail/tab, chips,
+  /// unread divider, focus/selection surfaces.
+  final Color primaryContainer;
+  final Color onPrimaryContainer;
+
+  /// Outgoing message bubble fill and its text color.
+  final Color bubbleOutgoing;
+  final Color onBubbleOutgoing;
+
+  /// Incoming message bubble fill and its text color.
+  final Color bubbleIncoming;
+  final Color onBubbleIncoming;
+
+  /// Status-healthy only; always paired with a check icon.
+  /// Call-accept uses success, decline uses critical.
+  final Color success;
+
+  /// Nearby (store-carry-forward) route color.
+  final Color routeNearby;
+
+  /// Deterministic avatar palette (8 entries, no blue default, no warm
+  /// tones). Index 0 is the profile default avatar.
+  final List<Color> avatarBackgrounds;
+  final List<Color> avatarForegrounds;
+
+  /// Read receipts are brand green (was Telegram blue).
+  Color get readReceipt => primary;
+
+  /// Presence/connectivity is teal, deliberately not green.
+  Color get online => connectivity;
+
+  /// Route color for [kind]; always paired with a distinct icon/shape.
+  Color routeColor(LoomRouteKind kind) => switch (kind) {
+        LoomRouteKind.homeNode => primary,
+        LoomRouteKind.federation => info,
+        LoomRouteKind.lan => connectivity,
+        LoomRouteKind.nearby => routeNearby,
+      };
+
+  /// Deterministic avatar colors from a user id (stable across themes).
+  (Color, Color) avatarColorsFor(String userId) {
+    var hash = 0;
+    for (final unit in userId.codeUnits) {
+      hash = (hash * 31 + unit) & 0x7fffffff;
+    }
+    final index = hash % avatarBackgrounds.length;
+    return (avatarBackgrounds[index], avatarForegrounds[index]);
+  }
+
   @override
   LoomPalette copyWith({
     Color? background,
@@ -65,6 +137,18 @@ class LoomPalette extends ThemeExtension<LoomPalette> {
     Color? info,
     Color? onPrimary,
     Color? shadow,
+    Color? primaryStrong,
+    Color? primaryContainer,
+    Color? onPrimaryContainer,
+    Color? bubbleOutgoing,
+    Color? onBubbleOutgoing,
+    Color? bubbleIncoming,
+    Color? onBubbleIncoming,
+    Color? success,
+    Color? routeNearby,
+    List<Color>? avatarBackgrounds,
+    List<Color>? avatarForegrounds,
+    Color? scrim,
   }) =>
       LoomPalette(
         background: background ?? this.background,
@@ -84,6 +168,18 @@ class LoomPalette extends ThemeExtension<LoomPalette> {
         info: info ?? this.info,
         onPrimary: onPrimary ?? this.onPrimary,
         shadow: shadow ?? this.shadow,
+        primaryStrong: primaryStrong ?? this.primaryStrong,
+        primaryContainer: primaryContainer ?? this.primaryContainer,
+        onPrimaryContainer: onPrimaryContainer ?? this.onPrimaryContainer,
+        bubbleOutgoing: bubbleOutgoing ?? this.bubbleOutgoing,
+        onBubbleOutgoing: onBubbleOutgoing ?? this.onBubbleOutgoing,
+        bubbleIncoming: bubbleIncoming ?? this.bubbleIncoming,
+        onBubbleIncoming: onBubbleIncoming ?? this.onBubbleIncoming,
+        success: success ?? this.success,
+        routeNearby: routeNearby ?? this.routeNearby,
+        avatarBackgrounds: avatarBackgrounds ?? this.avatarBackgrounds,
+        avatarForegrounds: avatarForegrounds ?? this.avatarForegrounds,
+        scrim: scrim ?? this.scrim,
       );
 
   @override
@@ -92,6 +188,9 @@ class LoomPalette extends ThemeExtension<LoomPalette> {
       return this;
     }
     Color c(Color a, Color b) => Color.lerp(a, b, t)!;
+    List<Color> lerpList(List<Color> a, List<Color> b) => [
+          for (var i = 0; i < a.length; i++) c(a[i], b[i]),
+        ];
     return LoomPalette(
       background: c(background, other.background),
       surface: c(surface, other.surface),
@@ -110,105 +209,209 @@ class LoomPalette extends ThemeExtension<LoomPalette> {
       info: c(info, other.info),
       onPrimary: c(onPrimary, other.onPrimary),
       shadow: c(shadow, other.shadow),
+      primaryStrong: c(primaryStrong, other.primaryStrong),
+      primaryContainer: c(primaryContainer, other.primaryContainer),
+      onPrimaryContainer: c(onPrimaryContainer, other.onPrimaryContainer),
+      bubbleOutgoing: c(bubbleOutgoing, other.bubbleOutgoing),
+      onBubbleOutgoing: c(onBubbleOutgoing, other.onBubbleOutgoing),
+      bubbleIncoming: c(bubbleIncoming, other.bubbleIncoming),
+      onBubbleIncoming: c(onBubbleIncoming, other.onBubbleIncoming),
+      success: c(success, other.success),
+      routeNearby: c(routeNearby, other.routeNearby),
+      avatarBackgrounds: lerpList(avatarBackgrounds, other.avatarBackgrounds),
+      avatarForegrounds: lerpList(avatarForegrounds, other.avatarForegrounds),
+      scrim: c(scrim, other.scrim),
     );
   }
 }
 
 abstract final class LoomTheme {
+  // White + emerald. White dominates light surfaces; emerald is the only
+  // brand color. Dark/OLED use green-tinted neutrals.
   static const LoomPalette _light = LoomPalette(
-    background: Color(0xFFF7F3F0),
+    background: Color(0xFFF4F7FA),
     surface: Color(0xFFFFFFFF),
-    surfaceMuted: Color(0xFFEEE7E2),
-    surfaceElevated: Color(0xFFFCF8F5),
-    textPrimary: Color(0xFF2D2522),
-    textSecondary: Color(0xFF756660),
-    textMuted: Color(0xFF7B6D66),
-    border: Color(0x16111C2D),
-    borderStrong: Color(0x2A111C2D),
-    primary: Color(0xFFA8422C),
-    secondary: Color(0xFF88684F),
-    connectivity: Color(0xFF087E63),
-    warning: Color(0xFFB97B20),
-    critical: Color(0xFFBC4E5C),
-    info: Color(0xFF8B604E),
+    surfaceMuted: Color(0xFFECF2F6),
+    surfaceElevated: Color(0xFFFFFFFF),
+    textPrimary: Color(0xFF101814),
+    textSecondary: Color(0xFF44576A),
+    textMuted: Color(0xFF58697A),
+    border: Color(0x1A101814),
+    borderStrong: Color(0x33101814),
+    primary: Color(0xFF007482),
+    secondary: Color(0xFF205B71),
+    connectivity: Color(0xFF0E7C95),
+    warning: Color(0xFF9A5B00),
+    critical: Color(0xFFC2413B),
+    info: Color(0xFF2F5F9E),
     onPrimary: Color(0xFFFFFFFF),
-    shadow: Color(0xFF000000),
+    shadow: Color(0xFF0E1A14),
+    scrim: Color(0x520A1410),
+    primaryStrong: Color(0xFF005965),
+    primaryContainer: Color(0xFFD6F3F4),
+    onPrimaryContainer: Color(0xFF063B46),
+    bubbleOutgoing: Color(0xFFCEF3ED),
+    onBubbleOutgoing: Color(0xFF0F1F18),
+    bubbleIncoming: Color(0xFFFFFFFF),
+    onBubbleIncoming: Color(0xFF101814),
+    success: Color(0xFF2E7D4F),
+    routeNearby: Color(0xFF7A5AB8),
+    avatarBackgrounds: [
+      Color(0xFFD6F3F4),
+      Color(0xFFD6EFEF),
+      Color(0xFFE4F1D8),
+      Color(0xFFE6EEF7),
+      Color(0xFFEDE9F6),
+      Color(0xFFF3EFD5),
+      Color(0xFFDFEDE6),
+      Color(0xFFE3F0F3),
+    ],
+    avatarForegrounds: [
+      Color(0xFF005965),
+      Color(0xFF0B6B78),
+      Color(0xFF4B6B1F),
+      Color(0xFF2F5F9E),
+      Color(0xFF5B4A8A),
+      Color(0xFF7A6416),
+      Color(0xFF2F5F4C),
+      Color(0xFF1F5E70),
+    ],
   );
 
+  // Green-tinted charcoal. Glass surfaces gain their depth from the
+  // low-luminance background underneath.
   static const LoomPalette _dark = LoomPalette(
-    background: Color(0xFF111318),
-    surface: Color(0xFF1B1C21),
-    surfaceMuted: Color(0xFF24252A),
-    surfaceElevated: Color(0xFF2C2D32),
-    textPrimary: Color(0xFFF2F5F8),
-    textSecondary: Color(0xFFAAB4C1),
-    textMuted: Color(0xFF94A2B4),
-    border: Color(0x16FFFFFF),
-    borderStrong: Color(0x2BFFFFFF),
-    primary: Color(0xFFF4A28C),
-    secondary: Color(0xFFD8B59A),
-    connectivity: Color(0xFF45D0A5),
-    warning: Color(0xFFD19A4A),
-    critical: Color(0xFFD86672),
-    info: Color(0xFFD4B6A8),
-    onPrimary: Color(0xFF2B1710),
+    background: Color(0xFF091222),
+    surface: Color(0xFF101D2D),
+    surfaceMuted: Color(0xFF192A3C),
+    surfaceElevated: Color(0xFF203348),
+    textPrimary: Color(0xFFEDF4F0),
+    textSecondary: Color(0xFFA6B8AF),
+    textMuted: Color(0xFF99ADBF),
+    border: Color(0x18FFFFFF),
+    borderStrong: Color(0x2EFFFFFF),
+    primary: Color(0xFF52E3D0),
+    secondary: Color(0xFF8DD5F1),
+    connectivity: Color(0xFF4FD1E8),
+    warning: Color(0xFFE5AE4E),
+    critical: Color(0xFFF2736B),
+    info: Color(0xFF8DB4E8),
+    onPrimary: Color(0xFF04221A),
     shadow: Color(0xFF000000),
+    scrim: Color(0x8C040A07),
+    primaryStrong: Color(0xFF85F6E2),
+    primaryContainer: Color(0xFF123744),
+    onPrimaryContainer: Color(0xFFC9F2DF),
+    bubbleOutgoing: Color(0xFF124D59),
+    onBubbleOutgoing: Color(0xFFF0FAF5),
+    bubbleIncoming: Color(0xFF192A3C),
+    onBubbleIncoming: Color(0xFFEDF4F0),
+    success: Color(0xFF6FD39A),
+    routeNearby: Color(0xFFBCA6F0),
+    avatarBackgrounds: [
+      Color(0xFF123744),
+      Color(0xFF123A40),
+      Color(0xFF2B3A14),
+      Color(0xFF1B2E4A),
+      Color(0xFF2E2650),
+      Color(0xFF3A3412),
+      Color(0xFF1E3A30),
+      Color(0xFF153640),
+    ],
+    avatarForegrounds: [
+      Color(0xFF85F6E2),
+      Color(0xFF7FDCE8),
+      Color(0xFFBFE37F),
+      Color(0xFFA9C8F2),
+      Color(0xFFC9BDF0),
+      Color(0xFFEBD680),
+      Color(0xFFA9DEC6),
+      Color(0xFF8FD3E6),
+    ],
   );
 
+  // True black for OLED panels; surfaces stay hairline-separated.
   static const LoomPalette _oled = LoomPalette(
     background: Color(0xFF000000),
-    surface: Color(0xFF0B0B0D),
-    surfaceMuted: Color(0xFF131315),
-    surfaceElevated: Color(0xFF1C1C20),
-    textPrimary: Color(0xFFF4F7FA),
-    textSecondary: Color(0xFFA6B0BD),
-    textMuted: Color(0xFF96A3B4),
-    border: Color(0x18FFFFFF),
-    borderStrong: Color(0x30FFFFFF),
-    primary: Color(0xFFF4A28C),
-    secondary: Color(0xFFD8B59A),
-    connectivity: Color(0xFF45A99D),
-    warning: Color(0xFFD19A4A),
-    critical: Color(0xFFD86672),
-    info: Color(0xFFD4B6A8),
-    onPrimary: Color(0xFF2B1710),
+    surface: Color(0xFF070D13),
+    surfaceMuted: Color(0xFF0E1822),
+    surfaceElevated: Color(0xFF14212D),
+    textPrimary: Color(0xFFF1F7F3),
+    textSecondary: Color(0xFFA9BAB1),
+    textMuted: Color(0xFF96A9BB),
+    border: Color(0x1AFFFFFF),
+    borderStrong: Color(0x32FFFFFF),
+    primary: Color(0xFF52E3D0),
+    secondary: Color(0xFF8DD5F1),
+    connectivity: Color(0xFF4FD1E8),
+    warning: Color(0xFFE5AE4E),
+    critical: Color(0xFFF2736B),
+    info: Color(0xFF8DB4E8),
+    onPrimary: Color(0xFF04221A),
     shadow: Color(0xFF000000),
+    scrim: Color(0x9E000000),
+    primaryStrong: Color(0xFF85F6E2),
+    primaryContainer: Color(0xFF0B2933),
+    onPrimaryContainer: Color(0xFFC9F2DF),
+    bubbleOutgoing: Color(0xFF103E4D),
+    onBubbleOutgoing: Color(0xFFF0FAF5),
+    bubbleIncoming: Color(0xFF111D29),
+    onBubbleIncoming: Color(0xFFF1F7F3),
+    success: Color(0xFF6FD39A),
+    routeNearby: Color(0xFFBCA6F0),
+    avatarBackgrounds: [
+      Color(0xFF123744),
+      Color(0xFF123A40),
+      Color(0xFF2B3A14),
+      Color(0xFF1B2E4A),
+      Color(0xFF2E2650),
+      Color(0xFF3A3412),
+      Color(0xFF1E3A30),
+      Color(0xFF153640),
+    ],
+    avatarForegrounds: [
+      Color(0xFF85F6E2),
+      Color(0xFF7FDCE8),
+      Color(0xFFBFE37F),
+      Color(0xFFA9C8F2),
+      Color(0xFFC9BDF0),
+      Color(0xFFEBD680),
+      Color(0xFFA9DEC6),
+      Color(0xFF8FD3E6),
+    ],
   );
 
+  /// The midnight palette as data, for surfaces that stay intentionally dark
+  /// regardless of the active theme (active call stage, media viewers).
+  static LoomPalette get darkPalette => _dark;
+  static LoomPalette get lightPalette => _light;
+  static LoomPalette get oledPalette => _oled;
+
   static ThemeData light({String? fontFamily, Color? accent}) => _build(
-        _accent(_light, Brightness.light, accent),
+        _accent(_light, accent),
         Brightness.light,
         fontFamily: fontFamily,
       );
+
   static ThemeData dark({String? fontFamily, Color? accent}) => _build(
-        _accent(_dark, Brightness.dark, accent),
+        _accent(_dark, accent),
         Brightness.dark,
         fontFamily: fontFamily,
       );
   static ThemeData oled({String? fontFamily, Color? accent}) => _build(
-        _accent(_oled, Brightness.dark, accent),
+        _accent(_oled, accent),
         Brightness.dark,
         fontFamily: fontFamily,
       );
 
-  static LoomPalette _accent(
-    LoomPalette palette,
-    Brightness brightness,
-    Color? accent,
-  ) {
+  /// User accent overrides the primary directly (no fromSeed drift).
+  /// Derived containers keep their palette values so contrast stays
+  /// predictable; only the primary itself follows the accent.
+  static LoomPalette _accent(LoomPalette palette, Color? accent) {
     if (accent == null) {
       return palette;
     }
-    final colors = ColorScheme.fromSeed(
-      seedColor: accent,
-      brightness: brightness,
-    );
-    return palette.copyWith(
-      primary: colors.primary,
-      onPrimary: colors.onPrimary,
-      secondary: colors.secondary,
-      info: colors.tertiary,
-    );
+    return palette.copyWith(primary: accent);
   }
 
   static ThemeData _build(
@@ -221,18 +424,47 @@ abstract final class LoomTheme {
       brightness: brightness,
       fontFamily: fontFamily,
       scaffoldBackgroundColor: p.background,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: p.primary,
+      // Explicit ColorScheme from the palette — no fromSeed drift.
+      colorScheme: ColorScheme(
         brightness: brightness,
-      ).copyWith(
         primary: p.primary,
         onPrimary: p.onPrimary,
+        primaryContainer: p.primaryContainer,
+        onPrimaryContainer: p.onPrimaryContainer,
         secondary: p.secondary,
-        surface: p.surface,
+        onSecondary: p.onPrimary,
+        secondaryContainer: p.secondary.withAlphaFraction(.18),
+        onSecondaryContainer: p.textPrimary,
+        tertiary: p.info,
+        onTertiary: p.onPrimary,
         error: p.critical,
+        onError: p.onPrimary,
+        surface: p.surface,
+        onSurface: p.textPrimary,
+        surfaceContainerHighest: p.surfaceMuted,
+        surfaceContainerHigh: p.surfaceMuted,
+        surfaceContainer: p.surfaceMuted,
+        surfaceContainerLow: p.surface,
+        surfaceContainerLowest: p.surface,
+        onSurfaceVariant: p.textSecondary,
+        outline: p.borderStrong,
+        outlineVariant: p.border,
+        shadow: p.shadow,
+        scrim: p.scrim,
+        inverseSurface: p.textPrimary,
+        onInverseSurface: p.background,
+        inversePrimary: p.primary,
+        surfaceTint: Colors.transparent,
       ),
     );
-    return base.copyWith(
+    // Persian text frequently appears inside English-mode strings (contact
+    // names, message snippets). The platform default family has no
+    // Arabic-script coverage, so Vazirmatn rides along as the first
+    // fallback for every style; the explicit fa family keeps its own chain.
+    final fallback = <String>[if (fontFamily != null) fontFamily, 'Vazirmatn'];
+    TextStyle fb(TextStyle? style) =>
+        style?.copyWith(fontFamilyFallback: fallback) ?? const TextStyle();
+    final themed = base.copyWith(
       extensions: <ThemeExtension<dynamic>>[p],
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
@@ -261,11 +493,32 @@ abstract final class LoomTheme {
           ),
         ),
       ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          minimumSize: const Size(48, 52),
+          backgroundColor: p.primary,
+          foregroundColor: p.onPrimary,
+          disabledBackgroundColor: p.surfaceMuted,
+          disabledForegroundColor: p.textMuted,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(LoomRadii.control),
+          ),
+        ),
+      ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(48, 50),
-          foregroundColor: p.textPrimary,
+          foregroundColor: p.primaryStrong,
           side: BorderSide(color: p.borderStrong),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(LoomRadii.control),
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(LoomSizing.minTouch, LoomSizing.minTouch),
+          foregroundColor: p.primaryStrong,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(LoomRadii.control),
           ),
@@ -280,27 +533,29 @@ abstract final class LoomTheme {
       ),
       textSelectionTheme: TextSelectionThemeData(
         cursorColor: p.primary,
-        selectionColor: p.primary.withAlphaFraction(.22),
+        selectionColor: p.primaryContainer,
         selectionHandleColor: p.primary,
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: p.surfaceElevated,
         contentTextStyle: TextStyle(color: p.textPrimary),
-        actionTextColor: p.primary,
+        actionTextColor: p.primaryStrong,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(LoomRadii.control),
           side: BorderSide(color: p.borderStrong),
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: p.surfaceElevated,
+        backgroundColor: p.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
+        clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(LoomRadii.sheet),
           side: BorderSide(color: p.borderStrong),
         ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
         titleTextStyle: base.textTheme.titleLarge?.copyWith(
           color: p.textPrimary,
           fontSize: LoomTypeScale.title,
@@ -313,7 +568,7 @@ abstract final class LoomTheme {
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: p.surfaceElevated,
+        backgroundColor: p.surface,
         surfaceTintColor: Colors.transparent,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
@@ -321,6 +576,56 @@ abstract final class LoomTheme {
           ),
         ),
         clipBehavior: Clip.antiAlias,
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? p.onPrimary
+              : p.surfaceElevated,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? p.primary
+              : p.borderStrong,
+        ),
+        trackOutlineColor: WidgetStatePropertyAll(p.border),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? p.primary
+              : Colors.transparent,
+        ),
+        checkColor: WidgetStatePropertyAll(p.onPrimary),
+        side: BorderSide(color: p.borderStrong),
+      ),
+      radioTheme: RadioThemeData(
+        fillColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? p.primary
+              : p.textSecondary,
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: p.surfaceMuted,
+        selectedColor: p.primaryContainer,
+        checkmarkColor: p.primaryStrong,
+        side: BorderSide(color: p.border),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(LoomRadii.control),
+        ),
+        labelStyle: base.textTheme.labelMedium?.copyWith(color: p.textPrimary),
+      ),
+      sliderTheme: SliderThemeData(
+        activeTrackColor: p.primary,
+        inactiveTrackColor: p.borderStrong,
+        thumbColor: p.primary,
+        overlayColor: p.primary.withAlphaFraction(.12),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: p.primary,
+        linearTrackColor: p.borderStrong,
+        circularTrackColor: p.border,
       ),
       popupMenuTheme: PopupMenuThemeData(
         color: p.surfaceElevated,
@@ -330,14 +635,6 @@ abstract final class LoomTheme {
           side: BorderSide(color: p.borderStrong),
         ),
         textStyle: base.textTheme.bodyMedium?.copyWith(color: p.textPrimary),
-      ),
-      textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          minimumSize: const Size(LoomSizing.minTouch, LoomSizing.minTouch),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(LoomRadii.control),
-          ),
-        ),
       ),
       dividerColor: p.border,
       dividerTheme: DividerThemeData(
@@ -355,6 +652,10 @@ abstract final class LoomTheme {
                 : SystemUiOverlayStyle.dark)
             .copyWith(
           statusBarColor: Colors.transparent,
+          statusBarIconBrightness: base.brightness == Brightness.light
+              ? Brightness.dark
+              : Brightness.light,
+          statusBarBrightness: base.brightness,
           systemNavigationBarColor: Colors.transparent,
           systemNavigationBarDividerColor: Colors.transparent,
           systemStatusBarContrastEnforced: false,
@@ -366,7 +667,40 @@ abstract final class LoomTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: p.surface,
+        indicatorColor: p.primaryContainer,
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? p.primaryStrong
+                : p.textSecondary,
+          ),
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            color: states.contains(WidgetState.selected)
+                ? p.primaryStrong
+                : p.textSecondary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: p.surface,
+        indicatorColor: p.primaryContainer,
+        selectedIconTheme: IconThemeData(color: p.primaryStrong),
+        unselectedIconTheme: IconThemeData(color: p.textSecondary),
+        selectedLabelTextStyle: TextStyle(color: p.primaryStrong),
+        unselectedLabelTextStyle: TextStyle(color: p.textSecondary),
+      ),
       textTheme: base.textTheme.copyWith(
+        headlineSmall: base.textTheme.headlineSmall?.copyWith(
+          fontSize: 24,
+          height: 1.18,
+          fontWeight: FontWeight.w700,
+          color: p.textPrimary,
+        ),
         headlineMedium: base.textTheme.headlineMedium?.copyWith(
           fontSize: LoomTypeScale.headline,
           height: LoomTypeScale.headlineHeight,
@@ -383,6 +717,18 @@ abstract final class LoomTheme {
           fontSize: LoomTypeScale.title,
           height: LoomTypeScale.titleHeight,
           fontWeight: FontWeight.w600,
+          color: p.textPrimary,
+        ),
+        titleSmall: base.textTheme.titleSmall?.copyWith(
+          fontSize: 15,
+          height: 1.30,
+          fontWeight: FontWeight.w600,
+          color: p.textPrimary,
+        ),
+        labelLarge: base.textTheme.labelLarge?.copyWith(
+          fontSize: 13,
+          height: LoomTypeScale.labelHeight,
+          fontWeight: FontWeight.w700,
           color: p.textPrimary,
         ),
         bodyLarge: base.textTheme.bodyLarge?.copyWith(
@@ -436,11 +782,35 @@ abstract final class LoomTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(LoomRadii.control),
-          borderSide: BorderSide(
-            color: p.primary.withAlphaFraction(LoomOpacity.focusBorder),
-            width: LoomBorders.standard,
-          ),
+          borderSide: BorderSide(color: p.primary, width: LoomBorders.standard),
         ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(LoomRadii.control),
+          borderSide: BorderSide(color: p.critical),
+        ),
+      ),
+    );
+    // The large copyWith above rebuilds its own textTheme; layer the
+    // fallback chain on the finished result so every customized style
+    // (sizes, colors, weights) keeps its overrides AND gains the fallback.
+    final finished = themed.textTheme;
+    return themed.copyWith(
+      textTheme: finished.copyWith(
+        displayLarge: fb(finished.displayLarge),
+        displayMedium: fb(finished.displayMedium),
+        displaySmall: fb(finished.displaySmall),
+        headlineLarge: fb(finished.headlineLarge),
+        headlineMedium: fb(finished.headlineMedium),
+        headlineSmall: fb(finished.headlineSmall),
+        titleLarge: fb(finished.titleLarge),
+        titleMedium: fb(finished.titleMedium),
+        titleSmall: fb(finished.titleSmall),
+        bodyLarge: fb(finished.bodyLarge),
+        bodyMedium: fb(finished.bodyMedium),
+        bodySmall: fb(finished.bodySmall),
+        labelLarge: fb(finished.labelLarge),
+        labelMedium: fb(finished.labelMedium),
+        labelSmall: fb(finished.labelSmall),
       ),
     );
   }

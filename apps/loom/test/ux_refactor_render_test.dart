@@ -9,6 +9,7 @@ import 'package:loom_next/features/home/presentation/messenger_shell.dart';
 import 'package:loom_next/features/messaging/presentation/location_status.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'widget_smoke_test.dart' show host;
 import 'support/ux_evidence.dart';
 
@@ -43,6 +44,7 @@ void main() {
                     themeMode: mode,
                     glassQuality: LoomGlassQuality.high,
                     locale: locale,
+                    localePreference: locale.languageCode,
                     onThemeChanged: (_) {},
                     onGlassQualityChanged: (_) {},
                     onLocaleChanged: (_) {},

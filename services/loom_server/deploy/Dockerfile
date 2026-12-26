@@ -1,5 +1,5 @@
 ARG LOOM_DOCKER_PREFIX=
-FROM ${LOOM_DOCKER_PREFIX}node:22.16.0-bookworm-slim
+FROM ${LOOM_DOCKER_PREFIX}node:22.16.0-bookworm-slim@sha256:048ed02c5fd52e86fda6fbd2f6a76cf0d4492fd6c6fee9e2c463ed5108da0e34
 WORKDIR /app
 COPY package.json package-lock.json ./
 ARG LOOM_NPM_REGISTRY=https://registry.npmjs.org/
@@ -28,7 +28,10 @@ ENV LOOM_CONFIG=/tmp/loom-node.json
 VOLUME ["/app/data"]
 EXPOSE 7483
 ARG LOOM_BUILD_COMMIT=unknown
-LABEL org.opencontainers.image.revision=$LOOM_BUILD_COMMIT
+ARG LOOM_RELEASE_VERSION=unknown
+LABEL org.opencontainers.image.source=https://github.com/0800x/Loom \
+      org.opencontainers.image.revision=$LOOM_BUILD_COMMIT \
+      org.opencontainers.image.version=$LOOM_RELEASE_VERSION
 RUN printf '%s\n' "$LOOM_BUILD_COMMIT" > /app/.loom-build-commit
 USER node
 CMD ["node", "--experimental-strip-types", "src/index.ts"]

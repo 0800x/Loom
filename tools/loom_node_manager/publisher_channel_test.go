@@ -8,6 +8,28 @@ import (
 	"testing"
 )
 
+func TestPublisherChannelDiscovery(t *testing.T) {
+	body := []byte(`[
+		{"tag_name":"preview-0.6.7-111111111111","published_at":"2026-12-19T00:00:00Z"},
+		{"tag_name":"node-manager-0.6.2-aaaaaaaaaaaa","draft":true,"published_at":"2026-12-18T00:00:00Z"},
+		{"tag_name":"node-manager-0.6.1-d004b1d3f0b3","prerelease":true,"published_at":"2026-12-13T00:00:00Z","assets":[{"name":"node-channel.json"}]},
+		{"tag_name":"node-manager-0.6.0-bbbbbbbbbbbb","published_at":"2026-11-08T00:00:00Z"}
+	]`)
+	tag, err := latestNodeTag(body)
+	if err != nil || publisherChannelURL(tag) != "https://github.com/0800x/Loom/releases/download/node-manager-0.6.1-d004b1d3f0b3/node-channel.json" {
+		t.Fatalf("unexpected selection %q: %v", tag, err)
+	}
+	if publisherChannelURL("preview-0.6.7-111111111111") != "" {
+		t.Fatal("client preview selected")
+	}
+	if _, err := latestNodeTag([]byte("[]")); err == nil {
+		t.Fatal("empty channel accepted")
+	}
+	if _, err := parsePublisherRelease([]byte("<html>redirect</html>")); err == nil {
+		t.Fatal("accepted non-JSON")
+	}
+}
+
 func TestPublisherMetadataIsBoundToLoomAndImmutableSource(t *testing.T) {
 	valid := publisherRelease{Schema: 1, Repository: defaultUpdateRepository, Branch: "main", Revision: strings.Repeat("a", 40), SHA256: strings.Repeat("b", 64), Sequence: 2}
 	body, _ := json.Marshal(valid)
@@ -102,5 +124,32 @@ func TestPublisherInstallRecordsPreserveSequenceFloor(t *testing.T) {
 	}
 	if _, err := readPublisherInstall(home); err == nil {
 		t.Fatal("symlinked rollback state was trusted")
+	}
+}
+
+func TestStandaloneManagerDoesNotReinstallCurrentNode(t *testing.T) {
+	commit := strings.Repeat("a", 40)
+	status := updateStatus{PublisherSequence: 11, InstalledCommit: commit, AvailableCommit: commit}
+	if !currentPublisherNode(status, commit) || currentPublisherNode(status, strings.Repeat("b", 40)) {
+		t.Fatal("publisher selection does not match the running node")
+	}
+	status.PublisherSequence = 0
+	if currentPublisherNode(status, commit) {
+		t.Fatal("operator policy must retain its full revision check")
+	}
+}
+
+func TestPublisherPreviewDoesNotOfferItsBaselineAsAnUpgrade(t *testing.T) {
+	oldBuild, oldFlag := buildCommit, previewBuild
+	defer func() { buildCommit, previewBuild = oldBuild, oldFlag }()
+	buildCommit, previewBuild = strings.Repeat("b", 40), "true"
+	base := strings.Repeat("a", 40)
+	status := updateStatus{PublisherSequence: 11, InstalledCommit: base, AvailableCommit: base}
+	if !activePreview(status, buildCommit) || activePreview(status, base) {
+		t.Fatal("only a matching preview pair can suppress the baseline")
+	}
+	status.AvailableCommit = strings.Repeat("c", 40)
+	if activePreview(status, buildCommit) {
+		t.Fatal("a new publisher release must remain available")
 	}
 }

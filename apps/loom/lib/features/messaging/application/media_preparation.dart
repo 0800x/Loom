@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -49,6 +50,37 @@ Uint8List _encodePhoto(({Uint8List bytes, int width, int height}) data) =>
 
 /// Compression precedes encryption. Never replace or delete the user's source.
 class LoomMediaPreparation {
+  /// Portrait media keeps its orientation inside a chat, not only fullscreen.
+  static double displayAspectRatio(Map<String, Object?> media) {
+    final width = media['width'], height = media['height'];
+    if (width is! num ||
+        height is! num ||
+        !width.isFinite ||
+        !height.isFinite ||
+        width <= 0 ||
+        height <= 0) {
+      return 1.3;
+    }
+    final ratio = width / height;
+    return ratio.clamp(.25, 4.0).toDouble();
+  }
+
+  /// Aspect ratio for a video preview box: round thumbnails stay square,
+  /// the decoder's real size wins whenever it is known, and the caller's
+  /// metadata (or the honest 1.3 default) covers the rest.
+  static double videoPreviewAspect({
+    required bool round,
+    double? playerAspect,
+    double fallback = 1.3,
+  }) {
+    if (round) return 1;
+    if (playerAspect != null && playerAspect.isFinite && playerAspect > 0) {
+      return playerAspect;
+    }
+    if (fallback.isFinite && fallback > 0) return fallback;
+    return 1.3;
+  }
+
   static Future<bool> keyboardSticker(File source, String mime) async {
     if (mime == 'image/webp') return true;
     if (mime != 'image/png' || await source.length() > 4 * 1024 * 1024) {
@@ -108,12 +140,91 @@ class LoomMediaPreparation {
         'height': descriptor.height,
         if (_isGif(bytes)) 'animated': true,
         if (_isGif(bytes)) 'mime': 'image/gif',
+        if (bytes.length >= 2 && bytes[0] == 255 && bytes[1] == 216)
+          'mime': 'image/jpeg',
+        if (bytes.length >= 4 &&
+            bytes[0] == 137 &&
+            bytes[1] == 80 &&
+            bytes[2] == 78 &&
+            bytes[3] == 71)
+          'mime': 'image/png',
         if (_isWebP(bytes)) 'mime': 'image/webp',
       };
     } finally {
       descriptor?.dispose();
       buffer?.dispose();
       bytes.fillRange(0, bytes.length, 0);
+    }
+  }
+
+  // Store a fixed-size RGB565 raster inside the encrypted message. A peer
+  // cannot choose decoder dimensions or pass an untrusted compressed stream.
+  static Future<String?> cover(Uint8List bytes) async {
+    ui.Codec? codec;
+    ui.Image? frame;
+    try {
+      codec = await ui.instantiateImageCodec(
+        bytes,
+        targetWidth: 32,
+        targetHeight: 32,
+      );
+      frame = (await codec.getNextFrame()).image;
+      final data = await frame.toByteData(format: ui.ImageByteFormat.rawRgba);
+      if (data == null || data.lengthInBytes != 4096) return null;
+      final packed = ByteData(2048);
+      for (var i = 0; i < 1024; i++) {
+        final j = i * 4;
+        packed.setUint16(
+          i * 2,
+          ((data.getUint8(j) >> 3) << 11) |
+              ((data.getUint8(j + 1) >> 2) << 5) |
+              (data.getUint8(j + 2) >> 3),
+        );
+      }
+      return base64Encode(packed.buffer.asUint8List());
+    } catch (_) {
+      return null;
+    } finally {
+      frame?.dispose();
+      codec?.dispose();
+    }
+  }
+
+  static Uint8List? unpackCover(Object? value) {
+    if (value is! String || value.length != 2732) return null;
+    try {
+      final bytes = base64Decode(value);
+      if (bytes.length != 2048) return null;
+      final data = ByteData.sublistView(bytes);
+      final raster = image.Image(width: 32, height: 32);
+      for (var i = 0; i < 1024; i++) {
+        final pixel = data.getUint16(i * 2);
+        raster.setPixelRgb(
+          i % 32,
+          i ~/ 32,
+          (pixel >> 11) * 255 ~/ 31,
+          ((pixel >> 5) & 63) * 255 ~/ 63,
+          (pixel & 31) * 255 ~/ 31,
+        );
+      }
+      return image.encodePng(raster, level: 1);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  static Future<String?> videoCover(File source) async {
+    if (!(Platform.isAndroid || Platform.isIOS || Platform.isMacOS)) {
+      return null;
+    }
+    try {
+      final bytes = await VideoCompress.getByteThumbnail(
+        source.path,
+        quality: 65,
+      );
+      return bytes == null ? null : await cover(bytes);
+    } catch (_) {
+      return null;
     }
   }
 
@@ -133,7 +244,7 @@ class LoomMediaPreparation {
     if (length <= 0 || length > 256 * 1024 * 1024) {
       throw const FormatException('Media source exceeds processing limit');
     }
-    if (kind == 'audio') {
+    if (kind == 'audio' || kind == 'file') {
       return LoomPreparedMedia(source);
     }
     if (kind == 'video' || kind == 'video_note') {

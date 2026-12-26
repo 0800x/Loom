@@ -1,10 +1,87 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:loom_models/loom_models.dart';
 import 'package:loom_storage/loom_storage.dart';
+import 'package:sqlite3/sqlite3.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test(
+    'a SQLCipher export missing its version retains conversations across two opens',
+    () {
+      final dir = Directory.systemTemp.createTempSync('loom-export');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final path = '${dir.path}/messages.db';
+      var store = LoomMessagingStore.openFile(path);
+      store.upsertConversation(
+        const LoomConversation(
+          id: 'one',
+          kind: LoomConversationKind.direct,
+          peerAddress: 'peer',
+          updatedOrder: 0,
+          unreadCount: 0,
+          isMuted: false,
+          isPinned: false,
+        ),
+      );
+
+      store.close();
+      sqlite3.open(path)
+        ..execute('PRAGMA user_version = 0')
+        ..dispose();
+      for (var i = 0; i < 2; i++) {
+        store = LoomMessagingStore.openFile(path);
+        expect(store.listConversations().single.id, 'one');
+        store.close();
+      }
+    },
+  );
+  test(
+    'receipt retries survive reopen and confirmed duplicates stay closed',
+    () {
+      final dir = Directory.systemTemp.createTempSync('loom-inbox');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final path = '${dir.path}/messages.db';
+      var store = LoomMessagingStore.openFile(path);
+      store.upsertConversation(
+        const LoomConversation(
+          id: 'one',
+          kind: LoomConversationKind.direct,
+          peerAddress: 'peer',
+          updatedOrder: 0,
+          unreadCount: 0,
+          isMuted: false,
+          isPinned: false,
+        ),
+      );
+      store.putMessage(
+        LoomMessageRecord(
+          id: 'm',
+          clientId: 'c',
+          conversationId: 'one',
+          senderAddress: 'peer',
+          type: LoomMessageType.text,
+          ciphertext: 'opaque',
+          protocolVersion: 'test',
+          createdOrder: 1,
+          createdAt: DateTime.utc(2026),
+          deliveryState: LoomDeliveryState.sent,
+        ),
+      );
+      store.enqueueReceipts(['c', 'c', 'missing', '']);
+      store.close();
+      store = LoomMessagingStore.openFile(path);
+      expect(store.pendingReceipts(), ['c']);
+      store.confirmReceipts(['c']);
+      store.close();
+      store = LoomMessagingStore.openFile(path);
+      addTearDown(store.close);
+      store.enqueueReceipts(['c']);
+      expect(store.pendingReceipts(), isEmpty);
+    },
+  );
+
   test(
     'group preferences persist without storing MLS plaintext in legacy tables',
     () {

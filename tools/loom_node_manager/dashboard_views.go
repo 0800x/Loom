@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"math"
 	"regexp"
-	"time"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -51,6 +51,11 @@ func updateVersionLabel(versionValue, commit string) string {
 
 func updateStateLabel(state string) string {
 	switch state {
+	case "preview_current": return goodStyle.Render("● Latest Linux preview installed")
+	case "preview_available": return warnStyle.Render("● Linux preview ready")
+	case "preview_failed": return badStyle.Render("Linux preview check unavailable")
+	case "preview":
+		return goodStyle.Render("● Preview installed")
 	case "up_to_date":
 		return goodStyle.Render("● Latest version installed")
 	case "update_available":
@@ -144,6 +149,7 @@ func (m dashboardModel) visualOverviewView() string {
 	b.WriteString(section("NETWORK"))
 	b.WriteString(fact("Public URL", d.Network.PublicBaseURL))
 	b.WriteString(fact("TLS expiry", func() string { if m.inner.snapshot.TLS.ExpiresAt.IsZero() { return "—" }; return m.inner.snapshot.TLS.ExpiresAt.Format("2006-01-02") }()))
+	b.WriteString(fact("Certificate renewal", firstNonEmpty(m.inner.snapshot.TLS.RenewalStatus, "Unknown")))
 	b.WriteString(fact("DNS", func() string { if len(m.inner.snapshot.TLS.DNS) == 0 { return "—" }; return strings.Join(m.inner.snapshot.TLS.DNS, ", ") }()))
 	return b.String()
 }
@@ -156,9 +162,9 @@ func (m dashboardModel) visualUpdatesView() string {
 	b.WriteString(fact("Manager build", shortCommit(knownBuildCommit())))
 	b.WriteString(fact("Installed record", shortCommit(m.inner.update.InstalledCommit)))
 	if d := m.inner.snapshot.Diagnostics; d != nil {
-		b.WriteString(fact("Running Node", shortCommit(d.Runtime.BuildCommit)))
+		b.WriteString(fact("Running Node image", shortCommit(d.Runtime.BuildCommit)))
 		if validCommit(d.Runtime.BuildCommit) && validCommit(m.inner.update.InstalledCommit) && !strings.EqualFold(d.Runtime.BuildCommit, m.inner.update.InstalledCommit) {
-			b.WriteString(warnStyle.Render("Manager and Node revisions differ") + "\n")
+			b.WriteString(warnStyle.Render("Manager and Node image revisions differ") + "\n")
 		}
 	}
 	if m.inner.update.AvailableCommit != "" {
@@ -168,11 +174,13 @@ func (m dashboardModel) visualUpdatesView() string {
 	if m.inner.update.AvailableVersion != "" {
 		b.WriteString(fact("Latest manager", m.inner.update.AvailableVersion))
 	}
-	b.WriteString(fact("Repository", m.inner.update.Repository))
-	b.WriteString(fact("Branch", m.inner.update.Branch))
-	b.WriteString(fact("Installation path", m.inner.mgr.home))
-	b.WriteString(fact("Source checkout", firstNonEmpty(m.inner.update.SourceDir, "Remote checkout on install")))
-	b.WriteString(fact("Installation", "Install update (explicit action)"))
+	if strings.HasPrefix(m.inner.update.State, "preview_") {
+		b.WriteString(fact("Channel", "Linux preview · sudo loom update"))
+	} else {
+		b.WriteString(fact("Channel", "Node releases · " + m.inner.update.Repository))
+		if m.inner.update.State == "unavailable" { b.WriteString(fact("Diagnostics", "sudo loom doctor")) }
+	}
+	b.WriteString(fact("Home", m.inner.mgr.home))
 
 	if m.updateBusy && (m.inner.update.State == "checking" || m.inner.update.State == "updating") {
 		progress := m.updateProgress
@@ -183,7 +191,7 @@ func (m dashboardModel) visualUpdatesView() string {
 		b.WriteString(dimStyle.Render("Progress follows real updater milestones and installer steps; Docker rebuilds can still take the longest."))
 	}
 	if m.inner.update.Detail != "" { b.WriteString("\n\n" + dimStyle.Render(m.inner.update.Detail)) }
-	b.WriteString("\n\n" + dimStyle.Render("Update status refreshes automatically every 60 seconds by comparing full commit SHAs. Nothing is installed until you explicitly choose Install update."))
+	b.WriteString("\n\n" + dimStyle.Render("Checks every 60s · Installation is always manual."))
 	return b.String()
 }
 

@@ -174,19 +174,19 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('آنلاین'), findsNothing);
+      // The preview notice sits under the quick actions, visible on load.
+      expect(find.textContaining('روی همین دستگاه'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('عکس و آواتار'),
         200,
-        scrollable:
-            find
-                .descendant(
-                  of: find.byKey(const ValueKey('profile-scroll')),
-                  matching: find.byType(Scrollable),
-                )
-                .first,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const ValueKey('profile-scroll')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
       );
       await tester.pumpAndSettle();
-      expect(find.textContaining('روی همین دستگاه'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

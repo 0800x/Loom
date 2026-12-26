@@ -1,4 +1,5 @@
 import 'live_location_projection.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
@@ -7,6 +8,8 @@ import 'dart:typed_data';
 import 'package:geolocator/geolocator.dart';
 
 import 'message_content.dart';
+import 'message_fold.dart';
+import 'search_preferences.dart';
 import '../../groups/application/groups_controller.dart';
 import 'encrypted_media.dart';
 import 'media_preparation.dart';
@@ -24,10 +27,14 @@ import 'package:loom_transport/loom_transport.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../accounts/application/account_workspace.dart';
+
 import '../../connectivity/application/lan_resilience_controller.dart';
 import '../../onboarding/application/onboarding_controller.dart';
 import 'legacy_dtn_mailbox.dart';
+import '../../../app/safe_diagnostics.dart';
 import 'offline_device_directory_cache.dart';
+import '../../../app/connection_errors.dart';
 
 typedef LoomNearbyOpaqueMessageSender =
     Future<void> Function({
@@ -111,19 +118,66 @@ class LoomVisibleMessage {
   const LoomVisibleMessage({
     required this.record,
     required String text,
-    required this.readable,
-  }) : _plaintext = text;
+    required bool readable,
+  }) : _plaintext = text,
+       _authenticated = readable;
 
   final LoomMessageRecord record;
   final String _plaintext;
   // Weak keys retain decoded content only as long as this readable snapshot.
   // Lock/logout clears the snapshots; no durable plaintext cache is introduced.
   static final _decoded = Expando<LoomMessageContent>();
-  LoomMessageContent get content => readable
-      ? (_decoded[this] ??= LoomMessageContent.decode(_plaintext))
+  final bool _authenticated;
+  static const _invalid = LoomMessageContent(text: 'Invalid message format');
+  LoomMessageContent _parse() {
+    try {
+      return LoomMessageContent.decode(_plaintext);
+    } on FormatException {
+      LoomDiagnostics.count(LoomFault.document);
+      return _invalid;
+    } on TypeError {
+      LoomDiagnostics.count(LoomFault.document);
+      return _invalid;
+    } on StackOverflowError {
+      LoomDiagnostics.count(LoomFault.document);
+      return _invalid;
+    }
+  }
+
+  LoomMessageContent get content => _authenticated
+      ? (_decoded[this] ??= _parse())
       : const LoomMessageContent();
-  String get text => readable ? content.preview : _plaintext;
-  final bool readable;
+  bool get readable => _authenticated && !identical(content, _invalid);
+  String get text => _authenticated ? content.preview : _plaintext;
+
+  /// Keep the anchor's list identity and the complete authenticated document.
+  /// The public text getter is a lossy preview for lists and search.
+  LoomVisibleMessage withContentOf(LoomVisibleMessage update) =>
+      LoomVisibleMessage(
+        record: record,
+        text: update._plaintext,
+        readable: update.readable,
+      );
+}
+
+bool loomAcceptTyping({
+  required DateTime now,
+  required DateTime sentAt,
+  required String sender,
+  required String? ownId,
+  LoomPeerPresence? presence,
+}) {
+  if (ownId == null ||
+      ownId.isEmpty ||
+      sender.isEmpty ||
+      sender.toLowerCase() == ownId.toLowerCase()) {
+    return false;
+  }
+  final age = now.difference(sentAt);
+  if (age.isNegative || age >= const Duration(seconds: 6)) return false;
+  return presence == null ||
+      presence.online ||
+      now.difference(presence.observedAt) >= const Duration(seconds: 45);
 }
 
 /// Owns the durable encrypted message database, Home-Node sync lifecycle and
@@ -233,14 +287,18 @@ class LoomMessagingSessionController extends ChangeNotifier
     _clearPendingMedia();
     _cancelLive();
     visibleMessages = const {};
-    _groupViews.clear();
+    messageFolds = const {};
+    _groupFolds.clear();
+    _typing.clear();
+    _typingSignature = null;
+    _publishTyping();
+    _decryptedTextCache.clear();
     _groupMessageSources.clear();
     notifyListeners();
   }
 
   String? errorMessage;
-  LoomConnectivityState connectivity =
-      LoomConnectivityState.nodeUnreachable;
+  LoomConnectivityState connectivity = LoomConnectivityState.nodeUnreachable;
 
   final Map<String, _PeerSecurityCache> _peerSecurityCache = {};
   final Map<String, String> _peerDisplayNames = {};
@@ -251,6 +309,25 @@ class LoomMessagingSessionController extends ChangeNotifier
   List<LoomDeviceKeyBundle> _ownDevicesCache = const [];
   DateTime? _ownDevicesCachedAt;
   bool _displayNameHydrationRunning = false;
+  Timer? _sendRetry;
+  DateTime? _lastServiceEvidence;
+  void _connected() {
+    final reconnecting =
+        _lastServiceEvidence == null ||
+        status == LoomMessagingSessionStatus.offline;
+    _lastServiceEvidence = DateTime.now().toUtc();
+    if (reconnecting &&
+        pendingSendCount > 0 &&
+        !_disposed &&
+        !LoomAppLock.instance.locked) {
+      _store?.retryPendingSends();
+      _scheduleSendDrain();
+    }
+    status = LoomMessagingSessionStatus.ready;
+    errorMessage = null;
+    connectivity = LoomConnectivityState.online;
+  }
+
   bool _sendDrainRunning = false;
   bool _sendDrainRequested = false;
   Future<void>? _syncFuture;
@@ -263,10 +340,9 @@ class LoomMessagingSessionController extends ChangeNotifier
   String? _activeConversationId;
   String? get activeConversationId => _activeConversationId;
   final _peerPresence = <String, LoomPeerPresence>{};
-  final _deliveryAcknowledged = <String>{};
   Future<void>? _receiptFuture;
   Future<void>? _maintenanceFuture;
-  Future<void>? _catalogueFuture;
+  final syncActivity = ValueNotifier<bool>(false);
   DateTime? _lastDirectoryRefresh;
 
   LoomPeerPresence? presenceFor(String conversationId) =>
@@ -279,6 +355,114 @@ class LoomMessagingSessionController extends ChangeNotifier
   final _loadingHistory = <String>{};
   bool hasOlderMessages(String id) => _moreHistory.contains(id);
   bool loadingOlderMessages(String id) => _loadingHistory.contains(id);
+
+  // Control-fold state: reaction/edit/delete mutations and ephemeral typing.
+  Map<String, Map<String, LoomMessageFold>> messageFolds = const {};
+  final _groupFolds = <String, Map<String, LoomMessageFold>>{};
+  final _typing = <String, Map<String, DateTime>>{};
+  Timer? _typingSweeper;
+  final _lastTypingSent = <String, DateTime>{};
+  final _typingInFlight = <String>{};
+  String? _typingSignature;
+
+  /// Ephemeral typing state published on its own listenable. Typing frames
+  /// used to fan out through the general ChangeNotifier, which rebuilt the
+  /// whole messenger shell several times per second while two people typed
+  /// quickly at each other. The typing chip and conversation rows listen to
+  /// this value directly instead.
+  final ValueNotifier<Map<String, Map<String, DateTime>>> typingPeers =
+      ValueNotifier<Map<String, Map<String, DateTime>>>(const {});
+
+  // Decrypted-text cache keyed by message client id. Every refresh used to
+  // re-decrypt the visible window of every conversation, so each realtime
+  // event (including ephemeral typing frames) cost hundreds of decrypt
+  // operations and read as UI lag. Entries expire so trust/pin changes and
+  // newly imported historical keys are picked up within minutes.
+  static const _decryptCacheTtl = Duration(minutes: 3);
+  static const _decryptCacheLimit = 6000;
+  final _decryptedTextCache = <String, _CachedDecrypt>{};
+  bool _searchEnabled = true;
+  final LoomSearchPreferencesStore _searchPreferences =
+      LoomSearchPreferencesStore();
+  Set<String> _blockedSenders = const {};
+
+  /// Senders currently typing in a conversation, keyed by display label.
+  Map<String, DateTime> typingPeersFor(String id) {
+    final peers = _typing[id];
+    if (peers == null || peers.isEmpty) return const {};
+    final cutoff = DateTime.now().subtract(const Duration(seconds: 6));
+    final fresh = <String, DateTime>{
+      for (final entry in peers.entries)
+        if (entry.value.isAfter(cutoff)) entry.key: entry.value,
+    };
+    if (fresh.length != peers.length) {
+      peers.removeWhere((_, at) => !at.isAfter(cutoff));
+    }
+    return Map.unmodifiable(fresh);
+  }
+
+  void _absorbTyping(
+    String conversationId,
+    Map<String, DateTime> typing,
+    String Function(String sender) labelFor,
+    String? ownId,
+  ) {
+    if (typing.isEmpty) return;
+    final peers = _typing.putIfAbsent(conversationId, () => {});
+    final now = DateTime.now();
+    for (final entry in typing.entries) {
+      // Typing frames expire after six seconds; re-reading an old encrypted
+      // frame from history must never resurrect a stale indicator.
+      if (loomAcceptTyping(
+        now: now,
+        sentAt: entry.value,
+        sender: entry.key,
+        ownId: ownId,
+        presence: presenceFor(conversationId),
+      )) {
+        peers[labelFor(entry.key)] = entry.value;
+      }
+    }
+    _scheduleTypingSweeper();
+    _publishTyping();
+  }
+
+  /// Publishes the typing snapshot only when it actually changed, so the
+  /// typing UI never rebuilds for identical state.
+  void _publishTyping() {
+    final signature = _typing.entries
+        .map(
+          (entry) =>
+              '${entry.key}=${entry.value.entries.map((e) => (e.key, e.value.microsecondsSinceEpoch)).join()}',
+        )
+        .join(';');
+    if (signature == _typingSignature) return;
+    _typingSignature = signature;
+    typingPeers.value = Map.unmodifiable(
+      _typing.map(
+        (conversationId, peers) =>
+            MapEntry(conversationId, Map.unmodifiable(peers)),
+      ),
+    );
+  }
+
+  void _scheduleTypingSweeper() {
+    if (_disposed || _typingSweeper != null) return;
+    _typingSweeper = Timer(const Duration(seconds: 2), () {
+      _typingSweeper = null;
+      if (_disposed) return;
+      final cutoff = DateTime.now().subtract(const Duration(seconds: 6));
+      var changed = false;
+      for (final peers in _typing.values) {
+        final before = peers.length;
+        peers.removeWhere((_, at) => !at.isAfter(cutoff));
+        if (peers.length != before) changed = true;
+      }
+      _typing.removeWhere((_, peers) => peers.isEmpty);
+      if (changed) _publishTyping();
+      if (_typing.isNotEmpty) _scheduleTypingSweeper();
+    });
+  }
 
   Future<void> loadOlderMessages(String id) async {
     if (_disposed ||
@@ -360,20 +544,42 @@ class LoomMessagingSessionController extends ChangeNotifier
       final rows = groups.messages[group.id] ?? const <LoomGroupMessage>[];
       final previous = _groupMessageSources[group.id];
       final sameHistory =
+          identical(previous, rows) ||
           previous != null &&
-          previous.length == rows.length &&
-          List.generate(rows.length, (i) => i).every(
-            (i) =>
-                previous[i].operationId == rows[i].operationId &&
-                previous[i].sequence == rows[i].sequence &&
-                previous[i].location?['at'] == rows[i].location?['at'] &&
-                previous[i].location?['stopped'] ==
-                    rows[i].location?['stopped'],
-          );
+              previous.length == rows.length &&
+              Iterable<int>.generate(rows.length).every(
+                (i) =>
+                    previous[i].operationId == rows[i].operationId &&
+                    previous[i].sequence == rows[i].sequence &&
+                    previous[i].location?['at'] == rows[i].location?['at'] &&
+                    previous[i].location?['stopped'] ==
+                        rows[i].location?['stopped'],
+              );
       if (!sameHistory) {
         _groupMessageSources[group.id] = rows;
+        // Fold group control documents (reactions/edits/deletes/typing) the
+        // same way direct history folds them.
+        final fold = LoomControlFold<LoomGroupMessage>();
+        final displayRows = fold.apply(
+          items: rows,
+          prepare: (m) =>
+              m.control == null ? null : _classifyGroupControl(m.control!),
+          keyOf: (m) => m.operationId,
+          senderOf: (m) => m.senderDeviceId,
+          timeOf: (m) =>
+              m.createdAt ??
+              DateTime.fromMillisecondsSinceEpoch(m.sequence, isUtc: true),
+        );
+        _groupFolds[group.id] = Map.of(fold.folds);
+        _absorbTyping(
+          group.id,
+          fold.typing,
+          groups.senderLabel,
+          groups.ownDeviceId,
+        );
+        final blockedNow = _blockedSenders;
         _groupViews[group.id] = List.unmodifiable(
-          rows.reversed.map((m) {
+          displayRows.reversed.map((m) {
             final member = group.members
                 .where((p) => p.deviceId == m.senderDeviceId)
                 .firstOrNull;
@@ -384,6 +590,10 @@ class LoomMessagingSessionController extends ChangeNotifier
                           ? null
                           : _groupIdentityAddress(member.identityId)) ??
                       '@${m.senderDeviceId}:$home';
+            if (m.senderDeviceId != groups.ownDeviceId &&
+                blockedNow.contains(address.toLowerCase())) {
+              return null; // Hide messages from blocked group members.
+            }
             return LoomVisibleMessage(
               record: LoomMessageRecord(
                 id: m.operationId,
@@ -411,11 +621,14 @@ class LoomMessagingSessionController extends ChangeNotifier
                 attachment: m.attachment,
                 reply: m.reply,
                 location: m.location,
+                forwarded: m.forwarded,
               ).encode(),
               readable: true,
             );
-          }),
+          }).whereType<LoomVisibleMessage>(),
         );
+      } else {
+        _groupFolds.putIfAbsent(group.id, () => const {});
       }
       next[group.id] = _groupViews[group.id] ?? const [];
       final last = rows.lastOrNull;
@@ -442,6 +655,21 @@ class LoomMessagingSessionController extends ChangeNotifier
     });
     conversations = List.unmodifiable(catalogue);
     visibleMessages = Map.unmodifiable(next);
+    // Expose group folds next to direct-history folds for the UI layer.
+    final mergedFolds = Map.of(messageFolds)
+      ..removeWhere((id, _) => _groupFolds.containsKey(id));
+    mergedFolds.addAll(_groupFolds);
+    messageFolds = Map.unmodifiable(mergedFolds);
+  }
+
+  LoomFoldClassification<LoomGroupMessage> _classifyGroupControl(
+    Map<String, Object?> control,
+  ) {
+    final parsed = LoomMessageControl.tryParse(control);
+    if (parsed == null) {
+      return const LoomFoldClassification(hidden: true);
+    }
+    return LoomFoldClassification(control: parsed);
   }
 
   bool canSendToGroup(String id) =>
@@ -576,6 +804,8 @@ class LoomMessagingSessionController extends ChangeNotifier
       if (_disposed) {
         return;
       }
+      if (!identical(client, _homeClient)) return;
+      _connected();
       if (value['available'] == true) {
         _peerPresence[id] = LoomPeerPresence(
           online: value['online'] == true,
@@ -584,6 +814,9 @@ class LoomMessagingSessionController extends ChangeNotifier
             value['lastSeenAt'] as String? ?? '',
           )?.toUtc(),
         );
+        if (value['online'] != true && _typing.remove(id) != null) {
+          _publishTyping();
+        }
         notifyListeners();
       }
     } catch (_) {
@@ -597,33 +830,33 @@ class LoomMessagingSessionController extends ChangeNotifier
     if (_disposed || client == null || own == null) {
       return;
     }
-    final ids = visibleMessages.values
-        .expand((messages) => messages)
-        .where(
-          (m) =>
-              m.readable &&
-              m.record.senderAddress.toLowerCase() != own &&
-              !m.record.id.startsWith('dtn_') &&
-              !_deliveryAcknowledged.contains(m.record.clientId),
-        )
-        .map((m) => m.record.clientId)
-        .take(50)
-        .toList(growable: false);
-    if (ids.isEmpty) {
-      return;
-    }
+    final store = _store;
+    if (store == null || LoomAppLock.instance.locked) return;
     try {
-      await client.acknowledgeReceived(ids);
-      if (!_disposed) {
-        _deliveryAcknowledged.addAll(ids);
+      // Bound the drain. A later sync resumes from disk even if the message
+      // has since scrolled out of the hydrated window.
+      for (var batch = 0; batch < 4; batch++) {
+        final ids = store.pendingReceipts();
+        if (ids.isEmpty) return;
+        await client.acknowledgeReceived(ids);
+        if (_disposed ||
+            !identical(store, _store) ||
+            !identical(client, _homeClient) ||
+            LoomAppLock.instance.locked) {
+          return;
+        }
+        store.confirmReceipts(ids);
+        _connected();
+        notifyIfPresentationChanged();
       }
     } catch (_) {
-      /* Retry from the durable readable inbox on the next sync. */
+      LoomDiagnostics.count(LoomFault.sync);
     }
   }
 
   bool get isSynchronizing => _syncFuture != null;
-  int get pendingSendCount => _disposed ? 0 : (_store?.pendingSendCount ?? 0);
+  int get pendingSendCount =>
+      _disposed ? 0 : (_store?.unconfirmedSendCount ?? 0);
 
   Future<void> markConversationRead(String conversationId) async {
     final ownAddress = onboarding.receipt?.address;
@@ -645,12 +878,7 @@ class LoomMessagingSessionController extends ChangeNotifier
       ownAddress,
       readable.map((m) => m.record.clientId),
     );
-    conversations = _store!
-        .listConversations()
-        .map(_decorateConversation)
-        .toList(growable: false);
-    localConversationStates = _store!.localConversationStates();
-    notifyListeners();
+    _refreshConversationPreferences();
     _scheduleSendDrain();
   }
 
@@ -689,9 +917,135 @@ class LoomMessagingSessionController extends ChangeNotifier
 
   @override
   void notifyListeners() {
-    if (!_disposed) {
-      super.notifyListeners();
+    if (_disposed) {
+      return;
     }
+    // Remember the presentation state this fan-out produced so the periodic
+    // sync heartbeat can skip rebuilding the whole shell when nothing the UI
+    // renders actually changed.
+    _notifiedFingerprint = _presentationFingerprint();
+    super.notifyListeners();
+  }
+
+  /// Cheap signature of everything the messenger shell renders from this
+  /// controller: session status, conversation rows and their unread/pin
+  /// flags, the visible message window per conversation (count, newest and
+  /// oldest order), the delivery states of the newest messages and the
+  /// reaction/edit folds. Typing state is intentionally excluded: it is
+  /// published on [typingPeers] so ephemeral typing frames never rebuild
+  /// the whole shell.
+  String _presentationFingerprint() {
+    final buffer = StringBuffer()
+      ..write(status.name)
+      ..write('|')
+      ..write(connectivity.name)
+      ..write('|')
+      ..write(errorMessage ?? '');
+    for (final conversation in conversations) {
+      buffer
+        ..write('#')
+        ..write(conversation.id)
+        ..write(':')
+        ..write(conversation.updatedOrder)
+        ..write(':')
+        ..write(conversation.unreadCount)
+        ..write(':')
+        ..write(conversation.isMuted ? 1 : 0)
+        ..write(':')
+        ..write(conversation.isPinned ? 1 : 0)
+        ..write(':')
+        ..write(conversation.title ?? '');
+      final messages = visibleMessages[conversation.id];
+      if (messages == null || messages.isEmpty) {
+        continue;
+      }
+      final last = messages.last;
+      buffer
+        ..write(':')
+        ..write(messages.length)
+        ..write(':')
+        ..write(messages.first.record.createdOrder)
+        ..write(':')
+        ..write(last.record.createdOrder)
+        ..write(':')
+        ..write(last.record.clientId);
+      // Live updates retain the anchor, list length and delivery state.
+      for (final item in messages) {
+        buffer
+          ..write('^')
+          ..write(item.record.clientId)
+          ..write(':')
+          ..write(item.record.deliveryState.name)
+          ..write(item.record.transportPath.name)
+          ..write(item.readable);
+        final point = item.content.location;
+        if (point?['session'] != null) {
+          buffer.write((
+            'live',
+            item.record.clientId,
+            point?['at'],
+            point?['stopped'],
+          ));
+        }
+      }
+      final folds = messageFolds[conversation.id];
+      if (folds != null && folds.isNotEmpty) {
+        for (final entry in folds.entries) {
+          final fold = entry.value;
+          buffer
+            ..write('&')
+            ..write(entry.key)
+            ..write(':')
+            ..write(fold.reactions.map((reaction) => reaction.emoji).join(','))
+            ..write(':')
+            ..write(fold.editedText?.length ?? -1)
+            ..write(':')
+            ..write(fold.editedText?.hashCode ?? 0)
+            ..write(':')
+            ..write(fold.deletedForEveryone ? 1 : 0);
+        }
+      }
+    }
+    return buffer.toString();
+  }
+
+  String? _notifiedFingerprint;
+
+  /// Fan out only when the rendered presentation differs from the last
+  /// notification. The 5-second sync heartbeat otherwise triggers two to four
+  /// full messenger-shell rebuilds per minute even with zero new data, which
+  /// reads as periodic stutter on mid-range devices.
+  void notifyIfPresentationChanged() {
+    if (_disposed) {
+      return;
+    }
+    final fingerprint = _presentationFingerprint();
+    if (fingerprint == _notifiedFingerprint) {
+      return;
+    }
+    _notifiedFingerprint = fingerprint;
+    super.notifyListeners();
+  }
+
+  Timer? _realtimeNotifyTimer;
+  bool _realtimeNotifyPending = false;
+
+  /// Coalesces realtime-event fan-out. A burst of events (a fast exchange of
+  /// messages plus delivery receipts) applies immediately but rebuilds the
+  /// shell at most once per interval; ephemeral typing frames do not reach
+  /// this path's signature at all and update [typingPeers] only.
+  void _scheduleRealtimeNotify() {
+    if (_disposed) {
+      return;
+    }
+    _realtimeNotifyPending = true;
+    _realtimeNotifyTimer ??= Timer(const Duration(milliseconds: 120), () {
+      _realtimeNotifyTimer = null;
+      if (_realtimeNotifyPending) {
+        _realtimeNotifyPending = false;
+        notifyIfPresentationChanged();
+      }
+    });
   }
 
   Future<void> retryQueuedMessages() async {
@@ -725,6 +1079,16 @@ class LoomMessagingSessionController extends ChangeNotifier
     errorMessage = null;
     notifyListeners();
     try {
+      // Load the account-scoped local search preference only after the
+      // identity vault is available. If the vault cannot be read, fail closed
+      // and do not create a decrypted search index.
+      _searchEnabled = false;
+      try {
+        _searchEnabled = (await _searchPreferences.load()).enabled;
+      } catch (_) {
+        _searchEnabled = false;
+      }
+
       if (!_cleanedPlaybackCache) {
         _cleanedPlaybackCache = true;
         try {
@@ -749,7 +1113,9 @@ class LoomMessagingSessionController extends ChangeNotifier
           /* A stale playback cache must not block account opening. */
         }
       }
-      final support = await getApplicationSupportDirectory();
+      // Account-aware workspace: the active account's databases live in its
+      // own directory (legacy installs keep the support root).
+      final support = await LoomAccountWorkspace.active();
       if (_disposed) {
         return;
       }
@@ -855,6 +1221,7 @@ class LoomMessagingSessionController extends ChangeNotifier
       final routes = await LoomLanResilienceController().routesForHomeNode(
         trustedNode: trustedNode,
         homeEndpoint: endpoint,
+        homeClient: homeClient,
         accessTokenProvider: tokenProvider,
         deviceProofProvider: deviceProofProvider,
         refreshRejectedToken: onboarding.refreshRejectedToken,
@@ -865,6 +1232,8 @@ class LoomMessagingSessionController extends ChangeNotifier
       final routedClient = LoomRoutedMessagingApi(
         homeNodeId: trustedNode.nodeId,
         routes: routes,
+        policy: const LoomRoutePolicy(preferVerifiedLan: false),
+        sendAttemptBudget: const Duration(seconds: 18),
       );
       _api = routedClient;
       _engine?.dispose();
@@ -878,7 +1247,9 @@ class LoomMessagingSessionController extends ChangeNotifier
       if (_disposed) {
         return;
       }
-      connectivity = routedClient.state;
+      if (routedClient.state == LoomConnectivityState.localNetwork) {
+        connectivity = routedClient.state;
+      }
     } catch (error) {
       if (_disposed) {
         return;
@@ -893,30 +1264,28 @@ class LoomMessagingSessionController extends ChangeNotifier
 
   LoomMessagingApi _withNearbySendFallback(LoomMessagingApi primary) {
     final fallback = _nearbyMessageSender;
-    if (fallback == null) {
-      return primary;
-    }
     return _LoomSendFallbackMessagingApi(
       primary: primary,
-      fallback:
-          ({
-            required conversationId,
-            required clientId,
-            required type,
-            required ciphertext,
-            required protocolVersion,
-            replyToMessageId,
-            metadata = const <String, Object?>{},
-          }) => _persistDtnFallback(
-            fallback: fallback,
-            conversationId: conversationId,
-            clientId: clientId,
-            type: type,
-            ciphertext: ciphertext,
-            protocolVersion: protocolVersion,
-            replyToMessageId: replyToMessageId,
-            metadata: metadata,
-          ),
+      fallback: fallback == null
+          ? null
+          : ({
+              required conversationId,
+              required clientId,
+              required type,
+              required ciphertext,
+              required protocolVersion,
+              replyToMessageId,
+              metadata = const <String, Object?>{},
+            }) => _persistDtnFallback(
+              fallback: fallback,
+              conversationId: conversationId,
+              clientId: clientId,
+              type: type,
+              ciphertext: ciphertext,
+              protocolVersion: protocolVersion,
+              replyToMessageId: replyToMessageId,
+              metadata: metadata,
+            ),
     );
   }
 
@@ -952,9 +1321,7 @@ class LoomMessagingSessionController extends ChangeNotifier
       if (peer.devices.isEmpty) {
         throw StateError('Peer has no active DTN recipient devices');
       }
-      destinationNodeDomain = LoomAddress.parseCanonical(
-        peer.address,
-      ).homeNode;
+      destinationNodeDomain = LoomAddress.parseCanonical(peer.address).homeNode;
       recipientDevices = peer.devices;
     } else {
       throw StateError('DTN fallback is not enabled for this chat type');
@@ -997,12 +1364,20 @@ class LoomMessagingSessionController extends ChangeNotifier
     if (_disposed || _engine == null) {
       return Future<void>.value();
     }
-    return _syncFuture ??= Future<void>.microtask(_synchronize).whenComplete(
-      () {
-        _syncFuture = null;
-        notifyListeners();
-      },
-    );
+    final pending = _syncFuture;
+    if (pending != null) {
+      return pending;
+    }
+    final attempt = _syncFuture = Future<void>.microtask(_synchronize)
+        .whenComplete(() {
+          _syncFuture = null;
+          if (!_disposed) {
+            syncActivity.value = false;
+          }
+          notifyIfPresentationChanged();
+        });
+    syncActivity.value = true;
+    return attempt;
   }
 
   Future<void> _synchronize() async {
@@ -1015,20 +1390,21 @@ class LoomMessagingSessionController extends ChangeNotifier
         status != LoomMessagingSessionStatus.offline) {
       status = LoomMessagingSessionStatus.syncing;
     }
-    notifyListeners();
+    notifyIfPresentationChanged();
     try {
       _rememberStoredConversationTitles();
       // First-contact delivery can create the recipient conversation on the
       // Node before this device has ever searched for the sender. Hydrate the
       // catalogue before applying message events so the local SQLite foreign
       // key (message -> conversation) is always satisfied.
+      _scheduleSendDrain();
       await _refreshConversationCatalogue();
       if (_disposed) {
         return;
       }
-      // A large offline outbox must not block incoming messages and receipts.
-      _scheduleSendDrain();
+
       await engine.synchronize();
+      if (!_disposed) _connected();
       if (_disposed) {
         return;
       }
@@ -1047,16 +1423,14 @@ class LoomMessagingSessionController extends ChangeNotifier
           : LoomConnectivityState.online;
       status = LoomMessagingSessionStatus.ready;
       errorMessage = null;
-      notifyListeners();
+      notifyIfPresentationChanged();
       unawaited(_refreshPresence());
       unawaited(onboarding.synchronizeProfile());
       unawaited(_refreshVisiblePeerProfile());
       _receiptFuture ??= _acknowledgeReadableMessages().whenComplete(
         () => _receiptFuture = null,
       );
-      _catalogueFuture ??= _refreshConversationCatalogue().whenComplete(
-        () => _catalogueFuture = null,
-      );
+
       _maintenanceFuture ??= _maintainInbox().whenComplete(
         () => _maintenanceFuture = null,
       );
@@ -1064,11 +1438,22 @@ class LoomMessagingSessionController extends ChangeNotifier
       if (_disposed) {
         return;
       }
-      await _refreshLocal();
-      status = LoomMessagingSessionStatus.offline;
-      connectivity = LoomConnectivityState.nodeUnreachable;
+      LoomDiagnostics.count(LoomFault.sync);
+      final last = _lastServiceEvidence;
+      if (status == LoomMessagingSessionStatus.syncing ||
+          last == null ||
+          DateTime.now().toUtc().difference(last) >
+              const Duration(seconds: 15)) {
+        status = LoomMessagingSessionStatus.offline;
+        connectivity = LoomConnectivityState.nodeUnreachable;
+      }
       errorMessage = _safeError(error);
-      notifyListeners();
+      try {
+        await _refreshLocal();
+      } catch (_) {
+        LoomDiagnostics.count(LoomFault.localRefresh);
+      }
+      if (!_disposed) notifyIfPresentationChanged();
     }
   }
 
@@ -1076,17 +1461,16 @@ class LoomMessagingSessionController extends ChangeNotifier
     try {
       final api = _api;
       if (api != null) {
-        final remote = await api.fetchConversations();
+        final remote = await api.fetchConversations().timeout(
+          const Duration(seconds: 8),
+        );
         if (_disposed) {
           return;
         }
         for (final conversation in remote) {
           _store?.upsertConversation(_decorateConversation(conversation));
         }
-        await _refreshLocal();
-        if (!_disposed) {
-          notifyListeners();
-        }
+        // Both callers publish one consistent snapshot after applying events.
       }
     } catch (_) {
       // The durable event stream remains usable during a catalogue outage.
@@ -1253,6 +1637,14 @@ class LoomMessagingSessionController extends ChangeNotifier
       _setError('Group E2EE requires MLS and is not enabled yet.');
       return false;
     }
+    final peerAddress = conversation.peerAddress;
+    if (peerAddress != null &&
+        (_store?.isAddressBlocked(peerAddress) ?? false)) {
+      _setError(
+        'This contact is blocked. Unblock them before sending messages.',
+      );
+      return false;
+    }
     try {
       final document =
           content ??
@@ -1288,10 +1680,17 @@ class LoomMessagingSessionController extends ChangeNotifier
       if (_disposed) {
         return false;
       }
-      await _refreshLocal();
+      // The encrypted envelope is durable. Never wait for peer lookup,
+      // history decryption or rendering before attempting transport.
       errorMessage = null;
-      notifyListeners();
+      LoomDiagnostics.send(LoomSendStage.queued);
       _scheduleSendDrain();
+      try {
+        await _refreshLocal();
+      } catch (_) {
+        LoomDiagnostics.count(LoomFault.localRefresh);
+      }
+      if (!_disposed) notifyListeners();
       return true;
     } catch (error) {
       if (_disposed) {
@@ -1304,9 +1703,499 @@ class LoomMessagingSessionController extends ChangeNotifier
     }
   }
 
+  // --- Control operations (reactions, edits, delete-for-everyone) ---------
+
+  String? _ownFoldSender(String conversationId) =>
+      _groups?.groups.any((g) => g.id == conversationId) == true
+      ? _groups!.ownDeviceId
+      : onboarding.receipt?.address;
+
+  Future<bool> _sendControl(
+    String conversationId,
+    LoomMessageControl control,
+  ) async {
+    if (_disposed || LoomAppLock.instance.locked) {
+      return false;
+    }
+    try {
+      if (_groups?.groups.any((g) => g.id == conversationId) == true) {
+        final ok = await _groups!.sendControl(conversationId, control);
+        if (ok && !_disposed) {
+          await _refreshLocal();
+          notifyListeners();
+        }
+        return ok;
+      }
+      final engine = _engine;
+      if (engine == null) {
+        return false;
+      }
+      await engine.queueControl(
+        conversationId: conversationId,
+        control: control.toMap(),
+      );
+      if (_disposed) {
+        return false;
+      }
+      // The encrypted envelope is durable. Never wait for peer lookup,
+      // history decryption or rendering before attempting transport.
+      errorMessage = null;
+      LoomDiagnostics.send(LoomSendStage.queued);
+      _scheduleSendDrain();
+      try {
+        await _refreshLocal();
+      } catch (_) {
+        LoomDiagnostics.count(LoomFault.localRefresh);
+      }
+      if (!_disposed) notifyListeners();
+      return true;
+    } catch (error) {
+      if (_disposed) {
+        return false;
+      }
+      errorMessage = _safeError(error);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// Toggles the caller's own emoji on `target`. Sending the same emoji again
+  /// removes it; a different emoji replaces it.
+  Future<bool> reactToMessage(
+    String conversationId,
+    LoomVisibleMessage target,
+    String emoji,
+  ) async {
+    final trimmed = emoji.trim();
+    if (trimmed.isEmpty || trimmed.length > 24) {
+      return false;
+    }
+    final own = _ownFoldSender(conversationId);
+    if (own == null) {
+      return false;
+    }
+    final current = messageFolds[conversationId]?[target.record.clientId]
+        ?.reactionOf(own)
+        ?.emoji;
+    return _sendControl(
+      conversationId,
+      LoomMessageControl.react(
+        target: target.record.clientId,
+        emoji: current == trimmed ? '' : trimmed,
+      ),
+    );
+  }
+
+  Future<bool> editMessage(
+    String conversationId,
+    LoomVisibleMessage target,
+    String newText,
+  ) async {
+    final text = newText.trim();
+    if (text.isEmpty || text.length > 32000 || !target.readable) {
+      return false;
+    }
+    final own = onboarding.receipt?.address;
+    if (own == null ||
+        target.record.senderAddress.toLowerCase() != own.toLowerCase()) {
+      return false;
+    }
+    return _sendControl(
+      conversationId,
+      LoomMessageControl.edit(target: target.record.clientId, text: text),
+    );
+  }
+
+  Future<bool> deleteMessageForEveryone(
+    String conversationId,
+    LoomVisibleMessage target,
+  ) async {
+    final own = onboarding.receipt?.address;
+    if (own == null ||
+        target.record.senderAddress.toLowerCase() != own.toLowerCase()) {
+      return false;
+    }
+    return _sendControl(
+      conversationId,
+      LoomMessageControl.delete(target: target.record.clientId),
+    );
+  }
+
+  /// Re-sends an existing readable message (text, media or location) into
+  /// another conversation with a forwarded marker. Quote context is dropped;
+  /// attachment URLs/keys are reused so the recipient fetches the same blob.
+  Future<bool> forwardContent(
+    String conversationId,
+    LoomVisibleMessage source,
+  ) async {
+    if (_disposed || LoomAppLock.instance.locked || !source.readable) {
+      return false;
+    }
+    final content = source.content;
+    final document = LoomMessageContent(
+      text: content.text,
+      attachment: content.attachment == null
+          ? null
+          : Map<String, Object?>.from(content.attachment!),
+      location: content.location == null
+          ? null
+          : Map<String, Object?>.from(content.location!),
+      forwarded: true,
+    );
+    if (document.text.trim().isEmpty &&
+        document.attachment == null &&
+        document.location == null) {
+      return false;
+    }
+    try {
+      if (_groups?.groups.any((g) => g.id == conversationId) == true) {
+        final ok = await _groups!.sendContent(conversationId, document);
+        if (ok && !_disposed) {
+          await _refreshLocal();
+          notifyListeners();
+        }
+        return ok;
+      }
+      final engine = _engine;
+      if (engine == null) {
+        return false;
+      }
+      await engine.queueContent(
+        conversationId: conversationId,
+        encodedContent: document.encode(),
+      );
+      if (_disposed) {
+        return false;
+      }
+      // The encrypted envelope is durable. Never wait for peer lookup,
+      // history decryption or rendering before attempting transport.
+      errorMessage = null;
+      LoomDiagnostics.send(LoomSendStage.queued);
+      _scheduleSendDrain();
+      try {
+        await _refreshLocal();
+      } catch (_) {
+        LoomDiagnostics.count(LoomFault.localRefresh);
+      }
+      if (!_disposed) notifyListeners();
+      return true;
+    } catch (error) {
+      if (_disposed) {
+        return false;
+      }
+      errorMessage = _safeError(error);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  // --- Typing indicator ---------------------------------------------------
+
+  /// Ephemeral best-effort typing signal. Throttled per conversation and never
+  /// persisted as conversation history or queued into DTN custody. Group MLS
+  /// transport may retain its encrypted frame in its delivery outbox until receipt.
+  /// No delivery error is surfaced to the user.
+  Future<void> notifyTyping(String conversationId) async {
+    if (_disposed || LoomAppLock.instance.locked) {
+      return;
+    }
+    final now = DateTime.now();
+    final last = _lastTypingSent[conversationId];
+    if (_typingInFlight.contains(conversationId) ||
+        (last != null && now.difference(last) < const Duration(seconds: 5))) {
+      return;
+    }
+    _typingInFlight.add(conversationId);
+    _lastTypingSent[conversationId] = now;
+    try {
+      if (_groups?.groups.any((g) => g.id == conversationId) == true) {
+        await _groups!.sendTyping(conversationId);
+        return;
+      }
+      final api = _api;
+      final receipt = onboarding.receipt;
+      final identity = onboarding.committedIdentity;
+      if (api == null || receipt == null || identity == null) {
+        return;
+      }
+      final envelope = await _encodeText(
+        conversationId: conversationId,
+        plaintext: const LoomMessageContent(
+          control: LoomMessageControl.typing(),
+        ).encode(),
+      );
+      await api.sendOpaqueMessage(
+        conversationId: conversationId,
+        clientId:
+            't-${now.microsecondsSinceEpoch.toRadixString(36)}-${now.hashCode & 0xFFFF}',
+        type: LoomMessageType.system,
+        ciphertext: envelope.ciphertext,
+        protocolVersion: envelope.protocolVersion,
+      );
+    } catch (_) {
+      // Typing is fire-and-forget by design.
+    } finally {
+      _typingInFlight.remove(conversationId);
+    }
+  }
+
+  // --- Blocked contacts ---------------------------------------------------
+
+  Set<String> get blockedPeers => Set.unmodifiable(_blockedSenders);
+
+  bool isPeerBlocked(String? address) =>
+      address != null && _blockedSenders.contains(address.toLowerCase());
+
+  Future<void> blockPeer(String address) async {
+    final normalized = address.trim().toLowerCase();
+    if (normalized.isEmpty || _store == null) {
+      return;
+    }
+    _store!.blockAddress(normalized);
+    _blockedSenders = _store!.blockedAddresses();
+    await refreshLocalMessages();
+  }
+
+  Future<void> unblockPeer(String address) async {
+    if (_store == null) {
+      return;
+    }
+    _store!.unblockAddress(address);
+    _blockedSenders = _store!.blockedAddresses();
+    await refreshLocalMessages();
+  }
+
+  // --- Local search -------------------------------------------------------
+
+  bool get searchEnabled => _searchEnabled;
+
+  /// Literal substring search over the device-local decrypted index plus the
+  /// decrypted in-memory group history. Blocked senders are filtered out.
+  List<({LoomMessageRecord record, String body})> searchLocalMessages(
+    String query, {
+    int limit = 80,
+  }) {
+    if (!_searchEnabled || LoomAppLock.instance.locked) return const [];
+    final needle = query.trim().toLowerCase();
+    if (needle.isEmpty) return const [];
+    final hits = <({LoomMessageRecord record, String body})>[];
+    try {
+      final store = _store;
+      if (store != null) {
+        final blocked = _blockedSenders;
+        hits.addAll(
+          store
+              .searchMessages(query, limit: limit)
+              .where(
+                (hit) =>
+                    !blocked.contains(hit.record.senderAddress.toLowerCase()),
+              ),
+        );
+      }
+    } catch (_) {
+      // An index problem must not take group results down with it.
+    }
+    try {
+      hits.addAll(_searchGroupMessages(needle, limit: limit));
+    } catch (_) {
+      // The in-memory group scan is best-effort by design.
+    }
+    if (hits.length <= 1) return List.unmodifiable(hits);
+    hits.sort((a, b) => b.record.createdAt.compareTo(a.record.createdAt));
+    if (hits.length > limit) hits.removeRange(limit, hits.length);
+    return List.unmodifiable(hits);
+  }
+
+  /// Substring scan over the decrypted group history held in memory. The MLS
+  /// store never receives plaintext, so group bodies cannot join the on-disk
+  /// index; search covers exactly what this session has decrypted.
+  List<({LoomMessageRecord record, String body})> _searchGroupMessages(
+    String needle, {
+    required int limit,
+  }) {
+    final groups = _groups;
+    if (groups == null || needle.isEmpty) return const [];
+    final hits = <({LoomMessageRecord record, String body})>[];
+    for (final group in groups.groups) {
+      final messages = groups.messages[group.id];
+      if (messages == null || messages.isEmpty) continue;
+      for (final message in messages) {
+        final text = message.text;
+        if (text.isEmpty || !text.toLowerCase().contains(needle)) continue;
+        hits.add((
+          record: LoomMessageRecord(
+            id: message.operationId,
+            clientId: message.operationId,
+            conversationId: group.id,
+            senderAddress: message.senderDeviceId,
+            type: LoomMessageType.text,
+            ciphertext: '',
+            protocolVersion: 'loom-group-session-v1',
+            createdOrder: message.sequence,
+            createdAt: message.createdAt ?? DateTime.now(),
+            deliveryState: LoomDeliveryState.read,
+          ),
+          body: text,
+        ));
+        if (hits.length >= limit) return hits;
+      }
+    }
+    return hits;
+  }
+
+  Future<void> setSearchEnabled(bool enabled) async {
+    _searchEnabled = enabled;
+    await _searchPreferences.save(LoomSearchPreferences(enabled: enabled));
+    if (!enabled) {
+      _store?.clearSearchIndex();
+    } else {
+      await buildSearchIndex();
+    }
+  }
+
+  /// Back-fills the device-local search index for conversations whose history
+  /// has not been decrypted on screen yet. Bounded, cancellable and silent.
+  Future<int> buildSearchIndex({int perConversation = 300}) async {
+    final store = _store;
+    final identity = onboarding.committedIdentity;
+    final receipt = onboarding.receipt;
+    if (store == null ||
+        identity == null ||
+        receipt == null ||
+        !_searchEnabled ||
+        LoomAppLock.instance.locked) {
+      return 0;
+    }
+    var indexed = 0;
+    List<String> historicalDeviceIds = const [];
+    try {
+      historicalDeviceIds = await _deviceSecurityCore
+          .historicalAgreementDeviceIds(identityId: identity.identityId);
+    } catch (_) {
+      historicalDeviceIds = const [];
+    }
+    try {
+      for (final conversation in store.listConversations(limit: 500)) {
+        if (_disposed ||
+            LoomAppLock.instance.locked ||
+            (conversation.kind != LoomConversationKind.direct &&
+                conversation.kind != LoomConversationKind.self)) {
+          continue;
+        }
+        LoomMessageRecord? anchor;
+        var highest = store.searchIndexedOrder(conversation.id);
+        var scanned = 0;
+        while (scanned < perConversation) {
+          if (_disposed || LoomAppLock.instance.locked) break;
+          final page = store.listMessages(
+            conversation.id,
+            beforeMessage: anchor,
+            limit: min(100, perConversation - scanned),
+          );
+          if (page.isEmpty) break;
+          anchor = page.last;
+          for (final record in page) {
+            scanned++;
+            if (record.type == LoomMessageType.system ||
+                record.createdOrder <= highest) {
+              continue;
+            }
+            final body = await _decryptRecordPreview(
+              record,
+              conversation,
+              identity,
+              receipt,
+              historicalDeviceIds,
+            );
+            if (body == null || body.trim().isEmpty) continue;
+            try {
+              store.indexSearchableMessage(record, body);
+              indexed++;
+              if (record.createdOrder > highest) {
+                highest = record.createdOrder;
+              }
+            } catch (_) {}
+          }
+          if (page.length < 100) break;
+        }
+        if (highest > 0) {
+          store.setSearchIndexedOrder(conversation.id, highest);
+        }
+      }
+    } catch (_) {
+      // Search back-fill is opportunistic; partial progress is kept.
+    }
+    return indexed;
+  }
+
+  Future<String?> _decryptRecordPreview(
+    LoomMessageRecord record,
+    LoomConversation conversation,
+    LoomIdentityPublic identity,
+    LoomRegistrationReceipt receipt,
+    List<String> historicalDeviceIds,
+  ) async {
+    try {
+      if (conversation.kind == LoomConversationKind.self &&
+          record.protocolVersion == LoomSelfMessageCodec.protocolVersion) {
+        final plaintext = await _selfMessageCodec.decryptText(
+          identityId: identity.identityId,
+          conversationId: conversation.id,
+          envelope: record.ciphertext,
+        );
+        return _searchablePreview(plaintext);
+      }
+      if (conversation.kind == LoomConversationKind.direct &&
+          _directCodec != null &&
+          record.protocolVersion == LoomDirectMessageCodec.protocolVersion) {
+        final header = _directCodec!.inspect(record.ciphertext);
+        var bundle = _knownSenderBundle(
+          header.senderIdentityId,
+          header.senderDeviceId,
+        );
+        bundle ??= (await _resolvePeerSecurity(record.senderAddress)).devices
+            .where((device) => device.deviceId == header.senderDeviceId)
+            .firstOrNull;
+        if (bundle == null) return null;
+        final plaintext = await _decryptDirectTextForLocalHistory(
+          record: record,
+          conversationId: conversation.id,
+          identity: identity,
+          receipt: receipt,
+          senderBundle: bundle,
+          historicalDeviceIds: historicalDeviceIds,
+        );
+        return _searchablePreview(plaintext);
+      }
+    } catch (_) {
+      return null;
+    }
+    return null;
+  }
+
+  String _searchablePreview(String plaintext) {
+    try {
+      if (plaintext.startsWith(LoomMessageContent.prefix)) {
+        return LoomMessageContent.decode(plaintext).preview;
+      }
+    } catch (_) {
+      return '';
+    }
+    return plaintext;
+  }
+
   int get mediaUploadLimit =>
       (onboarding.nodes.selectedLiveInfo?.maxMediaBytes ?? 32 * 1024 * 1024)
           .clamp(1, LoomEncryptedMedia.maxBytes);
+
+  final _transfers =
+      <
+        Object,
+        ({String conversationId, File file, String kind, String caption})
+      >{};
+  Iterable<({String conversationId, File file, String kind, String caption})>
+  transfersFor(String id) =>
+      _transfers.values.where((item) => item.conversationId == id);
 
   Future<bool> sendMedia(
     String conversationId,
@@ -1315,6 +2204,7 @@ class LoomMessagingSessionController extends ChangeNotifier
     String caption = '',
     bool music = false,
     bool sticker = false,
+    bool previewInChat = true,
     List<double> waveform = const [],
     Duration? duration,
     LoomVisibleMessage? reply,
@@ -1324,6 +2214,16 @@ class LoomMessagingSessionController extends ChangeNotifier
         _groups?.groups.any((g) => g.id == conversationId) == true) {
       publishContent = (content) =>
           _groups!.sendContent(conversationId, content);
+    }
+    final transfer = Object();
+    if (previewInChat && !_disposed && !LoomAppLock.instance.locked) {
+      _transfers[transfer] = (
+        conversationId: conversationId,
+        file: source,
+        kind: kind,
+        caption: caption,
+      );
+      notifyListeners();
     }
     File? encryptedFile;
     Uint8List? clear;
@@ -1367,7 +2267,19 @@ class LoomMessagingSessionController extends ChangeNotifier
           throw const FormatException('Recording too short');
         }
       }
+      String? cover;
+      if (kind == 'video' || kind == 'video_note') {
+        cover = await LoomMediaPreparation.videoCover(source);
+      } else if (kind == 'audio' && music) {
+        try {
+          final art = (await LoomPlaybackController.inspectMusic(source)).$3;
+          if (art != null) cover = await LoomMediaPreparation.cover(art);
+        } catch (_) {
+          // Missing artwork must never block the transfer.
+        }
+      }
       clear = await source.readAsBytes();
+      if (kind == 'image') cover = await LoomMediaPreparation.cover(clear);
       final sealed = await LoomEncryptedMedia.encrypt(clear);
       clear.fillRange(0, clear.length, 0);
       clear = null;
@@ -1380,9 +2292,7 @@ class LoomMessagingSessionController extends ChangeNotifier
       );
       encryptedFile = File('${folder.path}/$nonce.enc');
       await encryptedFile.writeAsBytes(sealed.bytes, flush: true);
-      if (_disposed ||
-          LoomAppLock.instance.locked ||
-          epoch != _readableEpoch) {
+      if (_disposed || LoomAppLock.instance.locked || epoch != _readableEpoch) {
         return false;
       }
       final receipt = await api.uploadEncryptedAttachment(
@@ -1395,9 +2305,7 @@ class LoomMessagingSessionController extends ChangeNotifier
           'Update the Home Node to enable encrypted media downloads',
         );
       }
-      if (_disposed ||
-          LoomAppLock.instance.locked ||
-          epoch != _readableEpoch) {
+      if (_disposed || LoomAppLock.instance.locked || epoch != _readableEpoch) {
         return false;
       }
       final uri = endpoint.resolve(
@@ -1410,6 +2318,7 @@ class LoomMessagingSessionController extends ChangeNotifier
         'key': sealed.key,
         'bytes': length,
         ...metadata,
+        if (cover != null && caption.length < 26000) 'cover32': cover,
         if (kind == 'audio' || kind == 'file')
           'name': source.uri.pathSegments.last.substring(
             0,
@@ -1463,6 +2372,7 @@ class LoomMessagingSessionController extends ChangeNotifier
       }
       return false;
     } finally {
+      if (_transfers.remove(transfer) != null && !_disposed) notifyListeners();
       final remaining = clear;
       if (remaining != null) {
         remaining.fillRange(0, remaining.length, 0);
@@ -1676,11 +2586,21 @@ class LoomMessagingSessionController extends ChangeNotifier
     if (_disposed) {
       return;
     }
+    _sendRetry?.cancel();
     _sendDrainRequested = true;
     if (_sendDrainRunning) {
       return;
     }
     unawaited(_drainQueuedSends());
+  }
+
+  Future<void> _refreshAfterSend() async {
+    try {
+      await _refreshLocal();
+    } catch (_) {
+      LoomDiagnostics.count(LoomFault.localRefresh);
+    }
+    if (!_disposed) notifyListeners();
   }
 
   Future<void> _drainQueuedSends() async {
@@ -1695,27 +2615,46 @@ class LoomMessagingSessionController extends ChangeNotifier
         if (engine == null) {
           return;
         }
+        final before = engine.acceptedSubmissions;
         await engine.flushDue();
+        if (!_disposed &&
+            identical(engine, _engine) &&
+            before != engine.acceptedSubmissions) {
+          _connected();
+        }
         if (engine.lastSendError != null) {
           errorMessage = engine.lastSendError;
         }
-        await _refreshLocal();
+        // Outbound progress must not wait on unrelated inbox hydration.
         if (!_disposed) {
-          notifyListeners();
+          unawaited(_refreshAfterSend());
         }
       } while (_sendDrainRequested && !_disposed);
     } catch (error) {
+      LoomDiagnostics.send(LoomSendStage.storage);
       errorMessage = _safeError(error);
-      try {
-        await _refreshLocal();
-      } catch (_) {}
-      if (!_disposed) {
-        notifyListeners();
-      }
+      if (!_disposed) unawaited(_refreshAfterSend());
     } finally {
       _sendDrainRunning = false;
       if (_sendDrainRequested && !_disposed) {
         _scheduleSendDrain();
+      } else if (!_disposed &&
+          _engine != null &&
+          !LoomAppLock.instance.locked) {
+        final due = _store?.nextSendDeadline();
+        if (due != null) {
+          final delay = due.difference(DateTime.now().toUtc());
+          _sendRetry = Timer(
+            delay < const Duration(seconds: 1)
+                ? const Duration(seconds: 1)
+                : delay,
+            () {
+              if (!_disposed && !LoomAppLock.instance.locked) {
+                _scheduleSendDrain();
+              }
+            },
+          );
+        }
       }
     }
   }
@@ -1798,9 +2737,7 @@ class LoomMessagingSessionController extends ChangeNotifier
     return address == null ? null : _peerDisplayNames[address] ?? address;
   }
 
-  Future<LoomDeviceKeyBundle> trustedGroupDevice(
-    LoomGroupMember member,
-  ) async {
+  Future<LoomDeviceKeyBundle> trustedGroupDevice(LoomGroupMember member) async {
     if (member.identityId == onboarding.committedIdentity?.identityId) {
       if (member.accountId != onboarding.receipt?.accountId) {
         throw StateError('Own MLS account mismatch');
@@ -1812,7 +2749,7 @@ class LoomMessagingSessionController extends ChangeNotifier
     final pin = _peerIdentityStore?.pinForIdentity(member.identityId);
     String? address = pin?.address;
     if (address == null) {
-      final support = await getApplicationSupportDirectory();
+      final support = await LoomAccountWorkspace.active();
       final contacts = LoomContactStore.openFile(
         '${support.path}/loom-contacts-v1.sqlite3',
       );
@@ -1904,12 +2841,17 @@ class LoomMessagingSessionController extends ChangeNotifier
       throw const LoomProtocolException('Home Node endpoint unavailable');
     }
     final proof = await onboarding.deviceRequestProofProvider();
-    final resolved = await _userSecurityClient.resolve(
-      baseUri: endpoint,
-      accessToken: await _accessToken(),
-      address: address,
-      deviceProofProvider: proof,
-    );
+    // One bounded budget for the whole lookup: per-socket timeouts alone let
+    // a cold offline path spin the composer for ~40s before failing. Senders
+    // must get a decisive answer quickly; the drain retries later.
+    final resolved = await _userSecurityClient
+        .resolve(
+          baseUri: endpoint,
+          accessToken: await _accessToken(),
+          address: address,
+          deviceProofProvider: proof,
+        )
+        .timeout(const Duration(seconds: 15));
     if (_disposed ||
         LoomAppLock.instance.locked ||
         epoch != _readableEpoch ||
@@ -2038,12 +2980,11 @@ class LoomMessagingSessionController extends ChangeNotifier
     return _ownDevicesCache;
   }
 
-  void _onDefaultNetworkGenerationChanged(
-    LoomDefaultNetworkSnapshot snapshot,
-  ) {
+  void _onDefaultNetworkGenerationChanged(LoomDefaultNetworkSnapshot snapshot) {
     if (_disposed) {
       return;
     }
+    _lastServiceEvidence = null;
     final epoch = ++_realtimeEpoch;
     LoomTransportDiagnostics.event(
       'messaging_network_generation_observed',
@@ -2112,9 +3053,10 @@ class LoomMessagingSessionController extends ChangeNotifier
             }
           }
           _engine?.applyRealtimeEvent(event);
+          _connected();
           await _refreshLocal();
           if (!_disposed && expectedEpoch == _realtimeEpoch) {
-            notifyListeners();
+            _scheduleRealtimeNotify();
             _receiptFuture ??= _acknowledgeReadableMessages().whenComplete(
               () => _receiptFuture = null,
             );
@@ -2138,6 +3080,8 @@ class LoomMessagingSessionController extends ChangeNotifier
         await connection.dispose();
         return;
       }
+      _connected();
+      notifyIfPresentationChanged();
       LoomTransportDiagnostics.event(
         'realtime_connected',
         networkGeneration: LoomDefaultNetworkGeneration.current.generation,
@@ -2225,8 +3169,9 @@ class LoomMessagingSessionController extends ChangeNotifier
     }
     final readableEpoch = _readableEpoch;
     _rememberStoredConversationTitles();
+    _blockedSenders = _store?.blockedAddresses() ?? const {};
     localConversationStates = _store?.localConversationStates() ?? const {};
-    conversations = (_store?.listConversations() ?? const [])
+    final directSnapshot = (_store?.listConversations() ?? const [])
         .map(_decorateConversation)
         .toList(growable: false);
     final identity = onboarding.committedIdentity;
@@ -2244,11 +3189,16 @@ class LoomMessagingSessionController extends ChangeNotifier
     final freshPeers = <String, LoomResolvedUserSecurity>{};
     List<LoomDeviceKeyBundle>? freshOwnDevices;
     final next = <String, List<LoomVisibleMessage>>{};
-    for (final conversation in conversations) {
+    final nextFolds = <String, Map<String, LoomMessageFold>>{};
+    for (final conversation in directSnapshot) {
       if (_disposed) {
         return;
       }
+      final rejected = _store?.invalidHistoryRows;
       final records = _historyWindow(conversation.id);
+      if (rejected != _store?.invalidHistoryRows) {
+        LoomDiagnostics.count(LoomFault.history);
+      }
       final messages = <LoomVisibleMessage>[];
       for (final record in records) {
         if (_disposed ||
@@ -2256,22 +3206,40 @@ class LoomMessagingSessionController extends ChangeNotifier
             LoomAppLock.instance.locked) {
           return;
         }
+        // Blocked contacts keep their history but new inbound copies are
+        // neither rendered nor notified. Messages stay in the ciphertext DB.
+        if (conversation.kind == LoomConversationKind.direct &&
+            _blockedSenders.contains(record.senderAddress.toLowerCase())) {
+          continue;
+        }
         if (conversation.kind == LoomConversationKind.self &&
             identity != null &&
             record.protocolVersion == LoomSelfMessageCodec.protocolVersion) {
-          try {
+          final cached = _cachedDecryptFor(record);
+          if (cached != null) {
             messages.add(
-              LoomVisibleMessage(
-                record: record,
-                text: await _selfMessageCodec.decryptText(
-                  identityId: identity.identityId,
-                  conversationId: conversation.id,
-                  envelope: record.ciphertext,
-                ),
-                readable: true,
-              ),
+              cached.readable
+                  ? LoomVisibleMessage(
+                      record: record,
+                      text: cached.text,
+                      readable: true,
+                    )
+                  : _unreadable(record),
+            );
+            continue;
+          }
+          try {
+            final text = await _selfMessageCodec.decryptText(
+              identityId: identity.identityId,
+              conversationId: conversation.id,
+              envelope: record.ciphertext,
+            );
+            _rememberDecrypt(record, text: text, readable: true);
+            messages.add(
+              LoomVisibleMessage(record: record, text: text, readable: true),
             );
           } catch (_) {
+            _rememberDecrypt(record, text: '', readable: false);
             messages.add(_unreadable(record));
           }
           continue;
@@ -2280,9 +3248,21 @@ class LoomMessagingSessionController extends ChangeNotifier
         if (conversation.kind == LoomConversationKind.direct &&
             identity != null &&
             receipt != null &&
-            record.protocolVersion ==
-                LoomDirectMessageCodec.protocolVersion &&
+            record.protocolVersion == LoomDirectMessageCodec.protocolVersion &&
             _directCodec != null) {
+          final cached = _cachedDecryptFor(record);
+          if (cached != null) {
+            messages.add(
+              cached.readable
+                  ? LoomVisibleMessage(
+                      record: record,
+                      text: cached.text,
+                      readable: true,
+                    )
+                  : _unreadable(record),
+            );
+            continue;
+          }
           try {
             final header = _directCodec!.inspect(record.ciphertext);
             if (header.senderAddress.toLowerCase() !=
@@ -2351,21 +3331,20 @@ class LoomMessagingSessionController extends ChangeNotifier
             if (senderBundle == null) {
               throw StateError('Sender device key is unavailable or revoked');
             }
+            final text = await _decryptDirectTextForLocalHistory(
+              record: record,
+              conversationId: conversation.id,
+              identity: identity,
+              receipt: receipt,
+              senderBundle: senderBundle,
+              historicalDeviceIds: historicalDeviceIds,
+            );
+            _rememberDecrypt(record, text: text, readable: true);
             messages.add(
-              LoomVisibleMessage(
-                record: record,
-                text: await _decryptDirectTextForLocalHistory(
-                  record: record,
-                  conversationId: conversation.id,
-                  identity: identity,
-                  receipt: receipt,
-                  senderBundle: senderBundle,
-                  historicalDeviceIds: historicalDeviceIds,
-                ),
-                readable: true,
-              ),
+              LoomVisibleMessage(record: record, text: text, readable: true),
             );
           } catch (_) {
+            _rememberDecrypt(record, text: '', readable: false);
             messages.add(_unreadable(record));
           }
           continue;
@@ -2382,8 +3361,49 @@ class LoomMessagingSessionController extends ChangeNotifier
       if (readableEpoch != _readableEpoch || LoomAppLock.instance.locked) {
         return;
       }
+      // Fold encrypted control documents (reactions/edits/deletes/typing).
+      // Control rows are consumed here; ordinary rows keep their mutations in
+      // `folds` for the UI layer.
+      final fold = LoomControlFold<LoomVisibleMessage>();
+      final ephemeralRows = <String>[];
+      final folded = fold.apply(
+        items: messages,
+        prepare: (m) => _classifyForFold(m, ephemeralRows),
+        keyOf: (m) => m.record.clientId,
+        senderOf: (m) => m.record.senderAddress,
+        timeOf: (m) => m.record.createdAt,
+      );
+      for (final clientId in ephemeralRows) {
+        _store?.purgeEphemeralMessage(clientId);
+        _decryptedTextCache.remove(clientId);
+      }
+      _absorbTyping(
+        conversation.id,
+        fold.typing,
+        (sender) => conversation.title?.trim().isNotEmpty == true
+            ? conversation.title!
+            : sender,
+        onboarding.receipt?.address,
+      );
+      if (_searchEnabled && conversation.kind != LoomConversationKind.group) {
+        final watermark = _store?.searchIndexedOrder(conversation.id) ?? 0;
+        var highest = watermark;
+        for (final m in folded) {
+          if (!m.readable || m.record.createdOrder <= highest) continue;
+          try {
+            _store?.indexSearchableMessage(m.record, m.content.preview);
+            highest = m.record.createdOrder;
+          } catch (_) {
+            // A malformed document never blocks the conversation snapshot.
+          }
+        }
+        if (highest > watermark) {
+          _store?.setSearchIndexedOrder(conversation.id, highest);
+        }
+      }
+      nextFolds[conversation.id] = Map.of(fold.folds);
       final ordinary = projectLoomLiveLocations<LoomVisibleMessage>(
-        messages,
+        folded,
         location: (m) => m.readable ? m.content.location : null,
         sender: (m) => m.record.senderAddress.toLowerCase(),
         compare: (a, b) {
@@ -2392,11 +3412,7 @@ class LoomMessagingSessionController extends ChangeNotifier
               ? byTime
               : a.record.createdOrder.compareTo(b.record.createdOrder);
         },
-        merge: (anchor, latest) => LoomVisibleMessage(
-          record: anchor.record,
-          text: latest.text,
-          readable: latest.readable,
-        ),
+        merge: (anchor, latest) => anchor.withContentOf(latest),
       );
       ordinary.sort((a, b) {
         final byTime = b.record.createdAt.compareTo(a.record.createdAt);
@@ -2410,7 +3426,10 @@ class LoomMessagingSessionController extends ChangeNotifier
     if (_disposed) {
       return;
     }
-    final decorated = conversations
+    if (readableEpoch != _readableEpoch || LoomAppLock.instance.locked) {
+      return;
+    }
+    final decorated = directSnapshot
         .map(_decorateConversation)
         .toList(growable: false);
     for (final conversation in decorated) {
@@ -2421,9 +3440,55 @@ class LoomMessagingSessionController extends ChangeNotifier
     if (readableEpoch != _readableEpoch || LoomAppLock.instance.locked) {
       return;
     }
+    final ownAddress = onboarding.receipt?.address.toLowerCase();
+    if (ownAddress != null) {
+      try {
+        _store?.enqueueReceipts(
+          next.values
+              .expand((items) => items)
+              .where(
+                (m) =>
+                    m.readable &&
+                    m.record.senderAddress.toLowerCase() != ownAddress &&
+                    !m.record.id.startsWith('dtn_'),
+              )
+              .map((m) => m.record.clientId),
+        );
+      } catch (_) {
+        LoomDiagnostics.count(LoomFault.localRefresh);
+      }
+    }
     visibleMessages = Map.unmodifiable(next);
+    messageFolds = Map.unmodifiable(nextFolds);
     _mergeGroups();
     _scheduleDisplayNameHydration();
+  }
+
+  /// Classifies a decrypted row for the fold. Ordinary rows return null;
+  /// system/control rows return their validated control; malformed or foreign
+  /// system rows are hidden entirely. Typing rows are collected for purge.
+  LoomFoldClassification<LoomVisibleMessage>? _classifyForFold(
+    LoomVisibleMessage message,
+    List<String> ephemeralRows,
+  ) {
+    if (message.record.type != LoomMessageType.system) {
+      return null;
+    }
+    if (!message.readable) {
+      return const LoomFoldClassification(hidden: true);
+    }
+    try {
+      final control = message.content.control;
+      if (control == null) {
+        return const LoomFoldClassification(hidden: true);
+      }
+      if (control.op == LoomMessageControlOp.typing) {
+        ephemeralRows.add(message.record.clientId);
+      }
+      return LoomFoldClassification(control: control);
+    } catch (_) {
+      return const LoomFoldClassification(hidden: true);
+    }
   }
 
   void _rememberStoredConversationTitles() {
@@ -2558,6 +3623,7 @@ class LoomMessagingSessionController extends ChangeNotifier
         _rememberConversationTitle(conversation);
       }
       conversations = updated;
+      _mergeGroups();
       if (!_disposed) {
         notifyListeners();
       }
@@ -2621,10 +3687,7 @@ class LoomMessagingSessionController extends ChangeNotifier
     );
   }
 
-  LoomDeviceKeyBundle? _knownSenderBundle(
-    String identityId,
-    String deviceId,
-  ) {
+  LoomDeviceKeyBundle? _knownSenderBundle(String identityId, String deviceId) {
     final known = _securityStore?.listDevices(identityId) ?? const [];
     return known
         .where(
@@ -2644,16 +3707,47 @@ class LoomMessagingSessionController extends ChangeNotifier
         readable: false,
       );
 
+  /// Returns the cached decrypt result for a record when the ciphertext is
+  /// unchanged and the entry has not expired. [record] is fresh from the
+  /// store each refresh, so delivery-state and fold updates still flow.
+  _CachedDecrypt? _cachedDecryptFor(LoomMessageRecord record) {
+    final cached = _decryptedTextCache[record.clientId];
+    if (cached == null) return null;
+    if (cached.ciphertext != record.ciphertext) {
+      _decryptedTextCache.remove(record.clientId);
+      return null;
+    }
+    if (DateTime.now().difference(cached.cachedAt) > _decryptCacheTtl) {
+      _decryptedTextCache.remove(record.clientId);
+      return null;
+    }
+    return cached;
+  }
+
+  void _rememberDecrypt(
+    LoomMessageRecord record, {
+    required String text,
+    required bool readable,
+  }) {
+    if (_decryptedTextCache.length >= _decryptCacheLimit) {
+      _decryptedTextCache.clear();
+    }
+    _decryptedTextCache[record.clientId] = _CachedDecrypt(
+      ciphertext: record.ciphertext,
+      text: text,
+      readable: readable,
+      cachedAt: DateTime.now(),
+    );
+  }
+
   void _setError(String value) {
     status = LoomMessagingSessionStatus.error;
     errorMessage = value;
     notifyListeners();
   }
 
-  String _safeError(Object error) {
-    final text = error.toString().replaceAll(RegExp(r'[\r\n]+'), ' ');
-    return text.length <= 240 ? text : text.substring(0, 240);
-  }
+  String _safeError(Object error) =>
+      loomConnectionErrorCode(error) ?? loomSafeErrorText(error);
 
   @override
   void dispose() {
@@ -2663,8 +3757,15 @@ class LoomMessagingSessionController extends ChangeNotifier
     _groupViews.clear();
     _groupMessageSources.clear();
     _disposed = true;
+    syncActivity.dispose();
     _engine?.dispose();
     ++_realtimeEpoch;
+    _sendRetry?.cancel();
+    _realtimeNotifyTimer?.cancel();
+    _realtimeNotifyTimer = null;
+    _typingSweeper?.cancel();
+    _typingSweeper = null;
+    _decryptedTextCache.clear();
     unawaited(_networkSubscription?.cancel());
     _networkSubscription = null;
     unawaited(_realtimeSubscription?.cancel());
@@ -2676,8 +3777,25 @@ class LoomMessagingSessionController extends ChangeNotifier
     _store = null;
     _securityStore = null;
     _peerIdentityStore = null;
+    typingPeers.dispose();
     super.dispose();
   }
+}
+
+/// One cached decryption result. Keyed by message client id; the ciphertext
+/// is stored so an edited or re-encrypted row invalidates its entry.
+final class _CachedDecrypt {
+  const _CachedDecrypt({
+    required this.ciphertext,
+    required this.text,
+    required this.readable,
+    required this.cachedAt,
+  });
+
+  final String ciphertext;
+  final String text;
+  final bool readable;
+  final DateTime cachedAt;
 }
 
 final class _LoomSendFallbackMessagingApi implements LoomMessagingApi {
@@ -2687,7 +3805,7 @@ final class _LoomSendFallbackMessagingApi implements LoomMessagingApi {
   });
 
   final LoomMessagingApi primary;
-  final _LoomDtnFallbackCommitter fallback;
+  final _LoomDtnFallbackCommitter? fallback;
 
   @override
   Future<List<LoomConversation>> fetchConversations() =>
@@ -2704,7 +3822,8 @@ final class _LoomSendFallbackMessagingApi implements LoomMessagingApi {
     Map<String, Object?> metadata = const <String, Object?>{},
   }) async {
     try {
-      return await primary.sendOpaqueMessage(
+      LoomDiagnostics.send(LoomSendStage.submitting);
+      final receipt = await primary.sendOpaqueMessage(
         conversationId: conversationId,
         clientId: clientId,
         type: type,
@@ -2713,8 +3832,21 @@ final class _LoomSendFallbackMessagingApi implements LoomMessagingApi {
         replyToMessageId: replyToMessageId,
         metadata: metadata,
       );
+      LoomDiagnostics.send(LoomSendStage.accepted);
+      return receipt;
     } catch (error) {
-      final shouldFallback = LoomDtnFallbackPolicy.shouldFallback(error);
+      LoomDiagnostics.send(switch (error) {
+        LoomHttpStatusException(statusCode: 401) => LoomSendStage.auth,
+        LoomHttpStatusException() => LoomSendStage.http,
+        TimeoutException() => LoomSendStage.timeout,
+        TlsException() => LoomSendStage.tls,
+        SocketException() => LoomSendStage.socket,
+        LoomMessagingTransportUnavailable() => LoomSendStage.transport,
+        LoomProtocolException() => LoomSendStage.protocol,
+        _ => LoomSendStage.other,
+      }, status: error is LoomHttpStatusException ? error.statusCode : null);
+      final shouldFallback =
+          fallback != null && LoomDtnFallbackPolicy.shouldFallback(error);
       LoomTransportDiagnostics.event(
         'fallback_decision',
         sendAttemptId: clientId,
@@ -2725,7 +3857,8 @@ final class _LoomSendFallbackMessagingApi implements LoomMessagingApi {
       if (!shouldFallback) {
         rethrow;
       }
-      await fallback(
+      LoomDiagnostics.send(LoomSendStage.fallback);
+      await fallback!(
         conversationId: conversationId,
         clientId: clientId,
         type: type,
@@ -2733,14 +3866,16 @@ final class _LoomSendFallbackMessagingApi implements LoomMessagingApi {
         protocolVersion: protocolVersion,
         replyToMessageId: replyToMessageId,
         metadata: metadata,
-      );
+      ).timeout(const Duration(seconds: 8));
+      LoomDiagnostics.send(LoomSendStage.custody);
       throw LoomDtnCustodyPending(clientId);
     }
   }
 
   @override
-  Future<LoomSyncPage> sync({String? cursor, int limit = 200}) =>
-      primary.sync(cursor: cursor, limit: limit);
+  Future<LoomSyncPage> sync({String? cursor, int limit = 200}) => primary
+      .sync(cursor: cursor, limit: limit)
+      .timeout(const Duration(seconds: 18));
 
   @override
   Future<void> markRead({

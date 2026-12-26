@@ -57,7 +57,7 @@ class _Groups extends LoomGroupsController {
   }
 
   @override
-  Future<bool> open() async => true;
+  Future<bool> open({bool quiet = false}) async => true;
   @override
   Future<bool> sendContent(String id, LoomMessageContent content) async {
     sent = content;
@@ -136,6 +136,14 @@ void main() {
     groups.dispose();
     onboarding.dispose();
     nodes.dispose();
+  });
+  test('local inbox refresh retains MLS rows without legacy records', () async {
+    await messaging.refreshLocalMessages();
+    expect(messaging.conversations.single.id, group.id);
+    expect(
+      messaging.visibleMessages[group.id]?.single.record.conversationId,
+      group.id,
+    );
   });
   test(
     'MLS catalogue enters group and unread folders without legacy records',

@@ -78,6 +78,7 @@ void main() {
                 themeMode: LoomThemeMode.light,
                 glassQuality: LoomGlassQuality.high,
                 locale: locale,
+                localePreference: locale.languageCode,
                 onThemeChanged: (_) {},
                 onGlassQualityChanged: (_) {},
                 onLocaleChanged: (_) {},
@@ -151,7 +152,9 @@ void main() {
       matching: find.byType(LoomSwipeToReply),
     );
     expect(tester.getSize(target).height, greaterThanOrEqualTo(48));
-    await tester.drag(find.text('Hi'), const Offset(100, 0));
+    // 160dp of raw travel crosses the 64dp reply threshold; the displayed
+    // offset is capped at 80dp by the rubber band.
+    await tester.drag(find.text('Hi'), const Offset(160, 0));
     await tester.pumpAndSettle();
     expect(replies, 1);
   });

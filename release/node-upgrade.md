@@ -1,0 +1,34 @@
+# Linux Node updates
+
+Loom 0.6.18 bundles Manager 0.8.12. [راهنمای فارسی](node-upgrade.fa.md) Node 0.10.15 includes local HTTPS support for standalone installations. After upgrading, check **Calls → Set up group calls** in the Manager. [LiveKit setup](../docs/group-calls.md) is separate.
+
+The older CLI has no update command. The publisher channel selects dedicated Node releases. It deliberately ignores client preview tags. An existing preview image also used to prevent the next ZIP upgrade from finding the image line in Compose.
+
+## One-time setup for an existing Linux installation
+
+Use this only on a healthy production Node in /opt/loom-node with Docker Compose v2 and the original local images. Close Manager and make a verified backup of data and configuration first. Schedule brief downtime. Keep the original images for rollback.
+
+1. Choose the **Linux Node upgrade ZIP** from the [release](https://github.com/0800x/Loom/releases). For x86_64 use amd64. For aarch64 use arm64. Verify the archive with the matching SHA256SUMS from the trusted release before extracting it into a new root-only directory. Check the version and revision before proceeding.
+2. In that directory, run the following as root.
+
+```sh
+bash node-candidate.sh --check
+bash node-candidate.sh --install
+```
+
+This updates the Manager and Node service image. It leaves .env, data volumes, MinIO, storage initialization and the production channel record alone. Check readiness and message delivery.
+
+3. To follow future **alpha** packages, enable preview tracking once from the same directory. This requires Python 3 and the existing publisher policy. Manual approval policies are preserved.
+
+```sh
+bash node-candidate.sh --enable-preview-updates
+loom update --check
+```
+
+From then on, run `loom update` to install a newer preview. The CLI uses the fixed GitHub repository, checks the architecture, version, GitHub asset digest and tag-specific checksum, then runs the archive checks and service health checks. It requires access to api.github.com, raw.githubusercontent.com, github.com and GitHub release downloads. It does not update on a timer.
+
+## Rollback and production channel
+
+Keep the matching ZIP and run `bash node-candidate.sh --rollback` as root from its verified extraction directory. This restores the previous Compose file, Manager and any saved CLI state. It does not restore database contents.
+
+A production installation with the new CLI and Manager and no preview opt-in uses the protected Node channel for `loom update --check` and `loom update`. The dashboard checks the selected channel. The preview installer runs only through the CLI. Do not remove the approval ledger or replace the policy to work around an update error.

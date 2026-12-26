@@ -27,9 +27,7 @@ class LoomWallpaperStore extends ChangeNotifier {
   Future<void>? _loading;
   Future<void> _writes = Future.value();
   LoomWallpaper selection(String? key) =>
-      _values[key ?? 'default'] ??
-      _values['default'] ??
-      const LoomWallpaper();
+      _values[key ?? 'default'] ?? _values['default'] ?? const LoomWallpaper();
   bool hasOverride(String key) => _values.containsKey(key);
   static final Map<String, String> _chatKeys = {};
   static final Map<String, Future<String?>> _pendingKeys = {};
@@ -40,7 +38,9 @@ class LoomWallpaperStore extends ChangeNotifier {
     if (cached != null) return Future.value(cached);
     return _pendingKeys.putIfAbsent(raw, () {
       final result = Sha256().hash(utf8.encode(raw)).then<String?>((hash) {
-        final key = hash.bytes.map((v) => v.toRadixString(16).padLeft(2, '0')).join();
+        final key = hash.bytes
+            .map((v) => v.toRadixString(16).padLeft(2, '0'))
+            .join();
         if (_chatKeys.length >= 128) _chatKeys.remove(_chatKeys.keys.first);
         _chatKeys[raw] = key;
         return key;
@@ -80,8 +80,9 @@ class LoomWallpaperStore extends ChangeNotifier {
   Future<void> load() => _loading ??= _load();
   Future<void> _load() async {
     try {
-      root = await Directory('${(await _directory()).path}/loom-wallpapers')
-          .create(recursive: true);
+      root = await Directory(
+        '${(await _directory()).path}/loom-wallpapers',
+      ).create(recursive: true);
       final json = jsonDecode(
         await File('${root!.path}/preferences.json').readAsString(),
       );
@@ -225,46 +226,80 @@ class _WallpaperBackdropState extends State<LoomWallpaperBackdrop> {
           widget.selection ?? LoomWallpaperStore.instance.selection(_key);
       final dark = Theme.of(context).brightness == Brightness.dark;
       final accessible = LoomAccessibility.fromContext(context).highContrast;
-      final palettes = <String, List<Color>>{
-        'ocean': dark
-            ? [const Color(0xff102c37), const Color(0xff162237)]
-            : [const Color(0xffd6eef1), const Color(0xffe5e8fa)],
-        'sage': dark
-            ? [const Color(0xff1b3024), const Color(0xff142a2b)]
-            : [const Color(0xffdeebd9), const Color(0xffcfe4de)],
-        'dusk': dark
-            ? [const Color(0xff322237), const Color(0xff1d233e)]
-            : [const Color(0xfff1dfe6), const Color(0xffdddff1)],
-      };
-      for (final entry in <String, List<int>>{
-        'sand': [0xffecdac0, 0xffcbb49b, 0xff332c25, 0xff211e1a],
-        'aurora': [0xffa8e7db, 0xffc6b7eb, 0xff133d38, 0xff31224e],
-        'rose': [0xfff4d0d8, 0xffead5bd, 0xff432631, 0xff302724],
-        'midnight': [0xffc2d3eb, 0xffaab5d5, 0xff15233d, 0xff0c1224],
-        'lavender': [0xffe4dbf7, 0xffd3cce8, 0xff302a43, 0xff242038],
-        'ice': [0xffd6edf8, 0xffe5f3ef, 0xff17323e, 0xff142929],
-        'ember': [0xfff0c7a4, 0xffedbbbd, 0xff412a21, 0xff352029],
-        'forest': [0xffc4dccb, 0xffd8dec0, 0xff163127, 0xff242c1b],
-      }.entries) {
-        palettes[entry.key] = entry.value
-            .skip(dark ? 2 : 0)
-            .take(2)
-            .map(Color.new)
-            .toList();
-      }
+      final palette = context.loom;
+      // Gradient runs between the surface tokens of the active theme, so the
+      // light theme is white-to-mint and dark/OLED stay green-tinted neutrals.
+      final oled = palette.background.toARGB32() == 0xFF000000;
+      final gradient = dark
+          ? [palette.background, palette.surfaceMuted]
+          : [palette.surfaceMuted, palette.background];
+      // Weave is the light default; OLED resolves Weave to Solid so the pure
+      // black base is kept (the stored id stays `weave`).
+      final resolvedStyle = wallpaper.style == 'weave' && oled
+          ? 'solid'
+          : wallpaper.style;
       final file = LoomWallpaperStore.instance.imageFile(wallpaper);
       Widget background = ColoredBox(color: context.loom.background);
       if (!accessible) {
-        if (wallpaper.style == 'pattern') {
-          background = const LoomChatBackdrop(child: SizedBox.expand());
+        if (resolvedStyle == 'weave' ||
+            resolvedStyle == 'warp' ||
+            resolvedStyle == 'knots') {
+          background = LoomChatBackdrop(
+            pattern: switch (resolvedStyle) {
+              'warp' => LoomThreadPattern.warp,
+              'knots' => LoomThreadPattern.knots,
+              _ => LoomThreadPattern.weave,
+            },
+            child: const SizedBox.expand(),
+          );
         }
-        if (palettes.containsKey(wallpaper.style)) {
+        final tones = switch (resolvedStyle) {
+          'lagoon' => [0xff56b9bc, 0xff557acd, 0xff7cddb7],
+          'sakura' => [0xffdf7c98, 0xffa279b9, 0xfff9b985],
+          'citrus' => [0xfff0a853, 0xfff1d576, 0xff93b55b],
+          'lilac' => [0xff7782c7, 0xffce98d1, 0xff87becd],
+          'jade' => [0xff277d76, 0xff8fbd71, 0xff4a959f],
+          'twilight' => [0xff254676, 0xff8555a7, 0xffed827a],
+          'clay' => [0xffc3775a, 0xffc4a372, 0xff7d987c],
+          'glacier' => [0xff72acf4, 0xff6984ac, 0xff70dcd6],
+          _ => null,
+        };
+        if (tones != null) {
+          final colors = tones
+              .map(
+                (tone) => Color.lerp(
+                  palette.background,
+                  Color(tone),
+                  dark ? .37 : .43,
+                )!,
+              )
+              .toList();
           background = DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: palettes[wallpaper.style]!,
+                colors: [colors.first, colors.last],
+              ),
+            ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(.8, -.72),
+                  radius: .96,
+                  colors: [colors[1], colors[1].withValues(alpha: 0)],
+                ),
+              ),
+            ),
+          );
+        }
+        if (resolvedStyle == 'gradient') {
+          background = DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: gradient,
               ),
             ),
           );
@@ -287,12 +322,14 @@ class _WallpaperBackdropState extends State<LoomWallpaperBackdrop> {
             );
           }
         }
-        if (wallpaper.style != 'pattern' && wallpaper.style != 'plain') {
+        if (wallpaper.style == 'photo') {
           background = Stack(
             fit: StackFit.expand,
             children: [
               background,
-              ColoredBox(color: Colors.black.withValues(alpha: wallpaper.dim)),
+              ColoredBox(
+                color: palette.shadow.withValues(alpha: wallpaper.dim),
+              ),
             ],
           );
         }

@@ -1,118 +1,453 @@
 part of 'messenger_shell.dart';
 
-// CARTO requires an operator-supplied public basemap key; default stays OSM.
-const _loomCartoBasemapKey = String.fromEnvironment('LOOM_CARTO_BASEMAP_KEY');
+typedef _LocationChoice = ({
+  Duration duration,
+  LatLng point,
+  geo.Position? position,
+});
 
-Future<Duration?> _chooseLocation(
+Future<_LocationChoice?> _chooseLocation(
   BuildContext context,
-  LatLng point, {
+  Future<geo.Position> Function() locate, {
   required bool live,
-}) => Navigator.push<Duration>(
+}) => Navigator.push<_LocationChoice>(
   context,
   MaterialPageRoute(
-    builder: (context) => Scaffold(
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 12, 12),
-              child: Row(
+    builder: (_) => _LocationShareSheet(locate: locate, live: live),
+  ),
+);
+
+@visibleForTesting
+Widget locationShareFixture(
+  Future<geo.Position> Function() locate,
+  Widget tiles,
+) => _LocationShareSheet(locate: locate, live: false, tiles: tiles);
+
+class _LocationShareSheet extends StatefulWidget {
+  final Widget? tiles;
+  const _LocationShareSheet({
+    required this.locate,
+    required this.live,
+    this.tiles,
+  });
+  final Future<geo.Position> Function() locate;
+  final bool live;
+  @override
+  State<_LocationShareSheet> createState() => _LocationShareSheetState();
+}
+
+class _LocationShareSheetState extends State<_LocationShareSheet> {
+  LatLng pin = const LatLng(35.65326, 51.35471);
+  geo.Position? position;
+  int minutes = 15;
+  int recenterRevision = 0;
+  bool touched = false, busy = false;
+  late bool live = widget.live;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_locate());
+    });
+  }
+
+  Future<void> _locate() async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      final fix = await widget.locate();
+      if (!mounted || LoomAppLock.instance.locked) return;
+      position = fix;
+      if (!touched || live) pin = LatLng(fix.latitude, fix.longitude);
+    } catch (_) {
+      position = null;
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ready = position != null || (!live && touched);
+    void recenter() {
+      setState(() {
+        touched = false;
+        recenterRevision++;
+        final fix = position;
+        if (fix != null) pin = LatLng(fix.latitude, fix.longitude);
+      });
+      unawaited(_locate());
+    }
+
+    return Scaffold(
+      appBar: LoomSettingsAppBar(
+        title: Text(
+          live
+              ? tr(context, 'Live location', 'موقعیت زنده')
+              : tr(context, 'Share location', 'ارسال موقعیت'),
+        ),
+        actions: [
+          IconButton(
+            tooltip: tr(context, 'Maps', 'نقشه‌ها'),
+            icon: const Icon(LoomIcons.map_outlined),
+            onPressed: () => Navigator.pushNamed(context, '/settings/maps'),
+          ),
+        ],
+      ),
+      body: LoomSettingsBackdrop(
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+            child: LayoutBuilder(
+              builder: (context, bounds) => Stack(
+                fit: StackFit.expand,
                 children: [
-                  Expanded(
-                    child: Text(
-                      tr(
-                        context,
-                        live ? 'Live location' : 'Share location',
-                        live ? 'موقعیت زنده' : 'اشتراک موقعیت',
+                  _LocationMap(
+                    key: ValueKey(recenterRevision),
+                    point: pin,
+                    tiles: widget.tiles,
+                    showMarker: ready,
+                    onPick: live
+                        ? null
+                        : (value) {
+                            HapticFeedback.selectionClick();
+                            setState(() {
+                              pin = value;
+                              touched = true;
+                            });
+                          },
+                  ),
+                  PositionedDirectional(
+                    top: 12,
+                    end: 10,
+                    child: LoomGlassSurface(
+                      radius: 25,
+                      liveBackdrop: true,
+                      child: IconButton(
+                        tooltip: tr(context, 'Current location', 'موقعیت فعلی'),
+                        onPressed: busy ? null : recenter,
+                        icon: busy
+                            ? const SizedBox.square(
+                                dimension: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(LoomIcons.location_on_outlined),
                       ),
-                      style: Theme.of(context).textTheme.titleLarge,
                     ),
                   ),
-                  IconButton(
-                    tooltip: tr(context, 'Close', 'بستن'),
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(LoomIcons.close),
+                  PositionedDirectional(
+                    top: 12,
+                    start: 10,
+                    child: LoomGlassSurface(
+                      radius: 26,
+                      liveBackdrop: true,
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          start: 14,
+                          end: 6,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              tr(context, 'Live', 'زنده'),
+                              style: Theme.of(context).textTheme.labelLarge,
+                            ),
+                            const SizedBox(width: 8),
+                            Switch.adaptive(
+                              key: const ValueKey('location-live-switch'),
+                              value: live,
+                              onChanged: (value) {
+                                setState(() => live = value);
+                                if (value) recenter();
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 12,
+                    right: 12,
+                    bottom: 16,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: bounds.maxHeight * .64,
+                      ),
+                      child: SingleChildScrollView(
+                        reverse: true,
+                        clipBehavior: Clip.none,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (!ready && !busy) ...[
+                              LoomGlassSurface(
+                                radius: 22,
+                                liveBackdrop: true,
+                                padding: const EdgeInsets.all(8),
+                                child: Column(
+                                  children: [
+                                    Text(
+                                      live
+                                          ? tr(
+                                              context,
+                                              'Location access is required for live sharing.',
+                                              'برای اشتراک زنده دسترسی به موقعیت لازم است.',
+                                            )
+                                          : tr(
+                                              context,
+                                              'Allow location access or drop a pin on the map.',
+                                              'دسترسی به موقعیت را فعال کن یا روی نقشه نقطه بگذار.',
+                                            ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                    Wrap(
+                                      children: [
+                                        TextButton(
+                                          onPressed: _locate,
+                                          child: Text(
+                                            tr(context, 'Retry', 'تلاش دوباره'),
+                                          ),
+                                        ),
+                                        TextButton(
+                                          onPressed:
+                                              geo.Geolocator.openAppSettings,
+                                          child: Text(
+                                            tr(
+                                              context,
+                                              'Permissions',
+                                              'مجوزها',
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                            ],
+                            if (live && ready) ...[
+                              LoomGlassSurface(
+                                radius: 24,
+                                liveBackdrop: true,
+                                padding: const EdgeInsets.all(6),
+                                child: Column(
+                                  children: [
+                                    Row(
+                                      children: [
+                                        for (final n in [15, 30, 60])
+                                          Expanded(
+                                            child: TextButton(
+                                              style: TextButton.styleFrom(
+                                                backgroundColor: minutes == n
+                                                    ? context
+                                                          .loom
+                                                          .surfaceElevated
+                                                          .withValues(
+                                                            alpha: .95,
+                                                          )
+                                                    : Colors.transparent,
+                                                foregroundColor: minutes == n
+                                                    ? context.loom.textPrimary
+                                                    : context
+                                                          .loom
+                                                          .textSecondary,
+                                                textStyle: Theme.of(context)
+                                                    .textTheme
+                                                    .labelLarge
+                                                    ?.copyWith(
+                                                      fontWeight: minutes == n
+                                                          ? FontWeight.w700
+                                                          : FontWeight.w400,
+                                                    ),
+                                                padding: EdgeInsets.zero,
+                                              ),
+                                              onPressed: () =>
+                                                  setState(() => minutes = n),
+                                              child: Text(
+                                                tr(
+                                                  context,
+                                                  '$n min',
+                                                  '$n دقیقه',
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        8,
+                                        0,
+                                        8,
+                                        5,
+                                      ),
+                                      child: Text(
+                                        tr(
+                                          context,
+                                          'Updates every 30 s until locked or in the background.',
+                                          'هر ۳۰ ثانیه تا زمان قفل یا خروج از لوم به‌روز می‌شود.',
+                                        ),
+                                        textAlign: TextAlign.center,
+                                        style: Theme.of(
+                                          context,
+                                        ).textTheme.bodySmall,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                            ],
+                            if (!live && ready) ...[
+                              Center(
+                                child: LoomGlassSurface(
+                                  radius: 20,
+                                  liveBackdrop: true,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 7,
+                                  ),
+                                  child: Text(
+                                    touched
+                                        ? '${pin.latitude.toStringAsFixed(5)}, ${pin.longitude.toStringAsFixed(5)}'
+                                        : tr(
+                                            context,
+                                            'Tap the map to move the pin',
+                                            'برای جابه‌جایی نشانگر روی نقشه بزن',
+                                          ),
+                                    textDirection: touched
+                                        ? TextDirection.ltr
+                                        : null,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodySmall,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                            ],
+                            LoomGlassSurface(
+                              radius: 27,
+                              liveBackdrop: true,
+                              strength: LoomGlassStrength.strong,
+                              child: TextButton.icon(
+                                style: TextButton.styleFrom(
+                                  alignment: Alignment.center,
+                                  foregroundColor: context.loom.primaryStrong,
+                                  minimumSize: const Size(0, 48),
+                                ),
+                                icon: Icon(
+                                  live
+                                      ? LoomIcons.share_location_outlined
+                                      : LoomIcons.send_rounded,
+                                ),
+                                label: Text(
+                                  live
+                                      ? tr(
+                                          context,
+                                          'Share for $minutes min',
+                                          'اشتراک برای $minutes دقیقه',
+                                        )
+                                      : touched
+                                      ? tr(
+                                          context,
+                                          'Send selected pin',
+                                          'ارسال نقطه انتخابی',
+                                        )
+                                      : tr(
+                                          context,
+                                          'Send current location',
+                                          'ارسال موقعیت فعلی',
+                                        ),
+                                ),
+                                onPressed: !ready || (busy && !touched)
+                                    ? null
+                                    : () => Navigator.pop(context, (
+                                        duration: Duration(
+                                          minutes: live ? minutes : 0,
+                                        ),
+                                        point: pin,
+                                        position: position,
+                                      )),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
             ),
-            Expanded(child: _LocationMap(point: point)),
-            SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      tr(context, 'Your current location', 'موقعیت فعلی شما'),
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      live
-                          ? tr(
-                              context,
-                              'Updates while Loom is open; stops on lock or leaving the app.',
-                              'تا وقتی لوم باز است به‌روز می‌شود؛ با قفل یا خروج متوقف می‌شود.',
-                            )
-                          : tr(
-                              context,
-                              'Send a pin that your contact can open in Maps.',
-                              'ارسال موقعیت قابل باز کردن در نقشه برای مخاطب',
-                            ),
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: 16),
-                    if (live)
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton(
-                              onPressed: () => Navigator.pop(
-                                context,
-                                const Duration(minutes: 15),
-                              ),
-                              child: Text(
-                                tr(context, '15 minutes', '۱۵ دقیقه'),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: FilledButton(
-                              onPressed: () => Navigator.pop(
-                                context,
-                                const Duration(hours: 1),
-                              ),
-                              child: Text(tr(context, '1 hour', '۱ ساعت')),
-                            ),
-                          ),
-                        ],
-                      )
-                    else
-                      FilledButton.icon(
-                        onPressed: () => Navigator.pop(context, Duration.zero),
-                        icon: const Icon(LoomIcons.send_rounded),
-                        label: Text(
-                          tr(context, 'Send location', 'ارسال موقعیت'),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
-    ),
-  ),
-);
+    );
+  }
+}
+
+class _MapOptions extends StatelessWidget {
+  const _MapOptions({required this.point, required this.recenter});
+  final LatLng point;
+  final VoidCallback recenter;
+  @override
+  Widget build(BuildContext context) => _LoomMenuButton(
+    heading: tr(context, 'Location', 'موقعیت'),
+    label: tr(context, 'Options', 'گزینه‌ها'),
+    onSelected: (choice) {
+      if (choice == 'map') {
+        Navigator.pushNamed(context, '/settings/maps');
+      } else if (choice == 'center') {
+        recenter();
+      } else {
+        Clipboard.setData(
+          ClipboardData(text: '${point.latitude}, ${point.longitude}'),
+        );
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(tr(context, 'Coordinates copied', 'مختصات کپی شد')),
+          ),
+        );
+      }
+    },
+    items: [
+      (
+        'center',
+        LoomIcons.location_on_outlined,
+        tr(context, 'Center on pin', 'نمایش نشانگر'),
+      ),
+      (
+        'copy',
+        LoomIcons.copy_outlined,
+        tr(context, 'Copy coordinates', 'کپی مختصات'),
+      ),
+      (
+        'map',
+        LoomIcons.map_outlined,
+        tr(context, 'Map settings', 'تنظیمات نقشه'),
+      ),
+    ],
+  );
+}
 
 class _LocationMap extends StatefulWidget {
-  const _LocationMap({required this.point, this.interactive = true});
-  final bool interactive;
+  const _LocationMap({
+    super.key,
+    required this.point,
+    this.tiles,
+    this.interactive = true,
+    this.showMarker = true,
+    this.onPick,
+  });
+  final ValueChanged<LatLng>? onPick;
+  final bool interactive, showMarker;
+  final Widget? tiles;
   final LatLng point;
   @override
   State<_LocationMap> createState() => _LocationMapState();
@@ -123,16 +458,38 @@ class _LocationMapState extends State<_LocationMap> {
   bool _ready = false;
   bool _follow = true;
   bool _tilesFailed = false;
+  void _providerChanged() {
+    if (!mounted) return;
+    setState(() {
+      _tilesFailed = false;
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    LoomMapTilePreferences.instance.addListener(_providerChanged);
+  }
+
   @override
   void didUpdateWidget(covariant _LocationMap old) {
     super.didUpdateWidget(old);
+    if (old.point != widget.point ||
+        old.onPick != null && widget.onPick == null) {
+      _follow = true;
+    }
     if (_ready && _follow && old.point != widget.point) {
-      _controller.move(widget.point, _controller.camera.zoom);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _follow) {
+          _controller.move(widget.point, _controller.camera.zoom);
+        }
+      });
     }
   }
 
   @override
   void dispose() {
+    LoomMapTilePreferences.instance.removeListener(_providerChanged);
     _controller.dispose();
     super.dispose();
   }
@@ -142,188 +499,156 @@ class _LocationMapState extends State<_LocationMap> {
     borderRadius: BorderRadius.circular(20),
     child: Stack(
       children: [
-        FlutterMap(
-          mapController: _controller,
-          options: MapOptions(
-            initialCenter: widget.point,
-            initialZoom: 15,
-            interactionOptions: InteractionOptions(
-              flags: widget.interactive
-                  ? InteractiveFlag.all & ~InteractiveFlag.rotate
-                  : InteractiveFlag.none,
-            ),
-            onMapReady: () => _ready = true,
-            onPositionChanged: (_, gesture) {
-              if (gesture) {
-                _follow = false;
-              }
-            },
-          ),
-          children: [
-            ColorFiltered(
-              colorFilter: _loomCartoBasemapKey.isEmpty && Theme.of(context).brightness == Brightness.dark
-                  ? const ColorFilter.matrix([
-                      -.17008,
-                      -.57216,
-                      -.05776,
-                      0,
-                      204,
-                      -.17008,
-                      -.57216,
-                      -.05776,
-                      0,
-                      204,
-                      -.17008,
-                      -.57216,
-                      -.05776,
-                      0,
-                      204,
-                      0,
-                      0,
-                      0,
-                      1,
-                      0,
-                    ])
-                  : const ColorFilter.mode(
-                      Colors.transparent,
-                      BlendMode.srcOver,
-                    ),
-              child: TileLayer(
-                urlTemplate: _loomCartoBasemapKey.isEmpty
-                    ? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
-                    : 'https://a.basemaps.cartocdn.com/${Theme.of(context).brightness == Brightness.dark ? 'dark_all' : 'rastertiles/voyager'}/{z}/{x}/{y}.png?key=${Uri.encodeComponent(_loomCartoBasemapKey)}',
-                userAgentPackageName: 'Loom',
-                errorTileCallback: (_, _, _) {
-                  if (mounted && !_tilesFailed) {
-                    setState(() => _tilesFailed = true);
-                  }
-                },
+        ListenableBuilder(
+          listenable: LoomMapTilePreferences.instance,
+          builder: (context, _) => FlutterMap(
+            mapController: _controller,
+            options: MapOptions(
+              initialCenter: widget.point,
+              onTap: widget.onPick == null
+                  ? null
+                  : (_, point) => widget.onPick!(point),
+              initialZoom: 15,
+              interactionOptions: InteractionOptions(
+                flags: widget.interactive
+                    ? InteractiveFlag.all & ~InteractiveFlag.rotate
+                    : InteractiveFlag.none,
               ),
+              onMapReady: () => _ready = true,
+              onPositionChanged: (_, gesture) {
+                if (gesture) {
+                  _follow = false;
+                }
+              },
             ),
-            MarkerLayer(
-              markers: [
-                Marker(
-                  point: widget.point,
-                  width: 56,
-                  height: 56,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: context.loom.primary.withValues(alpha: .2),
-                      shape: BoxShape.circle,
-                    ),
-                    padding: const EdgeInsets.all(9),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: context.loom.primary,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 3),
+            children: [
+              if (widget.tiles != null)
+                Positioned.fill(child: widget.tiles!)
+              else
+                Builder(
+                  builder: (context) {
+                    final dark =
+                        Theme.of(context).brightness == Brightness.dark;
+                    final source = LoomMapTilePreferences.instance.resolve(
+                      dark: dark,
+                    );
+                    final effective = dark && source.darkUrlTemplate != null
+                        ? source.darkUrlTemplate!
+                        : source.urlTemplate;
+                    return ColorFiltered(
+                      colorFilter:
+                          source.invertInDark &&
+                              dark &&
+                              source.darkUrlTemplate == null
+                          ? const ColorFilter.matrix([
+                              -.17008,
+                              -.57216,
+                              -.05776,
+                              0,
+                              204,
+                              -.17008,
+                              -.57216,
+                              -.05776,
+                              0,
+                              204,
+                              -.17008,
+                              -.57216,
+                              -.05776,
+                              0,
+                              204,
+                              0,
+                              0,
+                              0,
+                              1,
+                              0,
+                            ])
+                          : const ColorFilter.mode(
+                              Colors.transparent,
+                              BlendMode.srcOver,
+                            ),
+                      child: TileLayer(
+                        key: ValueKey(effective),
+                        urlTemplate: effective,
+                        userAgentPackageName: 'Loom',
+                        errorTileCallback: (_, _, _) {
+                          if (mounted &&
+                              !_tilesFailed &&
+                              LoomMapTilePreferences.instance.provider ==
+                                  source.provider) {
+                            setState(() => _tilesFailed = true);
+                          }
+                        },
                       ),
-                      child: const Icon(
-                        LoomIcons.person,
-                        size: 22,
-                        color: Colors.white,
+                    );
+                  },
+                ),
+              if (widget.showMarker)
+                MarkerLayer(
+                  markers: [
+                    Marker(
+                      point: widget.point,
+                      width: 56,
+                      height: 56,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: context.loom.primary.withValues(alpha: .2),
+                          shape: BoxShape.circle,
+                        ),
+                        padding: const EdgeInsets.all(9),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: context.loom.primary,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 3),
+                          ),
+                          child: const Icon(
+                            LoomIcons.location_on_outlined,
+                            size: 22,
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
-            ),
-            RichAttributionWidget(
-              attributions: [
-                TextSourceAttribution(
-                  _loomCartoBasemapKey.isEmpty
-                      ? 'OpenStreetMap contributors'
-                      : 'OpenStreetMap contributors · CARTO',
-                  onTap: () => launchUrl(
-                    Uri.parse('https://www.openstreetmap.org/copyright'),
-                  ),
+              if (widget.tiles == null)
+                RichAttributionWidget(
+                  attributions: [
+                    TextSourceAttribution(
+                      LoomMapTilePreferences.instance.resolve().attribution,
+                      onTap: () => launchUrl(
+                        Uri.parse('https://www.openstreetmap.org/copyright'),
+                      ),
+                    ),
+                  ],
                 ),
-                if (_loomCartoBasemapKey.isNotEmpty)
-                  TextSourceAttribution('CARTO', onTap: () => launchUrl(Uri.parse('https://carto.com/attributions'))),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
-        if (_tilesFailed)
+        if (_tilesFailed && widget.interactive)
           Positioned(
-            left: 8,
-            right: 8,
-            top: 8,
+            top: 10,
+            left: 12,
+            right: 12,
             child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: context.loom.surfaceElevated,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(6),
+              child: Center(
+                child: LoomGlassSurface(
+                  radius: 18,
+                  padding: const EdgeInsets.all(8),
                   child: Text(
                     tr(
                       context,
-                      'Map tiles unavailable · ${widget.point.latitude.toStringAsFixed(5)}, ${widget.point.longitude.toStringAsFixed(5)}',
-                      'نقشه بارگیری نشد · ${widget.point.latitude.toStringAsFixed(5)}, ${widget.point.longitude.toStringAsFixed(5)}',
-                    ),
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: context.loom.textPrimary,
+                      'Map tiles unavailable',
+                      'تصویر نقشه در دسترس نیست',
                     ),
                   ),
                 ),
               ),
-            ),
-          ),
-        if (widget.interactive)
-          PositionedDirectional(
-            top: 14,
-            end: 14,
-            child: Column(
-              children: [
-                _mapButton(
-                  LoomIcons.add,
-                  tr(context, 'Zoom in', 'بزرگ‌نمایی'),
-                  () => _controller.move(
-                    _controller.camera.center,
-                    (_controller.camera.zoom + 1).clamp(3.0, 19.0),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                _mapButton(
-                  LoomIcons.remove,
-                  tr(context, 'Zoom out', 'کوچک‌نمایی'),
-                  () => _controller.move(
-                    _controller.camera.center,
-                    (_controller.camera.zoom - 1).clamp(3.0, 19.0),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                _mapButton(
-                  LoomIcons.my_location_rounded,
-                  tr(context, 'Recenter', 'بازگشت به موقعیت'),
-                  () {
-                    _follow = true;
-                    _controller.move(widget.point, 15);
-                  },
-                ),
-              ],
             ),
           ),
       ],
     ),
   );
-  Widget _mapButton(IconData icon, String tooltip, VoidCallback action) =>
-      Material(
-        color: context.loom.surface,
-        shape: const CircleBorder(),
-        elevation: 3,
-        child: IconButton(
-          tooltip: tooltip,
-          onPressed: () {
-            if (_ready) {
-              action();
-            }
-          },
-          icon: Icon(icon),
-        ),
-      );
 }
 
 class _RichMessageContent extends StatefulWidget {
@@ -335,7 +660,10 @@ class _RichMessageContent extends StatefulWidget {
 }
 
 class _RichMessageContentState extends State<_RichMessageContent> {
-  Uint8List? _bytes;
+  Uint8List? _bytes, _cover;
+  LoomMusicTrack? _localTrack;
+  String get _audioId =>
+      '${widget.message.record.conversationId}:${widget.message.record.clientId}';
   bool _busy = false, _preparing = false, _failed = false;
   bool _viewerOpen = false;
   double? _progress;
@@ -385,6 +713,12 @@ class _RichMessageContentState extends State<_RichMessageContent> {
     _busy = false;
     _preparing = false;
     _progress = null;
+    if (_cover != null) {
+      unawaited(MemoryImage(_cover!).evict().then((_) {}));
+      _cover!.fillRange(0, _cover!.length, 0);
+    }
+    _cover = null;
+    _localTrack = null;
     final bytes = _bytes;
     _bytes = null;
     if (bytes != null) {
@@ -444,10 +778,112 @@ class _RichMessageContentState extends State<_RichMessageContent> {
         LoomAppLock.instance.locked) {
       return;
     }
+    _cover = LoomMediaPreparation.unpackCover(media['cover32']);
     final epoch = _epoch;
+    if (media['kind'] == 'audio' && media['music'] == true) {
+      final player = LoomPlaybackController.instance;
+      final track = player.track(_audioId);
+      _busy = true;
+      _preparing = true;
+      try {
+        if (track != null &&
+            await track.file.exists() &&
+            track.bytes == media['bytes']) {
+          if (_valid(epoch)) _localTrack = track;
+          return;
+        }
+        // Serialize large decrypts and wait until the opening transition settles.
+        await Future<void>.delayed(LoomMotion.route);
+        if (!_valid(epoch)) return;
+        await (_thumbnailQueue = _thumbnailQueue.catchError((Object _) {}).then(
+          (_) async {
+            if (!_valid(epoch)) return;
+            final cached = await LoomEncryptedMedia.readCached(media, _home);
+            if (cached == null) return;
+            Directory? temp;
+            try {
+              if (!_valid(epoch)) return;
+              temp = await (await getTemporaryDirectory()).createTemp(
+                'loom_audio_',
+              );
+              final file = await File('${temp.path}/song').writeAsBytes(cached);
+              if (!_valid(epoch)) return;
+              final registered = await player.registerMusic(
+                file,
+                _audioId,
+                media['name'] as String? ?? 'Music',
+                '',
+              );
+              if (_valid(epoch)) _localTrack = registered;
+            } finally {
+              cached.fillRange(0, cached.length, 0);
+              if (temp != null) await temp.delete(recursive: true);
+            }
+          },
+        ));
+      } catch (_) {
+        // A missing cache entry falls back to the explicit download action.
+      } finally {
+        if (_valid(epoch)) {
+          setState(() {
+            _busy = false;
+            _preparing = false;
+          });
+        }
+      }
+      return;
+    }
+    if ((media['bytes'] as int) > 4 * 1024 * 1024) {
+      if (_cover == null && media['kind'] != 'audio') {
+        // Limit concurrent legacy reads. Never fetch the original just for a cover.
+        _thumbnailQueue = _thumbnailQueue
+            .catchError((Object _) {})
+            .then((_) async {
+              if (!_valid(epoch) || _busy || _bytes != null) return;
+              Uint8List? cached;
+              Directory? temp;
+              try {
+                cached = await LoomEncryptedMedia.readCached(media, _home);
+                if (cached == null || !_valid(epoch)) return;
+                String? encoded;
+                if (media['kind'] == 'image') {
+                  encoded = await LoomMediaPreparation.cover(cached);
+                } else if (Platform.isAndroid ||
+                    Platform.isIOS ||
+                    Platform.isMacOS) {
+                  temp = await (await getTemporaryDirectory()).createTemp(
+                    'loom_thumb_',
+                  );
+                  final file = await File(
+                    '${temp.path}/video.mp4',
+                  ).writeAsBytes(cached);
+                  if (_valid(epoch)) {
+                    encoded = await LoomMediaPreparation.videoCover(file);
+                  }
+                }
+                if (encoded != null && _valid(epoch) && _bytes == null) {
+                  setState(
+                    () => _cover = LoomMediaPreparation.unpackCover(encoded),
+                  );
+                }
+              } catch (_) {
+                // The download button remains available when the cache was evicted.
+              } finally {
+                cached?.fillRange(0, cached.length, 0);
+                if (temp != null) await temp.delete(recursive: true);
+              }
+            })
+            .catchError((Object _) {});
+      }
+      return;
+    }
     _busy = true;
     _preparing = true;
     try {
+      if (_cover != null) {
+        await Future<void>.delayed(LoomMotion.route);
+        if (!_valid(epoch)) return;
+      }
       final bytes = await LoomEncryptedMedia.readCached(media, _home);
       if (!_valid(epoch)) {
         bytes?.fillRange(0, bytes.length, 0);
@@ -460,7 +896,9 @@ class _RichMessageContentState extends State<_RichMessageContent> {
       });
       // Photos are real previews, including older received messages. Video/audio
       // transfers remain explicit; no audible playback starts from this path.
-      if (bytes == null && media['kind'] == 'image') await _download();
+      if (bytes == null && _cover == null && media['kind'] == 'image') {
+        await _download();
+      }
     } catch (_) {
       if (_valid(epoch)) {
         setState(() {
@@ -521,7 +959,9 @@ class _RichMessageContentState extends State<_RichMessageContent> {
     final origin = LoomOrigin.of(context);
     Uint8List? copy;
     try {
-      await LoomPlaybackController.pauseAll();
+      // Music keeps playing while photos are viewed (Telegram behaviour).
+      // Videos claim playback themselves through claimVideo() inside the
+      // viewer, so no unconditional pause belongs on this path.
       if (!mounted || LoomAppLock.instance.locked) return;
       copy = Uint8List.fromList(bytes);
       final image = widget.message.content.attachment!['kind'] == 'image';
@@ -571,13 +1011,22 @@ class _RichMessageContentState extends State<_RichMessageContent> {
       final mine =
           widget.message.record.senderAddress.toLowerCase() ==
           widget.messaging?.onboarding.receipt?.address.toLowerCase();
-      final width = media['width'] as int?, height = media['height'] as int?;
-      final ratio = width != null && height != null
-          ? (width / height).clamp(.75, 1.8).toDouble()
-          : 1.3;
+      final ratio = LoomMediaPreparation.displayAspectRatio(media);
       final duration = media['durationMs'] is int
           ? Duration(milliseconds: media['durationMs'] as int)
           : null;
+      final local = _localTrack;
+      if (local != null) {
+        return LoomAudioTile(
+          file: local.file,
+          title: local.title,
+          subtitle: local.artist,
+          sourceId: _audioId,
+          duration: duration,
+          music: true,
+          embedded: true,
+        );
+      }
       if (_bytes != null) {
         switch (media['kind']) {
           case 'audio':
@@ -589,7 +1038,6 @@ class _RichMessageContentState extends State<_RichMessageContent> {
               duration: duration,
               title: media['music'] == true ? media['name'] as String? : null,
               music: media['music'] == true,
-              contextLabel: widget.message.record.senderAddress,
               waveform:
                   (media['waveform'] as List?)
                       ?.map((v) => (v as num).toDouble())
@@ -623,6 +1071,50 @@ class _RichMessageContentState extends State<_RichMessageContent> {
                           ),
                         ),
                       ),
+                      if (media['animated'] == true &&
+                          widget.messaging?.onboarding.committedIdentity !=
+                              null)
+                        PositionedDirectional(
+                          end: 4,
+                          top: 4,
+                          child: IconButton.filledTonal(
+                            tooltip: tr(context, 'Save GIF', 'ذخیرهٔ گیف'),
+                            icon: const Icon(LoomIcons.bookmark_border_rounded),
+                            onPressed: () async {
+                              final id = widget
+                                  .messaging
+                                  ?.onboarding
+                                  .committedIdentity
+                                  ?.identityId;
+                              final bytes = _bytes;
+                              if (id == null ||
+                                  bytes == null ||
+                                  LoomAppLock.instance.locked) {
+                                return;
+                              }
+                              try {
+                                await _SavedGifs(id).save(bytes);
+                                if (context.mounted) {
+                                  _showComingSoon(
+                                    context,
+                                    tr(context, 'GIF saved', 'گیف ذخیره شد'),
+                                  );
+                                }
+                              } catch (_) {
+                                if (context.mounted) {
+                                  _showComingSoon(
+                                    context,
+                                    tr(
+                                      context,
+                                      'Cannot save GIF. Limit 8 MiB.',
+                                      'ذخیره ممکن نشد. سقف حجم ۸ مگابایت است.',
+                                    ),
+                                  );
+                                }
+                              }
+                            },
+                          ),
+                        ),
                       if (media['animated'] == true)
                         PositionedDirectional(
                           top: 8,
@@ -741,12 +1233,31 @@ class _RichMessageContentState extends State<_RichMessageContent> {
                 .toList() ??
             <double>[];
         return ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: LoomSizing.audioRowMin,
-          ),
+          constraints: const BoxConstraints(minHeight: LoomSizing.audioRowMin),
           child: Row(
             children: [
-              action,
+              if (_cover != null)
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.memory(
+                        _cover!,
+                        width: 48,
+                        height: 48,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                    Material(
+                      color: context.loom.surface.withValues(alpha: .70),
+                      shape: const CircleBorder(),
+                      child: action,
+                    ),
+                  ],
+                )
+              else
+                action,
               const SizedBox(width: 6),
               Expanded(
                 child: Column(
@@ -783,6 +1294,62 @@ class _RichMessageContentState extends State<_RichMessageContent> {
             ],
           ),
         );
+      }
+      final cover = _cover;
+      if (cover != null) {
+        final preview = AspectRatio(
+          aspectRatio: media['kind'] == 'video_note' ? 1 : ratio,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.memory(
+                cover,
+                fit: BoxFit.fill,
+                filterQuality: FilterQuality.medium,
+              ),
+              Center(
+                child: LoomGlassSurface(
+                  radius: 25,
+                  liveBackdrop: true,
+                  child: action,
+                ),
+              ),
+              if (media['kind'] != 'video_note')
+                PositionedDirectional(
+                  bottom: 5,
+                  end: 6,
+                  start: 6,
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Colors.black54,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        child: Text(
+                          details,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+        return media['kind'] == 'video_note'
+            ? ClipOval(child: preview)
+            : preview;
       }
       final placeholder = AspectRatio(
         aspectRatio: media['kind'] == 'video_note' ? 1 : ratio,
@@ -848,34 +1415,71 @@ class _RichMessageContentState extends State<_RichMessageContent> {
     final own =
         widget.message.record.senderAddress.toLowerCase() ==
         widget.messaging?.onboarding.receipt?.address.toLowerCase();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        InkWell(
-          onTap: () => _openLocation(point),
-          child: SizedBox(
-            height: 190,
-            child: IgnorePointer(
+    return GestureDetector(
+      key: ValueKey(
+        'map-${widget.message.record.conversationId}-${point.latitude}-${point.longitude}',
+      ),
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _openLocation(point),
+      child: SizedBox(
+        height: 148,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            IgnorePointer(
               child: _LocationMap(point: point, interactive: false),
             ),
-          ),
-        ),
-        if (live)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 6, 10, 30),
-            child: LoomLocationStatus(
-              location: location,
-              foreground: context.loom.textPrimary,
-              onStop:
-                  own &&
-                      widget.messaging?.liveSessionId == location['session'] &&
-                      widget.messaging?.liveConversationId ==
-                          widget.message.record.conversationId
-                  ? () => widget.messaging?.stopLiveLocation()
-                  : null,
+            PositionedDirectional(
+              start: 7,
+              end: 7,
+              top: 7,
+              child: Align(
+                alignment: AlignmentDirectional.topStart,
+                child: LoomGlassSurface(
+                  radius: 22,
+                  liveBackdrop: true,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  child: live
+                      ? LoomLocationStatus(
+                          location: location,
+                          foreground: context.loom.textPrimary,
+                          onStop:
+                              own &&
+                                  widget.messaging?.liveSessionId ==
+                                      location['session'] &&
+                                  widget.messaging?.liveConversationId ==
+                                      widget.message.record.conversationId
+                              ? () => widget.messaging?.stopLiveLocation()
+                              : null,
+                        )
+                      : Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              LoomIcons.map_outlined,
+                              size: 16,
+                              color: context.loom.primary,
+                            ),
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: Text(
+                                tr(context, 'Location', 'موقعیت مکانی'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.labelMedium,
+                              ),
+                            ),
+                          ],
+                        ),
+                ),
+              ),
             ),
-          ),
-      ],
+          ],
+        ),
+      ),
     );
   }
 }
@@ -894,6 +1498,7 @@ class _LocationViewer extends StatefulWidget {
 }
 
 class _LocationViewerState extends State<_LocationViewer> {
+  int revision = 0;
   @override
   void initState() {
     super.initState();
@@ -938,41 +1543,126 @@ class _LocationViewerState extends State<_LocationViewer> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: LoomGlassAppBar(title: Text(tr(context, 'Location', 'موقعیت'))),
+    appBar: LoomSettingsAppBar(
+      title: Text(tr(context, 'Location', 'موقعیت')),
+      actions: [
+        if (!LoomAppLock.instance.locked)
+          _MapOptions(
+            point: _point,
+            recenter: () => setState(() => revision++),
+          ),
+      ],
+    ),
     body: LoomAppLock.instance.locked
         ? const SizedBox.shrink()
-        : _LocationMap(point: _point),
-    bottomNavigationBar: LoomAppLock.instance.locked
-        ? null
-        : SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: FilledButton.icon(
-                icon: const Icon(LoomIcons.map_outlined),
-                label: Text(tr(context, 'Open in maps', 'باز کردن در نقشه‌ها')),
-                onPressed: () async {
-                  try {
-                    final point = _point;
-                    await openLoomMaps(
-                      context,
-                      point.latitude,
-                      point.longitude,
-                    );
-                  } catch (_) {
-                    if (context.mounted) {
-                      _showComingSoon(
-                        context,
-                        tr(
-                          context,
-                          'Could not open Maps.',
-                          'باز کردن نقشه ممکن نشد.',
+        : Stack(
+            fit: StackFit.expand,
+            children: [
+              _LocationMap(key: ValueKey(revision), point: _point),
+              Positioned(
+                left: 14,
+                right: 14,
+                bottom: 22,
+                child: SafeArea(
+                  top: false,
+                  child: LoomGlassSurface(
+                    liveBackdrop: true,
+                    radius: 28,
+                    strength: LoomGlassStrength.strong,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+                          child: Row(
+                            children: [
+                              CircleAvatar(
+                                backgroundColor: context.loom.primaryContainer,
+                                child: Icon(
+                                  LoomIcons.location_on_outlined,
+                                  color: context.loom.primary,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      widget
+                                                  .message
+                                                  .content
+                                                  .location?['session'] !=
+                                              null
+                                          ? tr(
+                                              context,
+                                              'Live location',
+                                              'موقعیت زنده',
+                                            )
+                                          : tr(
+                                              context,
+                                              'Shared location',
+                                              'موقعیت ارسالی',
+                                            ),
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.titleMedium,
+                                    ),
+                                    Text(
+                                      '${_point.latitude.toStringAsFixed(5)}, ${_point.longitude.toStringAsFixed(5)}',
+                                      textDirection: TextDirection.ltr,
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.bodySmall,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      );
-                    }
-                  }
-                },
+                        Divider(height: 1, color: context.loom.border),
+                        TextButton.icon(
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(0, 50),
+                          ),
+                          icon: const Icon(LoomIcons.map_outlined),
+                          label: Text(
+                            tr(
+                              context,
+                              'Open with Maps',
+                              'باز کردن با نقشه‌ها',
+                            ),
+                          ),
+                          onPressed: () async {
+                            try {
+                              final point = _point;
+                              await openLoomMaps(
+                                context,
+                                point.latitude,
+                                point.longitude,
+                              );
+                            } catch (_) {
+                              if (context.mounted) {
+                                _showComingSoon(
+                                  context,
+                                  tr(
+                                    context,
+                                    'Could not open Maps.',
+                                    'باز کردن نقشه ممکن نشد.',
+                                  ),
+                                );
+                              }
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
   );
 }
@@ -982,10 +1672,13 @@ class _LocalVideoPreview extends StatefulWidget {
     required this.file,
     this.round = false,
     this.active = true,
+    this.fill = false,
     super.key,
   });
   final File file;
-  final bool round, active;
+  // fill expands to the parent box (used inside the circular recording
+  // preview) instead of the fixed 220px tile, avoiding black rings.
+  final bool round, fill, active;
   @override
   State<_LocalVideoPreview> createState() => _LocalVideoPreviewState();
 }
@@ -1103,7 +1796,8 @@ class _LocalVideoPreviewState extends State<_LocalVideoPreview>
           fit: StackFit.expand,
           children: [
             FittedBox(
-              fit: BoxFit.cover,
+              fit: widget.fill || widget.round ? BoxFit.cover : BoxFit.contain,
+              clipBehavior: Clip.hardEdge,
               child: SizedBox(
                 width: value.size.width,
                 height: value.size.height,
@@ -1135,16 +1829,32 @@ class _LocalVideoPreviewState extends State<_LocalVideoPreview>
         ),
       ),
     );
+    if (widget.fill) {
+      return preview;
+    }
+    if (widget.round) {
+      return Center(
+        child: SizedBox.square(dimension: 220, child: ClipOval(child: preview)),
+      );
+    }
+    // Keep the tile on the video's own shape: a fixed 220px strip across
+    // the full width gave portrait clips a landscape box with letterbox
+    // wedges. The decoder aspect (falling back to 16:9) sizes the box, and
+    // the caps keep huge clips from taking over the pane.
     return Center(
-      child: widget.round
-          ? SizedBox.square(dimension: 220, child: ClipOval(child: preview))
-          : SizedBox(
-              height: 220,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: preview,
-              ),
-            ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480, maxHeight: 420),
+        child: AspectRatio(
+          aspectRatio: LoomMediaPreparation.videoPreviewAspect(
+            round: false,
+            playerAspect: player.value.aspectRatio,
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: preview,
+          ),
+        ),
+      ),
     );
   }
 }

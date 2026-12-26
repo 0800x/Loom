@@ -64,10 +64,11 @@ class LoomActiveCallScreen extends StatefulWidget {
 }
 
 class _LoomActiveCallScreenState extends State<LoomActiveCallScreen> {
-  Timer? _clock;
+  Timer? _clock, _dismiss;
   bool _chromeVisible = true;
   Offset? _previewPosition;
   bool _draggingPreview = false;
+  bool _largePreview = false;
 
   @override
   void initState() {
@@ -77,6 +78,24 @@ class _LoomActiveCallScreenState extends State<LoomActiveCallScreen> {
   }
 
   void _syncClock() {
+    final snapshot = widget.engine.state;
+    if (snapshot.lifecycle == LoomCallLifecycle.ended ||
+        snapshot.lifecycle == LoomCallLifecycle.failed) {
+      _dismiss ??= Timer(const Duration(milliseconds: 1100), () {
+        if (!mounted || widget.engine.state.callId != snapshot.callId) return;
+        final route = ModalRoute.of(context);
+        if (route == null || route.isFirst || !route.isActive) return;
+        if (route.isCurrent) {
+          Navigator.of(context).maybePop();
+        } else {
+          Navigator.of(context).removeRoute(route);
+        }
+      });
+    } else {
+      _dismiss?.cancel();
+      _dismiss = null;
+    }
+
     final ticking =
         widget.engine.state.active && widget.engine.state.answeredAt != null;
     if (ticking) {
@@ -104,6 +123,7 @@ class _LoomActiveCallScreenState extends State<LoomActiveCallScreen> {
   @override
   void dispose() {
     widget.engine.removeListener(_syncClock);
+    _dismiss?.cancel();
     _clock?.cancel();
     super.dispose();
   }
@@ -114,254 +134,274 @@ class _LoomActiveCallScreenState extends State<LoomActiveCallScreen> {
       fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
     ).copyWith(platform: Theme.of(context).platform),
     child: Builder(
-      builder:
-          (context) => AnimatedBuilder(
-            animation: widget.engine,
-            builder: (context, _) {
-              final state = widget.engine.state;
-              final remote = widget.engine.remoteRenderer;
-              final local = widget.engine.localRenderer;
-              final video = state.kind == LoomCallKind.video;
-              final terminal =
-                  state.lifecycle == LoomCallLifecycle.ended ||
-                  state.lifecycle == LoomCallLifecycle.failed;
-              final visible = terminal || !video || _chromeVisible;
-              final reduced =
-                  LoomAccessibility.fromContext(context).reduceMotion;
-              final duration = reduced ? Duration.zero : LoomMotion.component;
-              final showRemote =
-                  video &&
-                  remote != null &&
-                  state.remoteVideoAvailable &&
-                  state.remoteCameraEnabled;
-              return Scaffold(
-                backgroundColor: Colors.black,
-                body: SafeArea(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final wrapped = video && constraints.maxWidth < 390;
-                      final textScale =
-                          MediaQuery.textScalerOf(context).scale(11) / 11;
-                      final controlsHeight =
-                          terminal
-                              ? 90.0
-                              : (wrapped ? 2 : 1) * (66 + 26 * textScale) + 24;
-                      final previewWidth =
-                          constraints.maxWidth < 360 ? 88.0 : 108.0;
-                      final previewHeight =
-                          constraints.maxHeight < 450 ? 84.0 : 144.0;
-                      const minY = 80.0;
-                      final maxY =
-                          (constraints.maxHeight -
-                                  controlsHeight -
-                                  previewHeight -
-                                  20)
-                              .clamp(minY, double.infinity)
-                              .toDouble();
-                      final maxX =
-                          (constraints.maxWidth - previewWidth - 12)
-                              .clamp(12.0, double.infinity)
-                              .toDouble();
-                      final position = _previewPosition ?? Offset(maxX, minY);
-                      final x = position.dx.clamp(12.0, maxX).toDouble();
-                      final y = position.dy.clamp(minY, maxY).toDouble();
-                      return GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap:
-                            video && !terminal
-                                ? () => setState(
-                                  () => _chromeVisible = !_chromeVisible,
-                                )
-                                : null,
-                        child: Stack(
-                          children: [
-                            Positioned.fill(
-                              child:
-                                  showRemote
-                                      ? RepaintBoundary(
-                                        child: RTCVideoView(
-                                          remote,
-                                          objectFit:
-                                              RTCVideoViewObjectFit
-                                                  .RTCVideoViewObjectFitCover,
-                                        ),
-                                      )
-                                      : _CallBackdrop(
-                                        peerLabel: widget.peerLabel,
-                                        peerImage: widget.peerImage,
-                                        state: state,
-                                        bottomInset: controlsHeight + 20,
-                                        compact: constraints.maxHeight < 620,
+      builder: (context) => AnimatedBuilder(
+        animation: widget.engine,
+        builder: (context, _) {
+          final state = widget.engine.state;
+          final remote = widget.engine.remoteRenderer;
+          final local = widget.engine.localRenderer;
+          final video = state.kind == LoomCallKind.video;
+          final terminal =
+              state.lifecycle == LoomCallLifecycle.ended ||
+              state.lifecycle == LoomCallLifecycle.failed;
+          final visible = terminal || !video || _chromeVisible;
+          final reduced = LoomAccessibility.fromContext(context).reduceMotion;
+          final duration = reduced ? Duration.zero : LoomMotion.component;
+          final showRemote =
+              video &&
+              remote != null &&
+              state.remoteVideoAvailable &&
+              state.remoteCameraEnabled;
+          return LoomPullToDismiss(
+            onDismiss: () => Navigator.of(context).maybePop(),
+            child: Scaffold(
+              backgroundColor: Colors.black,
+              body: SafeArea(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final wrapped = video && constraints.maxWidth < 296;
+                    final textScale =
+                        MediaQuery.textScalerOf(context).scale(11) / 11;
+                    final controlsHeight = terminal
+                        ? 90.0
+                        : video
+                        ? (wrapped ? 152.0 : 88.0)
+                        : (66 + 26 * textScale) + 24;
+                    final enlarge =
+                        _largePreview &&
+                        constraints.maxHeight > controlsHeight + 320 &&
+                        constraints.maxWidth >= 320;
+                    final previewWidth = enlarge
+                        ? 156.0
+                        : constraints.maxWidth < 360
+                        ? 88.0
+                        : 108.0;
+                    final previewHeight = enlarge
+                        ? 208.0
+                        : constraints.maxHeight < 450
+                        ? 84.0
+                        : 144.0;
+                    const minY = 98.0;
+                    final maxY =
+                        (constraints.maxHeight -
+                                controlsHeight -
+                                previewHeight -
+                                20)
+                            .clamp(minY, double.infinity)
+                            .toDouble();
+                    final maxX = (constraints.maxWidth - previewWidth - 12)
+                        .clamp(12.0, double.infinity)
+                        .toDouble();
+                    final position = _previewPosition ?? Offset(maxX, maxY);
+                    final x = position.dx.clamp(12.0, maxX).toDouble();
+                    final y = position.dy.clamp(minY, maxY).toDouble();
+                    return GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: video && !terminal
+                          ? () =>
+                                setState(() => _chromeVisible = !_chromeVisible)
+                          : null,
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            // Crossfade instead of a hard cut when the remote
+                            // camera stream appears or drops mid-call.
+                            child: AnimatedSwitcher(
+                              duration: duration,
+                              layoutBuilder: (current, previous) => Stack(
+                                fit: StackFit.expand,
+                                children: [...previous, ?current],
+                              ),
+                              child: showRemote
+                                  ? RepaintBoundary(
+                                      key: const ValueKey('remote-video'),
+                                      child: RTCVideoView(
+                                        remote,
+                                        objectFit: RTCVideoViewObjectFit
+                                            .RTCVideoViewObjectFitCover,
                                       ),
+                                    )
+                                  : _CallBackdrop(
+                                      key: const ValueKey('call-backdrop'),
+                                      peerLabel: widget.peerLabel,
+                                      peerImage: widget.peerImage,
+                                      state: state,
+                                      bottomInset: controlsHeight + 20,
+                                      compact: constraints.maxHeight < 620,
+                                    ),
                             ),
-                            if (showRemote)
-                              const Positioned(
-                                top: 0,
-                                left: 0,
-                                right: 0,
-                                height: 150,
-                                child: IgnorePointer(
-                                  child: DecoratedBox(
+                          ),
+                          if (showRemote && visible)
+                            const Positioned(
+                              top: 0,
+                              left: 0,
+                              right: 0,
+                              bottom: 0,
+                              child: IgnorePointer(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      stops: [0, .23, .62, 1],
+                                      colors: [
+                                        Colors.black87,
+                                        Colors.transparent,
+                                        Colors.transparent,
+                                        Colors.black87,
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          if (video &&
+                              state.cameraEnabled &&
+                              local != null &&
+                              !terminal &&
+                              constraints.maxHeight >
+                                  controlsHeight + previewHeight + 100)
+                            AnimatedPositioned(
+                              left: x,
+                              top: y,
+                              width: previewWidth,
+                              height: previewHeight,
+                              duration: _draggingPreview
+                                  ? Duration.zero
+                                  : duration,
+                              curve: LoomMotion.emphasized,
+                              child: Semantics(
+                                label: tr(
+                                  context,
+                                  'Your camera preview',
+                                  'پیش‌نمایش دوربین شما',
+                                ),
+                                child: GestureDetector(
+                                  onTap: () => setState(() {
+                                    _largePreview = !_largePreview;
+                                    _previewPosition = null;
+                                  }),
+                                  onPanStart: (_) =>
+                                      setState(() => _draggingPreview = true),
+                                  onPanUpdate: (details) => setState(() {
+                                    _previewPosition = Offset(
+                                      (x + details.delta.dx)
+                                          .clamp(12.0, maxX)
+                                          .toDouble(),
+                                      (y + details.delta.dy)
+                                          .clamp(minY, maxY)
+                                          .toDouble(),
+                                    );
+                                  }),
+                                  onPanEnd: (_) => setState(() {
+                                    _draggingPreview = false;
+                                    _previewPosition = Offset(
+                                      x < maxX / 2 ? 12 : maxX,
+                                      y,
+                                    );
+                                  }),
+                                  onPanCancel: () =>
+                                      setState(() => _draggingPreview = false),
+                                  child: Container(
                                     decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        begin: Alignment.topCenter,
-                                        end: Alignment.bottomCenter,
-                                        colors: [
-                                          Colors.black87,
-                                          Colors.transparent,
-                                        ],
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(
+                                        color: Colors.white.withAlphaFraction(
+                                          .24,
+                                        ),
                                       ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withAlphaFraction(
+                                            .24,
+                                          ),
+                                          blurRadius: 18,
+                                        ),
+                                      ],
                                     ),
-                                  ),
-                                ),
-                              ),
-                            if (video &&
-                                state.cameraEnabled &&
-                                local != null &&
-                                !terminal &&
-                                constraints.maxHeight >
-                                    controlsHeight + previewHeight + 100)
-                              AnimatedPositioned(
-                                left: x,
-                                top: y,
-                                width: previewWidth,
-                                height: previewHeight,
-                                duration:
-                                    _draggingPreview ? Duration.zero : duration,
-                                curve: LoomMotion.emphasized,
-                                child: Semantics(
-                                  label: tr(
-                                    context,
-                                    'Your camera preview',
-                                    'پیش‌نمایش دوربین شما',
-                                  ),
-                                  child: GestureDetector(
-                                    onTap: () {},
-                                    onPanStart:
-                                        (_) => setState(
-                                          () => _draggingPreview = true,
-                                        ),
-                                    onPanUpdate:
-                                        (details) => setState(() {
-                                          _previewPosition = Offset(
-                                            (x + details.delta.dx)
-                                                .clamp(12.0, maxX)
-                                                .toDouble(),
-                                            (y + details.delta.dy)
-                                                .clamp(minY, maxY)
-                                                .toDouble(),
-                                          );
-                                        }),
-                                    onPanEnd:
-                                        (_) => setState(() {
-                                          _draggingPreview = false;
-                                          _previewPosition = Offset(
-                                            x < maxX / 2 ? 12 : maxX,
-                                            y,
-                                          );
-                                        }),
-                                    onPanCancel:
-                                        () => setState(
-                                          () => _draggingPreview = false,
-                                        ),
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(20),
-                                        border: Border.all(
-                                          color: Colors.white38,
-                                        ),
-                                        boxShadow: const [
-                                          BoxShadow(
-                                            color: Colors.black38,
-                                            blurRadius: 18,
-                                          ),
-                                        ],
-                                      ),
-                                      child: ClipRRect(
-                                        borderRadius: BorderRadius.circular(19),
-                                        child: RepaintBoundary(
-                                          child: RTCVideoView(
-                                            local,
-                                            mirror: true,
-                                            objectFit:
-                                                RTCVideoViewObjectFit
-                                                    .RTCVideoViewObjectFitCover,
-                                          ),
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(19),
+                                      child: RepaintBoundary(
+                                        child: RTCVideoView(
+                                          local,
+                                          mirror: true,
+                                          objectFit: RTCVideoViewObjectFit
+                                              .RTCVideoViewObjectFitCover,
                                         ),
                                       ),
                                     ),
                                   ),
                                 ),
                               ),
-                            PositionedDirectional(
-                              start: 8,
-                              end: 8,
-                              top: 8,
-                              child: ExcludeSemantics(
-                                excluding: !visible,
-                                child: IgnorePointer(
-                                  ignoring: !visible,
+                            ),
+                          PositionedDirectional(
+                            start: 8,
+                            end: 8,
+                            top: 4,
+                            child: ExcludeSemantics(
+                              excluding: !visible,
+                              child: IgnorePointer(
+                                ignoring: !visible,
+                                child: AnimatedOpacity(
+                                  opacity: visible ? 1 : 0,
+                                  duration: duration,
+                                  child: _TopChrome(
+                                    peerLabel: widget.peerLabel,
+                                    state: state,
+                                    onBack: () =>
+                                        Navigator.of(context).maybePop(),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          PositionedDirectional(
+                            start: 12,
+                            end: 12,
+                            bottom: 14,
+                            child: ExcludeSemantics(
+                              excluding: !visible,
+                              child: IgnorePointer(
+                                ignoring: !visible,
+                                child: AnimatedSlide(
+                                  offset: visible
+                                      ? Offset.zero
+                                      : const Offset(0, 1.3),
+                                  duration: duration,
+                                  curve: LoomMotion.emphasized,
                                   child: AnimatedOpacity(
                                     opacity: visible ? 1 : 0,
                                     duration: duration,
-                                    child: _TopChrome(
-                                      peerLabel: widget.peerLabel,
-                                      state: state,
-                                      onBack:
-                                          () =>
-                                              Navigator.of(context).maybePop(),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            PositionedDirectional(
-                              start: 12,
-                              end: 12,
-                              bottom: 14,
-                              child: ExcludeSemantics(
-                                excluding: !visible,
-                                child: IgnorePointer(
-                                  ignoring: !visible,
-                                  child: AnimatedSlide(
-                                    offset:
-                                        visible
-                                            ? Offset.zero
-                                            : const Offset(0, 1.3),
-                                    duration: duration,
-                                    curve: LoomMotion.emphasized,
-                                    child: AnimatedOpacity(
-                                      opacity: visible ? 1 : 0,
+                                    child: AnimatedSwitcher(
                                       duration: duration,
-                                      child:
-                                          terminal
-                                              ? _EndedControls(
-                                                state: state,
-                                                onClose:
-                                                    () =>
-                                                        Navigator.of(
-                                                          context,
-                                                        ).maybePop(),
-                                              )
-                                              : _LiveControls(
-                                                engine: widget.engine,
-                                                state: state,
-                                                wrapped: wrapped,
-                                              ),
+                                      switchInCurve: LoomMotion.emphasized,
+                                      child: terminal
+                                          ? _EndedControls(
+                                              key: const ValueKey('ended'),
+                                              state: state,
+                                            )
+                                          : _LiveControls(
+                                              key: const ValueKey('live'),
+                                              engine: widget.engine,
+                                              state: state,
+                                              wrapped: wrapped,
+                                            ),
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
-          ),
+              ),
+            ),
+          );
+        },
+      ),
     ),
   );
 }
@@ -377,44 +417,122 @@ class _TopChrome extends StatelessWidget {
   final VoidCallback onBack;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      LoomPressable(
-        child: IconButton.filledTonal(
-          onPressed: onBack,
-          tooltip: tr(context, 'Back to chats', 'بازگشت به گفتگوها'),
-          icon: const LoomDirectionalIcon(LoomIcons.arrow_back_rounded),
-        ),
-      ),
-      const SizedBox(width: 8),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) {
+    final palette = LoomTheme.darkPalette;
+    if (state.kind == LoomCallKind.video) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 15),
+        child: Row(
           children: [
-            Text(
-              peerLabel,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
+            LoomGlassSurface(
+              radius: 26,
+              liveBackdrop: true,
+              shadow: false,
+              child: IconButton(
+                tooltip: tr(context, 'Back to chats', 'بازگشت به گفتگوها'),
+                onPressed: onBack,
+                icon: const Icon(
+                  LoomIcons.keyboard_arrow_down_rounded,
+                  color: Colors.white,
+                ),
               ),
             ),
-            Text(
-              state.answeredAt != null && state.active
-                  ? _duration(state.duration)
-                  : _statusText(context, state),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Colors.white70, fontSize: 12),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Center(
+                child: LoomGlassSurface(
+                  radius: 28,
+                  liveBackdrop: true,
+                  shadow: false,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 7,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        peerLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        state.answeredAt != null && state.active
+                            ? _duration(state.duration)
+                            : _statusText(context, state),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
+            const SizedBox(width: 8),
+            if (state.quality != LoomCallQuality.unknown)
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 92),
+                child: _QualityBadge(quality: state.quality),
+              )
+            else
+              const SizedBox(width: 48),
           ],
         ),
-      ),
-      if (state.quality != LoomCallQuality.unknown)
-        _QualityBadge(quality: state.quality),
-    ],
-  );
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Edge row only: the pull-down grabber (drawn by the route wrapper)
+        // owns the dead centre of this band.
+        Row(
+          children: [
+            LoomPressable(
+              child: IconButton.filledTonal(
+                onPressed: onBack,
+                tooltip: tr(context, 'Back to chats', 'بازگشت به گفتگوها'),
+                icon: const LoomDirectionalIcon(LoomIcons.arrow_back_rounded),
+              ),
+            ),
+            const Spacer(),
+            if (state.quality != LoomCallQuality.unknown)
+              _QualityBadge(quality: state.quality),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Text(
+          peerLabel,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: palette.textPrimary,
+            fontWeight: FontWeight.w700,
+            fontSize: 17,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          state.answeredAt != null && state.active
+              ? _duration(state.duration)
+              : _statusText(context, state),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: TextStyle(color: palette.textSecondary, fontSize: 12.5),
+        ),
+      ],
+    );
+  }
 }
 
 class _CallBackdrop extends StatelessWidget {
@@ -424,6 +542,7 @@ class _CallBackdrop extends StatelessWidget {
     required this.state,
     required this.bottomInset,
     required this.compact,
+    super.key,
   });
   final String peerLabel;
   final ImageProvider<Object>? peerImage;
@@ -439,105 +558,169 @@ class _CallBackdrop extends StatelessWidget {
       LoomCallLifecycle.connecting,
       LoomCallLifecycle.reconnecting,
     }.contains(state.lifecycle);
+    // The call stage stays intentionally dark in every appearance; colors come
+    // from the shared midnight palette instead of local literals.
+    final stage = LoomTheme.darkPalette;
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: RadialGradient(
           center: const Alignment(0, -.5),
           radius: 1.3,
           colors: [
-            Color.alphaBlend(context.loom.primary.withAlphaFraction(.14), const Color(0xFF1B1C21)),
-            const Color(0xFF1B1C21),
-            const Color(0xFF111318),
+            Color.alphaBlend(
+              context.loom.primary.withAlphaFraction(.38),
+              stage.surfaceElevated,
+            ),
+            stage.surfaceElevated,
+            stage.background,
           ],
         ),
       ),
       child: LayoutBuilder(
-        builder:
-            (context, constraints) => SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(24, 76, 24, bottomInset),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight:
-                      (constraints.maxHeight - 76 - bottomInset)
-                          .clamp(0.0, double.infinity)
-                          .toDouble(),
+        builder: (context, constraints) => SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(24, 76, 24, bottomInset),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: (constraints.maxHeight - 76 - bottomInset)
+                  .clamp(0.0, double.infinity)
+                  .toDouble(),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                LoomConnectionPulse(
+                  active: connecting,
+                  size: compact ? 108 : 156,
+                  child: LoomAvatar(
+                    label: peerLabel,
+                    image: peerImage,
+                    size: compact ? 78 : 116,
+                  ),
                 ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    LoomConnectionPulse(
-                      active: connecting,
-                      size: compact ? 108 : 156,
-                      child: LoomAvatar(
-                        label: peerLabel,
-                        image: peerImage,
-                        size: compact ? 78 : 116,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      peerLabel,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.headlineSmall?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    AnimatedSwitcher(
-                      duration:
-                          LoomAccessibility.fromContext(context).reduceMotion
-                              ? Duration.zero
-                              : LoomMotion.component,
-                      child: Text(
-                        _statusText(context, state),
-                        key: ValueKey(_statusText(context, state)),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: Colors.white70),
-                      ),
-                    ),
-                    if (state.kind == LoomCallKind.video &&
-                        state.lifecycle == LoomCallLifecycle.connected &&
-                        !state.remoteCameraEnabled) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        tr(
-                          context,
-                          'Their camera is off',
-                          'دوربین طرف مقابل خاموش است',
-                        ),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: Colors.white70),
-                      ),
-                    ],
-                    const SizedBox(height: 16),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 5,
-                      children: [
-                        const Icon(
-                          LoomIcons.lock_outline_rounded,
-                          size: 14,
-                          color: Colors.white60,
-                        ),
-                        Text(
-                          tr(context, 'Encrypted call', 'تماس رمزگذاری‌شده'),
-                          style: const TextStyle(
-                            color: Colors.white60,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                const SizedBox(height: 12),
+                Text(
+                  peerLabel,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    color: stage.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
+                const SizedBox(height: 8),
+                AnimatedSwitcher(
+                  duration: LoomAccessibility.fromContext(context).reduceMotion
+                      ? Duration.zero
+                      : LoomMotion.component,
+                  child: Text(
+                    _statusText(context, state),
+                    key: ValueKey(_statusText(context, state)),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white70),
+                  ),
+                ),
+                if (state.kind == LoomCallKind.video &&
+                    state.lifecycle == LoomCallLifecycle.connected &&
+                    !state.remoteCameraEnabled) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    tr(
+                      context,
+                      'Their camera is off',
+                      'دوربین طرف مقابل خاموش است',
+                    ),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white70),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                AnimatedSwitcher(
+                  duration: LoomAccessibility.fromContext(context).reduceMotion
+                      ? Duration.zero
+                      : LoomMotion.component,
+                  child: _encryptionLabel(context, state),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Once the DTLS handshake completes, the generic "encrypted call" label
+  /// is replaced by a short verification code: both participants must see
+  /// the same four digits and emoji, otherwise the media path is intercepted.
+  Widget _encryptionLabel(BuildContext context, LoomCallSnapshot state) {
+    final digits = state.encryptionDigits;
+    final emoji = state.encryptionEmoji;
+    if (state.lifecycle != LoomCallLifecycle.connected ||
+        digits == null ||
+        emoji == null) {
+      return Wrap(
+        key: const ValueKey<String>('encrypted-generic'),
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 5,
+        children: [
+          const Icon(
+            LoomIcons.lock_outline_rounded,
+            size: 14,
+            color: Colors.white60,
+          ),
+          Text(
+            tr(context, 'Encrypted call', 'تماس رمزگذاری‌شده'),
+            style: const TextStyle(color: Colors.white60, fontSize: 12),
+          ),
+        ],
+      );
+    }
+    return TextButton(
+      key: const ValueKey<String>('encrypted-code'),
+      onPressed: () => showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: Colors.transparent,
+        useSafeArea: true,
+        builder: (ctx) => LoomGlassSurface(
+          radius: 28,
+          liveBackdrop: true,
+          padding: const EdgeInsets.all(22),
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    emoji.join(' '),
+                    textDirection: TextDirection.ltr,
+                    style: const TextStyle(fontSize: 30),
+                  ),
+                  SelectableText(
+                    digits,
+                    textDirection: TextDirection.ltr,
+                    style: const TextStyle(fontSize: 28, letterSpacing: 4),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    tr(
+                      ctx,
+                      'Compare the symbols and digits with the other caller. If they differ, end this call.',
+                      'نمادها و رقم‌ها را با طرف مقابل مقایسه کن. اگر یکسان نیستند، تماس را قطع کن.',
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
               ),
             ),
+          ),
+        ),
+      ),
+      child: Text(
+        '${emoji.join(" ")}   $digits',
+        textDirection: TextDirection.ltr,
+        style: const TextStyle(color: Colors.white, letterSpacing: 1.6),
       ),
     );
   }
@@ -593,6 +776,7 @@ class _LiveControls extends StatelessWidget {
     required this.engine,
     required this.state,
     required this.wrapped,
+    super.key,
   });
   final LoomCallEngine engine;
   final LoomCallSnapshot state;
@@ -603,51 +787,50 @@ class _LiveControls extends StatelessWidget {
     final video = state.kind == LoomCallKind.video;
     final controls = [
       _Action(
+        compact: video,
         key: const ValueKey('mute'),
-        icon:
-            state.muted ? LoomIcons.mic_off_rounded : LoomIcons.mic_rounded,
-        label:
-            state.muted
-                ? tr(context, 'Unmute', 'وصل صدا')
-                : tr(context, 'Mute', 'بی‌صدا'),
+        icon: state.muted ? LoomIcons.mic_off_rounded : LoomIcons.mic_rounded,
+        label: state.muted
+            ? tr(context, 'Unmute', 'وصل صدا')
+            : tr(context, 'Mute', 'بی‌صدا'),
         selected: state.muted,
         onTap: () => engine.setMuted(!state.muted),
       ),
       if (video)
         _Action(
+          compact: video,
           key: const ValueKey('camera'),
-          icon:
-              state.cameraEnabled
-                  ? LoomIcons.videocam_rounded
-                  : LoomIcons.videocam_off_rounded,
-          label:
-              state.cameraEnabled
-                  ? tr(context, 'Camera off', 'قطع تصویر')
-                  : tr(context, 'Camera on', 'وصل تصویر'),
+          icon: state.cameraEnabled
+              ? LoomIcons.videocam_rounded
+              : LoomIcons.videocam_off_rounded,
+          label: state.cameraEnabled
+              ? tr(context, 'Camera off', 'قطع تصویر')
+              : tr(context, 'Camera on', 'وصل تصویر'),
           selected: !state.cameraEnabled,
           onTap: () => engine.setCameraEnabled(!state.cameraEnabled),
         ),
       if (video)
         _Action(
+          compact: video,
           key: const ValueKey('switch'),
           icon: LoomIcons.cameraswitch_rounded,
           label: tr(context, 'Flip', 'چرخش'),
           onTap: state.cameraEnabled ? engine.switchCamera : null,
         ),
       _Action(
+        compact: video,
         key: const ValueKey('speaker'),
-        icon:
-            state.speakerEnabled
-                ? LoomIcons.volume_up_rounded
-                : LoomIcons.hearing_rounded,
-        label:
-            state.speakerEnabled
-                ? tr(context, 'Earpiece', 'گوشی')
-                : tr(context, 'Speaker', 'بلندگو'),
+        icon: state.speakerEnabled
+            ? LoomIcons.volume_up_rounded
+            : LoomIcons.hearing_rounded,
+        label: state.speakerEnabled
+            ? tr(context, 'Earpiece', 'گوشی')
+            : tr(context, 'Speaker', 'بلندگو'),
         selected: state.speakerEnabled,
         onTap: () => engine.setSpeakerEnabled(!state.speakerEnabled),
       ),
       _Action(
+        compact: video,
         key: const ValueKey('end'),
         icon: LoomIcons.call_end_rounded,
         label: tr(context, 'End call', 'پایان تماس'),
@@ -655,55 +838,53 @@ class _LiveControls extends StatelessWidget {
         onTap: engine.hangUp,
       ),
     ];
-    return LoomGlassSurface(
-      strength: LoomGlassStrength.strong,
-      radius: LoomRadii.sheet,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final count = wrapped ? 3 : controls.length;
-          final width = (constraints.maxWidth - 8 * (count - 1)) / count;
-          return Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 8,
-            runSpacing: 12,
-            children: [
-              for (final control in controls)
-                SizedBox(width: width, child: control),
-            ],
-          );
-        },
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: video ? 382 : 330),
+        child: LoomGlassSurface(
+          strength: LoomGlassStrength.strong,
+          radius: video ? 38 : 32,
+          liveBackdrop: true,
+          shadow: false,
+          padding: EdgeInsets.symmetric(
+            horizontal: video ? 6 : 8,
+            vertical: video ? 8 : 12,
+          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final count = wrapped ? 3 : controls.length;
+              final space = video ? 3.0 : 8.0;
+              final width =
+                  (constraints.maxWidth - space * (count - 1)) / count;
+              return Wrap(
+                alignment: WrapAlignment.center,
+                spacing: space,
+                runSpacing: 8,
+                children: [
+                  for (final control in controls)
+                    SizedBox(width: width, child: control),
+                ],
+              );
+            },
+          ),
+        ),
       ),
     );
   }
 }
 
 class _EndedControls extends StatelessWidget {
-  const _EndedControls({required this.state, required this.onClose});
+  const _EndedControls({required this.state, super.key});
   final LoomCallSnapshot state;
-  final VoidCallback onClose;
-
   @override
-  Widget build(BuildContext context) => LoomGlassSurface(
-    strength: LoomGlassStrength.strong,
-    radius: LoomRadii.sheet,
-    padding: const EdgeInsets.all(14),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            _statusText(context, state),
-            style: const TextStyle(color: Colors.white),
-          ),
-        ),
-        const SizedBox(width: 12),
-        LoomPressable(
-          child: FilledButton(
-            onPressed: onClose,
-            child: Text(tr(context, 'Close', 'بستن')),
-          ),
-        ),
-      ],
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Center(
+      child: Text(
+        _statusText(context, state),
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: Colors.white),
+      ),
     ),
   );
 }
@@ -713,6 +894,7 @@ class _Action extends StatefulWidget {
     required this.icon,
     required this.label,
     this.onTap,
+    this.compact = false,
     this.destructive = false,
     this.selected = false,
     super.key,
@@ -720,6 +902,7 @@ class _Action extends StatefulWidget {
   final IconData icon;
   final String label;
   final Future<void> Function()? onTap;
+  final bool compact;
   final bool destructive;
   final bool selected;
 
@@ -771,38 +954,37 @@ class _ActionState extends State<_Action> {
             child: IconButton.filled(
               onPressed: enabled ? _invoke : null,
               tooltip: widget.label,
-              icon:
-                  _busy
-                      ? const LoomBusyIndicator(color: Colors.white)
-                      : Icon(widget.icon),
+              icon: _busy
+                  ? const LoomBusyIndicator(color: Colors.white)
+                  : Icon(widget.icon),
               style: IconButton.styleFrom(
-                minimumSize: const Size.square(48),
-                backgroundColor:
-                    widget.destructive
-                        ? const Color(0xFFCC343F)
-                        : widget.selected
-                        ? Colors.white
-                        : Colors.white.withAlphaFraction(.12),
-                foregroundColor:
-                    widget.selected && !widget.destructive
-                        ? const Color(0xFF111318)
-                        : Colors.white,
+                minimumSize: Size.square(widget.compact ? 48 : 52),
+                shape: const CircleBorder(),
+                backgroundColor: widget.destructive
+                    ? LoomTheme.darkPalette.critical
+                    : widget.selected
+                    ? LoomTheme.darkPalette.textPrimary
+                    : Colors.white.withAlphaFraction(.12),
+                foregroundColor: widget.selected && !widget.destructive
+                    ? LoomTheme.darkPalette.background
+                    : Colors.white,
                 disabledForegroundColor: Colors.white38,
                 disabledBackgroundColor: Colors.white.withAlphaFraction(.06),
               ),
             ),
           ),
         ),
-        const SizedBox(height: 4),
-        ExcludeSemantics(
-          child: Text(
-            widget.label,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: Colors.white70, fontSize: 11),
+        if (!widget.compact) const SizedBox(height: 4),
+        if (!widget.compact)
+          ExcludeSemantics(
+            child: Text(
+              widget.label,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Colors.white70, fontSize: 11),
+            ),
           ),
-        ),
       ],
     );
   }
@@ -846,11 +1028,7 @@ String _statusText(BuildContext context, LoomCallSnapshot state) {
       'در حال تماس…',
     ),
     LoomCallLifecycle.ringing => tr(context, 'Ringing…', 'در حال زنگ خوردن…'),
-    LoomCallLifecycle.connecting => tr(
-      context,
-      'Connecting…',
-      'در حال اتصال…',
-    ),
+    LoomCallLifecycle.connecting => tr(context, 'Connecting…', 'در حال اتصال…'),
     LoomCallLifecycle.connected => tr(context, 'Connected', 'متصل'),
     LoomCallLifecycle.reconnecting => tr(
       context,
@@ -876,4 +1054,3 @@ String _duration(Duration value) {
   }
   return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
 }
-

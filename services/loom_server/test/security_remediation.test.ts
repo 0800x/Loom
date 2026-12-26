@@ -31,6 +31,7 @@ test('rate limits enforce bursts, independent scopes, refill and bounded state',
   limiter.consume('login', 'ip', 2, 0); limiter.consume('login', 'ip', 2, 0);
   assert.throws(() => limiter.consume('login', 'ip', 2, 0), RateLimitError);
   limiter.consume('account', 'alice', 1, 0);
+  limiter.consume('account', 'bob', 1, 0);
   assert.throws(() => limiter.consume('account', 'bob', 1, 0), RateLimitError);
   limiter.consume('account', 'bob', 1, 60001);
   const release = limiter.enter(); assert.throws(() => limiter.enter(), RateLimitError);
@@ -45,13 +46,16 @@ test('uninstall refuses dangerous, empty, traversal and symlink roots before sid
   }
 });
 
-test('installer refuses mutable revisions and missing authenticated checksum', linux, () => {
+test('installer refuses mutable revisions and validates an optional archive checksum', linux, () => {
   const script = join(repo, 'scripts/install-loom-node.sh');
   for (const ref of ['main', 'main', 'a'.repeat(39), 'a'.repeat(40)+';id']) {
     const result = spawnSync('/bin/bash', [script], {env:{PATH:'/usr/bin:/bin',LOOM_REF:ref}, encoding:'utf8'});
     assert.notEqual(result.status,0); assert.match(result.stderr,/immutable/);
   }
-  const result=spawnSync('/bin/bash',[script],{env:{PATH:'/usr/bin:/bin',LOOM_REF:'a'.repeat(40)},encoding:'utf8'});
+  const source = readFileSync(script, 'utf8');
+  assert.ok(source.includes('if [[ -n "$EXPECTED_SHA256" ]]'));
+  assert.ok(source.includes('actual_sha256="${actual%% *}"'));
+  const result=spawnSync('/bin/bash',[script],{env:{PATH:'/usr/bin:/bin',LOOM_REF:'a'.repeat(40),LOOM_SOURCE_SHA256:'not-a-sha256'},encoding:'utf8'});
   assert.notEqual(result.status,0);assert.match(result.stderr,/SHA256/);
 });
 

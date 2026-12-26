@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:loom_models/loom_models.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import 'secure_sqlite.dart';
+
 class LoomLocalConversationState {
   const LoomLocalConversationState({
     this.archived = false,
@@ -25,12 +27,23 @@ class LoomMessagingStore {
   bool _closed = false;
 
   static LoomMessagingStore openFile(String path) {
+    LoomSqliteEncryption.assertOpenable(path);
     final file = File(path);
     file.parent.createSync(recursive: true);
     final db = sqlite3.open(path);
+    // The key must be applied before WAL/other pragmas touch pages.
+    LoomSqliteEncryption.attachKey(db);
     final store = LoomMessagingStore._(db);
     store._configure();
+    LoomSqliteEncryption.verify(db);
     store._migrate();
+    // Normalize deadlines written by older clients without changing their
+    // instant. Preserve the existing due index and pending operation IDs.
+    db.execute('''
+      UPDATE pending_operations
+      SET next_attempt_at = substr(next_attempt_at, 1, 23) || '000Z'
+      WHERE length(next_attempt_at) = 24 AND substr(next_attempt_at, 24) = 'Z'
+    ''');
     return store;
   }
 
@@ -50,10 +63,49 @@ class LoomMessagingStore {
 
   void _migrate() {
     final versionRow = _db.select('PRAGMA user_version').first;
-    final version = versionRow.values.first as int;
-    if (version > 6) {
+    var version = versionRow.values.first as int;
+    // Older SQLCipher exports copied the tables but left user_version at zero.
+    // Recognize only the complete v7 layout. Unknown databases stay untouched.
+    if (version == 0) {
+      final tables =
+          _db
+              .select(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'",
+              )
+              .map((row) => row['name'])
+              .toSet();
+      if (tables.isNotEmpty) {
+        if (!tables.containsAll(const [
+              'conversations',
+              'messages',
+              'pending_operations',
+              'sync_state',
+              'seen_events',
+              'local_read_messages',
+              'local_read_state',
+              'nearby_receipt_outbox',
+              'local_deleted_messages',
+              'local_hidden_conversations',
+              'local_conversation_preferences',
+              'blocked_addresses',
+              'message_search',
+              'message_search_state',
+            ]) ||
+            !_db
+                .select('PRAGMA table_info(messages)')
+                .any((row) => row['name'] == 'transport_path') ||
+            _db.select('PRAGMA quick_check').single.values.first != 'ok') {
+          throw StateError(
+            'Unrecognized messaging schema. Existing data was preserved.',
+          );
+        }
+        _db.execute('PRAGMA user_version = 7');
+        version = 7;
+      }
+    }
+    if (version > 7) {
       throw StateError(
-        'Loom database schema $version is newer than supported schema 6',
+        'Loom database schema $version is newer than supported schema 7',
       );
     }
     if (version == 0) {
@@ -205,6 +257,79 @@ class LoomMessagingStore {
         _db.execute('PRAGMA user_version = 6');
       });
     }
+    if (version < 7) {
+      transaction(() {
+        // IF NOT EXISTS keeps the step idempotent for downgraded test
+        // fixtures and legacy files that already carry partial v7 tables.
+        _db.execute(
+          'CREATE TABLE IF NOT EXISTS blocked_addresses (address TEXT PRIMARY KEY, blocked_at TEXT NOT NULL)',
+        );
+        // Device-local search index over DECRYPTED message previews. Its
+        // contents are a deliberate convenience/copy trade-off and are wiped
+        // whenever the user turns local search off.
+        _db.execute('''
+          CREATE TABLE IF NOT EXISTS message_search (
+            client_id TEXT PRIMARY KEY,
+            conversation_id TEXT NOT NULL,
+            sender_address TEXT NOT NULL,
+            body TEXT NOT NULL,
+            created_at TEXT NOT NULL
+          )
+        ''');
+        _db.execute(
+          'CREATE INDEX IF NOT EXISTS idx_message_search_body ON message_search(conversation_id, lower(body))',
+        );
+        _db.execute(
+          'CREATE TABLE IF NOT EXISTS message_search_state (conversation_id TEXT PRIMARY KEY, indexed_order INTEGER NOT NULL)',
+        );
+        _db.execute('PRAGMA user_version = 7');
+      });
+    }
+    // Additive extension. Older schema-7 clients can still read this database.
+    _db.execute('''CREATE TABLE IF NOT EXISTS recipient_receipts(
+      client_id TEXT PRIMARY KEY REFERENCES messages(client_id) ON DELETE CASCADE,
+      confirmed INTEGER NOT NULL DEFAULT 0
+    )''');
+    _db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_pending_receipts ON recipient_receipts(confirmed)',
+    );
+  }
+
+  /// Persist only identifiers of authenticated, readable recipient messages.
+  void enqueueReceipts(Iterable<String> ids) {
+    _requireOpen();
+    final pending =
+        ids.where((id) => id.isNotEmpty && id.length <= 256).toSet().toList();
+    for (var offset = 0; offset < pending.length; offset += 200) {
+      final batch = pending.skip(offset).take(200).toList();
+      final placeholders = List.filled(batch.length, '?').join(',');
+      _db.execute(
+        '''INSERT OR IGNORE INTO recipient_receipts(client_id)
+        SELECT client_id FROM messages WHERE client_id IN ($placeholders)
+        AND NOT EXISTS (SELECT 1 FROM recipient_receipts r WHERE r.client_id=messages.client_id)''',
+        batch,
+      );
+    }
+  }
+
+  List<String> pendingReceipts() {
+    _requireOpen();
+    return _db
+        .select(
+          'SELECT client_id FROM recipient_receipts WHERE confirmed=0 ORDER BY rowid LIMIT 50',
+        )
+        .map((row) => row['client_id'] as String)
+        .toList(growable: false);
+  }
+
+  void confirmReceipts(List<String> batch) {
+    _requireOpen();
+    if (batch.isEmpty) return;
+    final placeholders = List.filled(batch.length, '?').join(',');
+    _db.execute(
+      'UPDATE recipient_receipts SET confirmed=1 WHERE client_id IN ($placeholders)',
+      batch,
+    );
   }
 
   Map<String, LoomLocalConversationState> localConversationStates() {
@@ -242,20 +367,20 @@ class LoomMessagingStore {
     if (rows.isEmpty) return c;
     final p = rows.first;
     final until = p['muted_until'] as String?;
-    final muted = p['is_muted'] == null
-        ? c.isMuted
-        : p['is_muted'] == 1 &&
-              (until == null ||
-                  DateTime.parse(until).isAfter(DateTime.now().toUtc()));
+    final muted =
+        p['is_muted'] == null
+            ? c.isMuted
+            : p['is_muted'] == 1 &&
+                (until == null ||
+                    DateTime.parse(until).isAfter(DateTime.now().toUtc()));
     return LoomConversation(
       id: c.id,
       kind: c.kind,
       title: c.title,
       peerAddress: c.peerAddress,
       updatedOrder: c.updatedOrder,
-      unreadCount: p['marked_unread'] == 1 && c.unreadCount == 0
-          ? 1
-          : c.unreadCount,
+      unreadCount:
+          p['marked_unread'] == 1 && c.unreadCount == 0 ? 1 : c.unreadCount,
       isPinned: p['is_pinned'] == null ? c.isPinned : p['is_pinned'] == 1,
       isMuted: muted,
     );
@@ -312,10 +437,144 @@ class LoomMessagingStore {
     }
   }
 
-  bool _locallyDeleted(String clientId) => _db.select(
-    'SELECT 1 FROM local_deleted_messages WHERE client_id = ?',
-    [clientId],
-  ).isNotEmpty;
+  bool _locallyDeleted(String clientId) =>
+      _db.select('SELECT 1 FROM local_deleted_messages WHERE client_id = ?', [
+        clientId,
+      ]).isNotEmpty;
+
+  /// Removes an ephemeral control row (typing) WITHOUT a tombstone: replay is
+  /// already prevented by the event-id dedupe, and a later identical ephemeral
+  /// event must stay deliverable. Never use this for user-visible messages.
+  void purgeEphemeralMessage(String clientId) {
+    transaction(() {
+      _db.execute(
+        "DELETE FROM messages WHERE client_id = ? AND type = 'system'",
+        [clientId],
+      );
+    });
+  }
+
+  // --- Blocked addresses -------------------------------------------------
+
+  void blockAddress(String address) {
+    _requireOpen();
+    final normalized = address.trim().toLowerCase();
+    if (normalized.isEmpty) return;
+    _db.execute('INSERT OR IGNORE INTO blocked_addresses VALUES (?, ?)', [
+      normalized,
+      DateTime.now().toUtc().toIso8601String(),
+    ]);
+  }
+
+  void unblockAddress(String address) {
+    _requireOpen();
+    _db.execute('DELETE FROM blocked_addresses WHERE address = ?', [
+      address.trim().toLowerCase(),
+    ]);
+  }
+
+  Set<String> blockedAddresses() {
+    _requireOpen();
+    return {
+      for (final row in _db.select('SELECT address FROM blocked_addresses'))
+        (row['address'] as String),
+    };
+  }
+
+  bool isAddressBlocked(String address) {
+    _requireOpen();
+    return _db.select('SELECT 1 FROM blocked_addresses WHERE address = ?', [
+      address.trim().toLowerCase(),
+    ]).isNotEmpty;
+  }
+
+  // --- Device-local search index -----------------------------------------
+
+  /// Stores one decrypted preview row. Body length is bounded so a hostile
+  /// document cannot bloat the index.
+  void indexSearchableMessage(LoomMessageRecord record, String body) {
+    _requireOpen();
+    final text = body.trim();
+    if (text.isEmpty) return;
+    _db.execute(
+      'INSERT OR REPLACE INTO message_search VALUES (?, ?, ?, ?, ?)',
+      [
+        record.clientId,
+        record.conversationId,
+        record.senderAddress.toLowerCase(),
+        text.substring(0, text.length.clamp(0, 2000)),
+        record.createdAt.toUtc().toIso8601String(),
+      ],
+    );
+  }
+
+  /// Highest indexed message order for a conversation (0 when never indexed).
+  int searchIndexedOrder(String conversationId) {
+    _requireOpen();
+    final rows = _db.select(
+      'SELECT indexed_order FROM message_search_state WHERE conversation_id = ?',
+      [conversationId],
+    );
+    return rows.isEmpty ? 0 : rows.first['indexed_order'] as int;
+  }
+
+  void setSearchIndexedOrder(String conversationId, int order) {
+    _requireOpen();
+    _db.execute(
+      'INSERT INTO message_search_state VALUES (?, ?) '
+      'ON CONFLICT(conversation_id) DO UPDATE SET indexed_order = excluded.indexed_order '
+      'WHERE excluded.indexed_order > message_search_state.indexed_order',
+      [conversationId, order],
+    );
+  }
+
+  void clearSearchIndex() {
+    _requireOpen();
+    transaction(() {
+      _db.execute('DELETE FROM message_search');
+      _db.execute('DELETE FROM message_search_state');
+    });
+  }
+
+  /// Bounded substring search over the decrypted index. Matches are returned
+  /// newest first. The query is a literal, never a pattern.
+  List<({LoomMessageRecord record, String body})> searchMessages(
+    String query, {
+    int limit = 120,
+  }) {
+    _requireOpen();
+    final needle = query.trim().toLowerCase();
+    if (needle.isEmpty) return const [];
+    final rows = _db.select(
+      '''SELECT m.* FROM messages m
+         JOIN message_search s ON s.client_id = m.client_id
+         WHERE s.conversation_id = m.conversation_id
+           AND lower(s.body) LIKE ? ESCAPE '\\'
+         ORDER BY m.created_at DESC, m.created_order DESC LIMIT ?''',
+      ['%${_escapeLike(needle)}%', limit.clamp(1, 500)],
+    );
+    final bodies = {
+      for (final row in _db.select(
+        "SELECT client_id, body FROM message_search WHERE lower(body) LIKE ? ESCAPE '\\'",
+        ['%${_escapeLike(needle)}%'],
+      ))
+        row['client_id'] as String: row['body'] as String,
+    };
+    return rows
+        .map((row) {
+          final record = _messageFromRow(row);
+          final body = bodies[record.clientId];
+          if (body == null) return null;
+          return (record: record, body: body);
+        })
+        .whereType<({LoomMessageRecord record, String body})>()
+        .toList(growable: false);
+  }
+
+  String _escapeLike(String input) => input
+      .replaceAll('\x5C', '\x5C\x5C')
+      .replaceAll('%', '\x5C%')
+      .replaceAll('_', '\x5C_');
 
   /// Device-only tombstones survive replay and server ID reconciliation.
   /// An already in-flight network send cannot be recalled by local deletion.
@@ -432,6 +691,7 @@ class LoomMessagingStore {
         CASE WHEN rs.conversation_id IS NULL THEN c.unread_count ELSE (
           SELECT COUNT(*) FROM messages m
           WHERE m.conversation_id = c.id AND lower(m.sender_address) != rs.own_address
+            AND m.type != 'system'
             AND NOT EXISTS (SELECT 1 FROM local_read_messages r WHERE r.client_id = m.client_id)
         ) END AS visible_unread_count
       FROM conversations c LEFT JOIN local_read_state rs ON rs.conversation_id = c.id
@@ -519,14 +779,15 @@ class LoomMessagingStore {
         _db.execute('RELEASE SAVEPOINT put_message');
         return;
       }
-      final delivery = byClient.isEmpty
-          ? message.deliveryState
-          : _mergeDeliveryState(
-              LoomDeliveryState.values.byName(
-                byClient.first['delivery_state'] as String,
-              ),
-              message.deliveryState,
-            );
+      final delivery =
+          byClient.isEmpty
+              ? message.deliveryState
+              : _mergeDeliveryState(
+                LoomDeliveryState.values.byName(
+                  byClient.first['delivery_state'] as String,
+                ),
+                message.deliveryState,
+              );
       if (byClient.isNotEmpty && byClient.first['id'] != message.id) {
         _db.execute(
           '''UPDATE messages SET
@@ -715,36 +976,51 @@ class LoomMessagingStore {
       throw ArgumentError('Use one message cursor');
     }
     final cursor = beforeMessage;
-    final rows = cursor != null
-        ? _db.select(
-            '''SELECT * FROM messages WHERE conversation_id = ? AND (
+    final rows =
+        cursor != null
+            ? _db.select(
+              '''SELECT * FROM messages WHERE conversation_id = ? AND (
             created_at < ? OR (created_at = ? AND created_order < ?) OR
             (created_at = ? AND created_order = ? AND id < ?))
             ORDER BY created_at DESC, created_order DESC, id DESC LIMIT ?''',
-            [
-              conversationId,
-              cursor.createdAt.toUtc().toIso8601String(),
-              cursor.createdAt.toUtc().toIso8601String(),
-              cursor.createdOrder,
-              cursor.createdAt.toUtc().toIso8601String(),
-              cursor.createdOrder,
-              cursor.id,
-              limit,
-            ],
-          )
-        : beforeOrder == null
-        ? _db.select(
-            '''SELECT * FROM messages WHERE conversation_id = ?
+              [
+                conversationId,
+                cursor.createdAt.toUtc().toIso8601String(),
+                cursor.createdAt.toUtc().toIso8601String(),
+                cursor.createdOrder,
+                cursor.createdAt.toUtc().toIso8601String(),
+                cursor.createdOrder,
+                cursor.id,
+                limit,
+              ],
+            )
+            : beforeOrder == null
+            ? _db.select(
+              '''SELECT * FROM messages WHERE conversation_id = ?
                ORDER BY created_at DESC, created_order DESC, id DESC LIMIT ?''',
-            [conversationId, limit],
-          )
-        : _db.select(
-            '''SELECT * FROM messages WHERE conversation_id = ? AND created_order < ?
+              [conversationId, limit],
+            )
+            : _db.select(
+              '''SELECT * FROM messages WHERE conversation_id = ? AND created_order < ?
                ORDER BY created_at DESC, created_order DESC, id DESC LIMIT ?''',
-            [conversationId, beforeOrder, limit],
-          );
-    return rows.map(_messageFromRow).toList(growable: false);
+              [conversationId, beforeOrder, limit],
+            );
+    final messages = <LoomMessageRecord>[];
+    for (final row in rows) {
+      try {
+        messages.add(_messageFromRow(row));
+      } on FormatException {
+        invalidHistoryRows++;
+      } on ArgumentError {
+        invalidHistoryRows++;
+      } on TypeError {
+        invalidHistoryRows++;
+      }
+    }
+    return messages;
   }
+
+  int invalidHistoryRows = 0;
 
   /// Read locally first. Client IDs survive DTN/server ID reconciliation, while
   /// the server cursor is queued only for messages with a server-assigned order.
@@ -860,6 +1136,14 @@ class LoomMessagingStore {
     ]).isNotEmpty;
   }
 
+  // ISO UTC strings are compared as SQLite TEXT. Dart omits the last
+  // three digits at millisecond boundaries, so .123Z sorts after .123001Z.
+  static String _deadline(DateTime value) {
+    final utc = value.toUtc();
+    final iso = utc.toIso8601String();
+    return utc.microsecond == 0 ? iso.replaceFirst('Z', '000Z') : iso;
+  }
+
   void enqueue(LoomPendingOperation operation) {
     _requireOpen();
     if (_locallyDeleted(operation.clientId)) return;
@@ -878,11 +1162,25 @@ class LoomMessagingStore {
         operation.kind.name,
         jsonEncode(operation.payload),
         operation.attemptCount,
-        operation.nextAttemptAt.toUtc().toIso8601String(),
-        operation.createdAt.toUtc().toIso8601String(),
+        _deadline(operation.nextAttemptAt),
+        _deadline(operation.createdAt),
         operation.lastError,
       ],
     );
+  }
+
+  /// The durable deadline survives process loss. Permanent rejections have a
+  /// sentinel deadline and can only be released by an explicit retry.
+  DateTime? nextSendDeadline() {
+    _requireOpen();
+    final rows = _db.select(
+      "SELECT next_attempt_at FROM pending_operations "
+      "WHERE kind = 'sendMessage' AND next_attempt_at < '9999-' "
+      "ORDER BY next_attempt_at LIMIT 1",
+    );
+    return rows.isEmpty
+        ? null
+        : DateTime.parse(rows.first['next_attempt_at'] as String).toUtc();
   }
 
   List<LoomPendingOperation> dueOperations(DateTime now, {int limit = 50}) {
@@ -895,7 +1193,7 @@ class LoomMessagingStore {
                next_attempt_at ASC, created_at ASC
       LIMIT ?
       ''',
-      [now.toUtc().toIso8601String(), limit],
+      [_deadline(now), limit],
     );
     return rows.map(_pendingFromRow).toList(growable: false);
   }
@@ -911,12 +1209,7 @@ class LoomMessagingStore {
       '''UPDATE pending_operations
          SET attempt_count = ?, next_attempt_at = ?, last_error = ?
          WHERE operation_id = ?''',
-      [
-        attemptCount,
-        nextAttemptAt.toUtc().toIso8601String(),
-        lastError,
-        operationId,
-      ],
+      [attemptCount, _deadline(nextAttemptAt), lastError, operationId],
     );
   }
 
@@ -926,6 +1219,19 @@ class LoomMessagingStore {
       'SELECT 1 FROM pending_operations WHERE operation_id = ?',
       [operationId],
     ).isNotEmpty;
+  }
+
+  /// Server reconciliation may still be pending after a nearby receipt.
+  int get unconfirmedSendCount {
+    _requireOpen();
+    return _db
+            .select(
+              "SELECT count(*) AS n FROM pending_operations p JOIN messages m "
+              "ON m.client_id=p.client_id WHERE p.kind='sendMessage' "
+              "AND m.delivery_state IN ('queued','sending')",
+            )
+            .first['n']
+        as int;
   }
 
   int get pendingSendCount {
@@ -945,10 +1251,7 @@ class LoomMessagingStore {
       'UPDATE pending_operations SET next_attempt_at = ?, last_error = NULL '
       'WHERE kind = ? '
       '${includeRejected ? '' : "AND client_id NOT IN (SELECT client_id FROM messages WHERE delivery_state = 'failed')"}',
-      [
-        DateTime.now().toUtc().toIso8601String(),
-        LoomPendingOperationKind.sendMessage.name,
-      ],
+      [_deadline(DateTime.now()), LoomPendingOperationKind.sendMessage.name],
     );
   }
 
@@ -1022,9 +1325,9 @@ class LoomMessagingStore {
     updatedOrder: row['updated_order'] as int,
     unreadCount:
         row['local_marked_unread'] == 1 &&
-            (row['visible_unread_count'] ?? row['unread_count']) == 0
-        ? 1
-        : (row['visible_unread_count'] ?? row['unread_count']) as int,
+                (row['visible_unread_count'] ?? row['unread_count']) == 0
+            ? 1
+            : (row['visible_unread_count'] ?? row['unread_count']) as int,
     isMuted: (row['local_is_muted'] ?? row['is_muted']) != 0,
     isPinned: (row['local_is_pinned'] ?? row['is_pinned']) != 0,
   );

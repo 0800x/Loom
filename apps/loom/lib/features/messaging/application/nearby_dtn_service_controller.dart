@@ -1,15 +1,20 @@
 import 'dart:async';
 
+import '../../accounts/application/account_workspace.dart';
+
 import 'package:loom_crypto_bridge/loom_crypto_bridge.dart';
 import 'package:loom_models/loom_models.dart';
 import 'package:loom_protocol/loom_protocol.dart';
+import 'package:loom_session_vodozemac_poc/loom_session_vodozemac_poc.dart';
+import 'package:loom_sessions/loom_sessions.dart';
 import 'package:loom_storage/loom_storage.dart';
 import 'package:loom_transport/loom_transport.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../../onboarding/application/onboarding_controller.dart';
+import '../../security/application/experimental_ratchet.dart';
+import 'android_state_protector.dart';
 import 'authorized_device_direct_transport_signer.dart';
 import 'legacy_dtn_custody.dart';
 import 'legacy_dtn_delivery_intake.dart';
@@ -100,6 +105,8 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
   final LoomNearbyLegacyMessageGateway _messageGateway;
   final Future<String> Function() _supportPathProvider;
   final Duration roundPause;
+  int _fastRounds = 0;
+  bool _yieldMaintenance = false;
 
   LoomNearbyLocalInboxChanged? onLocalInboxChanged;
   bool Function(String clientId)? canConfirmLegacyDelivery;
@@ -116,6 +123,7 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
   Future<void>? _loopFuture;
   Future<void> _radioTail = Future<void>.value();
   Completer<void>? _roundWake;
+  Completer<void>? _activeProximityRoundYield;
   StreamSubscription<LoomDefaultNetworkSnapshot>? _networkSubscription;
   bool _priorityRoundRequested = false;
   bool _enabled = false;
@@ -125,6 +133,55 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
   int _lifecycleGeneration = 0;
 
   bool get enabled => _enabled;
+
+  /// Best-effort Internet-availability hint used to direct the proximity
+  /// gateway roles. Only the Android default-network monitor reports real
+  /// transports today; on unknown platforms the round keeps the symmetric
+  /// advertise-and-scan behavior.
+  bool? _internetUpstreamHint() {
+    final snapshot = LoomDefaultNetworkGeneration.current;
+    switch (snapshot.transportClass) {
+      case 'none':
+        return false;
+      case 'wifi':
+      case 'cellular':
+      case 'ethernet':
+      case 'vpn':
+        // A transport that failed validation may be a captive portal; keep
+        // both roles rather than guessing wrong in either direction.
+        return snapshot.validated == false ? null : true;
+      default:
+        return null;
+    }
+  }
+
+  /// Registers the abort signal for the proximity round that is about to
+  /// run, retiring any stale signal left behind by an interrupted round.
+  Future<void> _beginActiveProximityRound() {
+    final previous = _activeProximityRoundYield;
+    if (previous != null && !previous.isCompleted) {
+      previous.complete();
+    }
+    final next = Completer<void>();
+    _activeProximityRoundYield = next;
+    return next.future;
+  }
+
+  void _endActiveProximityRound(Future<void> signal) {
+    final active = _activeProximityRoundYield;
+    if (active != null && identical(active.future, signal)) {
+      _activeProximityRoundYield = null;
+    }
+  }
+
+  /// Hands the Nearby radio back from a passive recipient advertisement so
+  /// an on-demand Nearby send or shutdown does not wait out the full window.
+  void _abortActiveProximityRound() {
+    final active = _activeProximityRoundYield;
+    if (active != null && !active.isCompleted) {
+      active.complete();
+    }
+  }
 
   static bool shouldAutoRecover(LoomNearbyDtnServiceStatus value) =>
       value == LoomNearbyDtnServiceStatus.error;
@@ -196,10 +253,9 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
       supportedBearers = Set<LoomNearbyBearer>.unmodifiable(usable);
       if (usable.isEmpty) {
         status = LoomNearbyDtnServiceStatus.permissionDenied;
-        errorMessage =
-            lastPermissionError == null
-                ? 'No Nearby bearer was authorized and ready.'
-                : 'No Nearby bearer could be authorized: ${_safeError(lastPermissionError)}';
+        errorMessage = lastPermissionError == null
+            ? 'No Nearby bearer was authorized and ready.'
+            : 'No Nearby bearer could be authorized: ${_safeError(lastPermissionError)}';
         notifyListeners();
         _stopObservingLifecycle();
         _closeRuntimeIf(runtime);
@@ -246,7 +302,8 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
       final LoomNearbyDtnRuntimePort activeRuntime = runtime;
       if (activeRuntime is LoomNearbyRecipientProbeRuntime) {
         (activeRuntime as LoomNearbyRecipientProbeRuntime)
-            .recipientProbeAcceptor = _acceptRecipientProbe;
+                .recipientProbeAcceptor =
+            _acceptRecipientProbe;
         activeRuntime.coordinator.onInboxChanged = () async {
           await _consumeLocalRecipientPackets();
           if (_enabled && _isCurrentLifecycle(lifecycleGeneration)) {
@@ -293,6 +350,7 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
     if (_disposed && _runtime == null) return;
     final lifecycleGeneration = ++_lifecycleGeneration;
     _enabled = false;
+    _abortActiveProximityRound();
     _wakeLoop();
     _stopObservingLifecycle();
     _signer = null;
@@ -362,6 +420,10 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
       serviceState: status.name,
     );
 
+    // An on-demand custody uplink needs the radio now; cut any passive
+    // recipient advertisement window short instead of queueing behind it.
+    _fastRounds = 2;
+    _abortActiveProximityRound();
     _priorityRoundRequested = true;
     _wakeLoop();
 
@@ -399,6 +461,9 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
 
     Object? lastError;
     final ordered = _orderedBearers(supportedBearers);
+    // The radio is needed for the actual send now; a passive recipient
+    // advertisement window must not add seconds of dead air first.
+    _abortActiveProximityRound();
     for (final bearer in ordered) {
       if (!_isCurrentLifecycle(lifecycleGeneration) || !_enabled) {
         throw StateError('Nearby messaging mode stopped during send');
@@ -446,9 +511,7 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
     _wakeOnlineWork('app_resumed');
   }
 
-  void _onDefaultNetworkGenerationChanged(
-    LoomDefaultNetworkSnapshot snapshot,
-  ) {
+  void _onDefaultNetworkGenerationChanged(LoomDefaultNetworkSnapshot snapshot) {
     if (_disposed) return;
     LoomTransportDiagnostics.event(
       'nearby_network_generation_observed',
@@ -502,10 +565,36 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
     int lifecycleGeneration,
   ) async {
     final ordered = _orderedBearers(supportedBearers);
-    var maintenanceIndex = 0;
+    DateTime? awareRetry;
+    int failedAttaches = 0;
+    bool cooling(LoomNearbyBearer bearer) =>
+        bearer == LoomNearbyBearer.wifiAware &&
+        (awareRetry?.isAfter(DateTime.now()) ?? false);
+    void failed(LoomNearbyBearer bearer, Object error) {
+      errorMessage = _safeError(error);
+      if (bearer == LoomNearbyBearer.wifiAware &&
+          errorMessage == 'aware_attach_failed') {
+        awareRetry = DateTime.now().add(
+          Duration(
+            seconds: failedAttaches == 0
+                ? 10
+                : failedAttaches == 1
+                ? 30
+                : 60,
+          ),
+        );
+        failedAttaches++;
+      }
+    }
+
+    var bearerIndex = 0;
+    var gatewayTurn = true;
+    _yieldMaintenance = false;
     while (_enabled && _isCurrentLifecycle(lifecycleGeneration)) {
       _priorityRoundRequested = false;
+      var transferred = false;
       for (final bearer in ordered) {
+        if (cooling(bearer)) continue;
         if (!_enabled || !_isCurrentLifecycle(lifecycleGeneration)) return;
         try {
           final round = await _withRadio(
@@ -517,6 +606,14 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
             lifecycleGeneration: lifecycleGeneration,
           );
           if (!_isCurrentLifecycle(lifecycleGeneration)) return;
+          transferred =
+              transferred ||
+              round.inboundPacketsAccepted > 0 ||
+              round.outboundPacketsAccepted > 0;
+          if (bearer == LoomNearbyBearer.wifiAware) {
+            failedAttaches = 0;
+            awareRetry = null;
+          }
           lastRound = round;
           status = LoomNearbyDtnServiceStatus.active;
           errorMessage = null;
@@ -524,7 +621,7 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
         } catch (error) {
           if (!_isCurrentLifecycle(lifecycleGeneration)) return;
           status = LoomNearbyDtnServiceStatus.active;
-          errorMessage = _safeError(error);
+          failed(bearer, error);
           notifyListeners();
         } finally {
           if (_enabled && _isCurrentLifecycle(lifecycleGeneration)) {
@@ -539,15 +636,30 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
       }
 
       if (!_enabled || !_isCurrentLifecycle(lifecycleGeneration)) return;
+      // Continue a productive encounter once before returning to gateway
+      // duty. A busy peer cannot indefinitely starve recipient discovery.
+      final followUp = transferred && !_yieldMaintenance;
+      _yieldMaintenance = followUp;
+      if (followUp) {
+        _fastRounds = 2;
+        continue;
+      }
       if (!_priorityRoundRequested) {
         // Give DTN another turn between maintenance protocols. Cycling every
         // protocol on every bearer first used to starve chat for tens of seconds.
-        final maintenance =
-            ordered.isEmpty
-                ? <LoomNearbyBearer>[]
-                : [ordered[(maintenanceIndex ~/ 2) % ordered.length]];
-        final runMessageGateway = maintenanceIndex++ % 2 == 0;
+        final maintenance = ordered.isEmpty
+            ? <LoomNearbyBearer>[]
+            : [ordered[bearerIndex % ordered.length]];
+        // An offline device cannot relay for anyone, so it never spends a
+        // maintenance slot advertising the legacy Internet-gateway service;
+        // it dedicates every slot to its recipient rendezvous instead, which
+        // is what makes reverse (Internet-to-Nearby) delivery discoverable.
+        final upstreamHint = _internetUpstreamHint();
+        final runMessageGateway = gatewayTurn && upstreamHint != false;
+        if (!runMessageGateway) bearerIndex++;
+        gatewayTurn = !runMessageGateway;
         for (final bearer in maintenance) {
+          if (cooling(bearer)) continue;
           if (!_enabled ||
               !_isCurrentLifecycle(lifecycleGeneration) ||
               _priorityRoundRequested) {
@@ -584,7 +696,7 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
           } catch (error) {
             if (!_isCurrentLifecycle(lifecycleGeneration)) return;
             status = LoomNearbyDtnServiceStatus.active;
-            errorMessage = _safeError(error);
+            failed(bearer, error);
             notifyListeners();
           } finally {
             if (_enabled && _isCurrentLifecycle(lifecycleGeneration)) {
@@ -706,48 +818,59 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
     if (identity == null || receipt == null || node == null) return;
     final supportPath = await _supportPathProvider();
     if (!_isCurrentLifecycle(lifecycleGeneration)) return;
-    final round = await LoomProximityGatewayRoundRunner().run(
-      radio: runtime.radioFor(bearer),
-      bearer: bearer,
-      signer: signer,
-      recipientIdentityId: identity.identityId,
-      recipientDeviceId: receipt.deviceId,
-      recipientNodeId: node.nodeId,
-      recipientNodeDomain: receipt.homeNode,
-      acceptLegacyDelivery: (delivery) async {
-        final accepted = await LoomNearbyLegacyDeliveryIntake.acceptOnce(
-          applicationSupportPath: supportPath,
-          ownAddress: receipt.address,
-          delivery: delivery,
-        );
-        if (!accepted) return false;
-        final callback = onLocalInboxChanged;
-        if (callback != null) await callback();
-        final clientId = delivery.event.payload['clientId'];
-        // The signed recipient receipt means the message is readable. A relay
-        // custody ACK alone must not light up the sender's second tick.
-        return clientId is String &&
-            canConfirmLegacyDelivery?.call(clientId) == true;
-      },
-      acceptV2Packet:
-          (packet) => LoomLegacyDtnDeliveryIntake.acceptGatewayPacket(
+    final upstream = _internetUpstreamHint();
+    final yieldSignal = _beginActiveProximityRound();
+    try {
+      final round = await LoomProximityGatewayRoundRunner().run(
+        radio: runtime.radioFor(bearer),
+        bearer: bearer,
+        signer: signer,
+        recipientIdentityId: identity.identityId,
+        recipientDeviceId: receipt.deviceId,
+        recipientNodeId: node.nodeId,
+        recipientNodeDomain: receipt.homeNode,
+        acceptLegacyDelivery: (delivery) async {
+          final accepted = await LoomNearbyLegacyDeliveryIntake.acceptOnce(
             applicationSupportPath: supportPath,
             ownAddress: receipt.address,
-            identityId: identity.identityId,
-            deviceId: receipt.deviceId,
-            deviceSecurity: LoomDeviceSecurityCoreV1(),
-            packet: packet,
-          ),
-      scanTimeout: const Duration(seconds: 3),
-      advertisementLifetime: const Duration(seconds: 12),
-      maxCandidates: 4,
-      claimLimit: 20,
-    );
-    if (_isCurrentLifecycle(lifecycleGeneration)) {
-      lastProximityRound = round;
-      // Gateway intake writes the legacy inbox directly, outside the DTN sweep.
-      final callback = onLocalInboxChanged;
-      if (callback != null) await callback();
+            delivery: delivery,
+          );
+          if (!accepted) return false;
+          final callback = onLocalInboxChanged;
+          if (callback != null) await callback();
+          final clientId = delivery.event.payload['clientId'];
+          // The signed recipient receipt means the message is readable. A relay
+          // custody ACK alone must not light up the sender's second tick.
+          return clientId is String &&
+              canConfirmLegacyDelivery?.call(clientId) == true;
+        },
+        acceptV2Packet: (packet) =>
+            LoomLegacyDtnDeliveryIntake.acceptGatewayPacket(
+              applicationSupportPath: supportPath,
+              ownAddress: receipt.address,
+              identityId: identity.identityId,
+              deviceId: receipt.deviceId,
+              deviceSecurity: LoomDeviceSecurityCoreV1(),
+              packet: packet,
+            ),
+        hasInternetUpstream: upstream,
+        yieldSignal: yieldSignal,
+        // An online gateway scans for most of the maintenance slot; an
+        // offline recipient holds its rendezvous advertisement for the full
+        // window instead, so an online peer scanning later still finds it.
+        scanTimeout: const Duration(seconds: 10),
+        advertisementLifetime: const Duration(seconds: 16),
+        maxCandidates: 4,
+        claimLimit: 20,
+      );
+      if (_isCurrentLifecycle(lifecycleGeneration)) {
+        lastProximityRound = round;
+        // Gateway intake writes the legacy inbox directly, outside the DTN sweep.
+        final callback = onLocalInboxChanged;
+        if (callback != null) await callback();
+      }
+    } finally {
+      _endActiveProximityRound(yieldSignal);
     }
   }
 
@@ -786,10 +909,15 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
     _roundWake = wake;
     try {
       await Future.any<void>(<Future<void>>[
-        Future<void>.delayed(roundPause),
+        Future<void>.delayed(
+          _fastRounds > 0 && roundPause > const Duration(milliseconds: 700)
+              ? const Duration(milliseconds: 700)
+              : roundPause,
+        ),
         wake.future,
       ]);
     } finally {
+      if (_fastRounds > 0) _fastRounds--;
       if (identical(_roundWake, wake)) _roundWake = null;
     }
   }
@@ -823,26 +951,51 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
     if (!_disposed) notifyListeners();
   }
 
-  static List<LoomNearbyBearer> _orderedBearers(
-    Set<LoomNearbyBearer> values,
-  ) => const <LoomNearbyBearer>[
-    LoomNearbyBearer.bluetoothLowEnergy,
-    LoomNearbyBearer.wifiAware,
-    LoomNearbyBearer.wifiDirect,
-  ].where(values.contains).toList(growable: false);
+  static List<LoomNearbyBearer> _orderedBearers(Set<LoomNearbyBearer> values) =>
+      const <LoomNearbyBearer>[
+        LoomNearbyBearer.bluetoothLowEnergy,
+        LoomNearbyBearer.wifiAware,
+        LoomNearbyBearer.wifiDirect,
+      ].where(values.contains).toList(growable: false);
 
   static String _safeError(Object error) {
+    if (error.toString().contains('aware_attach_failed') ||
+        error.toString().contains('Wi-Fi Aware attach failed')) {
+      return 'aware_attach_failed';
+    }
     final text = error.toString().replaceAll(RegExp(r'[\r\n]+'), ' ');
     return text.length <= 240 ? text : text.substring(0, 240);
   }
 
   static Future<String> _defaultSupportPath() async =>
-      (await getApplicationSupportDirectory()).path;
+      (await LoomAccountWorkspace.active()).path;
 
-  static LoomNearbyDtnRuntimePort _defaultRuntimeFactory(String path) =>
-      _V2NearbyDtnRuntimePort(
-        LoomV2MessagingRuntime.open(applicationSupportPath: path),
-      );
+  static LoomNearbyDtnRuntimePort _defaultRuntimeFactory(String path) {
+    // Ratchet v2 stays fail-closed unless the user explicitly opted in AND the
+    // platform supplies the native provider library + a state protector.
+    LoomSessionCryptoProvider? reviewedSessionProvider;
+    LoomSessionStateProtector? stateProtector;
+    if (LoomExperimentalRatchet.ratchetV2Enabled) {
+      try {
+        stateProtector = LoomAndroidKeystoreStateProtector();
+        reviewedSessionProvider = LoomVodozemacPocSessionProvider(
+          engine: LoomVodozemacPocFfiEngine.openFromEnvironment(),
+          stateProtector: stateProtector,
+        );
+      } catch (_) {
+        // Library unavailable on this platform: keep the gate closed.
+        reviewedSessionProvider = null;
+        stateProtector = null;
+      }
+    }
+    return _V2NearbyDtnRuntimePort(
+      LoomV2MessagingRuntime.open(
+        applicationSupportPath: path,
+        reviewedSessionProvider: reviewedSessionProvider,
+        stateProtector: stateProtector,
+      ),
+    );
+  }
 
   static Future<LoomDirectTransportSigner> _defaultSignerFactory(
     String identityId,
@@ -857,18 +1010,19 @@ final class LoomNearbyDtnServiceController extends ChangeNotifier
     required LoomNearbyDtnRuntimePort runtime,
     required LoomDirectTransportSigner signer,
     required LoomNearbyBearer bearer,
-  }) => LoomNearbyDtnRoundRunner(
-    coordinator: runtime.coordinator,
-    signer: signer,
-  ).run(
-    radio: runtime.radioFor(bearer),
-    bearer: bearer,
-    allowStoreCarry: true,
-    scanTimeout: const Duration(seconds: 3),
-    advertisementLifetime: const Duration(seconds: 12),
-    maxCandidates: 4,
-    maxPacketsPerLink: 8,
-  );
+  }) =>
+      LoomNearbyDtnRoundRunner(
+        coordinator: runtime.coordinator,
+        signer: signer,
+      ).run(
+        radio: runtime.radioFor(bearer),
+        bearer: bearer,
+        allowStoreCarry: true,
+        scanTimeout: const Duration(seconds: 3),
+        advertisementLifetime: const Duration(seconds: 12),
+        maxCandidates: 4,
+        maxPacketsPerLink: 8,
+      );
 
   static Future<int> _defaultMessageGatewayRoundExecutor({
     required LoomNearbyDtnRuntimePort runtime,

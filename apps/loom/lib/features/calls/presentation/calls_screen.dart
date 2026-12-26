@@ -420,7 +420,10 @@ class _CallRow extends StatelessWidget {
                 ],
               ),
             ),
-            IconButton(
+            IconButton.filledTonal(
+              style: IconButton.styleFrom(
+                backgroundColor: palette.primary.withAlphaFraction(.12),
+              ),
               onPressed: onCall,
               tooltip: entry.kind == LoomCallKind.video
                   ? tr(context, 'Video call', 'تماس ویدیویی')

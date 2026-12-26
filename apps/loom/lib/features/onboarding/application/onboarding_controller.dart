@@ -93,7 +93,13 @@ class LoomOnboardingController extends ChangeNotifier {
     accessToken = null;
     accessTokenExpiresAt = null;
     _identityCore.discardPendingIdentity();
+    final hadPending = pendingIdentity != null;
     pendingIdentity = null;
+    // Locked mid-setup: screens observe this notifier through
+    // InheritedNotifier and must repaint the cleared state after unlock.
+    if (hadPending) {
+      notifyListeners();
+    }
   }
 
   Future<bool> restorePersistedSession() {
@@ -130,7 +136,12 @@ class LoomOnboardingController extends ChangeNotifier {
       final stored = await _sessionVault.read();
       _requireCurrentRestore(epoch);
       if (stored == null) {
-        if (identity == null && LoomAppLock.instance.enabled) {
+        // A fresh account slot (multi-account) legitimately has neither an
+        // identity nor a session; only the legacy device-wide scope treats an
+        // empty vault under an enabled lock as tamper evidence.
+        if (identity == null &&
+            LoomAccountScope.current == null &&
+            LoomAppLock.instance.enabled) {
           throw const FormatException(
             'Protected account storage is unavailable',
           );
@@ -280,9 +291,7 @@ class LoomOnboardingController extends ChangeNotifier {
       _storedSession = verifiedStored;
       final identity = committedIdentity ?? await _identityCore.readIdentity();
       if (identity == null) {
-        throw const LoomProtocolException(
-          'Local Loom identity is unavailable',
-        );
+        throw const LoomProtocolException('Local Loom identity is unavailable');
       }
       final proofProvider = await _deviceProofProviderFor(
         identity: identity,
@@ -508,6 +517,30 @@ class LoomOnboardingController extends ChangeNotifier {
     _restoreFuture = null;
     _storedSession = null;
     _restoreAttempted = true;
+    _identityCore.discardPendingIdentity();
+    pendingIdentity = null;
+    committedIdentity = null;
+    receipt = null;
+    accessToken = null;
+    accessTokenExpiresAt = null;
+    errorMessage = null;
+    username = '';
+    displayName = '';
+    password = '';
+    status = LoomOnboardingStatus.idle;
+    notifyListeners();
+  }
+
+  /// In-memory teardown for the account switcher. Unlike [resetPending] the
+  /// next `restorePersistedSession` re-reads secure storage: the newly active
+  /// account's scoped session vault decides whether the gate signs the user
+  /// back in or offers the onboarding flow. No secret is deleted, so both
+  /// accounts survive the switch.
+  void beginAccountSwitch() {
+    _sessionEpoch++;
+    _restoreFuture = null;
+    _storedSession = null;
+    _restoreAttempted = false;
     _identityCore.discardPendingIdentity();
     pendingIdentity = null;
     committedIdentity = null;
@@ -837,6 +870,12 @@ class LoomOnboardingController extends ChangeNotifier {
     final pending = pendingIdentity;
     final endpoint = nodes.selectedEndpoint;
     if (pending == null || endpoint == null) {
+      // A silent `false` dead-ends the recovery-verification screen; the
+      // session was likely cleared by an app lock mid-setup. Surface it.
+      errorMessage = pending == null
+          ? 'Setup state expired while locked. Please start identity setup again.'
+          : 'Choose a Node before finishing setup.';
+      notifyListeners();
       return false;
     }
     final epoch = ++_sessionEpoch;
@@ -956,8 +995,7 @@ class LoomOnboardingController extends ChangeNotifier {
   }
 }
 
-class LoomOnboardingScope
-    extends InheritedNotifier<LoomOnboardingController> {
+class LoomOnboardingScope extends InheritedNotifier<LoomOnboardingController> {
   const LoomOnboardingScope({
     required LoomOnboardingController controller,
     required super.child,

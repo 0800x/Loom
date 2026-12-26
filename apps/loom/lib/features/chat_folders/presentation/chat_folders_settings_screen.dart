@@ -39,68 +39,55 @@ class _LoomChatFoldersSettingsScreenState
         final activeFolders = folders.folders
             .where((folder) => !folder.locked)
             .toList(growable: false);
-        return Scaffold(
-          appBar: LoomGlassAppBar(
+        return LoomSettingsPage(
+          appBar: LoomSettingsAppBar(
             title: Text(tr(context, 'Chat Folders', 'پوشه‌های گفتگو')),
           ),
           body: Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 760),
+              constraints: const BoxConstraints(maxWidth: 600),
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(
-                  LoomSpacing.md,
-                  LoomSpacing.sm,
-                  LoomSpacing.md,
-                  LoomSpacing.xl,
+                padding: LoomSettingsPage.inset(
+                  context,
+                  const EdgeInsets.fromLTRB(
+                    LoomSpacing.md,
+                    LoomSpacing.sm,
+                    LoomSpacing.md,
+                    LoomSpacing.xl,
+                  ),
                 ),
                 children: [
-                  _IntroCard(),
+                  _IntroCard(folders: activeFolders),
                   if (folders.errorMessage != null) ...[
                     const SizedBox(height: LoomSpacing.sm),
                     _ErrorNotice(message: folders.errorMessage!),
                   ],
-                  if (folders.recommendations.isNotEmpty) ...[
-                    const SizedBox(height: LoomSpacing.lg),
-                    _SectionTitle(
-                      tr(context, 'Recommended Folders', 'پوشه‌های پیشنهادی'),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 50),
                     ),
-                    const SizedBox(height: LoomSpacing.xs),
-                    LoomSettingsCard(
-                      padding: EdgeInsets.zero,
-                      child: Column(
-                        children: [
-                          for (
-                            var index = 0;
-                            index < folders.recommendations.length;
-                            index++
-                          )
-                            _RecommendationRow(
-                              folder: folders.recommendations[index],
-                              showDivider:
-                                  index != folders.recommendations.length - 1,
-                              onAdd: folders.folders.length >= 10
-                                  ? null
-                                  : () => unawaited(
-                                      folders.addPreset(
-                                        folders.recommendations[index].id,
-                                      ),
-                                    ),
-                            ),
-                        ],
-                      ),
+                    onPressed: folders.folders.length >= 10
+                        ? null
+                        : () => _editFolder(context, folders, null),
+                    icon: const Icon(LoomIcons.add_rounded),
+                    label: Text(
+                      tr(context, 'Create New Folder', 'ساخت پوشه جدید'),
                     ),
-                  ],
+                  ),
                   const SizedBox(height: LoomSpacing.lg),
                   _SectionTitle(tr(context, 'Your Folders', 'پوشه‌های شما')),
                   const SizedBox(height: LoomSpacing.xs),
                   if (activeFolders.isEmpty)
-                    LoomSettingsCard(
+                    LoomGlassSurface(
+                      radius: 24,
+                      liveBackdrop: true,
+                      shadow: false,
                       padding: const EdgeInsets.all(LoomSpacing.md),
                       child: Text(
                         tr(
                           context,
-                          'No folders added. Chats stay in one clean list until you add a folder.',
+                          'No folders added yet.',
                           'هنوز پوشه‌ای اضافه نشده است. تا وقتی پوشه‌ای نسازید، گفتگوها در یک فهرست ساده می‌مانند.',
                         ),
                         textAlign: TextAlign.center,
@@ -110,7 +97,10 @@ class _LoomChatFoldersSettingsScreenState
                       ),
                     )
                   else
-                    LoomSettingsCard(
+                    LoomGlassSurface(
+                      radius: 24,
+                      liveBackdrop: true,
+                      shadow: false,
                       padding: EdgeInsets.zero,
                       child: ReorderableListView.builder(
                         shrinkWrap: true,
@@ -135,45 +125,88 @@ class _LoomChatFoldersSettingsScreenState
                             onEdit: folder.preset
                                 ? null
                                 : () => _editFolder(context, folders, folder),
-                            onRemove: () =>
-                                unawaited(folders.remove(folder.id)),
+                            // Removal is instant in the controller; guard it
+                            // with a confirm so a stray swipe can't delete a
+                            // curated folder.
+                            onRemove: () async {
+                              final confirmed = await showDialog<bool>(
+                                context: context,
+                                builder: (dialogContext) => AlertDialog(
+                                  title: Text(
+                                    tr(
+                                      dialogContext,
+                                      'Remove folder?',
+                                      'پوشه حذف شود؟',
+                                    ),
+                                  ),
+                                  content: Text(
+                                    tr(
+                                      dialogContext,
+                                      'Chats stay in All Chats — only the folder is removed.',
+                                      'گفتگوها در «همه گفتگوها» می‌مانند — فقط پوشه حذف می‌شود.',
+                                    ),
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () =>
+                                          Navigator.pop(dialogContext, false),
+                                      child: Text(
+                                        tr(dialogContext, 'Cancel', 'لغو'),
+                                      ),
+                                    ),
+                                    FilledButton(
+                                      onPressed: () =>
+                                          Navigator.pop(dialogContext, true),
+                                      child: Text(
+                                        tr(dialogContext, 'Remove', 'حذف'),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (confirmed == true) {
+                                unawaited(folders.remove(folder.id));
+                              }
+                            },
                           );
                         },
                       ),
                     ),
                   const SizedBox(height: LoomSpacing.sm),
-                  FilledButton.icon(
-                    onPressed: folders.folders.length >= 10
-                        ? null
-                        : () => _editFolder(context, folders, null),
-                    icon: const Icon(LoomIcons.add_rounded),
-                    label: Text(
-                      tr(context, 'Create New Folder', 'ساخت پوشه جدید'),
+                  if (folders.recommendations.isNotEmpty) ...[
+                    const SizedBox(height: LoomSpacing.lg),
+                    _SectionTitle(
+                      tr(context, 'Recommended Folders', 'پوشه‌های پیشنهادی'),
                     ),
-                  ),
-                  const SizedBox(height: LoomSpacing.lg),
-                  LoomSettingsCard(
-                    padding: const EdgeInsets.all(LoomSpacing.md),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          LoomIcons.compare_arrows_rounded,
-                          color: context.loom.primary,
-                        ),
-                        const SizedBox(width: LoomSpacing.sm),
-                        Expanded(
-                          child: Text(
-                            tr(
-                              context,
-                              'When you add folders, tap a folder name or swipe left and right across the conversation list to switch between them.',
-                              'وقتی پوشه اضافه کنید، روی نام پوشه بزنید یا روی فهرست گفتگوها به چپ و راست بکشید تا بین آن‌ها جابه‌جا شوید.',
+                    const SizedBox(height: LoomSpacing.xs),
+                    LoomGlassSurface(
+                      radius: 24,
+                      liveBackdrop: true,
+                      shadow: false,
+                      padding: EdgeInsets.zero,
+                      child: Column(
+                        children: [
+                          for (
+                            var index = 0;
+                            index < folders.recommendations.length;
+                            index++
+                          )
+                            _RecommendationRow(
+                              folder: folders.recommendations[index],
+                              showDivider:
+                                  index != folders.recommendations.length - 1,
+                              onAdd: folders.folders.length >= 10
+                                  ? null
+                                  : () => unawaited(
+                                      folders.addPreset(
+                                        folders.recommendations[index].id,
+                                      ),
+                                    ),
                             ),
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
+                  ],
                   if (activeFolders.isNotEmpty) ...[
                     const SizedBox(height: LoomSpacing.md),
                     Center(
@@ -382,37 +415,150 @@ class _LoomChatFoldersSettingsScreenState
 }
 
 class _IntroCard extends StatelessWidget {
+  const _IntroCard({required this.folders});
+  final List<LoomChatFolderDefinition> folders;
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      const SizedBox(height: LoomSpacing.sm),
-      Container(
-        width: 94,
-        height: 76,
-        decoration: BoxDecoration(
-          color: context.loom.primary.withAlphaFraction(.12),
-          borderRadius: BorderRadius.circular(LoomRadii.surface),
-        ),
-        child: Icon(
-          LoomIcons.folder_outlined,
-          size: 48,
-          color: context.loom.primary,
+  Widget build(BuildContext context) {
+    final p = context.loom;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: LoomGlassSurface(
+        radius: 26,
+        liveBackdrop: true,
+        shadow: false,
+        tint: p.primary.withValues(alpha: .06),
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    tr(context, 'Chat tabs', 'زبانه‌های گفتگو'),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                Text(
+                  '${folders.length}/9',
+                  style: TextStyle(color: p.textSecondary),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: ColoredBox(
+                color: p.surface,
+                child: Column(
+                  children: [
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          for (final name in [
+                            tr(context, 'All Chats', 'همهٔ گفتگوها'),
+                            for (final folder in folders)
+                              loomChatFolderLongDisplayName(context, folder),
+                          ])
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                              ),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 10,
+                                ),
+                                decoration: BoxDecoration(
+                                  border: Border(
+                                    bottom: BorderSide(
+                                      width: 3,
+                                      color:
+                                          name ==
+                                              tr(
+                                                context,
+                                                'All Chats',
+                                                'همهٔ گفتگوها',
+                                              )
+                                          ? p.primary
+                                          : Colors.transparent,
+                                    ),
+                                  ),
+                                ),
+                                child: Text(
+                                  name,
+                                  style: TextStyle(
+                                    color:
+                                        name ==
+                                            tr(
+                                              context,
+                                              'All Chats',
+                                              'همهٔ گفتگوها',
+                                            )
+                                        ? p.primary
+                                        : p.textSecondary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    for (final length in [0.68, 0.42])
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 7,
+                        ),
+                        child: Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 12,
+                              backgroundColor: p.primary.withValues(
+                                alpha: length * .28,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: FractionallySizedBox(
+                                alignment: AlignmentDirectional.centerStart,
+                                widthFactor: length,
+                                child: Container(
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    color: p.textSecondary.withValues(
+                                      alpha: .22,
+                                    ),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              tr(
+                context,
+                'Swipe between tabs in Chats. Drag your folders to change their order.',
+                'در گفتگوها برای تغییر پوشه به طرفین بکش. برای تغییر ترتیب، پوشه‌ها را جابه‌جا کن.',
+              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: p.textSecondary),
+            ),
+          ],
         ),
       ),
-      const SizedBox(height: LoomSpacing.md),
-      Text(
-        tr(
-          context,
-          'Folders are optional. Add only the categories you actually want.',
-          'پوشه‌ها اختیاری‌اند. فقط دسته‌هایی را اضافه کنید که واقعاً می‌خواهید.',
-        ),
-        textAlign: TextAlign.center,
-        style: Theme.of(
-          context,
-        ).textTheme.bodyMedium?.copyWith(color: context.loom.textSecondary),
-      ),
-    ],
-  );
+    );
+  }
 }
 
 class _RecommendationRow extends StatelessWidget {
@@ -430,14 +576,23 @@ class _RecommendationRow extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     children: [
       ListTile(
+        leading: CircleAvatar(
+          radius: 17,
+          backgroundColor: context.loom.primaryContainer,
+          child: Icon(
+            LoomIcons.folder_outlined,
+            color: context.loom.primary,
+            size: 19,
+          ),
+        ),
         title: Text(loomChatFolderLongDisplayName(context, folder)),
         subtitle: Text(loomChatFolderDescription(context, folder)),
-        trailing: FilledButton(
+        trailing: FilledButton.tonal(
           onPressed: onAdd,
           child: Text(tr(context, 'Add', 'افزودن')),
         ),
       ),
-      if (showDivider) const Divider(height: 1),
+      if (showDivider) const Divider(height: 1, indent: 64, endIndent: 16),
     ],
   );
 }
@@ -464,14 +619,23 @@ class _ActiveFolderRow extends StatelessWidget {
       ListTile(
         leading: ReorderableDragStartListener(
           index: index,
-          child: const Padding(
-            padding: EdgeInsets.all(8),
-            child: Icon(LoomIcons.compare_arrows_rounded),
+          child: CircleAvatar(
+            radius: 18,
+            backgroundColor: context.loom.primaryContainer,
+            child: Icon(
+              LoomIcons.folder_outlined,
+              color: context.loom.primary,
+              size: 19,
+            ),
           ),
         ),
         title: Text(loomChatFolderLongDisplayName(context, folder)),
         subtitle: Text(loomChatFolderDescription(context, folder)),
+        onTap: onEdit,
         trailing: PopupMenuButton<String>(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
           icon: const Icon(LoomIcons.more_horiz_rounded),
           onSelected: (value) {
             if (value == 'edit') onEdit?.call();
@@ -490,7 +654,7 @@ class _ActiveFolderRow extends StatelessWidget {
           ],
         ),
       ),
-      if (showDivider) const Divider(height: 1),
+      if (showDivider) const Divider(height: 1, indent: 64, endIndent: 16),
     ],
   );
 }
@@ -514,7 +678,10 @@ class _ErrorNotice extends StatelessWidget {
   final String message;
 
   @override
-  Widget build(BuildContext context) => LoomSettingsCard(
+  Widget build(BuildContext context) => LoomGlassSurface(
+    radius: 24,
+    liveBackdrop: true,
+    shadow: false,
     padding: const EdgeInsets.all(LoomSpacing.sm),
     child: Row(
       children: [
@@ -525,4 +692,3 @@ class _ErrorNotice extends StatelessWidget {
     ),
   );
 }
-

@@ -50,15 +50,29 @@ func (m model) publicPageActions() []action {
  values := loadEnv(m.mgr.envPath)
  current := values["LOOM_PUBLIC_RESOURCE_METRICS"]
  if current == "" { current = "false" }
- limit := values["LOOM_MAX_ATTACHMENT_BYTES"]
- if limit == "" { limit = "104857600" }
- actions := []action{
+ return []action{
   {label:"Refresh", hint:"reload Node diagnostics and page configuration", kind:"refresh"},
-  settingAction("Hide process metrics", "remove public RSS/heap; recreates only the Node", "LOOM_PUBLIC_RESOURCE_METRICS", "false", current, true),
-  settingAction("Show process metrics", "publish only Loom process RSS/heap; recreates only the Node", "LOOM_PUBLIC_RESOURCE_METRICS", "true", current, true),
+  toggleSetting("Public process metrics","LOOM_PUBLIC_RESOURCE_METRICS",current),
  }
- for _, mib := range []int64{10,25,50,100} {
-  actions = append(actions, settingAction(fmt.Sprintf("Upload ceiling: %d MiB", mib), "encrypted file limit; proxy may impose a lower ceiling; recreates only the Node", "LOOM_MAX_ATTACHMENT_BYTES", strconv.FormatInt(mib*1024*1024,10), limit, true))
+}
+
+func toggleSetting(name,key,current string) action {
+ enabled := current=="true"
+ label, next := "[ OFF ]  "+name, "true"
+ if enabled { label, next = "[ ON  ]  "+name, "false" }
+ return settingAction(label, "Switch to "+next+" · restarts the Node after confirmation", key,next,current,true)
+}
+
+func (m model) storageActions() []action {
+ values:=loadEnv(m.mgr.envPath)
+ limit:=values["LOOM_MAX_ATTACHMENT_BYTES"]
+ if limit=="" { limit="104857600" }
+ actions:=[]action{{label:"Verify storage",hint:"refresh MinIO/S3 health and bucket probe",kind:"refresh"}}
+ for _, mib := range []int64{10,25,50,100,250,500,1024,2048} {
+  size:=strconv.FormatInt(mib*1024*1024,10)
+  label:=fmt.Sprintf("  %d MiB",mib)
+  if limit==size {label="●"+label}
+  actions=append(actions,settingAction(label,"Per encrypted upload · check proxy limit · restarts Node","LOOM_MAX_ATTACHMENT_BYTES",size,limit,true))
  }
- return actions
+ return append(actions,action{label:"Restart MinIO",hint:"restart object storage service",kind:"compose",args:[]string{"restart","minio"},dangerous:true})
 }

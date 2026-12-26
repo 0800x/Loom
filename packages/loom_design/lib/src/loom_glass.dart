@@ -12,13 +12,53 @@ enum LoomGlassStrength { weak, standard, strong }
 
 enum LoomGlassQuality { high, reduced, disabled }
 
+/// Specular sheen painted over a glass pane: a soft highlight raking across
+/// the top edge and a whisper of shade at the bottom sell real thickness.
+/// Purely decorative — it ignores pointers and semantics. Rendered with
+/// Positioned.fill so it never participates in Stack sizing: loose or
+/// unbounded contexts (scroll views) would otherwise explode the expand.
+class _GlassSheen extends StatelessWidget {
+  const _GlassSheen({required this.radius, required this.dark});
+
+  final double radius;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) => Positioned.fill(
+        child: IgnorePointer(
+          child: ExcludeSemantics(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(radius),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  stops: const [0, .32, .62, 1],
+                  colors: [
+                    // Highlight is the light side of the theme: white on light
+                    // surfaces, near-white text on dark ones.
+                    (dark ? context.loom.textPrimary : context.loom.surface)
+                        .withAlphaFraction(
+                      dark ? LoomOpacity.sheenDark : LoomOpacity.sheenLight,
+                    ),
+                    (dark ? context.loom.textPrimary : context.loom.surface)
+                        .withAlphaFraction(0),
+                    context.loom.shadow.withAlphaFraction(0),
+                    context.loom.shadow
+                        .withAlphaFraction(LoomOpacity.sheenShadow),
+                  ],
+                ),
+              ),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+}
+
 /// Automatic quality follows raster performance; accessibility wins in surfaces.
 class LoomGlassScope extends StatefulWidget {
-  const LoomGlassScope({
-    required this.quality,
-    required this.child,
-    super.key,
-  });
+  const LoomGlassScope({required this.quality, required this.child, super.key});
   final LoomGlassQuality quality; // Compatibility with older app callers.
   final Widget child;
   static LoomGlassQuality qualityOf(BuildContext context) =>
@@ -33,7 +73,7 @@ class LoomGlassScope extends StatefulWidget {
 class _GlassScopeState extends State<LoomGlassScope>
     with WidgetsBindingObserver {
   LoomGlassQuality _quality = LoomGlassQuality.high;
-  int _frames = 0, _slow = 0, _healthyWindows = 0;
+  int _frames = 0, _slow = 0, _healthyFrames = 0;
   bool _active = true;
   double _budget = 16000;
   @override
@@ -41,6 +81,15 @@ class _GlassScopeState extends State<LoomGlassScope>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     SchedulerBinding.instance.addTimingsCallback(_timings);
+  }
+
+  @override
+  void didUpdateWidget(covariant LoomGlassScope oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.quality != oldWidget.quality) {
+      _quality = widget.quality;
+      _frames = _slow = _healthyFrames = 0;
+    }
   }
 
   @override
@@ -53,7 +102,7 @@ class _GlassScopeState extends State<LoomGlassScope>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _active = state == AppLifecycleState.resumed;
-    _frames = _slow = _healthyWindows = 0;
+    _frames = _slow = _healthyFrames = 0;
   }
 
   void _timings(List<FrameTiming> frames) {
@@ -62,17 +111,25 @@ class _GlassScopeState extends State<LoomGlassScope>
     }
     for (final frame in frames) {
       _frames++;
-      if (frame.rasterDuration.inMicroseconds > _budget * .85) _slow++;
+      if (frame.buildDuration.inMicroseconds > _budget ||
+          frame.rasterDuration.inMicroseconds > _budget * .85) {
+        _slow++;
+      }
     }
-    if (_frames < 60) return;
+    if (_frames < 30) return;
     var next = _quality;
     if (_slow / _frames > .20) {
+      // Drop costly refraction, never the user's backdrop blur.
       next = LoomGlassQuality.reduced;
-      _healthyWindows = 0;
+      _healthyFrames = 0;
     } else if (_slow == 0) {
-      if (++_healthyWindows >= 8) next = LoomGlassQuality.high;
+      _healthyFrames += _frames;
+      if (_healthyFrames >= 480) {
+        next = LoomGlassQuality.high;
+        _healthyFrames = 0;
+      }
     } else {
-      _healthyWindows = 0;
+      _healthyFrames = 0;
     }
     _frames = _slow = 0;
     if (next != _quality) setState(() => _quality = next);
@@ -87,11 +144,10 @@ class _GlassScopeState extends State<LoomGlassScope>
 
   @override
   Widget build(BuildContext context) => _AutomaticGlassQuality(
-    quality: widget.quality == LoomGlassQuality.high
-        ? _quality
-        : widget.quality,
-    child: widget.child,
-  );
+        quality:
+            widget.quality == LoomGlassQuality.high ? _quality : widget.quality,
+        child: widget.child,
+      );
 }
 
 class _AutomaticGlassQuality extends InheritedWidget {
@@ -110,6 +166,8 @@ class LoomGlassSurface extends StatelessWidget {
     this.padding = EdgeInsets.zero,
     this.blur = true,
     this.liveBackdrop = false,
+    this.shadow = true,
+    this.tint,
     super.key,
   });
 
@@ -121,6 +179,10 @@ class LoomGlassSurface extends StatelessWidget {
 
   /// Chrome over moving content uses the compositor backdrop directly.
   final bool liveBackdrop;
+  final bool shadow;
+
+  /// Optional material tint for surfaces such as accent-colored chat bubbles.
+  final Color? tint;
 
   @override
   Widget build(BuildContext context) {
@@ -136,10 +198,10 @@ class LoomGlassSurface extends StatelessWidget {
       LoomGlassStrength.strong => LoomGlassRecipes.strong,
     };
     final alpha = accessibility.highContrast
-        ? .96
+        ? LoomOpacity.highContrastSurface
         : dark
-        ? recipe.darkAlpha
-        : recipe.lightAlpha;
+            ? recipe.darkAlpha
+            : recipe.lightAlpha;
     final effectiveAlpha = switch (quality) {
       LoomGlassQuality.high => alpha,
       LoomGlassQuality.reduced =>
@@ -152,20 +214,22 @@ class LoomGlassSurface extends StatelessWidget {
         recipe.blur * LoomGlassRecipes.reducedBlurFactor,
       LoomGlassQuality.disabled => 0.0,
     };
-    final surfaceColor = strength == LoomGlassStrength.strong
-        ? p.surfaceElevated
-        : p.surface;
-    final shadowOpacity = switch (strength) {
-      LoomGlassStrength.weak => 0.0,
-      LoomGlassStrength.standard =>
-        dark ? LoomOpacity.chromeShadowDark : LoomOpacity.chromeShadowLight,
-      LoomGlassStrength.strong =>
-        dark
-            ? LoomOpacity.floatingShadowDark
-            : LoomOpacity.floatingShadowLight,
-    };
+    final surfaceColor = tint ??
+        (strength == LoomGlassStrength.strong ? p.surfaceElevated : p.surface);
+    final shadowOpacity = !shadow
+        ? 0.0
+        : switch (strength) {
+            LoomGlassStrength.weak => 0.0,
+            LoomGlassStrength.standard => dark
+                ? LoomOpacity.chromeShadowDark
+                : LoomOpacity.chromeShadowLight,
+            LoomGlassStrength.strong => dark
+                ? LoomOpacity.floatingShadowDark
+                : LoomOpacity.floatingShadowLight,
+          };
     final borderColor = accessibility.highContrast ? p.borderStrong : p.border;
     final content = Padding(padding: padding, child: child);
+    final showSheen = !accessibility.highContrast;
 
     // Reduced transparency and explicitly solid surfaces bypass the shader
     // entirely. This preserves accessibility and avoids unnecessary GPU work.
@@ -197,18 +261,31 @@ class LoomGlassSurface extends StatelessWidget {
     }
 
     if (liveBackdrop) {
-      final sigma = quality == LoomGlassQuality.reduced ? 7.0 : 16.0;
-      final tint = accessibility.highContrast ? .96 : effectiveAlpha * .72;
+      final sigma =
+          (effectiveBlur * (quality == LoomGlassQuality.reduced ? .85 : .76))
+              .clamp(3.0, 18.0)
+              .toDouble();
+      final tint = accessibility.highContrast
+          ? LoomOpacity.highContrastSurface
+          : (effectiveAlpha * .69).clamp(LoomGlassRecipes.liveTintFloor, 1.0);
+      final edge =
+          dark ? LoomOpacity.glassEdgeDark : LoomOpacity.glassEdgeLight;
       return DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(radius),
-          boxShadow: [
-            BoxShadow(
-              color: p.shadow.withAlphaFraction(dark ? .22 : .08),
-              blurRadius: 20,
-              offset: const Offset(0, 5),
-            ),
-          ],
+          boxShadow: !shadow
+              ? null
+              : [
+                  BoxShadow(
+                    color: p.shadow.withAlphaFraction(
+                      dark
+                          ? LoomOpacity.liveShadowDark
+                          : LoomOpacity.liveShadowLight,
+                    ),
+                    blurRadius: LoomElevation.liveBlur,
+                    offset: const Offset(0, LoomElevation.liveOffset),
+                  ),
+                ],
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(radius),
@@ -230,10 +307,16 @@ class LoomGlassSurface extends StatelessWidget {
                 border: Border.all(
                   color: accessibility.highContrast
                       ? p.borderStrong
-                      : Colors.white.withAlphaFraction(dark ? .16 : .7),
+                      : (dark ? p.textPrimary : p.surface)
+                          .withAlphaFraction(edge),
                 ),
               ),
-              child: content,
+              child: Stack(
+                children: [
+                  if (showSheen) _GlassSheen(radius: radius, dark: dark),
+                  content,
+                ],
+              ),
             ),
           ),
         ),
@@ -253,7 +336,12 @@ class LoomGlassSurface extends StatelessWidget {
               borderRadius: BorderRadius.circular(radius),
               border: Border.all(color: borderColor),
             ),
-            child: content,
+            child: Stack(
+              children: [
+                if (showSheen) _GlassSheen(radius: radius, dark: dark),
+                content,
+              ],
+            ),
           ),
         ),
       );
@@ -300,13 +388,16 @@ class LoomGlassSurface extends StatelessWidget {
           refraction: LiquidGlassRefraction(
             distortion: distortion,
             distortionWidth: distortionWidth,
-            magnification: strength == LoomGlassStrength.strong
-                ? 1.018
-                : 1.01,
+            magnification: strength == LoomGlassStrength.strong ? 1.018 : 1.01,
             chromaticAberration: dark ? .0015 : .002,
           ),
         ),
-        child: content,
+        child: Stack(
+          children: [
+            if (showSheen) _GlassSheen(radius: radius, dark: dark),
+            content,
+          ],
+        ),
       ),
     );
   }
@@ -322,7 +413,8 @@ class LoomTopGlassFade extends StatelessWidget {
   Widget build(BuildContext context) {
     final access = LoomAccessibility.fromContext(context);
     final quality = access.reduceTransparency
-        ? LoomGlassQuality.disabled : LoomGlassScope.qualityOf(context);
+        ? LoomGlassQuality.disabled
+        : LoomGlassScope.qualityOf(context);
     final color = context.loom.background;
     final sigma = switch (quality) {
       LoomGlassQuality.high => 10.0,
@@ -334,8 +426,8 @@ class LoomTopGlassFade extends StatelessWidget {
         quality == LoomGlassQuality.disabled
             ? 1
             : access.highContrast
-            ? .96
-            : .58,
+                ? LoomOpacity.highContrastSurface
+                : .58,
       ),
     );
     return IgnorePointer(
@@ -345,16 +437,19 @@ class LoomTopGlassFade extends StatelessWidget {
           child: ShaderMask(
             blendMode: BlendMode.dstIn,
             shaderCallback: (bounds) => const LinearGradient(
-              begin: Alignment.topCenter, end: Alignment.bottomCenter,
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
               colors: [Colors.white, Colors.white, Colors.transparent],
               stops: [0, .35, 1],
             ).createShader(bounds),
             child: ClipRect(
-              child: sigma == 0 ? tint : BackdropFilter(
-                blendMode: BlendMode.src,
-                filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-                child: tint,
-              ),
+              child: sigma == 0
+                  ? tint
+                  : BackdropFilter(
+                      blendMode: BlendMode.src,
+                      filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+                      child: tint,
+                    ),
             ),
           ),
         ),
@@ -384,7 +479,54 @@ class LoomGlassAppBar extends AppBar {
     super.elevation = 0,
     super.scrolledUnderElevation = 0,
     super.flexibleSpace,
-  }) : super(
-    backgroundColor: backgroundColor ?? Colors.transparent,
-  );
+  }) : super(backgroundColor: backgroundColor ?? Colors.transparent);
+}
+
+/// Separate glass controls leave the title optically centered in both directions.
+class LoomSettingsAppBar extends StatelessWidget
+    implements PreferredSizeWidget {
+  const LoomSettingsAppBar(
+      {super.key, required this.title, this.actions = const []});
+  final Widget title;
+  final List<Widget> actions;
+  @override
+  Size get preferredSize => const Size.fromHeight(height);
+  static const double height = 62;
+  @override
+  Widget build(BuildContext context) => SafeArea(
+      bottom: false,
+      child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: NavigationToolbar(
+            middleSpacing: 8,
+            leading: Navigator.canPop(context)
+                ? const Center(
+                    widthFactor: 1,
+                    child: LoomGlassSurface(
+                        radius: 26, liveBackdrop: true, child: BackButton()))
+                : null,
+            middle: LoomGlassSurface(
+                radius: 24,
+                liveBackdrop: true,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                child: DefaultTextStyle(
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleMedium!
+                        .copyWith(fontWeight: FontWeight.w700),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    child: title)),
+            trailing: actions.isEmpty
+                ? null
+                : Center(
+                    widthFactor: 1,
+                    child: LoomGlassSurface(
+                        radius: 26,
+                        liveBackdrop: true,
+                        child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: actions))),
+          )));
 }

@@ -28,7 +28,24 @@ def functions():
     return SOURCE[SOURCE.index('read_env_value()'):SOURCE.index('if [[ -f "$ENV_FILE" ]]; then\n  EXISTING_INSTALL=1')]
 
 
+def reap_pty_child(pid, deadline):
+    # PTY EOF can precede child exit; allow it to finish within the same timeout.
+    while True:
+        waited, status = os.waitpid(pid, os.WNOHANG)
+        if waited:
+            return status
+        if time.monotonic() >= deadline:
+            os.kill(pid, 15)
+            os.waitpid(pid, 0)
+            return None
+        time.sleep(.01)
+
+
 class SetupTests(unittest.TestCase):
+    def test_production_installer_passes_bash_syntax_check(self):
+        installer = SETUP.with_name('install-production.sh')
+        result = subprocess.run(['bash', '-n', str(installer)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
     def test_preview_is_read_only_and_rejects_invalid_choices(self):
         good = subprocess.run(['bash', str(SETUP), '--plan', '--yes', '--domain', 'chat.example.org', '--turn', 'off', '--group-calls', 'off'], capture_output=True, text=True)
         self.assertEqual(good.returncode, 0, good.stderr)
@@ -37,12 +54,141 @@ class SetupTests(unittest.TestCase):
             result = subprocess.run(['bash', str(SETUP), '--plan', '--yes', *args], capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)
 
+    def test_release_asset_download_resumes_interrupted_transfers(self):
+        installer = SETUP.with_name('install-production.sh').read_text()
+        start = installer.index('download_release_asset() {')
+        end = installer.index('\nbuild_or_install_manager() {', start)
+        downloader = installer[start:end]
+        self.assertIn('--connect-timeout 20', downloader)
+        self.assertIn('--max-time 300', downloader)
+        self.assertIn('-C - "$url" -o "$output"', downloader)
+        self.assertIn('for attempt in 1 2 3 4', downloader)
+
+        with tempfile.TemporaryDirectory(prefix='loom-download-resume-') as temp:
+            root = Path(temp)
+            script = downloader + r"""
+ui_info(){ :; }
+ui_warn(){ :; }
+sleep(){ :; }
+curl(){
+  local output='' joined="$*"
+  printf '%s\n' "$joined" >> "$CALLS"
+  while (($#)); do
+    if [[ "$1" == '-o' ]]; then output="$2"; shift 2; else shift; fi
+  done
+  if [[ ! -e "$MARKER" ]]; then
+    : > "$MARKER"
+    printf partial > "$output"
+    return 28
+  fi
+  [[ "$joined" == *'-C -'* ]] || return 97
+  printf complete >> "$output"
+}
+download_release_asset 'https://release.invalid/asset' "$DEST"
+cat "$DEST"
+"""
+            env = {
+                **os.environ,
+                'CALLS': str(root / 'calls'),
+                'MARKER': str(root / 'failed-once'),
+                'DEST': str(root / 'asset'),
+            }
+            result = subprocess.run(['bash', '-c', script], env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout, 'partialcomplete')
+            calls = (root / 'calls').read_text().splitlines()
+            self.assertEqual(len(calls), 2)
+            self.assertIn('--max-time 300', calls[0])
+            self.assertNotIn('-C -', calls[0])
+            self.assertIn('-C -', calls[1])
+
+    def test_prebuilt_manager_release_is_pinned_separately_from_node_revision(self):
+        installer = SETUP.with_name('install-production.sh').read_text()
+        start = installer.index('build_or_install_manager() {')
+        end = installer.index('\n}\n\nwrite_launcher()', start)
+        manager = installer[start:end]
+        self.assertIn('manager_commit="${selected[2]}"', manager)
+        self.assertIn('release_tag="${selected[1]}"', manager)
+        self.assertIn('Node Manager manifest SHA256 verification failed', manager)
+        self.assertIn('Node Manager channel SHA256 verification failed', manager)
+        self.assertIn('Loom Node Manager $MANAGER_VERSION ${manager_commit:0:10}', manager)
+        self.assertIn('No published, verifiable Node Manager release was found', manager)
+
+    def test_prebuilt_runtime_release_is_resolved_separately_from_installer_source(self):
+        installer = SETUP.with_name('install-production.sh').read_text()
+        self.assertIn('resolve_node_image_release() {', installer)
+        self.assertIn('NODE_IMAGE_COMMIT="${selected[1]}"', installer)
+        self.assertIn('set_env_value "$EXISTING_ENV" LOOM_BUILD_COMMIT "$NODE_IMAGE_COMMIT"', installer)
+        self.assertIn('set_env_value "$EXISTING_ENV" LOOM_IMAGE_TAG "$NODE_IMAGE_COMMIT"', installer)
+        self.assertIn('LOOM_IMAGE_TAG=$NODE_IMAGE_COMMIT', installer)
+        self.assertIn('INSTALL_COMMIT="$VERIFIED_COMMIT"', installer)
+    def test_easy_stop_and_start_cover_the_complete_stack_without_deleting_data(self):
+        cli = SETUP.with_name('loom-cli.sh').read_text()
+        self.assertIn('start|stop)', cli)
+        self.assertIn('docker-compose.$overlay.yml', cli)
+        self.assertIn('compose+=(--profile caddy)', cli)
+        self.assertIn('"${compose[@]}" stop', cli)
+        self.assertIn('"${compose[@]}" up -d --wait --wait-timeout 180', cli)
+        self.assertIn('loom_require_install_owner "$LOOM_NODE_HOME"', cli)
+        self.assertIn('loom_require_root_owned "$deploy_dir"', cli)
+        self.assertLess(cli.index('[[ -f "$helper"'), cli.index('source "$helper"'))
+        self.assertNotIn('down -v', cli)
+        self.assertNotIn('volume rm', cli)
+    def test_selecting_nginx_can_replace_only_the_existing_loom_caddy_listener(self):
+        installer = SETUP.with_name('install-production.sh').read_text()
+        start = installer.index('port_in_use() {')
+        end = installer.index('\ndownload_release_asset() {', start)
+        proxy_functions = installer[start:end]
+        base = proxy_functions + r"""
+PROXY_MODE_REQUESTED=nginx
+PROXY_MODE=''
+EXISTING_ENV=/path/that/does/not/exist
+nginx_is_active(){ return 1; }
+port_in_use(){ return 0; }
+ui_info(){ :; }
+ui_ok(){ echo "$*"; }
+"""
+        allowed = subprocess.run(['bash', '-c', base + '\nloom_caddy_container_running(){ return 0; }; select_proxy_mode'], capture_output=True, text=True)
+        self.assertEqual(allowed.returncode, 0, allowed.stderr)
+        self.assertIn('Reverse proxy selected: nginx', allowed.stdout)
+
+        rejected = subprocess.run(['bash', '-c', base + '\nloom_caddy_container_running(){ return 1; }; select_proxy_mode'], capture_output=True, text=True)
+        self.assertNotEqual(rejected.returncode, 0)
+        self.assertIn('Refusing to overwrite or stop the unknown listener.', rejected.stderr)
+
+    def test_dns_preflight_does_not_confuse_egress_with_public_ingress(self):
+        installer = SETUP.with_name('install-production.sh').read_text()
+        start = installer.index('interface_ipv4() {')
+        end = installer.index('\nensure_nginx_certbot()', start)
+        dns_functions = installer[start:end]
+        script = dns_functions + r"""
+ui_info(){ echo "INFO: $*"; }
+ui_warn(){ echo "WARN: $*"; }
+ui_ok(){ echo "OK: $*"; }
+ip(){ echo '1.1.1.1 via 185.226.116.1 dev eth0 src 185.226.116.45'; }
+curl(){ echo '205.252.135.142'; }
+getent(){ echo '205.252.135.109 STREAM loom.devnu.ir'; }
+DOMAIN=loom.devnu.ir
+SKIP_DNS_CHECK=0
+dns_preflight
+"""
+        result = subprocess.run(['bash', '-c', script], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('Interface IPv4', result.stdout)
+        self.assertIn('185.226.116.45', result.stdout)
+        self.assertIn('Outbound IPv4', result.stdout)
+        self.assertIn('205.252.135.142', result.stdout)
+        self.assertIn('DNS A', result.stdout)
+        self.assertIn('205.252.135.109', result.stdout)
+        self.assertNotIn('DNS does not currently point to this server', result.stdout)
+        self.assertIn('public ingress IP assigned by your VPS provider', result.stdout)
+
     def test_interactive_questions_and_invalid_answer_retry(self):
         pid, fd = pty.fork()
         if pid == 0:
             os.execvp('bash', ['bash', str(SETUP), '--plan', '--text'])
         output = bytearray()
-        prompts = [(b'Download sources', b'official\n'), (b'HTTPS mode', b'public\n'), (b'Server hostname or IPv4', b'chat.example.org\n'), (b'Registration', b'invalid\nopen\n'), (b'Federation', b'disabled\n'), (b'Voice calls', b'auto\n'), (b'Video calls', b'no\n'), (b'Group calls (', b'on\n')]
+        prompts = [(b'Download sources', b'official\n'), (b'HTTPS mode', b'public\n'), (b'HTTPS proxy', b'nginx\n'), (b'Server hostname or IPv4', b'chat.example.org\n'), (b'Registration', b'invalid\nopen\n'), (b'Federation', b'disabled\n'), (b'Voice calls', b'auto\n'), (b'Video calls', b'no\n'), (b'Group calls (', b'on\n')]
         index, deadline = 0, time.monotonic() + 15
         try:
             while time.monotonic() < deadline:
@@ -57,15 +203,15 @@ class SetupTests(unittest.TestCase):
                     output.extend(chunk)
                     if index < len(prompts) and prompts[index][0] in output:
                         os.write(fd, prompts[index][1]); index += 1
-            waited, status = os.waitpid(pid, os.WNOHANG)
-            if not waited:
-                os.kill(pid, 15); os.waitpid(pid, 0)
+            status = reap_pty_child(pid, deadline)
+            if status is None:
                 self.fail('Wizard did not finish: ' + output.decode(errors='replace'))
             self.assertEqual(os.waitstatus_to_exitcode(status), 0, output.decode(errors='replace'))
             self.assertEqual(index, len(prompts))
             text = output.decode()
             self.assertIn('Invalid choice:', text)
             self.assertIn('Registration       open', text)
+            self.assertIn('HTTPS proxy        nginx', text)
             self.assertIn('Video calls        no', text)
         finally:
             os.close(fd)
@@ -79,14 +225,15 @@ class SetupTests(unittest.TestCase):
                 os.environ['TERM'] = 'xterm'
                 os.execvp('bash', ['bash', str(SETUP), '--plan'])
             output, pending = bytearray(), bytearray()
-            prompts = [(b'Download sources  (', b'\n'), (b'HTTPS mode  (', b'\n'), (b'Server hostname or IPv4', b'chat.example.org\n'),
+            prompts = [(b'Download sources  (', b'\n'), (b'HTTPS mode  (', b'\n'), (b'HTTPS proxy  (', b'\n'),
+                       (b'Server hostname or IPv4', b'chat.example.org\n'),
                        (b'Registration  (', b'\x1b[B\n'),
                        (b'Federation  (', b'\x1b[B\n'),
                        (b'Voice calls  (', b'\x1b' if cancel else b'\n'),
                        (b'Video calls  (', b'\x1b[B\n'),
                        (b'Group calls (', b'\x1b[B\n')]
             if cancel:
-                prompts = prompts[:6]
+                prompts = prompts[:7]
             index, deadline = 0, time.monotonic() + 15
             try:
                 while time.monotonic() < deadline:
@@ -105,9 +252,8 @@ class SetupTests(unittest.TestCase):
                         if b'Server hostname' in prompts[index][0] or pending.endswith(b'\r\n'):
                             os.write(fd, prompts[index][1])
                             index += 1; pending.clear()
-                waited, status = os.waitpid(pid, os.WNOHANG)
-                if not waited:
-                    os.kill(pid, 15); os.waitpid(pid, 0)
+                status = reap_pty_child(pid, deadline)
+                if status is None:
                     self.fail('Menu did not finish: ' + output.decode(errors='replace'))
                 self.assertEqual(os.waitstatus_to_exitcode(status), 130 if cancel else 0, output.decode(errors='replace'))
                 self.assertEqual(index, len(prompts))
@@ -119,6 +265,35 @@ class SetupTests(unittest.TestCase):
                     self.assertNotIn(b'Installing Loom Node', output)
             finally:
                 os.close(fd)
+
+    def test_installed_bundle_contains_storage_build_inputs(self):
+        installer = SETUP.with_name('install-production.sh').read_text()
+        copy_bundle = installer[installer.index('copy_bundle()'):installer.index('write_env()')]
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            repo = root / 'source'; (repo / 'scripts').mkdir(parents=True)
+            (repo / 'scripts/install-loom-node.sh').write_text('# fixture bootstrap\n')
+            (repo / '.loom-verified-source').write_text('fixture\n')
+            home = root / 'installed'
+            script = 'set -euo pipefail\n' + copy_bundle + r"""
+SOURCE_ROOT="$1"; SCRIPT_DIR="$SOURCE_ROOT/scripts/linux"; REPO_ROOT="$2"; INSTALL_DIR="$3"
+VERIFIED_COMMIT=fixture
+NODE_IMAGE_COMMIT=0123456789abcdef0123456789abcdef01234567
+resolve_node_image_release(){ :; }
+loom_require_root_owned(){ return 1; }
+ui_warn(){ :; }
+build_or_install_manager(){ :; }
+write_launcher(){ :; }
+copy_bundle
+"""
+            result = subprocess.run(['bash', '-c', script, 'fixture', str(SETUP.parents[2]), str(repo), str(home)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            # Check the installed build context, not the complete source checkout.
+            for line in (home / 'deploy/Dockerfile.storage').read_text().splitlines():
+                if line.startswith('COPY ') and not line.startswith('COPY --from='):
+                    source = line.split()[1]
+                    self.assertTrue((home / source).is_file(), 'Missing installed Docker input: ' + source)
+            self.assertEqual((home / 'scripts/linux/go-build-resources.sh').read_bytes(), SETUP.with_name('go-build-resources.sh').read_bytes())
 
     def test_local_certificate_san_reuse_and_mismatch(self):
         helper = SETUP.with_name('local-tls.sh')
@@ -175,6 +350,26 @@ install_docker_debian_like ubuntu
             self.assertIn('Download sources   ' + profile, preview.stdout)
         invalid = subprocess.run(['bash', str(SETUP), '--plan', '--yes', '--downloads', 'https://untrusted.example'], capture_output=True)
         self.assertNotEqual(invalid.returncode, 0)
+
+    def test_go_mirror_is_independent_and_persisted_defaults_are_retained(self):
+        helper=SETUP.with_name('download-sources.sh')
+        proxies={'official':'https://proxy.golang.org','liara':'https://package-mirror.liara.ir/repository/go/','runflare':'https://mirror-go.runflare.com','parspack':'https://mirror.abrha.net/repository/go/','goproxy-cn':'https://goproxy.cn'}
+        for mirror, proxy in proxies.items():
+            command='set -euo pipefail; source "$1"; loom_download_profile arvan; loom_go_mirror "$2"; printf "%s\\n%s\\n%s\\n" "$LOOM_DOCKER_PREFIX" "$LOOM_GO_PROXY" "$LOOM_NPM_REGISTRY"'
+            result=subprocess.run(['bash','-c',command,'fixture',str(helper),mirror],capture_output=True,text=True)
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertEqual(result.stdout.splitlines(),['docker.arvancloud.ir/',proxy,'https://package-mirror.liara.ir/repository/npm/'])
+            preview=subprocess.run(['bash',str(SETUP),'--plan','--yes','--domain','chat.example.org','--go-mirror',mirror],capture_output=True,text=True)
+            self.assertEqual(preview.returncode,0,preview.stderr)
+            self.assertNotIn(proxy,preview.stdout, 'prebuilt Home Node images must not request host-side Go builds')
+        result=subprocess.run(['bash',str(SETUP),'--plan','--yes','--domain','chat.example.org','--go-mirror','http://unapproved.example'],capture_output=True)
+        self.assertNotEqual(result.returncode,0)
+        with tempfile.TemporaryDirectory() as temp:
+            env=Path(temp)/'deploy/.env';env.parent.mkdir();env.write_text('LOOM_GO_MIRROR=runflare\nLOOM_PUBLIC_DOMAIN=chat.example.org\n')
+            preview=subprocess.run(['bash',str(SETUP),'--plan','--yes','--turn','off','--group-calls','off'],env={**os.environ,'LOOM_NODE_HOME':temp},capture_output=True,text=True)
+            self.assertEqual(preview.returncode,0,preview.stderr)
+            self.assertNotIn('https://mirror-go.runflare.com',preview.stdout, 'Go module mirrors are not used by the pull-only installer')
+            self.assertEqual(env.read_text(),'LOOM_GO_MIRROR=runflare\nLOOM_PUBLIC_DOMAIN=chat.example.org\n')
 
     def test_mirror_apt_uses_temporary_signed_sources(self):
         helper = SETUP.with_name('download-sources.sh')

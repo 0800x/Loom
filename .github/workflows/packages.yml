@@ -1,0 +1,422 @@
+name: Desktop and Node packages
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [release/version.json]
+concurrency:
+  group: packages-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+env:
+  FLUTTER_VERSION: '3.47.0'
+  XCODE_VERSION: '26.3'
+  LOOM_VERSION: '0.6.18'
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/release.py preflight
+  desktop:
+    needs: preflight
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            platform: linux
+            arch: x64
+          - runner: windows-2022
+            platform: windows
+            arch: x64
+          - runner: macos-15-intel
+            platform: macos
+            arch: x64
+          - runner: macos-15
+            platform: macos
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # dtolnay/rust-toolchain@stable
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # subosito/flutter-action@v2
+        if: matrix.platform != 'windows'
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Install checksum-verified Flutter SDK on Windows
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $manifest = Invoke-RestMethod 'https://storage.googleapis.com/flutter_infra_release/releases/releases_windows.json'
+          $release = $manifest.releases | Where-Object { $_.version -eq $env:FLUTTER_VERSION -and $_.channel -eq 'stable' } | Select-Object -First 1
+          if (-not $release -or -not $release.archive -or -not $release.sha256) { throw "No verified stable Flutter release found for $env:FLUTTER_VERSION" }
+          $archive = Join-Path $env:RUNNER_TEMP "flutter-$env:FLUTTER_VERSION.zip"
+          $install = Join-Path $env:RUNNER_TEMP 'flutter-sdk'
+          Invoke-WebRequest -Uri "https://storage.googleapis.com/flutter_infra_release/releases/$($release.archive)" -OutFile $archive
+          $actual = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $release.sha256.ToLowerInvariant()) { throw "Flutter SDK SHA-256 mismatch: expected $($release.sha256), got $actual" }
+          Expand-Archive -Path $archive -DestinationPath $install
+          Remove-Item $archive -Force
+          $flutterBin = Join-Path (Join-Path $install 'flutter') 'bin'
+          Add-Content -Path $env:GITHUB_PATH -Value $flutterBin
+          & (Join-Path $flutterBin 'flutter.bat') --version
+      - name: Select the required macOS SDK
+        if: matrix.platform == 'macos'
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEVELOPER="/Applications/Xcode_${XCODE_VERSION}.app/Contents/Developer"
+          test -d "$DEVELOPER"
+          sudo xcode-select --switch "$DEVELOPER"
+          xcodebuild -version
+          xcrun --sdk macosx --show-sdk-version
+      - name: Parse the owner-run signing setup script without creating a key
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $parseErrors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'scripts/setup-first-android-key.ps1'), [ref]$tokens, [ref]$parseErrors) | Out-Null
+          if ($parseErrors.Count -ne 0) { $parseErrors | Format-List; throw 'Signing setup syntax check failed' }
+      - name: Rust path remapping
+        shell: bash
+        run: echo "RUSTFLAGS=--remap-path-prefix=$GITHUB_WORKSPACE=/loom --remap-path-prefix=$HOME/.cargo=/cargo" >> "$GITHUB_ENV"
+      - name: Native compiler path remapping
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: |
+          echo "CFLAGS=-ffile-prefix-map=$GITHUB_WORKSPACE=/loom -fdebug-prefix-map=$GITHUB_WORKSPACE=/loom" >> "$GITHUB_ENV"
+          echo "CXXFLAGS=-ffile-prefix-map=$GITHUB_WORKSPACE=/loom -fdebug-prefix-map=$GITHUB_WORKSPACE=/loom" >> "$GITHUB_ENV"
+      - name: Linux runtime and build dependencies
+        if: matrix.platform == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libsecret-1-dev libmpv-dev libpulse-dev libasound2-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+      - name: Pre-fetch verified Windows video runtime archives
+        if: matrix.platform == 'windows'
+        working-directory: apps/loom
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cache = Join-Path $PWD 'build/windows/x64'
+          New-Item -ItemType Directory -Force -Path $cache | Out-Null
+          $archives = @(
+            @{
+              File = 'mpv-dev-x86_64-20241021-git-0f78584.7z'
+              Url = 'https://github.com/media-kit/libmpv-win32-video-cmake/releases/download/20241021/mpv-dev-x86_64-20241021-git-0f78584.7z'
+              Md5 = '6ecf18e85b093c3f7edb16f3ee6603f3'
+            },
+            @{
+              File = 'ANGLE.7z'
+              Url = 'https://github.com/alexmercerind/flutter-windows-ANGLE-OpenGL-ES/releases/download/v1.0.1/ANGLE.7z'
+              Md5 = 'e866f13e8d552348058afaafe869b1ed'
+            }
+          )
+          foreach ($archive in $archives) {
+            $destination = Join-Path $cache $archive.File
+            if (Test-Path $destination) {
+              $existing = (Get-FileHash -LiteralPath $destination -Algorithm MD5).Hash.ToLowerInvariant()
+              if ($existing -eq $archive.Md5) {
+                Write-Host "Verified cached archive: $($archive.File)"
+                continue
+              }
+              Remove-Item -LiteralPath $destination -Force
+            }
+            $temporary = "$destination.part"
+            Remove-Item -LiteralPath $temporary -Force -ErrorAction SilentlyContinue
+            & curl.exe --http1.1 --fail --location --silent --show-error --retry 5 --retry-all-errors --retry-delay 4 --connect-timeout 20 --max-time 600 --user-agent 'Loom-CI/1.0' --output $temporary $archive.Url
+            if ($LASTEXITCODE -ne 0) { throw "Download failed: $($archive.File)" }
+            $actual = (Get-FileHash -LiteralPath $temporary -Algorithm MD5).Hash.ToLowerInvariant()
+            if ($actual -ne $archive.Md5) {
+              Remove-Item -LiteralPath $temporary -Force
+              throw "Checksum mismatch for $($archive.File): expected $($archive.Md5), received $actual"
+            }
+            Move-Item -LiteralPath $temporary -Destination $destination -Force
+            Write-Host "Downloaded and verified archive: $($archive.File)"
+          }
+      - name: Pre-fetch verified Windows WebRTC archive
+        if: matrix.platform == 'windows'
+        working-directory: apps/loom
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          flutter pub get
+          $packageConfigPath = (Resolve-Path '.dart_tool/package_config.json').Path
+          $packageConfigUri = [System.Uri]::new($packageConfigPath)
+          $package = (Get-Content $packageConfigPath -Raw | ConvertFrom-Json).packages | Where-Object { $_.name -eq 'flutter_webrtc' } | Select-Object -First 1
+          if (-not $package) { throw 'flutter_webrtc package is missing from the resolved package config' }
+          $packageUri = [System.Uri]::new($packageConfigUri, [string]$package.rootUri)
+          $downloads = Join-Path $packageUri.LocalPath 'third_party/downloads'
+          New-Item -ItemType Directory -Force -Path $downloads | Out-Null
+          $file = 'libwebrtc-win-x64-release.zip'
+          $url = 'https://github.com/webrtc-sdk/libwebrtc/releases/download/libwebrtc.m150.7871.02/libwebrtc-win-x64-release.zip'
+          $expected = '9965311ca3d4c0c81eefd9b93c76a176a5fd8421454bb599845e198f2e6798d3'
+          $destination = Join-Path $downloads $file
+          $temporary = "$destination.part"
+          Remove-Item -LiteralPath $temporary -Force -ErrorAction SilentlyContinue
+          & curl.exe --http1.1 --fail --location --silent --show-error --retry 5 --retry-all-errors --retry-delay 4 --connect-timeout 20 --max-time 600 --user-agent 'Loom-CI/1.0' --output $temporary $url
+          if ($LASTEXITCODE -ne 0) { throw "WebRTC download failed: $file" }
+          $actual = (Get-FileHash -LiteralPath $temporary -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) {
+            Remove-Item -LiteralPath $temporary -Force
+            throw "WebRTC checksum mismatch: expected $expected, received $actual"
+          }
+          Move-Item -LiteralPath $temporary -Destination $destination -Force
+          Write-Host "Downloaded and SHA-256 verified WebRTC archive: $file"
+      - name: Build complete client
+        if: matrix.platform != 'macos'
+        working-directory: apps/loom
+        run: |
+          flutter pub get
+          python ../../scripts/prepare-native-package-config.py .
+          dart --packages=.dart_tool/package_config.json ../../scripts/check-native-package-config.dart .dart_tool/package_config.json
+          flutter build ${{ matrix.platform }} --no-pub --release --split-debug-info="${{ runner.temp }}/loom-symbols/${{ matrix.platform }}-${{ matrix.arch }}"
+      - name: Build macOS application and native MLS for exact architecture
+        if: matrix.platform == 'macos'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ '${{ matrix.arch }}' == arm64 ]]; then RUST_TARGET=aarch64-apple-darwin; APPLE_ARCH=arm64; else RUST_TARGET=x86_64-apple-darwin; APPLE_ARCH=x86_64; fi
+          rustup target add "$RUST_TARGET"
+          cargo build --locked --release --target "$RUST_TARGET" --manifest-path native/loom_mls/Cargo.toml
+          cd apps/loom
+          flutter pub get
+          python ../../scripts/prepare-native-package-config.py .
+          dart --packages=.dart_tool/package_config.json ../../scripts/check-native-package-config.dart .dart_tool/package_config.json
+          # SwiftPM can leave a partial remote binary artifact after a failed GitHub download.
+          SPM_ARTIFACT="$HOME/Library/Caches/org.swift.swiftpm/artifacts/https___github_com_webrtc_sdk_Specs_releases_download_150_7871_01_WebRTC_xcframework_zip"
+          build_ok=0
+          for attempt in 1 2 3; do
+            rm -rf "$SPM_ARTIFACT"
+            log="$RUNNER_TEMP/flutter-macos-config-$attempt.log"
+            if flutter build macos --no-pub --release --config-only --split-debug-info="$RUNNER_TEMP/loom-symbols/macos-${{ matrix.arch }}" >"$log" 2>&1; then
+              cat "$log"
+              build_ok=1
+              break
+            else
+              status=$?
+            fi
+            cat "$log"
+            if ! grep -Eiq 'failed downloading|already exists in file system|timed out|HTTP.*(502|503|504)|connection reset|network connection was lost' "$log"; then
+              exit "$status"
+            fi
+            if [[ "$attempt" -lt 3 ]]; then
+              echo "Transient SwiftPM download/cache error; retrying ($((attempt + 1))/3)"
+              sleep "$((attempt * 10))"
+            fi
+          done
+          [[ "$build_ok" -eq 1 ]] || { echo 'SwiftPM WebRTC artifact did not resolve after 3 attempts' >&2; exit 1; }
+          LOOM_CLANG_MAPPING="-ffile-prefix-map=$GITHUB_WORKSPACE=/loom -fdebug-prefix-map=$GITHUB_WORKSPACE=/loom"
+          LOOM_C_FLAGS='OTHER_CFLAGS=$(inherited) '"$LOOM_CLANG_MAPPING"
+          LOOM_CXX_FLAGS='OTHER_CPLUSPLUSFLAGS=$(inherited) '"$LOOM_CLANG_MAPPING"
+          LOOM_SWIFT_FLAGS='OTHER_SWIFT_FLAGS=$(inherited) -file-prefix-map '"$GITHUB_WORKSPACE=/loom"
+          LOOM_LD_FLAGS='OTHER_LDFLAGS=$(inherited) -Wl,-oso_prefix,'"$GITHUB_WORKSPACE/"
+          xcodebuild -workspace macos/Runner.xcworkspace -scheme Runner -configuration Release -derivedDataPath build/macos ARCHS="$APPLE_ARCH" ONLY_ACTIVE_ARCH=YES CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=NO "$LOOM_C_FLAGS" "$LOOM_CXX_FLAGS" "$LOOM_SWIFT_FLAGS" "$LOOM_LD_FLAGS" build
+          APP=$(find build/macos/Build/Products/Release -maxdepth 1 -name '*.app' -print -quit)
+          test -n "$APP"
+          cp "../../native/loom_mls/target/$RUST_TARGET/release/libloom_mls.dylib" "$APP/Contents/Frameworks/"
+          install_name_tool -id '@rpath/libloom_mls.dylib' "$APP/Contents/Frameworks/libloom_mls.dylib"
+          # Remove Mach-O debug symbol tables (including absolute N_OSO paths)
+          # before signing; keep runtime symbols and load commands intact.
+          python ../../scripts/strip-macos-debug.py "$APP"
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep --strict "$APP"
+          EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Contents/Info.plist")
+          lipo "$APP/Contents/MacOS/$EXECUTABLE" -verify_arch "$APPLE_ARCH"
+      - name: Package and inspect Linux application bundle
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/release.py inspect-native apps/loom/build/linux/x64/release/bundle/lib/libloom_mls.so x64
+          python scripts/release.py runtime-dependencies apps/loom/build/linux/x64/release/bundle/loom linux-runtime-dependencies.txt
+          mkdir -p dist
+          cp release/linux-runtime.md apps/loom/build/linux/x64/release/bundle/RUNTIME.md
+          cp linux-runtime-dependencies.txt apps/loom/build/linux/x64/release/bundle/
+          tar -C apps/loom/build/linux/x64/release -czf "dist/Loom-$LOOM_VERSION-linux-x64.tar.gz" bundle
+      - name: Package Windows portable bundle and installer
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          python scripts/release.py inspect-native apps/loom/build/windows/x64/runner/Release/loom_mls.dll x64
+          if ($LASTEXITCODE -ne 0) { throw 'Missing or incompatible MLS DLL' }
+          foreach ($runtime in @('msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll')) {
+            $runtimePath = "apps/loom/build/windows/x64/runner/Release/$runtime"
+            if (-not (Test-Path $runtimePath)) { throw "Missing app-local C++ runtime: $runtime" }
+            python scripts/release.py inspect-native $runtimePath x64
+            if ($LASTEXITCODE -ne 0) { throw "Incompatible app-local C++ runtime: $runtime" }
+          }
+          Copy-Item release/windows-runtime.md apps/loom/build/windows/x64/runner/Release/RUNTIME.md
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Get-ChildItem apps/loom/build/windows/x64/runner/Release -Recurse -Filter *.pdb | Remove-Item
+          Compress-Archive -Path apps/loom/build/windows/x64/runner/Release/* -DestinationPath "dist/Loom-$env:LOOM_VERSION-windows-x64-portable.zip"
+          choco install innosetup --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw 'Installer compiler unavailable' }
+          $compiler = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup *\ISCC.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $compiler) { throw 'Installer compiler not found' }
+          & $compiler.FullName "/DReleaseVersion=$env:LOOM_VERSION" release/windows-installer.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed' }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        if: matrix.platform == 'windows'
+        with:
+          node-version: '24'
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        if: matrix.platform == 'windows'
+        with:
+          go-version: '1.27.2'
+          cache: false
+      - name: Install and probe standalone Windows Node
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          python scripts/easy-node/bundle.py
+          if ($LASTEXITCODE -ne 0) { throw 'Server bundle failed' }
+          $compiler = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup *\ISCC.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $compiler) { throw 'Installer compiler not found' }
+          & $compiler.FullName "/DReleaseVersion=$env:LOOM_VERSION" "/DBundleDir=$env:RUNNER_TEMP\LoomEasy" release/windows-node.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed' }
+          $setup = "dist\Loom-$env:LOOM_VERSION-node-windows-x64-setup.exe"
+          $check = Start-Process $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$env:RUNNER_TEMP\installed" -Wait -PassThru
+          if ($check.ExitCode -ne 0) { throw 'Setup failed' }
+          & "$env:RUNNER_TEMP\installed\node.exe" --experimental-strip-types "$env:RUNNER_TEMP\installed\easy.mjs" --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Installed HTTPS probe failed' }
+      - name: Package full unsigned macOS .app
+        if: matrix.platform == 'macos'
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP=$(find apps/loom/build/macos/Build/Products/Release -maxdepth 1 -name '*.app' -print -quit)
+          test -n "$APP"
+          python scripts/release.py inspect-native "$APP/Contents/Frameworks/libloom_mls.dylib" '${{ matrix.arch }}'
+          mkdir -p dist
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "dist/Loom-$LOOM_VERSION-macos-${{ matrix.arch }}-adhoc.zip"
+          STAGE="$RUNNER_TEMP/loom-dmg"
+          mkdir -p "$STAGE"
+          ditto "$APP" "$STAGE/$(basename "$APP")"
+          ln -s /Applications "$STAGE/Applications"
+          DMG="dist/Loom-$LOOM_VERSION-macos-${{ matrix.arch }}-adhoc.dmg"
+          hdiutil create -volname Loom -srcfolder "$STAGE" -format UDZO -ov "$DMG"
+          hdiutil verify "$DMG"
+          MOUNT="$RUNNER_TEMP/loom-dmg-mount"
+          mkdir -p "$MOUNT"
+          hdiutil attach "$DMG" -readonly -nobrowse -mountpoint "$MOUNT"
+          codesign --verify --deep --strict "$MOUNT/$(basename "$APP")"
+          test -f "$MOUNT/$(basename "$APP")/Contents/Frameworks/libloom_mls.dylib"
+          hdiutil detach "$MOUNT"
+      - name: Build manifest and checksums
+        shell: bash
+        run: |
+          python scripts/audit-artifact.py dist
+          python scripts/test-build-metadata.py
+          python scripts/release.py manifest --directory dist --platform '${{ matrix.platform }}' --arch '${{ matrix.arch }}' --signing '${{ matrix.platform == 'macos' && 'adhoc-engineering' || 'unsigned-engineering' }}' --toolchain 'flutter=flutter --version' --toolchain 'rust=rustc --version'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # actions/upload-artifact@v4
+        with:
+          name: Loom-${{ env.LOOM_VERSION }}-${{ matrix.platform }}-${{ matrix.arch }}
+          path: dist/
+          if-no-files-found: error
+      - name: Keep failed payload audit diagnostics
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # actions/upload-artifact@v4
+        with:
+          name: Loom-${{ env.LOOM_VERSION }}-audit-${{ matrix.platform }}-${{ matrix.arch }}
+          path: dist/identity-audit.json
+          if-no-files-found: ignore
+  node:
+    needs: preflight
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: linux
+            arch: amd64
+          - os: linux
+            arch: arm64
+          - os: windows
+            arch: amd64
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # actions/setup-go@v5
+        with:
+          go-version: '1.27.2'
+          cache-dependency-path: tools/loom_node_manager/go.sum
+      - name: Build and package read-only-source server bundle
+        env:
+          GOOS: ${{ matrix.os }}
+          GOARCH: ${{ matrix.arch }}
+          CGO_ENABLED: '0'
+        run: python scripts/package-node.py '${{ matrix.os }}' '${{ matrix.arch }}'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        if: matrix.os == 'linux'
+        with:
+          node-version: '24'
+      - name: Bundle and probe Linux Home Node
+        if: matrix.os == 'linux'
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: python scripts/easy-node/bundle.py
+      - run: |
+          python scripts/audit-artifact.py dist
+          python scripts/release.py manifest --directory dist --platform 'node-${{ matrix.os }}' --arch '${{ matrix.arch }}' --signing unsigned-engineering --toolchain 'go=go version'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # actions/upload-artifact@v4
+        with:
+          name: Loom-${{ env.LOOM_VERSION }}-node-${{ matrix.os }}-${{ matrix.arch }}
+          path: dist/
+          if-no-files-found: error
+
+  node-upgrade:
+    needs: preflight
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: '1.27.2'
+          cache-dependency-path: tools/loom_node_manager/go.sum
+      - name: Assemble existing-installation upgrade
+        run: |
+          set -euo pipefail
+          mkdir upgrade
+          cp scripts/node-candidate.sh scripts/preview-update.py services/loom_server/scripts/linux/loom-cli.sh LICENSE COPYRIGHT release/node-upgrade.md upgrade/
+          echo "$LOOM_VERSION" > upgrade/version.txt
+          echo "$GITHUB_SHA" > upgrade/revision.txt
+          uname -m > upgrade/architecture.txt
+          (cd tools/loom_node_manager && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.buildCommit=$GITHUB_SHA -X main.buildBranch=main -X main.buildRepository=0800x/Loom -X main.previewBuild=true" -o ../../upgrade/loom-node-manager .)
+          image=loom-node-candidate:$GITHUB_SHA
+          docker build --build-arg LOOM_BUILD_COMMIT="$GITHUB_SHA" --build-arg LOOM_RELEASE_VERSION="$LOOM_VERSION" -t "$image" -f services/loom_server/deploy/Dockerfile services/loom_server
+          docker run --rm "$image" cat /app/.loom-build-commit | grep -Fx "$GITHUB_SHA"
+          docker save "$image" | gzip -1 > upgrade/node.tar.gz
+          cd upgrade
+          bash -n node-candidate.sh
+          sha256sum * > SHA256SUMS
+          sha256sum --check SHA256SUMS
+          cd ..
+          sudo bash scripts/test-node-candidate.sh "$image" "$PWD/upgrade"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Loom-${{ env.LOOM_VERSION }}-upgrade-linux-${{ matrix.arch }}
+          path: upgrade/
+          compression-level: 0
+          if-no-files-found: error

@@ -38,6 +38,8 @@ import type {GroupCallRecord,GroupCallParticipant} from '../src/calls/group_call
 import {AccessToken,TokenVerifier} from 'livekit-server-sdk';
 import {createHash} from 'node:crypto';
 class Media implements GroupCallMedia {
+  peers=new Map<string,string>();
+  async activePeers(){return this.peers;}
   grants:{p:string;permission:MediaPermission}[]=[];removed:string[]=[];closed:string[]=[];
   async create(_:GroupCallRecord){}
   async remove(_:string,p:string){this.removed.push(p);}
@@ -123,4 +125,42 @@ test('ordinary accounts cannot fill the reserved moderation seat',async()=>{
   a.actor=group.members[2];assert.throws(()=>joinGroupCall(a,room.id,'Carol',2,1000),/full/);
   a.actor=group.members[0];joinGroupCall(a,room.id,'Owner',2,1000);assert.equal(a.call!.participants.length,2);
  }finally{f.db.close();}
+});
+
+test('member starts are opt in and never grant moderation rights',async()=>{
+ const f=await setup();
+ try{
+  const [owner,member]=f.sessions;
+  const start=(mode:string)=>f.calls.start(member,'group-1',{kind:'audio',mode});
+  await assert.rejects(start('open'),/admin_required/);
+  await assert.rejects(f.calls.preferences(member,'group-1',{memberStart:true}),/admin_required/);
+  await f.calls.preferences(owner,'group-1',{memberStart:true});
+  assert.equal((await f.calls.view(member,'group-1')).memberStart,true);
+  await f.calls.control(owner,'group-1',{action:'end',callId:f.id});
+  await assert.rejects(start('approval'),/admin_required/);
+  const result=await start('open');
+  assert.equal(result.call!.kind,'audio');
+  await assert.rejects(f.calls.control(member,'group-1',{action:'end',callId:result.call!.id}),/admin_required/);
+ }finally{await f.cleanup();}
+});
+
+test('verified media presence repairs missed webhook and late leave cannot cancel a rejoin',async()=>{
+ const f=await setup();
+ try{
+  await f.join(0);
+  const session=f.sessions[1],id='group-1',body={callId:f.id};
+  const first=await f.calls.join(session,id,body);
+  await f.calls.leave(session,id,{...body,participantId:first.participantId});
+  const next=await f.calls.join(session,id,body);
+  assert.notEqual(first.participantId,next.participantId);
+  await f.calls.leave(session,id,{...body,participantId:first.participantId});
+  f.media.peers.set(first.participantId,'stale');
+  await f.calls.refreshAdmissions(id);
+  const state=async()=> (await f.calls.view(session,id)).call!.participants.find(p=>p.id===next.participantId)?.state;
+  assert.equal(await state(),'joining');
+  f.media.peers.set(next.participantId,'current');
+  await f.calls.refreshAdmissions(id);
+  assert.equal(await state(),'connected');
+  assert.equal(f.media.grants.find(g=>g.p===next.participantId)?.permission.microphone,false);
+ }finally{await f.cleanup();}
 });

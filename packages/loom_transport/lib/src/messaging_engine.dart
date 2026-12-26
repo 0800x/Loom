@@ -25,6 +25,19 @@ class LoomOpaqueEnvelope {
   final String protocolVersion;
 }
 
+/// Minimal builder for the encrypted content-document envelope used by
+/// durable control messages. Mirrors `LoomMessageContent` (apps/loom) v1:
+/// the canonical prefix plus a JSON map with an empty text and a control
+/// block. Kept here because the transport package must not depend on the
+/// application layer; the app layer always decodes through the strict parser.
+final class _LoomControlDocument {
+  static const _prefix = '\u2063loom.content.v1:';
+  _LoomControlDocument(this.control);
+  final Map<String, Object?> control;
+  String encode() =>
+      '$_prefix${jsonEncode({'v': 1, 'text': '', 'control': control})}';
+}
+
 class LoomMessagingEngine {
   LoomMessagingEngine({
     required this.store,
@@ -43,17 +56,19 @@ class LoomMessagingEngine {
   bool _flushRequested = false;
   bool _disposed = false;
   String? lastSendError;
+  int acceptedSubmissions = 0;
 
   Future<LoomMessageRecord> queueText({
     required String conversationId,
     required String plaintext,
     String? replyToMessageId,
-  }) => _queue(
-    conversationId: conversationId,
-    plaintext: plaintext,
-    replyToMessageId: replyToMessageId,
-    maxCharacters: 32000,
-  );
+  }) =>
+      _queue(
+        conversationId: conversationId,
+        plaintext: plaintext,
+        replyToMessageId: replyToMessageId,
+        maxCharacters: 32000,
+      );
 
   /// Rich documents are encrypted by the same device-bound encoder. A bounded
   /// quote/descriptor must not consume the user's existing text allowance.
@@ -61,18 +76,34 @@ class LoomMessagingEngine {
     required String conversationId,
     required String encodedContent,
     String? replyToMessageId,
-  }) => _queue(
-    conversationId: conversationId,
-    plaintext: encodedContent,
-    replyToMessageId: replyToMessageId,
-    maxCharacters: 64 * 1024,
-  );
+  }) =>
+      _queue(
+        conversationId: conversationId,
+        plaintext: encodedContent,
+        replyToMessageId: replyToMessageId,
+        maxCharacters: 64 * 1024,
+      );
+
+  /// Durable control document (reaction/edit/delete-for-everyone). Rides the
+  /// same encrypted queue with wire type `system` so nodes and older clients
+  /// treat it as a non-chat record while the encrypted fold applies it.
+  Future<LoomMessageRecord> queueControl({
+    required String conversationId,
+    required Map<String, Object?> control,
+  }) =>
+      _queue(
+        conversationId: conversationId,
+        plaintext: _LoomControlDocument(control).encode(),
+        maxCharacters: 8 * 1024,
+        type: LoomMessageType.system,
+      );
 
   Future<LoomMessageRecord> _queue({
     required String conversationId,
     required String plaintext,
     required int maxCharacters,
     String? replyToMessageId,
+    LoomMessageType type = LoomMessageType.text,
   }) async {
     if (_disposed) {
       throw StateError('Messaging engine is closed');
@@ -107,7 +138,7 @@ class LoomMessagingEngine {
       clientId: clientId,
       conversationId: conversationId,
       senderAddress: senderAddress,
-      type: LoomMessageType.text,
+      type: type,
       ciphertext: envelope.ciphertext,
       protocolVersion: envelope.protocolVersion,
       createdOrder: localOrder,
@@ -123,7 +154,7 @@ class LoomMessagingEngine {
         conversationId: conversationId,
         kind: LoomPendingOperationKind.sendMessage,
         payload: {
-          'type': 'text',
+          'type': type.name,
           'ciphertext': envelope.ciphertext,
           'protocolVersion': envelope.protocolVersion,
           if (replyToMessageId != null) 'replyToMessageId': replyToMessageId,
@@ -170,6 +201,15 @@ class LoomMessagingEngine {
                 continue;
               }
               await _attempt(operation);
+              // During an outage avoid spending one transport timeout for
+              // every old item before another conversation can run.
+              if (!_disposed &&
+                  kind == LoomPendingOperationKind.sendMessage &&
+                  store.hasPendingOperation(operation.operationId) &&
+                  store.messageByClientId(operation.clientId)?.deliveryState ==
+                      LoomDeliveryState.queued) {
+                break;
+              }
             }
           }
         }
@@ -199,8 +239,8 @@ class LoomMessagingEngine {
             operation.operationId,
             attemptCount: operation.attemptCount + 1,
             nextAttemptAt: DateTime.now().toUtc().add(
-              const Duration(seconds: 30),
-            ),
+                  const Duration(seconds: 30),
+                ),
             lastError: _safeError(error),
           );
         }
@@ -226,7 +266,10 @@ class LoomMessagingEngine {
       final receipt = await client.sendOpaqueMessage(
         conversationId: operation.conversationId,
         clientId: operation.clientId,
-        type: LoomMessageType.text,
+        type: LoomMessageType.values.firstWhere(
+          (value) => value.name == (payload['type'] ?? 'text'),
+          orElse: () => LoomMessageType.text,
+        ),
         ciphertext: ciphertext,
         protocolVersion: protocolVersion,
         replyToMessageId: payload['replyToMessageId'] as String?,
@@ -234,17 +277,23 @@ class LoomMessagingEngine {
       if (_disposed || !store.hasPendingOperation(operation.operationId)) {
         return;
       }
-      store.reconcileSentMessage(
-        clientId: operation.clientId,
-        serverMessageId: receipt.messageId,
-        serverOrder: receipt.serverOrder,
-        createdAt: receipt.createdAt,
-      );
-      store.completeOperation(operation.operationId);
-      store.updateDeliveryByClientId(
-        operation.clientId,
-        LoomDeliveryState.sent,
-      );
+      if (receipt.clientId != operation.clientId || receipt.messageId.isEmpty) {
+        throw const FormatException('Mismatched send receipt');
+      }
+      store.transaction(() {
+        store.reconcileSentMessage(
+          clientId: operation.clientId,
+          serverMessageId: receipt.messageId,
+          serverOrder: receipt.serverOrder,
+          createdAt: receipt.createdAt,
+        );
+        store.completeOperation(operation.operationId);
+        store.updateDeliveryByClientId(
+          operation.clientId,
+          LoomDeliveryState.sent,
+        );
+      });
+      acceptedSubmissions++;
       lastSendError = null;
     } catch (error) {
       if (_disposed || !store.hasPendingOperation(operation.operationId)) {
@@ -280,8 +329,8 @@ class LoomMessagingEngine {
         operation.operationId,
         attemptCount: attempts,
         nextAttemptAt: DateTime.now().toUtc().add(
-          Duration(seconds: cappedSeconds, milliseconds: jitter),
-        ),
+              Duration(seconds: cappedSeconds, milliseconds: jitter),
+            ),
         lastError: _safeError(error),
       );
       store.updateDeliveryByClientId(
@@ -447,9 +496,8 @@ class LoomMessagingEngine {
     if (createdAt == null) {
       throw const FormatException('Malformed message createdAt');
     }
-    final order = p['serverOrder'] is int
-        ? p['serverOrder'] as int
-        : fallbackOrder;
+    final order =
+        p['serverOrder'] is int ? p['serverOrder'] as int : fallbackOrder;
     final metadata = p['metadata'];
     return LoomMessageRecord(
       id: id,
@@ -463,8 +511,8 @@ class LoomMessagingEngine {
       createdAt: createdAt,
       deliveryState:
           eventSenderAddress.toLowerCase() == senderAddress.toLowerCase()
-          ? LoomDeliveryState.sent
-          : LoomDeliveryState.delivered,
+              ? LoomDeliveryState.sent
+              : LoomDeliveryState.delivered,
       transportPath: LoomMessageTransportPath.internet,
       replyToMessageId: p['replyToMessageId'] as String?,
       metadata: metadata is Map<String, Object?> ? metadata : const {},

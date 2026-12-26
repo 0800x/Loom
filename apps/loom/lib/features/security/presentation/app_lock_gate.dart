@@ -25,6 +25,46 @@ class _LoomAppLockGateState extends State<LoomAppLockGate>
     with WidgetsBindingObserver {
   final lock = LoomAppLock.instance;
   bool _covered = false;
+  bool _prompted = false;
+  int _resumeToken = 0;
+
+  void _maybePrompt() {
+    if (!mounted ||
+        _prompted ||
+        !lock.initialized ||
+        !lock.locked ||
+        !lock.automatic ||
+        !lock.available ||
+        lock.authenticating ||
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      return;
+    }
+    _prompted = true;
+    scheduleMicrotask(() {
+      if (mounted &&
+          lock.locked &&
+          !lock.authenticating &&
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+        unawaited(_unlock());
+      }
+    });
+  }
+
+  Future<void> _resume(int token) async {
+    try {
+      await lock.refreshStatus();
+    } catch (_) {
+      if (mounted && token == _resumeToken) {
+        unawaited(lock.lock());
+      }
+      return;
+    }
+    if (mounted && token == _resumeToken) {
+      setState(() => _covered = false);
+      _maybePrompt();
+    }
+  }
+
   bool _wasLocked = false;
   String? _error;
 
@@ -44,6 +84,7 @@ class _LoomAppLockGateState extends State<LoomAppLockGate>
     }
     try {
       await lock.initialize();
+      _maybePrompt();
     } catch (_) {
       if (mounted) {
         setState(() => _error = 'unavailable');
@@ -78,15 +119,27 @@ class _LoomAppLockGateState extends State<LoomAppLockGate>
     if (!lock.locked && _wasLocked) {
       widget.onUnlocked();
     }
+    if (!lock.locked) {
+      _prompted = false;
+      _usingPin = false;
+    }
     _wasLocked = lock.locked;
+    _maybePrompt();
     setState(() {});
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    final token = ++_resumeToken;
+    if (state == AppLifecycleState.resumed &&
+        lock.enabled &&
+        !lock.authenticating) {
+      unawaited(_resume(token));
+      return;
+    }
     if (state == AppLifecycleState.hidden ||
         state == AppLifecycleState.paused) {
-      if (!lock.authenticating) {
+      if (!lock.authenticating && lock.delaySeconds == 0) {
         unawaited(lock.lock());
       }
     }
@@ -95,11 +148,28 @@ class _LoomAppLockGateState extends State<LoomAppLockGate>
     }
   }
 
-  Future<void> _unlock() async {
+  bool _usingPin = false;
+  bool _submitting = false;
+  Future<void> _pinUnlock(Uint8List? pin) async {
+    if (pin == null) {
+      setState(() => _usingPin = false);
+      return;
+    }
+    setState(() => _submitting = true);
+    try {
+      if (mounted && lock.locked) await _unlock(pin: pin);
+    } finally {
+      pin.fillRange(0, pin.length, 0);
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  Future<void> _unlock({Uint8List? pin}) async {
     setState(() => _error = null);
     try {
       final success = await lock.unlock(
         tr(context, 'Unlock Loom', 'بازکردن لوم'),
+        pin: pin,
       );
       if (!success && mounted) {
         setState(() => _error = 'cancelled');
@@ -127,41 +197,57 @@ class _LoomAppLockGateState extends State<LoomAppLockGate>
     if (!lock.initialized || lock.locked) {
       // Remove the navigator subtree so drafts and selected plaintext in route
       // widgets are disposed. The encrypted database/outbox remain intact.
+      final p = context.loom;
+      final pinMode = lock.initialized && lock.hasPin && _usingPin;
       return Material(
-        color: context.loom.background,
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(28),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 360),
-                child: LoomGlassSurface(
-                  liveBackdrop: true,
-                  radius: 32,
-                  padding: const EdgeInsets.all(28),
+        color: p.background,
+        child: LoomSettingsBackdrop(
+          child: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(18),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 360),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        LoomIcons.lock_outline_rounded,
-                        size: 44,
-                        color: context.loom.primary,
+                      LoomGlassSurface(
+                        radius: 48,
+                        liveBackdrop: true,
+                        tint: p.primaryContainer,
+                        padding: EdgeInsets.all(pinMode ? 14 : 24),
+                        child: Icon(
+                          LoomIcons.lock_outline_rounded,
+                          color: p.primary,
+                          size: pinMode ? 28 : 46,
+                        ),
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 16),
                       Text(
                         'Loom',
-                        style: Theme.of(context).textTheme.headlineMedium,
+                        style: Theme.of(context).textTheme.headlineMedium
+                            ?.copyWith(fontWeight: FontWeight.w700),
                       ),
-                      const SizedBox(height: 10),
-                      Text(
-                        tr(
-                          context,
-                          'Your conversations are locked',
-                          'گفتگوهای شما قفل‌اند',
+                      if (!pinMode) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          tr(
+                            context,
+                            'Your conversations are locked',
+                            'گفتگوهای شما قفل‌اند',
+                          ),
+                          style: TextStyle(color: p.textSecondary),
                         ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 20),
+                      ],
+                      if (_error != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: Text(
+                            appLockStatusMessage(context, _error!),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      const SizedBox(height: 24),
                       if (!lock.initialized && _error == null)
                         const CircularProgressIndicator()
                       else if (!lock.initialized)
@@ -169,20 +255,35 @@ class _LoomAppLockGateState extends State<LoomAppLockGate>
                           onPressed: _initialize,
                           child: Text(tr(context, 'Retry', 'تلاش دوباره')),
                         )
-                      else
-                        FilledButton.icon(
-                          onPressed: lock.authenticating ? null : _unlock,
-                          icon: const Icon(LoomIcons.fingerprint_rounded),
-                          label: Text(tr(context, 'Unlock', 'بازکردن قفل')),
-                        ),
-                      if (_error != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 16),
-                          child: Text(
-                            appLockStatusMessage(context, _error!),
-                            textAlign: TextAlign.center,
+                      else if (_submitting)
+                        const CircularProgressIndicator()
+                      else if (pinMode)
+                        _PinPad(setup: false, submit: _pinUnlock)
+                      else ...[
+                        SizedBox(
+                          width: 240,
+                          height: 56,
+                          child: LoomGlassSurface(
+                            radius: 28,
+                            liveBackdrop: true,
+                            tint: p.primaryContainer,
+                            child: TextButton.icon(
+                              onPressed: lock.authenticating ? null : _unlock,
+                              icon: const Icon(LoomIcons.fingerprint_rounded),
+                              label: Text(tr(context, 'Unlock', 'بازکردن قفل')),
+                            ),
                           ),
                         ),
+                        if (lock.hasPin)
+                          TextButton(
+                            onPressed: lock.authenticating
+                                ? null
+                                : () => setState(() => _usingPin = true),
+                            child: Text(
+                              tr(context, 'Use Loom PIN', 'ورود با رمز لوم'),
+                            ),
+                          ),
+                      ],
                     ],
                   ),
                 ),
@@ -284,6 +385,36 @@ class _LoomAppLockSettingsState extends State<LoomAppLockSettings>
   String _code(Object error) =>
       error is PlatformException ? error.code : 'app_lock_unexpected_error';
 
+  Future<void> _pin({bool remove = false}) async {
+    setState(() => _errorCode = null);
+    final digits = remove ? Uint8List(0) : await _askPin(context, setup: true);
+    if (digits == null) return;
+    try {
+      if (!mounted) return;
+      final accepted = await lock.setPin(
+        tr(context, 'Confirm with device lock', 'تأیید با قفل دستگاه'),
+        digits,
+      );
+      if (!accepted && mounted) setState(() => _errorCode = 'cancelled');
+    } catch (error) {
+      if (mounted) setState(() => _errorCode = _code(error));
+    } finally {
+      digits.fillRange(0, digits.length, 0);
+    }
+  }
+
+  Future<void> _preferences({int? delay, bool? automatic}) async {
+    setState(() => _errorCode = null);
+    try {
+      await lock.preferences(
+        auto: automatic ?? lock.automatic,
+        delay: delay ?? lock.delaySeconds,
+      );
+    } catch (error) {
+      if (mounted) setState(() => _errorCode = _code(error));
+    }
+  }
+
   Future<void> _openDeviceSettings() async {
     try {
       await lock.openDeviceSecuritySettings();
@@ -320,6 +451,57 @@ class _LoomAppLockSettingsState extends State<LoomAppLockSettings>
             ? null
             : _configure,
       ),
+      if (lock.enabled &&
+          !lock.locked &&
+          !lock.changing &&
+          !lock.authenticating) ...[
+        ListTile(
+          title: Text(
+            lock.hasPin
+                ? tr(context, 'Change Loom PIN', 'تغییر رمز لوم')
+                : tr(context, 'Set Loom PIN', 'تعیین رمز لوم'),
+          ),
+          subtitle: Text(
+            tr(
+              context,
+              'Optional 4 or 6 digit alternative to device unlock.',
+              'رمز اختیاری ۴ یا ۶ رقمی برای ورود به‌جای قفل دستگاه.',
+            ),
+          ),
+          onTap: () => _pin(),
+        ),
+        if (lock.hasPin)
+          ListTile(
+            title: Text(tr(context, 'Remove Loom PIN', 'حذف رمز لوم')),
+            onTap: () => _pin(remove: true),
+          ),
+        SwitchListTile.adaptive(
+          title: Text(
+            tr(context, 'Prompt automatically', 'درخواست خودکار احراز هویت'),
+          ),
+          value: lock.automatic,
+          onChanged: (value) => _preferences(automatic: value),
+        ),
+        ListTile(
+          title: Text(tr(context, 'Lock after leaving', 'قفل پس از خروج')),
+          subtitle: DropdownButton<int>(
+            value: lock.delaySeconds,
+            isExpanded: true,
+            items: [
+              for (final delay in const [0, 30, 60, 300])
+                DropdownMenuItem(
+                  value: delay,
+                  child: Text(
+                    delay == 0
+                        ? tr(context, 'Immediately', 'فوری')
+                        : tr(context, '$delay seconds', '$delay ثانیه'),
+                  ),
+                ),
+            ],
+            onChanged: (delay) => _preferences(delay: delay),
+          ),
+        ),
+      ],
       if (lock.changing || lock.authenticating)
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -373,6 +555,12 @@ String appLockStatusMessage(
   BuildContext context,
   String code,
 ) => switch (code) {
+  'wrong_pin' => tr(context, 'Incorrect PIN', 'رمز اشتباه است'),
+  'pin_wait' => tr(
+    context,
+    'Wait or use device unlock. After 10 attempts device unlock is required.',
+    'کمی صبر کنید یا از قفل دستگاه استفاده کنید. بعد از ۱۰ تلاش فقط قفل دستگاه قابل استفاده است.',
+  ),
   'cancelled' => tr(
     context,
     'Authentication was cancelled. No change was made.',
@@ -464,3 +652,228 @@ String appLockStatusMessage(
     'اندروید نتوانست قفل محافظت‌شده را باز کند. قفل گوشی را باز کنید، به برنامه برگردید و دوباره تلاش کنید.',
   ),
 };
+
+Future<Uint8List?> _askPin(BuildContext context, {required bool setup}) =>
+    showModalBottomSheet<Uint8List>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => _PinPad(setup: setup),
+    );
+
+class _PinPad extends StatefulWidget {
+  const _PinPad({required this.setup, this.submit});
+  final ValueChanged<Uint8List?>? submit;
+  final bool setup;
+  @override
+  State<_PinPad> createState() => _PinPadState();
+}
+
+class _PinPadState extends State<_PinPad> with WidgetsBindingObserver {
+  final digits = Uint8List(6);
+  Uint8List? first;
+  int count = 0;
+  bool mismatch = false;
+  bool done = false;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  void _clear() {
+    digits.fillRange(0, 6, 0);
+    first?.fillRange(0, first!.length, 0);
+    first = null;
+    count = 0;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed && mounted && !done) {
+      _clear();
+      if (widget.submit != null) {
+        setState(() {});
+        return;
+      }
+      if (ModalRoute.of(context)?.isCurrent == true) {
+        done = true;
+        Navigator.of(context).pop();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _clear();
+    super.dispose();
+  }
+
+  void _accept() {
+    if (done || (count != 4 && count != 6)) return;
+    if (widget.setup && first == null) {
+      setState(() {
+        first = digits.sublist(0, count);
+        digits.fillRange(0, 6, 0);
+        count = 0;
+      });
+      return;
+    }
+    if (first != null &&
+        (first!.length != count ||
+            Iterable<int>.generate(count).any((i) => first![i] != digits[i]))) {
+      setState(() {
+        _clear();
+        mismatch = true;
+      });
+      return;
+    }
+    done = true;
+    final value = digits.sublist(0, count);
+    _clear();
+    _finish(value);
+  }
+
+  void _finish(Uint8List? value) {
+    if (widget.submit != null) {
+      widget.submit!(value);
+    } else {
+      Navigator.of(context).pop(value);
+    }
+  }
+
+  Widget _number(int n) => Expanded(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 4),
+      child: Center(
+        child: SizedBox.square(
+          dimension: 62,
+          child: TextButton(
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              shape: const CircleBorder(),
+              backgroundColor: context.loom.primary.withValues(alpha: .09),
+              foregroundColor: context.loom.textPrimary,
+            ),
+            onPressed: count == 6
+                ? null
+                : () => setState(() {
+                    mismatch = false;
+                    digits[count++] = n;
+                  }),
+            child: Text(
+              '$n',
+              style: const TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w500,
+                height: 1.15,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 294),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                mismatch
+                    ? tr(
+                        context,
+                        'PINs differ. Start again.',
+                        'رمزها یکسان نبودند. دوباره وارد کنید.',
+                      )
+                    : first != null
+                    ? tr(context, 'Confirm PIN', 'تکرار رمز')
+                    : tr(
+                        context,
+                        'Loom PIN · 4 or 6 digits',
+                        'رمز لوم · ۴ یا ۶ رقم',
+                      ),
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 12),
+              Semantics(
+                liveRegion: true,
+                label: tr(
+                  context,
+                  '$count digits entered',
+                  '$count رقم وارد شده',
+                ),
+                child: ExcludeSemantics(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (var i = 0; i < 6; i++)
+                        AnimatedContainer(
+                          duration: LoomMotion.component,
+                          width: 12,
+                          height: 12,
+                          margin: const EdgeInsets.symmetric(horizontal: 5),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: i < count
+                                ? context.loom.primary
+                                : context.loom.border,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: Column(
+                  children: [
+                    for (int i = 1; i < 10; i += 3)
+                      Row(
+                        children: [_number(i), _number(i + 1), _number(i + 2)],
+                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: IconButton(
+                            tooltip: MaterialLocalizations.of(
+                              context,
+                            ).cancelButtonLabel,
+                            onPressed: () => _finish(null),
+                            icon: const Icon(LoomIcons.close_rounded),
+                          ),
+                        ),
+                        _number(0),
+                        Expanded(
+                          child: IconButton(
+                            tooltip: tr(context, 'Backspace', 'حذف رقم'),
+                            onPressed: count == 0
+                                ? null
+                                : () => setState(() => digits[--count] = 0),
+                            icon: const Icon(LoomIcons.arrow_back_rounded),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              FilledButton(
+                onPressed: count == 4 || count == 6 ? _accept : null,
+                style: FilledButton.styleFrom(minimumSize: const Size(220, 48)),
+                child: Text(MaterialLocalizations.of(context).okButtonLabel),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}

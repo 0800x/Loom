@@ -1,11 +1,15 @@
+import { LoomClientAddressPolicy } from '../security/client_address.ts';
 import { GroupCallService } from '../calls/group_call_service.ts';
 import { GroupCallGateway } from '../calls/group_call_gateway.ts';
 import { GroupStore, GroupError } from '../groups/group_store.ts';
-import { LoomRateLimiter, RateLimitError, endpointClass } from '../security/rate_limiter.ts';
+import { LoomAdmissionGate, LoomRateLimiter, RateLimitError, endpointClass } from '../security/rate_limiter.ts';
 import { serveEncryptedAttachment } from '../attachments/download.ts';
+import { LoomTileCacheService, countryBounds, parseTilePath, supportedCountries } from '../maps/tile_cache.ts';
 import { LocalRoutingWorker } from '../messaging/local_routing_worker.ts';
 import { validateProfileUpdate } from '../profile/profile.ts';
+import { createServer as createHttpsServer } from 'node:https';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { join } from 'node:path';
 import { timingSafeEqual } from 'node:crypto';
 import { runningBuildCommit, serverVersion } from '../build_info.ts';
 import type { Duplex } from 'node:stream';
@@ -130,7 +134,12 @@ function requireRegistrationIdentity(body: Record<string, unknown>): void {
 }
 
 export class LoomNodeServer {
+  private readonly clientAddresses = new LoomClientAddressPolicy(process.env.LOOM_TRUSTED_PROXY_CIDRS);
   private readonly limiter = new LoomRateLimiter();
+  /** Downloads stream whole attachment bodies and may legitimately run for
+   * minutes; they get their own bounded gate so the shared 32-slot admission
+   * pool stays available for API traffic. */
+  private readonly downloads = new LoomAdmissionGate(16);
   private publicSnapshot?: Promise<PublicNodeStatus>;
   private publicSnapshotAt = 0;
   private publicQr?: Promise<string>;
@@ -183,7 +192,9 @@ export class LoomNodeServer {
   private readonly webSockets: WebSocketServer;
   private readonly accountRealtime: LoomAccountRealtimeService;
   private readonly server: Server;
+  private readonly consoleOnly: boolean;
   private readonly lanDiscovery: LoomLanDiscoveryResponder;
+  private readonly tileCache: LoomTileCacheService;
   private readonly localRouting: LocalRoutingWorker;
   private startedAt = Date.now();
 
@@ -196,8 +207,10 @@ export class LoomNodeServer {
     federationNodes?: FederationNodeRegistry,
     federationRouting?: FederationRoutingStore,
     deviceBundles?: DeviceBundleStore,
+    localTLS?: {cert:Buffer;key:Buffer},
   ) {
     this.config = config;
+    this.consoleOnly = !!localTLS;
     if (config.mode === 'production' && (!store || !attachments || !approvalStore || !federationPeers || !federationNodes || !federationRouting || !deviceBundles)) {
       throw new Error('Use LoomNodeServer.create() for production mode');
     }
@@ -225,14 +238,26 @@ export class LoomNodeServer {
     this.accountRealtime = new LoomAccountRealtimeService(async (accountId, cursor, limit) => this.store.sync(accountId, cursor, limit));
     this.localRouting = new LocalRoutingWorker(this.store, this.federationService, this.config.publicDomain, () => this.accountRealtime.notifyCommitted());
     this.webSockets = new WebSocketServer({ noServer: true, maxPayload: 768 * 1024, perMessageDeflate: false });
-    this.server = createServer((req, res) => {
+    if (localTLS && config.mode !== 'easy') throw new Error('Local TLS is only available for Easy nodes');
+    const handle = (req:IncomingMessage,res:ServerResponse) => {
       if (req.method !== 'GET' && req.method !== 'HEAD') {
         res.once('finish', () => this.accountRealtime.notifyCommitted());
       }
-      void this.handle(req, res);
-    });
+      void this.admitHttp(req, res);
+    };
+    this.server = localTLS
+      ? createHttpsServer({cert:localTLS.cert,key:localTLS.key,minVersion:'TLSv1.2'},handle)
+      : createServer(handle);
     this.server.on('upgrade', (request, socket, head) => void this.handleUpgrade(request, socket, head));
     this.lanDiscovery = new LoomLanDiscoveryResponder(config, this.identity);
+    // Optional OSM-compatible tile cache for the in-app maps. Off unless an
+    // upstream template is configured; see deploy/.env.example.
+    this.tileCache = new LoomTileCacheService({
+      upstreamTemplate: process.env.LOOM_TILE_CACHE_UPSTREAM ?? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      directory: process.env.LOOM_TILE_CACHE_DIR ?? join(config.dataDirectory, 'tile-cache'),
+      maxZoom: Number(process.env.LOOM_TILE_CACHE_MAX_ZOOM ?? 17),
+      allowPrefetch: process.env.LOOM_TILE_CACHE_ALLOW_PREFETCH === 'true',
+    });
     this.server.maxConnections = 1024;
     this.server.requestTimeout = 30_000;
     this.server.headersTimeout = 15_000;
@@ -309,7 +334,7 @@ export class LoomNodeServer {
       return;
     }
     try {
-      this.limiter.consume("upgrade:ip", request.socket.remoteAddress ?? "unknown", 30);
+      this.limiter.consume("upgrade:ip", this.clientAddresses.address(request), 30);
       const session = await this.authenticated(request);
       if (!session) {
         socket.write('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');
@@ -334,6 +359,7 @@ export class LoomNodeServer {
   }
 
   private adminAuthorized(request: IncomingMessage): boolean {
+    if(this.consoleOnly) return false;
     const token = bearerToken(request);
     return Boolean(token && safeEqualUtf8(token, this.config.adminToken));
   }
@@ -421,21 +447,44 @@ export class LoomNodeServer {
     return false;
   }
 
-  private async handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
+  private async admitHttp(request: IncomingMessage, response: ServerResponse): Promise<void> {
     response.setHeader('referrer-policy', 'no-referrer');
     response.setHeader('permissions-policy', 'camera=(), microphone=(), geolocation=()');
-    const method = request.method ?? 'GET';
     let release: (() => void) | undefined;
     try {
       const url = new URL(request.url ?? '/', 'http://localhost');
+      // Health probes stay answerable even while admission control is
+      // saturated: they are cheap, unauthenticated and exist precisely so
+      // orchestrators see the truth instead of a 429.
+      const healthProbe = url.pathname === '/healthz' || url.pathname === '/readyz';
       const [scope, quota] = endpointClass(url.pathname);
-      // Only the TCP peer is authoritative; forwarded headers are ignored.
-      const ip = request.socket.remoteAddress ?? 'unknown';
+      const ip = this.clientAddresses.address(request);
       this.limiter.consume('ip', ip, 1200);
       this.limiter.consume(scope, ip, quota);
       const credential = bearerToken(request);
       if (credential) this.limiter.consume(scope + ':token', credential, quota);
-      release = this.limiter.enter();
+      // Attachment bodies stream for the entire download, so a slow or
+      // suspended mobile client must never pin one of the shared admission
+      // slots: downloads use their own bounded gate and an idle deadline.
+      const download = request.method === 'GET' && /^\/api\/v1\/attachments\/att_[a-f0-9]{64}$/.test(url.pathname);
+      release = healthProbe ? undefined : download ? this.downloads.enter() : this.limiter.enter();
+      await this.handle(request, response);
+    } catch (error) {
+      if (response.headersSent) { response.destroy(); return; }
+      if (error instanceof RateLimitError) {
+        response.setHeader('Retry-After', String(error.retryAfter));
+        json(response, 429, { error: 'rate_limited' });
+      } else {
+        // Do not leak raw request/header values from adapter failures.
+        json(response, 500, { error: 'internal_error' });
+      }
+    } finally { release?.(); }
+  }
+
+  private async handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    const method = request.method ?? 'GET';
+    try {
+      const url = new URL(request.url ?? '/', 'http://localhost');
       if(url.pathname.startsWith('/conference/'))return await this.groupCallGateway.validate(request,response);
       if(url.pathname==='/api/v1/group-calls/webhook'){
         if(method!=='POST')return json(response,405,{error:'method_not_allowed'});
@@ -474,6 +523,15 @@ export class LoomNodeServer {
         return response.end(svg);
       }
       if (method === 'GET' && url.pathname === '/healthz') return text(response, 200, 'ok\n');
+      // Public OSM-compatible tile cache for the in-app maps. Raster
+      // basemap only; the upstream template is operator-configured.
+      if (method === 'GET' && url.pathname.startsWith('/tiles/')) {
+        const tile = parseTilePath(url.pathname);
+        if (!tile) return json(response, 404, { error: 'not_found' });
+        const served = await this.tileCache.serve(tile[0], tile[1], tile[2], response);
+        if (!served && !response.headersSent) return json(response, 404, { error: 'tile_unavailable' });
+        return;
+      }
       if (method === 'GET' && url.pathname === '/readyz') {
         const d = await this.diagnostics();
         const storage = d.storage as Record<string, Record<string, unknown>>;
@@ -665,10 +723,10 @@ export class LoomNodeServer {
         if(parts.length>=2&&parts[1]==='call'){
           if(parts.length===2&&method==='GET')return json(response,200,await this.groupCalls.view(session,parts[0]));
           const action=parts[2];
-          if(parts.length!==3||method!=='POST'||!['start','join','heartbeat','leave','control'].includes(action))return json(response,404,{error:'not_found'});
+          if(parts.length!==3||method!=='POST'||!['start','join','heartbeat','leave','control','preferences'].includes(action))return json(response,404,{error:'not_found'});
           this.limiter.consume('group-call:'+action,session.accountId,action==='heartbeat'?120:action==='join'?6:action==='start'?3:30);
           const body=await readJson(request,4096);
-          const result=action==='start'?await this.groupCalls.start(session,parts[0],body):action==='join'?await this.groupCalls.join(session,parts[0],body):action==='heartbeat'?await this.groupCalls.heartbeat(session,parts[0],body):action==='leave'?await this.groupCalls.leave(session,parts[0],body):await this.groupCalls.control(session,parts[0],body);
+          const result=action==='preferences'?await this.groupCalls.preferences(session,parts[0],body):action==='start'?await this.groupCalls.start(session,parts[0],body):action==='join'?await this.groupCalls.join(session,parts[0],body):action==='heartbeat'?await this.groupCalls.heartbeat(session,parts[0],body):action==='leave'?await this.groupCalls.leave(session,parts[0],body):await this.groupCalls.control(session,parts[0],body);
           return json(response,200,result);
         }
         if (method === 'GET' && parts.length === 0) return json(response, 200, await this.groups.list(session));
@@ -709,6 +767,11 @@ export class LoomNodeServer {
         }
         if (parts.length === 2 && parts[1] === 'messages' && method === 'POST') return json(response, 201, await this.groups.send(session, parts[0], await readJson(request, this.config.maxRequestBytes)));
         if (parts.length === 2 && parts[1] === 'inbox' && method === 'GET') return json(response, 200, await this.groups.inbox(session, parts[0], Number(url.searchParams.get('after') ?? '0')));
+        if (parts.length === 2 && parts[1] === 'read' && method === 'POST') {
+          const body = await readJson(request, 4096);
+          return json(response, 200, await this.groups.markRead(session, parts[0], Number(body.throughSequence)));
+        }
+        if (parts.length === 2 && parts[1] === 'read-receipts' && method === 'GET') return json(response, 200, await this.groups.readReceipts(session, parts[0]));
         return json(response, 404, { error: 'not_found' });
       }
       if (method === 'POST' && url.pathname === '/api/v1/messages') {
@@ -767,6 +830,7 @@ export class LoomNodeServer {
         const stored = await this.attachments.store(request);
         const declaredHash = String(request.headers['x-loom-content-sha256'] ?? '').toLowerCase();
         if (!declaredHash || stored.sha256.toLowerCase() !== declaredHash) throw new Error('device_request_body_hash_mismatch');
+        await this.federationRouting.countUpload(session.accountId, stored.bytes);
         const encryptedContentType = String(request.headers['x-loom-encrypted-content-type'] ?? 'application/octet-stream').slice(0, 128);
         return json(response, 201, { attachmentId: stored.id, sizeBytes: stored.bytes, contentType: encryptedContentType, sha256: stored.sha256 });
       }
@@ -777,6 +841,7 @@ export class LoomNodeServer {
         const body = await readJson(request, this.config.maxRequestBytes);
         const verified = validateHandshake(body as unknown as FederationHandshake);
         if (!await this.federationHandshakeAllowed(request, verified)) return json(response, 403, { error: 'federation_peer_not_allowed' });
+        this.limiter.consume('federation-peer',verified.nodeId,240);
         const remembered = await this.federationPeers.rememberNonce(verified.nodeId, verified.nonce, new Date(Date.now() + 10 * 60_000));
         if (!remembered) return json(response, 409, { error: 'federation_replay_detected' });
         return json(response, 200, createHandshakeResponse(this.identity, verified.nodeId, this.config.publicDomain, this.config.publicBaseUrl, verified.nonce));
@@ -786,6 +851,7 @@ export class LoomNodeServer {
         const body = await readJson(request, this.config.maxRequestBytes);
         const verified = validateHandshake(body.handshake as FederationHandshake);
         if (!await this.federationHandshakeAllowed(request, verified)) return json(response, 403, { error: 'federation_peer_not_allowed' });
+        this.limiter.consume('federation-peer',verified.nodeId,240);
         const remembered = await this.federationPeers.rememberNonce(verified.nodeId, verified.nonce, new Date(Date.now() + 10 * 60_000));
         if (!remembered) return json(response, 409, { error: 'federation_replay_detected' });
         const address = parseLoomAddress(String(body.address ?? ''), this.config.publicDomain);
@@ -835,6 +901,40 @@ export class LoomNodeServer {
         if (!this.adminAuthorized(request)) return json(response, 401, { error: 'unauthorized' });
         if (method !== 'GET') return json(response, 405, { error: 'method_not_allowed' });
         return json(response, 200, await this.diagnostics());
+      }
+      if (url.pathname === '/admin/v1/maps/status') {
+        if (!this.adminAuthorized(request)) return json(response, 401, { error: 'unauthorized' });
+        if (method !== 'GET') return json(response, 405, { error: 'method_not_allowed' });
+        return json(response, 200, { ...this.tileCache.status(), disk: await this.tileCache.diskUsage() });
+      }
+      if (url.pathname === '/admin/v1/maps/warm') {
+        if (!this.adminAuthorized(request)) return json(response, 401, { error: 'unauthorized' });
+        if (method !== 'POST') return json(response, 405, { error: 'method_not_allowed' });
+        if (!this.tileCache.prefetchEnabled()) return json(response, 403, { error: 'tile_prefetch_disabled_for_provider' });
+        const body = await readJson(request, 4096);
+        const minZoom = Number(body.minZoom ?? 0), maxZoom = Number(body.maxZoom ?? 10);
+        if (!Number.isSafeInteger(minZoom) || !Number.isSafeInteger(maxZoom) || minZoom < 0 || maxZoom > 19 || minZoom > maxZoom)
+          return json(response, 400, { error: 'invalid_zoom_range' });
+        let bounds: [number, number, number, number] | null = null;
+        let country: string | null = null;
+        if (typeof body.country === 'string') {
+          country = body.country.trim().toLowerCase();
+          bounds = countryBounds(country);
+          if (!bounds) return json(response, 400, { error: 'unsupported_country', supported: supportedCountries() });
+        } else if (Array.isArray(body.bbox) && body.bbox.length === 4 && body.bbox.every((v) => typeof v === 'number' && Number.isFinite(v))) {
+          const [west, south, east, north] = body.bbox as [number, number, number, number];
+          if (west < -180 || east > 180 || south < -85 || north > 85 || west >= east || south >= north)
+            return json(response, 400, { error: 'invalid_bbox' });
+          bounds = [west, south, east, north];
+        }
+        if (!bounds) return json(response, 400, { error: 'country_or_bbox_required' });
+        return json(response, 202, { job: await this.tileCache.warm(bounds, minZoom, maxZoom, country) });
+      }
+      if (url.pathname === '/admin/v1/maps/purge') {
+        if (!this.adminAuthorized(request)) return json(response, 401, { error: 'unauthorized' });
+        if (method !== 'POST') return json(response, 405, { error: 'method_not_allowed' });
+        await this.tileCache.purge();
+        return json(response, 200, { purged: true });
       }
       if (url.pathname === '/admin/v1/registrations') {
         if (!this.adminAuthorized(request)) return json(response, 401, { error: 'unauthorized' });
@@ -954,12 +1054,12 @@ export class LoomNodeServer {
       const notFound = ['conversation_not_found', 'registration_request_not_found', 'federation_peer_not_found', 'user_not_found', 'federation_recipient_not_found', 'device_not_found', 'call_conversation_not_found', 'device_link_not_found', 'device_link_expired'];
       const unauthorized = ['invalid_credentials', 'invalid_refresh_token', 'device_request_proof_required', 'device_key_bundle_required', 'invalid_device_request_signature', 'stale_device_request', 'device_link_token_mismatch'];
       const forbidden = ['federation_disabled', 'federation_peer_not_trusted', 'federation_peer_not_allowed', 'federation_node_blocked', 'group_encryption_unavailable', 'voice_calls_disabled', 'video_calls_disabled', 'device_not_authorized', 'device_request_session_mismatch', 'calls_disabled', 'call_target_identity_mismatch', 'call_sender_identity_mismatch', 'invalid_call_federation_signature', 'device_link_account_mismatch', 'device_link_target_mismatch'];
-      const conflict = ['username_taken', 'identity_already_registered', 'registration_request_exists', 'registration_request_not_pending', 'federation_replay_detected', 'federation_peer_identity_changed', 'federation_node_key_changed', 'device_key_change_requires_rotation', 'device_request_replay_detected', 'device_link_exists', 'device_link_limit'];
+      const conflict = ['username_taken', 'identity_already_registered', 'registration_request_exists', 'registration_request_not_pending', 'federation_replay_detected', 'federation_peer_identity_changed', 'federation_node_key_changed', 'device_key_change_requires_rotation', 'device_request_replay_detected', 'device_link_exists', 'device_link_limit', 'client_id_conflict'];
       const unavailable = ['turn_required', 'turn_credentials_unavailable'];
       const status = bad.includes(code) ? 400 : notFound.includes(code) ? 404 : unauthorized.includes(code) ? 401 : forbidden.includes(code) ? 403 : conflict.includes(code) ? 409 : unavailable.includes(code) ? 503 : 500;
       if (status === 500) console.error('[loom-node] request failed', error);
       return json(response, status, { error: status === 500 ? 'internal_error' : code });
-    } finally { release?.(); }
+    }
   }
 }
 

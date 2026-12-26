@@ -1,10 +1,11 @@
 import 'dart:io';
 
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:loom_design/loom_design.dart';
 import 'package:loom_next/app/chat_wallpaper.dart';
 import 'package:loom_next/features/media/application/playback_controller.dart';
 import 'package:loom_next/features/media/presentation/playback_host.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -31,6 +32,38 @@ void main() {
     await LoomPlaybackController.closeAll();
   });
 
+  testWidgets(
+    'music row uses message duration while decoder metadata warms up',
+    (tester) async {
+      final p = LoomPlaybackController.instance;
+      p.sourcePath = '/music/song';
+      p.sourceId = 'chat:song';
+      p.music = true;
+      p.playing = true;
+      p.position = const Duration(seconds: 20);
+      p.duration = Duration.zero;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LoomTheme.light(),
+          home: Scaffold(
+            body: LoomAudioTile(
+              file: File('/music/song'),
+              title: 'Song',
+              music: true,
+              sourceId: 'chat:song',
+              duration: const Duration(seconds: 100),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('0:20 / 1:40'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.runAsync(p.close);
+    },
+  );
+
   testWidgets('progress rebuilds only the active row, not inactive rows', (
     tester,
   ) async {
@@ -41,26 +74,32 @@ void main() {
     var activeBuilds = 0, inactiveBuilds = 0, stateChanges = 0;
     void stateChanged() => stateChanges++;
     p.addListener(stateChanged);
-    await tester.pumpWidget(MaterialApp(home: Column(children: [
-      LoomPlaybackProgressBuilder(
-        controller: p,
-        source: File('/music/active'),
-        sourceId: 'active',
-        builder: (_) {
-          activeBuilds++;
-          return Text('Active ${p.position.inSeconds}');
-        },
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Column(
+          children: [
+            LoomPlaybackProgressBuilder(
+              controller: p,
+              source: File('/music/active'),
+              sourceId: 'active',
+              builder: (_) {
+                activeBuilds++;
+                return Text('Active ${p.position.inSeconds}');
+              },
+            ),
+            LoomPlaybackProgressBuilder(
+              controller: p,
+              source: File('/music/inactive'),
+              sourceId: 'inactive',
+              builder: (_) {
+                inactiveBuilds++;
+                return const Text('Inactive');
+              },
+            ),
+          ],
+        ),
       ),
-      LoomPlaybackProgressBuilder(
-        controller: p,
-        source: File('/music/inactive'),
-        sourceId: 'inactive',
-        builder: (_) {
-          inactiveBuilds++;
-          return const Text('Inactive');
-        },
-      ),
-    ])));
+    );
     final initialActive = activeBuilds, initialInactive = inactiveBuilds;
     for (var second = 1; second <= 5; second++) {
       p.position = Duration(seconds: second);

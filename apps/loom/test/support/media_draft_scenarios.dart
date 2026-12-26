@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+
 import 'package:loom_next/features/media/application/voice_draft_controller.dart';
 import 'package:loom_next/features/media/application/media_batch_controller.dart';
 import 'package:loom_next/features/messaging/application/message_content.dart';
@@ -30,6 +31,10 @@ class FakeRecorder implements VoiceRecorderBackend {
 
   @override
   Stream<double> get amplitudes => levels.stream;
+  @override
+  Future<void> pause() async {}
+  @override
+  Future<void> resume() async {}
   @override
   Future<File?> stop() async =>
       stopGate == null ? file : await stopGate!.future;

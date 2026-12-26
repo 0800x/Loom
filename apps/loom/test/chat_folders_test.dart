@@ -80,20 +80,14 @@ void main() {
     );
     expect(
       unreadPersonal.matches(
-        _conversation(
-          id: 'group',
-          kind: LoomConversationKind.group,
-          unread: 4,
-        ),
+        _conversation(id: 'group', kind: LoomConversationKind.group, unread: 4),
       ),
       isFalse,
     );
   });
 
   test('new folder setup starts with no category folders', () {
-    final controller = LoomChatFolderController(
-      identityIdProvider: () => null,
-    );
+    final controller = LoomChatFolderController(identityIdProvider: () => null);
     addTearDown(controller.dispose);
     expect(controller.folders.map((folder) => folder.id).toList(), <String>[
       loomAllChatsFolderId,
@@ -160,14 +154,16 @@ void main() {
       await tester.pump();
 
       expect(find.text('Chat Folders'), findsWidgets);
+      expect(find.text('All Chats'), findsOneWidget);
+      expect(find.textContaining('No folders added'), findsOneWidget);
+      expect(find.text('Create New Folder'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Muted'),
+        180,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Recommended Folders'), findsOneWidget);
       expect(find.text('Muted'), findsOneWidget);
-      expect(find.text('All Chats'), findsNothing);
-      expect(find.textContaining('No folders added'), findsOneWidget);
-
-      await tester.drag(find.byType(ListView).first, const Offset(0, -420));
-      await tester.pumpAndSettle();
-      expect(find.text('Create New Folder'), findsOneWidget);
     },
   );
 
@@ -175,9 +171,7 @@ void main() {
     tester,
   ) async {
     _phone(tester);
-    final controller = LoomChatFolderController(
-      identityIdProvider: () => null,
-    );
+    final controller = LoomChatFolderController(identityIdProvider: () => null);
     addTearDown(controller.dispose);
     await tester.pumpWidget(
       _host(controller, const LoomChatFoldersSettingsScreen()),
@@ -195,6 +189,12 @@ void main() {
       );
     }
     await tester.pumpAndSettle();
+    // Lazy page list: scroll the reorderable folder list into the tree first.
+    await tester.scrollUntilVisible(
+      find.byType(ReorderableListView),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     var list = tester.widget<ReorderableListView>(
       find.byType(ReorderableListView),
     );
@@ -221,9 +221,7 @@ void main() {
     tester,
   ) async {
     _phone(tester);
-    final controller = LoomChatFolderController(
-      identityIdProvider: () => null,
-    );
+    final controller = LoomChatFolderController(identityIdProvider: () => null);
     addTearDown(controller.dispose);
     await controller.addPreset(loomPersonalFolderId);
     await controller.addPreset(loomGroupsFolderId);

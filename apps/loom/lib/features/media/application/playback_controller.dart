@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
 
+import '../../calls/application/call_platform_bridge.dart';
 import 'music_queue.dart';
 import 'media_audio_route.dart';
 import 'playback_volume.dart';
@@ -11,6 +12,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:audio_metadata_reader/audio_metadata_reader.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 
 import 'package:loom_crypto_bridge/loom_crypto_bridge.dart';
 import 'package:flutter/widgets.dart';
@@ -24,6 +26,16 @@ class LoomPlaybackController extends ChangeNotifier
   LoomPlaybackController._({this._voiceSession = false}) {
     WidgetsBinding.instance.addObserver(this);
     LoomAppLock.instance.addListener(_lockChanged);
+    if (_voiceSession && Platform.isAndroid) {
+      final bridge = LoomCallPlatformBridge();
+      var active = false;
+      addListener(() {
+        final next = playing && !music && !_blocked;
+        if (next == active) return;
+        active = next;
+        unawaited(bridge.voicePlayback(active));
+      });
+    }
   }
   static int _focusEpoch = 0;
   static final instance = LoomPlaybackController._();
@@ -35,6 +47,39 @@ class LoomPlaybackController extends ChangeNotifier
   set position(Duration value) => timeline.value = value;
   Duration _lastSystemPosition = Duration.zero;
   LoomMusicSystemPublisher? _systemPublisher;
+
+  // ── Smooth timeline ──────────────────────────────────────────────────────
+  // The decoder reports position at its own cadence (often slower than the
+  // display refresh), which made the slider and waveform advance in visible
+  // steps. A light interpolation clock now extrapolates between decoder
+  // ticks so every consumer of [timeline] glides at ~20 Hz.
+  Timer? _positionClock;
+  Duration _positionAnchor = Duration.zero;
+  DateTime _positionAnchorTime = DateTime.now();
+
+  void _resetPositionAnchor([Duration? value]) {
+    _positionAnchor = value ?? timeline.value;
+    _positionAnchorTime = DateTime.now();
+  }
+
+  void _startPositionClock() {
+    _positionClock ??= Timer.periodic(const Duration(milliseconds: 50), (_) {
+      if (!playing || _blocked) return;
+      final elapsed = DateTime.now().difference(_positionAnchorTime);
+      var next =
+          _positionAnchor +
+          Duration(microseconds: (elapsed.inMicroseconds * speed).round());
+      if (duration > Duration.zero && next > duration) next = duration;
+      if ((next - timeline.value).abs() >= const Duration(milliseconds: 40)) {
+        timeline.value = next;
+      }
+    });
+  }
+
+  void _stopPositionClock() {
+    _positionClock?.cancel();
+    _positionClock = null;
+  }
 
   static Future<void> pauseAll() async {
     ++_focusEpoch;
@@ -120,6 +165,23 @@ class LoomPlaybackController extends ChangeNotifier
   int get repeat => _queue.repeat;
   _SystemAudioHandler? _handler;
   AudioSession? _session;
+
+  /// Whether the interruption that just paused us was transient, so playback
+  /// should resume when the OS hands audio back.
+  bool _resumeAfterInterruption = false;
+
+  /// Best-effort OS audio focus claim. Only meaningful once the session is
+  /// configured (mobile); desktops and voice sessions are unaffected.
+  Future<void> _activateAudioSession() async {
+    final session = _session;
+    if (session == null || _voiceSession) return;
+    try {
+      await session.setActive(true);
+    } catch (_) {
+      // Focus denial must not break playback.
+    }
+  }
+
   Future<void>? _systemSetup;
   final List<StreamSubscription<dynamic>> _sessionSubscriptions = [];
   List<LoomMusicTrack> get queue =>
@@ -140,8 +202,6 @@ class LoomPlaybackController extends ChangeNotifier
     String title,
     String subtitle,
   ) {
-    final existing = track(id);
-    if (existing != null) return Future.value(existing);
     if (_voiceSession) return Future.value(null);
     return _registrations.putIfAbsent(id, () {
       final generation = _libraryEpoch;
@@ -172,7 +232,10 @@ class LoomPlaybackController extends ChangeNotifier
     String subtitle,
   ) async {
     final existing = track(id);
-    if (existing != null) return existing;
+    if (existing != null) {
+      if (await existing.file.exists()) return existing;
+      _library.remove(existing);
+    }
     final generation = _libraryEpoch;
     if (LoomAppLock.instance.locked ||
         await file.length() > 128 * 1024 * 1024) {
@@ -184,10 +247,20 @@ class LoomPlaybackController extends ChangeNotifier
     ).create(recursive: true);
     final folder = await root.createTemp('track_');
     try {
-      final copy = await file.copy('${folder.path}/track.m4a');
+      final format = await _audioFormat(file);
+      final copy = await file.copy('${folder.path}/track.$format');
       final tags = await compute(_musicTags, copy.path);
       File? cover;
-      final bytes = tags.$3;
+      var bytes = tags.$3;
+      if (bytes == null && Platform.isAndroid) {
+        try {
+          bytes = await const MethodChannel(
+            'loom/music_art',
+          ).invokeMethod<Uint8List>('embedded', copy.path);
+        } catch (_) {
+          /* A missing picture must not break playback. */
+        }
+      }
       if (bytes != null) {
         cover = File('${folder.path}/cover');
         await cover.writeAsBytes(bytes, flush: true);
@@ -210,6 +283,14 @@ class LoomPlaybackController extends ChangeNotifier
         await copy.length(),
       );
       _library.add(result);
+      // Registration can finish after the track already started playing
+      // (chat rows register in the background). Promote the tag-derived
+      // metadata so the player shows the real title, artist and artwork.
+      if (id == sourceId && music) {
+        if (result.title.isNotEmpty) this.title = result.title;
+        if (result.artist.isNotEmpty) this.subtitle = result.artist;
+        artwork ??= result.artwork;
+      }
       // Bound decrypted cache. The active session has a separate private copy.
       while (_library.fold<int>(0, (sum, item) => sum + item.bytes) >
           256 * 1024 * 1024) {
@@ -317,6 +398,28 @@ class LoomPlaybackController extends ChangeNotifier
     }
   }
 
+  /// Opens a music file that has no message identity (file manager, generic
+  /// attachment): registers it into the library first so tags, artwork and the
+  /// queue behave exactly like chat-shared music. [id] should be stable for
+  /// the same logical file so replays reuse the cached library copy.
+  Future<void> openMusicFile(
+    File file, {
+    required String title,
+    String subtitle = '',
+    String? id,
+  }) async {
+    final trackId =
+        id ?? 'files:${file.absolute.path.hashCode.toRadixString(36)}';
+    final registered = await registerMusic(file, trackId, title, subtitle);
+    await open(
+      file,
+      id: trackId,
+      title: registered?.title ?? title,
+      subtitle: registered?.artist ?? subtitle,
+      music: true,
+    );
+  }
+
   void removeFromQueue(String id) {
     _queue.remove(id);
     notifyListeners();
@@ -338,6 +441,7 @@ class LoomPlaybackController extends ChangeNotifier
   }
 
   Future<void> next({bool completed = false}) async {
+    if (_blocked) return;
     if (!music) return;
     final nextId = _queue.next(completed: completed);
     if (nextId == sourceId && completed) {
@@ -349,7 +453,14 @@ class LoomPlaybackController extends ChangeNotifier
   }
 
   Future<void> previous() async {
+    if (_blocked) return;
     if (position > const Duration(seconds: 3)) {
+      await seek(Duration.zero);
+      return;
+    }
+    // Voice notes have no queue: restart instead of hopping the stale
+    // music queue (parity with next()'s !music guard).
+    if (!music) {
       await seek(Duration.zero);
       return;
     }
@@ -357,7 +468,8 @@ class LoomPlaybackController extends ChangeNotifier
     if (id != null) await playTrack(id);
   }
 
-  Future<void> clearLibrary() async {
+  Future<void> clearLibrary() => _clearLibrary(keepPlaying: false);
+  Future<void> _clearLibrary({required bool keepPlaying}) async {
     ++_libraryEpoch;
     final items = List.of(_library);
     _library.clear();
@@ -365,7 +477,7 @@ class LoomPlaybackController extends ChangeNotifier
     playlists = {};
     _playlistKey = null;
     _playlistLoad = null;
-    await closeAll();
+    if (!keepPlaying) await closeAll();
     for (final item in items) {
       try {
         await item.file.parent.delete(recursive: true);
@@ -373,7 +485,17 @@ class LoomPlaybackController extends ChangeNotifier
     }
   }
 
-  Future<void> _setupSystem() => _systemSetup ??= _initializeSystem();
+  bool _askedForNotifications = false;
+  Future<void> prepareSystemPlayback() async {
+    if (_voiceSession || (!Platform.isAndroid && !Platform.isIOS)) return;
+    final pending = _systemSetup ??= _initializeSystem();
+    try {
+      await pending;
+    } catch (error) {
+      if (identical(_systemSetup, pending)) _systemSetup = null;
+      debugPrint('Loom media session unavailable: ${error.runtimeType}');
+    }
+  }
 
   Future<void> _initializeSystem() async {
     if (_voiceSession || (!Platform.isAndroid && !Platform.isIOS)) return;
@@ -388,9 +510,9 @@ class LoomPlaybackController extends ChangeNotifier
         androidNotificationChannelId: 'app.loom.messenger.music',
         androidNotificationChannelName: 'Music playback',
         androidNotificationIcon: 'drawable/ic_stat_music',
-        // audio_service requires Ongoing=false when foreground is retained on pause.
-        androidNotificationOngoing: false,
-        androidStopForegroundOnPause: false,
+        androidNotificationOngoing: true,
+        androidStopForegroundOnPause: true,
+        androidShowNotificationBadge: false,
         artDownscaleWidth: 512,
         artDownscaleHeight: 512,
       ),
@@ -398,7 +520,15 @@ class LoomPlaybackController extends ChangeNotifier
     _systemPublisher = LoomMusicSystemPublisher(_handler!);
     _sessionSubscriptions.add(
       _session!.interruptionEventStream.listen((event) {
-        if (event.begin) unawaited(pauseAll());
+        if (event.begin) {
+          _resumeAfterInterruption = playing;
+          unawaited(pauseAll());
+        } else if (_resumeAfterInterruption) {
+          // Transient interruptions (ringtone, Siri) hand audio back; a real
+          // pause by the user never sets the resume flag.
+          _resumeAfterInterruption = false;
+          unawaited(toggle());
+        }
       }),
     );
     _sessionSubscriptions.add(
@@ -412,18 +542,27 @@ class LoomPlaybackController extends ChangeNotifier
   void _syncSystem() {
     final publisher = _systemPublisher;
     if (publisher == null) return;
+    final hidden = LoomAppLock.instance.locked;
     final item = music && visible
-        ? MediaItem(
-            id: sourceId ?? sourcePath!,
-            title: title,
-            artist: subtitle,
-            duration: duration,
-            artUri: artwork?.uri,
-            playable: true,
-            extras: const {'mediaType': 'music'},
-          )
+        ? hidden
+              ? MediaItem(
+                  id: 'loom-playback',
+                  title: 'Loom',
+                  duration: duration,
+                  extras: const {'mediaType': 'music'},
+                )
+              : MediaItem(
+                  id: sourceId ?? sourcePath!,
+                  title: title,
+                  artist: subtitle,
+                  duration: duration,
+                  album: 'Loom',
+                  artUri: artwork?.uri,
+                  playable: true,
+                  extras: const {'mediaType': 'music'},
+                )
         : null;
-    final systemQueue = music && visible
+    final systemQueue = music && visible && !hidden
         ? queue
               .map(
                 (track) => MediaItem(
@@ -438,6 +577,9 @@ class LoomPlaybackController extends ChangeNotifier
               )
               .toList()
         : <MediaItem>[];
+    if (item != null && !systemQueue.any((track) => track.id == item.id)) {
+      systemQueue.add(item);
+    }
     final queueIndex = systemQueue.indexWhere((track) => track.id == sourceId);
     publisher.publish(
       item: item,
@@ -445,13 +587,15 @@ class LoomPlaybackController extends ChangeNotifier
       state: PlaybackState(
         controls: music && visible
             ? [
-                MediaControl.skipToPrevious,
+                if (!hidden) MediaControl.skipToPrevious,
                 playing ? MediaControl.pause : MediaControl.play,
-                MediaControl.skipToNext,
+                if (!hidden) MediaControl.skipToNext,
                 MediaControl.stop,
               ]
             : [],
-        systemActions: music && visible ? const {MediaAction.seek} : const {},
+        systemActions: music && visible && !hidden
+            ? const {MediaAction.seek}
+            : const {},
         queueIndex: queueIndex < 0 ? null : queueIndex,
         repeatMode: repeat == 2
             ? AudioServiceRepeatMode.one
@@ -462,7 +606,9 @@ class LoomPlaybackController extends ChangeNotifier
             ? AudioServiceShuffleMode.all
             : AudioServiceShuffleMode.none,
         androidCompactActionIndices: music && visible
-            ? const [0, 1, 2]
+            ? hidden
+                  ? const [0, 1]
+                  : const [0, 1, 2]
             : const [],
         processingState: !music || !visible
             ? AudioProcessingState.idle
@@ -498,8 +644,15 @@ class LoomPlaybackController extends ChangeNotifier
       id == null ? sourcePath == file.path : sourceId == id;
   void _lockChanged() {
     if (LoomAppLock.instance.locked) {
-      unawaited(_voiceSession ? close() : clearLibrary());
+      if (_voiceSession) {
+        unawaited(close());
+        return;
+      }
+      // The decoder owns its own temporary copy. Drop all other account media.
+      final keepPlaying = music && playing && !loading && _player != null;
+      unawaited(_clearLibrary(keepPlaying: keepPlaying));
     }
+    if (!_voiceSession) _syncSystem();
   }
 
   @override
@@ -549,17 +702,22 @@ class LoomPlaybackController extends ChangeNotifier
       loading = true;
       error = null;
       position = Duration.zero;
+      _resetPositionAnchor(Duration.zero);
       duration = Duration.zero;
       speed = 1;
+      _startPositionClock();
       notifyListeners();
       try {
         if (music) {
-          try {
-            await _setupSystem();
-          } catch (_) {
-            _systemSetup = null;
-            rethrow;
+          if (Platform.isAndroid && !_askedForNotifications) {
+            _askedForNotifications = true;
+            await LoomCallPlatformBridge().requestNotificationPermission();
           }
+          await prepareSystemPlayback();
+          if (request != _epoch || focusRequest != _focusEpoch || _blocked) {
+            return;
+          }
+          _syncSystem();
         }
         await LoomMediaAudioRoute.prepare();
         MediaKit.ensureInitialized();
@@ -583,13 +741,16 @@ class LoomPlaybackController extends ChangeNotifier
           player.stream.playing.listen((v) {
             if (playing == v) return;
             playing = v;
+            // Pausing stops the extrapolation clock's reference: re-anchor on
+            // every transport change so resuming continues from the decoder's
+            // own position instead of accumulated wall time.
+            _resetPositionAnchor();
             notifyListeners();
           }),
           player.stream.position.listen((v) {
-            if ((v - position).abs() < const Duration(milliseconds: 200)) {
-              return;
-            }
-            position = v;
+            // Ticks only move the anchor; the interpolation clock is the
+            // single writer of [timeline], so chatter never stutters the UI.
+            _resetPositionAnchor(v);
             if ((v - _lastSystemPosition).abs() >= const Duration(seconds: 1)) {
               _lastSystemPosition = v;
               _syncSystem();
@@ -605,7 +766,13 @@ class LoomPlaybackController extends ChangeNotifier
             position = duration;
             playing = false;
             notifyListeners();
-            if (this.music) unawaited(next(completed: true));
+            if (this.music) {
+              if (LoomAppLock.instance.locked) {
+                unawaited(close());
+              } else {
+                unawaited(next(completed: true));
+              }
+            }
           }),
           player.stream.error.listen((_) {
             error = 'unsupported_media';
@@ -620,6 +787,14 @@ class LoomPlaybackController extends ChangeNotifier
           return;
         }
         await player.play();
+        // Read back the transport snapshot immediately as well as listening to
+        // streams. Some backends emit their first `playing`/duration tick
+        // before the next Flutter frame, which otherwise leaves the chat row
+        // looking paused until a later notification arrives.
+        _syncPlayerSnapshot(player);
+        // Claim OS audio focus now that playback actually started; other
+        // apps (and calls) then duck or pause us correctly.
+        unawaited(_activateAudioSession());
         loading = false;
         notifyListeners();
       } catch (_) {
@@ -631,6 +806,16 @@ class LoomPlaybackController extends ChangeNotifier
         }
       }
     });
+  }
+
+  void _syncPlayerSnapshot(Player player) {
+    if (!identical(_player, player)) return;
+    final state = player.state;
+    playing = state.playing;
+    position = state.position;
+    if (state.duration > Duration.zero) duration = state.duration;
+    _resetPositionAnchor(position);
+    notifyListeners();
   }
 
   Future<void> toggle() async {
@@ -647,11 +832,17 @@ class LoomPlaybackController extends ChangeNotifier
       if (!playing && duration > Duration.zero && position >= duration) {
         await _player?.seek(Duration.zero);
       }
-      if (!playing) await LoomMediaAudioRoute.prepare();
+      if (!playing) {
+        if (music) await prepareSystemPlayback();
+        await LoomMediaAudioRoute.prepare();
+      }
       if (_blocked || focusRequest != _focusEpoch) {
         return;
       }
-      await _player?.playOrPause();
+      final player = _player;
+      await player?.playOrPause();
+      if (player != null) _syncPlayerSnapshot(player);
+      if (playing) unawaited(_activateAudioSession());
     } catch (_) {
       error = 'playback_failed';
       notifyListeners();
@@ -668,7 +859,12 @@ class LoomPlaybackController extends ChangeNotifier
   Future<void> seek(Duration target) async {
     try {
       if (!LoomAppLock.instance.locked) {
+        // Optimistically re-anchor so the smooth clock reflects the seek
+        // immediately instead of extrapolating across it.
+        _resetPositionAnchor(target);
+        timeline.value = target;
         await _player?.seek(target);
+        if (music) _syncSystem();
       }
     } catch (_) {}
   }
@@ -679,6 +875,7 @@ class LoomPlaybackController extends ChangeNotifier
         : speed == 1.5
         ? 2
         : 1;
+    _resetPositionAnchor();
     try {
       await _player?.setRate(speed);
     } catch (_) {
@@ -699,8 +896,11 @@ class LoomPlaybackController extends ChangeNotifier
     if (!_voiceSession && !voice.playing) {
       unawaited(_session?.setActive(false) ?? Future<bool>.value(false));
     }
+    _resumeAfterInterruption = false;
     waveform = const [];
     position = Duration.zero;
+    _resetPositionAnchor(Duration.zero);
+    _stopPositionClock();
     _lastSystemPosition = Duration.zero;
     loading = false;
     error = null;
@@ -716,6 +916,7 @@ class LoomPlaybackController extends ChangeNotifier
       await subscription.cancel();
     }
     _subscriptions.clear();
+    _stopPositionClock();
     final player = _player;
     volume.detach();
     _player = null;
@@ -750,12 +951,29 @@ class LoomMusicTrack {
   final int bytes;
 }
 
+Future<String> _audioFormat(File file) async {
+  final header = await file.open();
+  try {
+    final bytes = await header.read(12);
+    final magic = String.fromCharCodes(bytes);
+    if (magic.startsWith('ID3') ||
+        (bytes.length > 1 && bytes.first == 255 && (bytes[1] & 224) == 224)) {
+      return 'mp3';
+    }
+    if (magic.startsWith('fLaC')) return 'flac';
+    if (magic.startsWith('OggS')) return 'ogg';
+    if (magic.startsWith('RIFF')) return 'wav';
+    return 'm4a';
+  } finally {
+    await header.close();
+  }
+}
+
 (String?, String?, Uint8List?) _musicTags(String path) {
   try {
     final tags = readMetadata(File(path), getImage: true);
     final covers = tags.pictures.where(
-      (p) =>
-          p.bytes.length <= 4 * 1024 * 1024 && p.mimetype.startsWith('image/'),
+      (p) => p.bytes.isNotEmpty && p.bytes.length <= 8 * 1024 * 1024,
     );
     return (
       tags.title,

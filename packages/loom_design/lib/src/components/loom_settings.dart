@@ -12,14 +12,18 @@ class LoomSettingsGroup extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: context.loom.surface,
-      clipBehavior: Clip.antiAlias,
-      borderRadius: BorderRadius.circular(LoomRadii.surface),
-      child: Column(mainAxisSize: MainAxisSize.min, children: children),
-    );
-  }
+  Widget build(BuildContext context) => LoomGlassSurface(
+        strength: LoomGlassStrength.standard,
+        blur: false,
+        tint: context.loom.surface,
+        radius: LoomRadii.surface,
+        child: Material(
+          type: MaterialType.transparency,
+          clipBehavior: Clip.antiAlias,
+          borderRadius: BorderRadius.circular(LoomRadii.surface),
+          child: Column(mainAxisSize: MainAxisSize.min, children: children),
+        ),
+      );
 }
 
 class LoomSettingsRow extends StatelessWidget {
@@ -45,16 +49,21 @@ class LoomSettingsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.loom;
-    final accent = iconColor ?? _settingsIconColor(icon, p.primary);
+    final isDestructive = icon == LoomIcons.logout_rounded ||
+        icon == LoomIcons.cleaning_services_outlined ||
+        iconColor == p.critical;
+    final tileColor = isDestructive ? p.critical : (iconColor ?? p.primary);
+    final glyphColor =
+        tileColor.computeLuminance() > .55 ? Colors.black87 : Colors.white;
     return Semantics(
       button: onTap != null,
       child: InkWell(
         onTap: onTap,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 60),
+          constraints: BoxConstraints(minHeight: subtitle == null ? 54 : 64),
           padding: const EdgeInsets.symmetric(
             horizontal: LoomSpacing.md,
-            vertical: LoomSpacing.sm,
+            vertical: 9,
           ),
           decoration: BoxDecoration(
             border: showDivider
@@ -65,16 +74,16 @@ class LoomSettingsRow extends StatelessWidget {
             builder: (context, constraints) => Row(
               children: [
                 Container(
-                  width: 34,
-                  height: 34,
+                  width: LoomSizing.settingsIconSlot,
+                  height: LoomSizing.settingsIconSlot,
                   decoration: BoxDecoration(
-                    color: accent,
-                    borderRadius: BorderRadius.circular(10),
+                    shape: BoxShape.circle,
+                    color: tileColor,
                   ),
                   child: Icon(
                     icon,
                     size: LoomIconSize.standard,
-                    color: Colors.white,
+                    color: glyphColor,
                   ),
                 ),
                 const SizedBox(width: LoomSpacing.sm),
@@ -85,15 +94,19 @@ class LoomSettingsRow extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w500,
-                        ),
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodyMedium
+                            ?.copyWith(fontWeight: FontWeight.w500),
                       ),
                       if (subtitle != null) ...[
                         const SizedBox(height: LoomSpacing.xxs),
                         Text(
                           subtitle!,
-                          style: Theme.of(context).textTheme.bodySmall,
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(color: p.textSecondary),
                         ),
                       ],
                     ],
@@ -129,22 +142,11 @@ class LoomGlassSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LoomGlassSurface(
-    strength: LoomGlassStrength.standard,
-    radius: LoomRadii.sheet,
-    padding: const EdgeInsets.all(LoomSpacing.md),
-    child: child,
-  );
-}
-
-Color _settingsIconColor(IconData icon, Color fallback) {
-  // A restrained warm palette, rather than a single colour for every section.
-  if (icon == LoomIcons.logout_rounded) return const Color(0xFFBC4E5C);
-  if (icon == LoomIcons.person_outline_rounded || icon == LoomIcons.notifications_none_rounded) return const Color(0xFFCE6552);
-  if (icon == LoomIcons.lock_outline_rounded || icon == LoomIcons.devices_outlined) return const Color(0xFF9D7893);
-  if (icon == LoomIcons.storage_outlined || icon == LoomIcons.near_me_outlined) return const Color(0xFF668B79);
-  if (icon == LoomIcons.folder_outlined || icon == LoomIcons.language_rounded) return const Color(0xFFB18A51);
-  if (icon == LoomIcons.palette_outlined || icon == LoomIcons.info_outline_rounded) return const Color(0xFFAD806B);
-  return fallback;
+        strength: LoomGlassStrength.standard,
+        radius: LoomRadii.sheet,
+        padding: const EdgeInsets.all(LoomSpacing.md),
+        child: child,
+      );
 }
 
 /// A calm opaque surface for settings; navigation retains the glass treatment.
@@ -159,9 +161,71 @@ class LoomSettingsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: context.loom.surface,
-    borderRadius: BorderRadius.circular(LoomRadii.surface),
-    clipBehavior: Clip.antiAlias,
-    child: Padding(padding: padding, child: child),
-  );
+        color: context.loom.surface,
+        borderRadius: BorderRadius.circular(LoomRadii.surface),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(padding: padding, child: child),
+      );
+}
+
+/// A shared, accent-aware background. No additional image decoding on scroll.
+class LoomSettingsBackdrop extends StatelessWidget {
+  const LoomSettingsBackdrop({required this.child, super.key});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final p = context.loom;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final enabled =
+        LoomGlassScope.qualityOf(context) != LoomGlassQuality.disabled &&
+            !MediaQuery.highContrastOf(context);
+    return DecoratedBox(
+        decoration: BoxDecoration(
+            color: p.background,
+            gradient: enabled
+                ? RadialGradient(
+                    center: Alignment(rtl ? -.72 : .72, -.93),
+                    radius: 1.55,
+                    colors: [
+                        Color.alphaBlend(
+                            p.primary.withAlphaFraction(.105), p.background),
+                        Color.alphaBlend(
+                            p.secondary.withAlphaFraction(.035), p.background),
+                        p.background
+                      ],
+                    stops: const [
+                        0,
+                        .48,
+                        1
+                      ])
+                : null),
+        child: child);
+  }
+}
+
+/// One backdrop spans both the safe area and the content. The header has
+/// no rectangular Material of its own. Only individual capsules apply blur.
+class LoomSettingsPage extends StatelessWidget {
+  const LoomSettingsPage(
+      {required this.appBar,
+      required this.body,
+      this.bottomNavigationBar,
+      super.key});
+  static EdgeInsets inset(BuildContext context, EdgeInsets base) =>
+      base.copyWith(
+          top: base.top +
+              MediaQuery.viewPaddingOf(context).top +
+              LoomSettingsAppBar.height);
+
+  final Widget? bottomNavigationBar;
+  final PreferredSizeWidget appBar;
+  final Widget body;
+  @override
+  Widget build(BuildContext context) => LoomSettingsBackdrop(
+      child: Scaffold(
+          backgroundColor: Colors.transparent,
+          extendBodyBehindAppBar: true,
+          appBar: appBar,
+          bottomNavigationBar: bottomNavigationBar,
+          body: body));
 }
