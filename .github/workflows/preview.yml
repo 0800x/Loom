@@ -35,17 +35,27 @@ jobs:
           tag=$(jq -er .tag release/preview.json)
           test "$tag" = "preview-$version-${revision:0:12}"
           test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" = "$GITHUB_SHA"
-          if git rev-parse --verify -q "refs/tags/$tag"; then
-            echo "Refusing to overwrite an existing version"
-            exit 1
-          fi
-          gh release create "$tag" preview-assets/* --prerelease --target "$GITHUB_SHA" --title "Loom $version · Beta" --notes-file release/DRAFT.md
           repo="repos/$GITHUB_REPOSITORY"
-          test "$(gh api "$repo/commits/archive/pre-beta-0.6.18" --jq .sha)" = "e58817d3f3d5ce15d887690b57751725ebd84d71"
+          target=$GITHUB_SHA
+          if git rev-parse --verify -q "refs/tags/$tag"; then
+            # A previous run may have uploaded the release but not finished
+            # checking it. Do not overwrite assets or move an existing tag.
+            target=$(git rev-parse "refs/tags/$tag^{commit}")
+            git merge-base --is-ancestor "$revision" "$target"
+            git merge-base --is-ancestor "$target" "$GITHUB_SHA"
+            git diff --exit-code "$target" HEAD -- apps packages services tools native release/version.json easy.sh release/DRAFT.md
+          else
+            gh release create "$tag" preview-assets/* --prerelease --target "$target" --title "Loom $version · Beta" --notes-file release/DRAFT.md
+          fi
           gh api "$repo/releases/tags/$tag" > "$RUNNER_TEMP/beta.json"
           jq -e '.prerelease and (.draft|not) and (.assets|length >= 37) and all(.assets[]; .state=="uploaded" and .size>0)' "$RUNNER_TEMP/beta.json"
           for file in preview-assets/*; do
             jq -e --arg name "${file##*/}" --arg digest "sha256:$(sha256sum "$file" | cut -d' ' -f1)" 'any(.assets[]; .name==$name and .digest==$digest)' "$RUNNER_TEMP/beta.json"
           done
-          gh api -X POST "$repo/git/refs" -f ref=refs/tags/v0.7.1-beta.1 -f sha="$GITHUB_SHA" --silent
+          beta="v$version-beta.1"
+          if git rev-parse --verify -q "refs/tags/$beta"; then
+            test "$(git rev-parse "refs/tags/$beta^{commit}")" = "$target"
+          else
+            gh api -X POST "$repo/git/refs" -f ref="refs/tags/$beta" -f sha="$target" --silent
+          fi
           test "$(gh api "$repo/branches/main" --jq .commit.sha)" = "$GITHUB_SHA"
