@@ -1,12 +1,20 @@
 # ارتقای سرور لینوکسی لوم
 
-برای اینکه مدیر گروه بتواند اجازهٔ شروع تماس را به اعضا بدهد، نود را به‌روز کنید. اگر سرویس تماس فعال نیست، پس از ارتقا در مدیر سرور از بخش **Calls → Set up group calls** آن را [راه‌اندازی کنید](../docs/group-calls.md). این راهنما برای نصب موجود و سالم در `/opt/loom-node` با Docker Compose v2 است. نسخهٔ نود 0.10.16 و نسخهٔ مدیر 0.8.13 است. سرور ویندوز مسیر دیگری دارد.
+برای اینکه مدیر گروه بتواند اجازهٔ شروع تماس را به اعضا بدهد، نود را به‌روز کنید. اگر سرویس تماس فعال نیست، پس از ارتقا در مدیر سرور از بخش **Calls → Set up group calls** آن را [راه‌اندازی کنید](../docs/group-calls.md). این راهنما برای نصب موجود و سالم در `/opt/loom-node` با Docker Compose v2 است. نسخهٔ نود 0.10.17 و نسخهٔ مدیر 0.8.14 است. سرور ویندوز مسیر دیگری دارد.
+
+## ارتقای خودکار با یک دستور
+
+برای نود سالم Docker در مسیر استاندارد، پس از پشتیبان‌گیری و بستن مدیر اجرا کنید. سرویس برای مدت کوتاهی ری‌استارت می‌شود.
+
+```bash
+sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/preview-0.7.1-dc9f555e381a/easy.sh -o "$f"; echo "42f78c21861fa85c32deccc4fb8222dc543f98ed8ea3abee3586d42615d4e7fc  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
+```
 
 ## قبل از شروع
 
 اگر قبلاً دریافت نسخه‌های آزمایشی را فعال کرده‌اید، ابتدا فقط `sudo loom update --check` را اجرا کنید. در صورت نمایش بستهٔ جدید، بعد از پشتیبان‌گیری و در زمان مناسب با `sudo loom update` نصب کنید. اگر پیغام نبود نسخهٔ جدید را گرفتید، همان بسته را دستی نصب نکنید.
 
-در نسخه‌های قدیمی مدیر، دستور آپدیت وجود ندارد. خطای `invalid publisher metadata` یعنی کانال انتشار نتوانسته اطلاعات ناشر را تأیید کند. در مدیر 0.8.13 در صورت فعال بودن دریافت بتا، وضعیت همین کانال در داشبورد نمایش داده می‌شود.
+در نسخه‌های قدیمی مدیر، دستور آپدیت وجود ندارد. خطای `invalid publisher metadata` یعنی کانال انتشار نتوانسته اطلاعات ناشر را تأیید کند. در مدیر 0.8.14 در صورت فعال بودن دریافت بتا، وضعیت همین کانال در داشبورد نمایش داده می‌شود.
 
 ## دریافت و بررسی بستهٔ بتا
 
@@ -17,19 +25,19 @@
   set -euo pipefail
   umask 077
   case "$(uname -m)" in
-    x86_64) arch=amd64; pin=bed269cefc1b94fd448a965bb3d867843aed3b67a81293f7855a3ebf7b461f67 ;;
-    aarch64) arch=arm64; pin=e411524473b47f65eeba2c513d2dbaf9b173297e2a50908b5fcfbc06f673c7ee ;;
+    x86_64) arch=amd64; pin=e227468e65dd0407fa1857c02ee8b9650a62fd7b478caa6b94d23984f7514018 ;;
+    aarch64) arch=arm64; pin=067d3cf0679083e7ff3a6e800d7fd6c9f36282dd49c5bb928e28f04767868a82 ;;
     *) echo "Unsupported CPU" >&2; exit 1 ;;
   esac
-  work=$(mktemp -d /root/loom-0.7.0.XXXXXXXX)
+  work=$(mktemp -d /root/loom-0.7.1.XXXXXXXX)
   cd "$work"
-  zip="Loom-Node-0.10.16-Manager-0.8.13-linux-${arch}.zip"
-  curl -fL --retry 2 -o "$zip" "https://github.com/0800x/Loom/releases/download/preview-0.7.0-3896fdc74cf2/$zip"
+  zip="Loom-Node-0.10.17-Manager-0.8.14-linux-${arch}.zip"
+  curl -fL --retry 2 -o "$zip" "https://github.com/0800x/Loom/releases/download/preview-0.7.1-dc9f555e381a/$zip"
   printf '%s  %s\n' "$pin" "$zip" | sha256sum -c -
   unzip -q "$zip" -d package
   cd package
-  test "$(cat revision.txt)" = 3896fdc74cf2868772abe1af0bd1d52e00ff7dbc
-  test "$(cat version.txt)" = 0.7.0
+  test "$(cat revision.txt)" = dc9f555e381a2a55da916f8582d9b3cd8696d76c
+  test "$(cat version.txt)" = 0.7.1
   bash node-candidate.sh --check
   printf 'cd %q\n' "$PWD"
 )
@@ -56,4 +64,4 @@ loom update --check
 - اگر خطای وجود بکاپ همان نسخه را دیدید، پوشهٔ بکاپ را پاک نکنید. وضعیت نسخهٔ فعلی و نصب قبلی را بررسی کنید.
 - برای بازگشت پس از نصب، در همان پوشهٔ بستهٔ تأییدشده `bash node-candidate.sh --rollback` را اجرا کنید. بازگشت تنظیمات و ایمیج، دیتابیس را بازیابی نمی‌کند.
 
-[راهنمای انگلیسی](node-upgrade.md) · [هش فایل‌ها](0.7.0-SHA256SUMS.txt)
+[راهنمای انگلیسی](node-upgrade.md) · [هش فایل‌ها](0.7.1-SHA256SUMS.txt)

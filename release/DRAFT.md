@@ -1,15 +1,17 @@
-## Loom 0.7.0 Beta · Build 56
+## Loom 0.7.1 Beta · Build 57
 
-[Android ARM64](https://github.com/0800x/Loom/releases/download/preview-0.7.0-3896fdc74cf2/Loom-0.7.0-arm64-v8a.apk) · [Desktop and server downloads](https://github.com/0800x/Loom/blob/preview-0.7.0-3896fdc74cf2/README.md) · [راهنمای فارسی](https://github.com/0800x/Loom/blob/preview-0.7.0-3896fdc74cf2/README.fa.md)
+[Android ARM64](https://github.com/0800x/Loom/releases/download/preview-0.7.1-dc9f555e381a/Loom-0.7.1-arm64-v8a.apk) · [Windows, macOS and Linux](https://github.com/0800x/Loom/blob/preview-0.7.1-dc9f555e381a/README.md) · [راهنمای فارسی](https://github.com/0800x/Loom/blob/preview-0.7.1-dc9f555e381a/README.fa.md)
 
-- Group calls can use the relay settings supplied by Node 0.10.16. Connection messages distinguish signaling from media failures. Manager 0.8.13 checks public conference routing.
-- The setup wizard shows the group call ports before confirmation. Existing operators should check [LiveKit and firewall settings](https://github.com/0800x/Loom/blob/preview-0.7.0-3896fdc74cf2/docs/group-calls.md). The standalone LAN package has no group calls.
-- New app icons, a three-page welcome flow, revised call controls and chat bubbles, and desktop search with Ctrl/⌘ K.
+- Update Node and client together. Group calls have a new lobby and speaker list. Retry signaling on a second same-origin WebSocket route when the first fails.
+- The composer follows the first strong letter. Text bubbles use less vertical space. Appearance presets wrap across rows and attachments use distinct colours.
+- MP4 and MOV clips without an audio track loop as animations. They keep their original video format. File selection recognizes common video formats.
+- The Windows LAN installer now opens Loom Manager. Use Start server for the console. Only run one at a time. The LAN edition does not include group calls.
+- Node 0.10.17 and Manager 0.8.14 retain Compose overlays on upgrades. Diagnostics distinguish a healthy Node from startup failures. [Linux upgrade and rollback](https://github.com/0800x/Loom/blob/preview-0.7.1-dc9f555e381a/release/node-upgrade.md)
 
-Back up before upgrading. Update both the client and the server. Android packages use the existing release certificate. Windows and Linux packages are unsigned. macOS packages use ad hoc signatures. This beta has no independent security audit.
+Back up data and configuration before upgrading. Windows and Linux packages are unsigned. macOS packages use ad hoc signatures. Android uses the existing release certificate.
 
 ## فارسی
 
-برای تماس گروهی، برنامه و سرور را با هم به‌روز کنید. نود ۰.۱۰.۱۶ تنظیمات TURN را به کلاینت می‌فرستد و مدیر ۰.۸.۱۳ مسیر عمومی تماس را بررسی می‌کند. اگر اتصال برقرار نشد، پیام خطا مشخص می‌کند کدام بخش را بررسی کنید. تماس گروهی به LiveKit و باز بودن پورت‌های رسانه نیاز دارد.
+برنامه و نود را با هم به‌روز کنید. اگر اتصال وب‌سوکت تماس گروهی ناموفق بود، در همان گروه «تلاش مجدد» را بزنید. مسیر دوم هم باید در پراکسی فعال باشد. [ارتقای یک‌خطی نود لینوکس](https://github.com/0800x/Loom/blob/preview-0.7.1-dc9f555e381a/release/node-upgrade.fa.md)
 
-آیکن، راه‌اندازی اولیه، کنترل‌های تماس و حباب پیام‌ها تغییر کرده‌اند. برای جست‌وجو در دسکتاپ از Ctrl+K یا ⌘K استفاده کنید. پیش از ارتقا از داده‌ها و تنظیمات پشتیبان بگیرید.
+جهت نوشتن با زبان متن تغییر می‌کند. ویدیوهای بدون ترک صدا در چت مثل گیف پخش می‌شوند. برای مدیریت سرور محلی ویندوز از Loom Manager استفاده کنید.

@@ -6,9 +6,13 @@ reopens the same choices. Allow the media ports in your provider firewall too.
 The steps below cover configuration through the TUI or advanced scripts.
 
 
-Client **0.7.0+56**, Node **0.10.16**, Manager **0.8.13**. Group calls use a self-hosted LiveKit SFU;
+Client **0.7.1+57**, Node **0.10.17**, Manager **0.8.14**. Group calls use a self-hosted LiveKit SFU;
 there is no LiveKit Cloud dependency. Updating Node alone does not enable the
 optional SFU. Existing one-to-one calls retain their TURN configuration.
+
+## Signaling retry
+
+After a signaling failure, retry the same group on Node 0.10.17. The client can use `/realtime/v1/conference/rtc` on the same origin. Forward WebSocket upgrades and Authorization on both this path and `/conference/rtc`, plus HTTP GET on their `/validate` suffixes. Keep the LiveKit signaling port private. Neither path substitutes for the media ports.
 
 ## Joining a live call
 
