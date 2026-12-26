@@ -38,7 +38,7 @@ LoomMessageBubble _bubble({
 
 BoxDecoration _bubbleForeground(WidgetTester tester) {
   final decorated = tester
-      .widgetList<AnimatedContainer>(find.byType(AnimatedContainer))
+      .widgetList<Container>(find.byKey(const ValueKey('loom-bubble-surface')))
       .map((container) => container.foregroundDecoration)
       .whereType<BoxDecoration>()
       .toList();
@@ -48,7 +48,7 @@ BoxDecoration _bubbleForeground(WidgetTester tester) {
 
 BoxDecoration _bubbleDecoration(WidgetTester tester) {
   final decorated = tester
-      .widgetList<AnimatedContainer>(find.byType(AnimatedContainer))
+      .widgetList<Container>(find.byKey(const ValueKey('loom-bubble-surface')))
       .map((container) => container.decoration)
       .whereType<BoxDecoration>()
       .toList();
@@ -63,6 +63,56 @@ double _edge(WidgetTester tester, String text) =>
     tester.getCenter(find.byType(LoomMessageBubble)).dx;
 
 void main() {
+  testWidgets(
+    'short text bubbles are symmetric and fit their contents in both scripts',
+    (tester) async {
+      for (final text in ['Hello', 'سلام']) {
+        await tester.pumpWidget(
+          _host(
+            LoomMessageBubble(
+              text: text,
+              time: '10:00',
+              mine: true,
+              onActions: () {},
+            ),
+          ),
+        );
+        final surface = tester.widget<Container>(
+          find.byKey(const ValueKey('loom-bubble-surface')),
+        );
+        final padding = surface.padding!.resolve(TextDirection.ltr);
+        expect(padding.top, padding.bottom);
+        expect(padding.bottom, lessThanOrEqualTo(5));
+        expect(surface.constraints!.minHeight, 0);
+        final radius = _bubbleDecoration(tester).borderRadius! as BorderRadius;
+        expect(radius.bottomLeft, radius.bottomRight);
+      }
+    },
+  );
+  testWidgets(
+    'composer uses first strong character without changing UI direction',
+    (tester) async {
+      await tester.pumpWidget(
+        _host(
+          LoomGlassComposer(
+            hintText: 'Message',
+            attachTooltip: 'Attach',
+            voiceTooltip: 'Voice',
+            sendTooltip: 'Send',
+            onSend: () {},
+          ),
+        ),
+      );
+      final field = find.byType(TextField);
+      await tester.enterText(field, '42 سلام');
+      await tester.pump();
+      expect(tester.widget<TextField>(field).textDirection, TextDirection.rtl);
+      await tester.enterText(field, 'Hi سلام');
+      await tester.pump();
+      expect(tester.widget<TextField>(field).textDirection, TextDirection.ltr);
+    },
+  );
+
   testWidgets('short replies stay below quotes even with room beside them', (
     tester,
   ) async {

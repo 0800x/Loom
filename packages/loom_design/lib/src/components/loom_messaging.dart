@@ -739,6 +739,7 @@ class LoomMessageBubble extends StatelessWidget {
                         child: LoomPressable(
                           emphasis: highlighted,
                           child: Container(
+                            key: const ValueKey('loom-bubble-surface'),
                             constraints: BoxConstraints(
                               maxWidth: maxWidth,
                               minHeight: content == null ? 0 : 48,

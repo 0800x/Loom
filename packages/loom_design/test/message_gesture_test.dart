@@ -145,7 +145,8 @@ void main() {
     expect(find.text('A quoted reply'), findsOneWidget);
 
     final decorations = tester
-        .widgetList<AnimatedContainer>(find.byType(AnimatedContainer))
+        .widgetList<Container>(
+            find.byKey(const ValueKey('loom-bubble-surface')))
         .map((container) => container.decoration)
         .whereType<BoxDecoration>()
         .toList();
