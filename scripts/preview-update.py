@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import urllib.request
+import urllib.error
 import zipfile
 
 API = 'https://api.github.com/repos/0800x/Loom'
@@ -54,7 +55,30 @@ def verify(data, expected):
     require(hashlib.sha256(data).hexdigest() == expected, 'Unexpected archive SHA256')
 
 
-def main(mode):
+def latest_preview(arch):
+    try:
+        return select(json.loads(fetch(API+'/releases?per_page=30', 8 << 20)), arch)
+    except urllib.error.HTTPError as error:
+        if error.code not in (403, 429):
+            raise
+    # Public release metadata remains available when the REST quota is spent.
+    # Require the immutable tag pin as well as the release checksum list.
+    manifest = json.loads(fetch('https://raw.githubusercontent.com/0800x/Loom/main/release/preview.json', 65536))
+    tag = manifest['tag']
+    release = manifest['version']
+    require(re.fullmatch('[a-f0-9]{40}', manifest['revision']) and
+            tag == 'preview-'+release+'-'+manifest['revision'][:12], 'Inconsistent preview metadata')
+    latest = version(release)
+    names = [name for name in manifest['upgradeArchives'] if re.fullmatch(
+        r'Loom-Node-[0-9.]+-Manager-[0-9.]+-linux-' + arch + r'\.zip', name)]
+    require(len(names) == 1, 'Expected one platform archive')
+    sums = fetch(f'https://github.com/0800x/Loom/releases/download/{tag}/SHA256SUMS', 65536)
+    matches = [line[:64] for line in sums.decode().splitlines() if line[64:] == '  '+names[0]]
+    require(len(matches) == 1, 'Missing release checksum')
+    return latest, tag, {'name': names[0], 'digest': 'sha256:'+matches[0]}
+
+
+def main(mode, expected_tag=None):
     require(os.geteuid() == 0 and mode in ('check', 'install'), 'Use loom update [--check]')
     for file in (POLICY.parent, POLICY, TRACK):
         stat = file.lstat()
@@ -64,7 +88,8 @@ def main(mode):
     arch = {'x86_64': 'amd64', 'aarch64': 'arm64'}.get(platform.machine())
     require(arch, 'Unsupported Linux architecture')
     installed = version(TRACK.read_text().strip())
-    latest, tag, asset = select(json.loads(fetch(API+'/releases?per_page=30', 8 << 20)), arch)
+    latest, tag, asset = latest_preview(arch)
+    require(expected_tag is None or tag == expected_tag, 'Release changed. Refresh before installing.')
     if latest <= installed:
         print('No newer Linux preview available')
         return
@@ -102,6 +127,6 @@ if __name__ == '__main__':
     try:
         with open('/run/lock/loom-node-update.lock', 'a') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            main(sys.argv[1])
+            main(sys.argv[1], sys.argv[2] if len(sys.argv)>2 else None)
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError, zipfile.BadZipFile) as exc:
         sys.exit(f'Loom update failed: {exc}')

@@ -254,7 +254,6 @@ class _LoomGlassComposerState extends State<LoomGlassComposer> {
                       onSend: _submit,
                       child: TextField(
                         textDirection: _writingDirection,
-                        textAlign: TextAlign.start,
                         contentInsertionConfiguration:
                             widget.onContentInserted == null
                                 ? null

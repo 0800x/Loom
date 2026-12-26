@@ -41,6 +41,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../messaging/application/encrypted_media.dart';
 import '../../messaging/application/media_preparation.dart';
+import '../../messaging/application/silent_video.dart';
 import '../../messaging/application/mentions.dart';
 
 import 'package:loom_design/loom_design.dart';
@@ -101,13 +102,14 @@ Future<void> showLoomGroupMedia(
   BuildContext context,
   Uint8List bytes, {
   required bool video,
+  bool loop = false,
   Rect? origin,
 }) => showLoomSurface<void>(
   context: context,
   origin: origin,
   identity: ('group-media', identityHashCode(bytes)),
   fullscreen: true,
-  builder: (_) => _MediaViewer(bytes: bytes, video: video),
+  builder: (_) => _MediaViewer(bytes: bytes, video: video, loop: loop),
 );
 
 class LoomConversationSurface extends StatefulWidget {

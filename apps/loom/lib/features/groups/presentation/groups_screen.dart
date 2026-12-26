@@ -549,7 +549,15 @@ class _LoomGroupsScreenState extends State<LoomGroupsScreen>
               ('file', LoomIcons.attach_file_rounded, 'File', 'فایل'),
             ])
               ListTile(
-                leading: Icon(entry.$2),
+                leading: CircleAvatar(
+                  backgroundColor: switch (entry.$1) {
+                    'image' => const Color(0xff7857ce),
+                    'video' => const Color(0xffcc4251),
+                    'audio' => const Color(0xffc33e76),
+                    _ => const Color(0xff3976d4),
+                  },
+                  child: Icon(entry.$2, color: Colors.white, size: 20),
+                ),
                 title: Text(tr(context, entry.$3, entry.$4)),
                 onTap: () => Navigator.pop(context, entry.$1),
               ),
@@ -575,6 +583,17 @@ class _LoomGroupsScreenState extends State<LoomGroupsScreen>
         _ => await openFile(),
       };
       if (selected == null || !mounted) return;
+      final mediaKind = kind != 'file'
+          ? kind
+          : selected.mimeType?.startsWith('video/') == true ||
+                RegExp(
+                  r'\.(mp4|mov|mkv|webm|m4v|avi|3gp|mpeg|mpg)$',
+                  caseSensitive: false,
+                ).hasMatch(selected.name)
+          ? 'video'
+          : selected.name.toLowerCase().endsWith('.gif')
+          ? 'image'
+          : 'file';
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -585,7 +604,7 @@ class _LoomGroupsScreenState extends State<LoomGroupsScreen>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (kind == 'image')
+                  if (mediaKind == 'image')
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxHeight: 280),
                       child: ClipRRect(
@@ -605,7 +624,7 @@ class _LoomGroupsScreenState extends State<LoomGroupsScreen>
                     Padding(
                       padding: const EdgeInsets.all(24),
                       child: Icon(
-                        kind == 'video'
+                        mediaKind == 'video'
                             ? LoomIcons.videocam_outlined
                             : kind == 'audio'
                             ? LoomIcons.music_note_outlined
@@ -653,7 +672,7 @@ class _LoomGroupsScreenState extends State<LoomGroupsScreen>
       final previous =
           groups.messages[id]?.map((m) => m.operationId).toSet() ?? <String>{};
       final caption = _text.text;
-      final sent = await send(id, File(selected.path), kind, caption);
+      final sent = await send(id, File(selected.path), mediaKind, caption);
       if (!mounted) return;
       if (sent) {
         _entering.addAll(

@@ -134,6 +134,7 @@ class _LoomGroupAttachmentState extends State<LoomGroupAttachment> {
             context,
             viewerBytes,
             video: kind != 'image',
+            loop: widget.media['loopVideo'] == true,
             origin: LoomOrigin.of(context),
           );
         } finally {
@@ -292,6 +293,8 @@ class _LoomGroupAttachmentState extends State<LoomGroupAttachment> {
                             'Retry download',
                             'تلاش دوباره برای دانلود',
                           )
+                        : widget.media['loopVideo'] == true
+                        ? 'GIF'
                         : widget.media['name'] as String? ??
                               (kind == 'image'
                                   ? tr(context, 'Photo', 'تصویر')

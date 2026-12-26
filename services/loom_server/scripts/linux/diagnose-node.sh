@@ -16,15 +16,25 @@ for overlay in storage-legacy turn group-calls; do
   [[ ! -f "$home/deploy/docker-compose.$overlay.yml" ]] || compose+=(-f "$home/deploy/docker-compose.$overlay.yml")
 done
 printf '\nLoom Node diagnostics (read-only)\n'
+node_state=missing
 for service in postgres minio loom-node; do
   id="$("${compose[@]}" ps -aq "$service")"
   if [[ -z "$id" ]]; then printf '%-12s missing\n' "$service"; continue; fi
   state="$(docker inspect --format '{{.State.Status}}; exit={{.State.ExitCode}}{{if .State.Health}}; health={{.State.Health.Status}}{{end}}' "$id")"
+  if [[ $service == loom-node ]]; then node_state=$state; fi
   printf '%-12s %s\n' "$service" "$state"
 done
+case "$node_state" in
+  'running; exit=0; health=healthy') echo 'Node is running and healthy.' ;;
+  *'health=starting') echo 'Node is starting. Retry diagnostics shortly.' ;;
+  'running; exit=0') echo 'Node is running without a Docker health check.' ;;
+  missing) echo 'Node container missing. Check the Compose project.' ;;
+  *)
 logs="$("${compose[@]}" logs --no-color --tail 100 loom-node 2>/dev/null || true)"
 loom_classify_startup_failure "$logs"
 unset logs
+  ;;
+esac
 printf '\nSource approvals: '
 if [[ -f /etc/loom/approved-releases ]]; then echo available; else echo 'missing; rerun the trusted installer to configure verified updates'; fi
 printf 'Diagnostics did not change services, credentials, volumes or identity.\n'

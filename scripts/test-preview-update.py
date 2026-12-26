@@ -2,6 +2,9 @@ import hashlib
 from pathlib import Path
 import runpy
 import unittest
+import json
+from urllib.error import HTTPError
+from unittest.mock import patch, Mock
 
 updater = runpy.run_path(str(Path(__file__).with_name('preview-update.py')))
 
@@ -21,6 +24,18 @@ class PreviewUpdate(unittest.TestCase):
     def test_no_matching_package(self):
         with self.assertRaises(ValueError):
             updater['select']([release('0.6.10', 'amd64')], 'arm64')
+
+    def test_rate_limit_uses_release_checksum_and_matching_tag(self):
+        manifest = {'version':'0.7.1','revision':'a'*40,'tag':'preview-0.7.1-'+'a'*12,
+                    'upgradeArchives':['Loom-Node-0.10.17-Manager-0.8.14-linux-amd64.zip']}
+        responses = [HTTPError('https://api.github.com',403,'limited',{},None),
+                     json.dumps(manifest).encode(),
+                     ('b'*64+'  '+manifest['upgradeArchives'][0]).encode()]
+        with patch.dict(updater['latest_preview'].__globals__,fetch=Mock(side_effect=responses)):
+            latest, tag, asset = updater['latest_preview']('amd64')
+            self.assertEqual(latest,(0,7,1))
+            self.assertEqual(tag,manifest['tag'])
+            self.assertEqual(asset['digest'],'sha256:'+'b'*64)
 
     def test_archive_must_match(self):
         digest = hashlib.sha256(b'package').hexdigest()

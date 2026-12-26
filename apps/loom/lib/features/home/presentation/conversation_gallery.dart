@@ -1229,7 +1229,7 @@ class _GalleryActionTile extends StatelessWidget {
           LoomIcons.attach_file_rounded: const Color(0xff3976d4),
           LoomIcons.location_on_outlined: const Color(0xff11845c),
           LoomIcons.music_note_outlined: const Color(0xffc33e76),
-          LoomIcons.share_location_outlined: const Color(0xff00828e),
+
           LoomIcons.camera_alt_outlined: const Color(0xffb35422),
           LoomIcons.videocam_outlined: const Color(0xffcc4251),
           LoomIcons.gif_box_outlined: const Color(0xff8e47b8),

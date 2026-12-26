@@ -909,7 +909,7 @@ class _ConversationPaneState extends State<_ConversationPane>
             final sent = await messaging.sendMedia(
               conversation.id,
               file,
-              'image',
+              file.path.endsWith('.mp4') ? 'video' : 'image',
               reply: reply,
             );
             if (sent && widget.drafts.replies[conversation.id] == reply) {

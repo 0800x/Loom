@@ -251,7 +251,8 @@ func (m model) actions() []action {
 		}
 	case "Updates":
 		a := []action{{label:"Check now",hint:"refresh latest commit now; background checks run every 60 seconds",kind:"update-check"}}
-		if m.update.State == "update_available" { a = append(a, action{label:"Install update",hint:"manually validate and install the available commit",kind:"update-apply",dangerous:true}) }
+		if m.update.State == "preview_available" { a = append(a, action{label:"Install Linux preview",hint:"verify the package and restart Node; back up data first",kind:"update-apply",dangerous:true}) }
+        if m.update.State == "update_available" { a = append(a, action{label:"Install update",hint:"manually validate and install the available commit",kind:"update-apply",dangerous:true}) }
 		return a
 	}
 	return nil

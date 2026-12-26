@@ -4,7 +4,8 @@ bool _isGifMessage(LoomVisibleMessage message) {
   final media = message.content.attachment;
   return message.readable &&
       media != null &&
-      (media['animated'] == true ||
+      (media['loopVideo'] == true ||
+          media['animated'] == true ||
           media['mime'] == 'image/gif' ||
           (media['name'] is String &&
               (media['name'] as String).toLowerCase().endsWith('.gif')));
@@ -67,7 +68,8 @@ class _SavedGifs {
   Future<void> save(Uint8List bytes) async {
     if (bytes.length > limit ||
         bytes.length < 10 ||
-        !['GIF87a', 'GIF89a'].contains(String.fromCharCodes(bytes.take(6)))) {
+        (!['GIF87a', 'GIF89a'].contains(String.fromCharCodes(bytes.take(6))) &&
+            !isSilentVideo(bytes))) {
       throw const FormatException();
     }
     final copy = Uint8List.fromList(bytes);
@@ -251,16 +253,30 @@ Future<File?> _chooseGif(
                                                     !LoomAccessibility.fromContext(
                                                       context,
                                                     ).reduceMotion,
-                                                child: Image.memory(
-                                                  snapshot.data!,
-                                                  fit: BoxFit.cover,
-                                                  cacheWidth: 220,
-                                                  errorBuilder: (_, _, _) =>
-                                                      const Icon(
-                                                        LoomIcons
-                                                            .broken_image_outlined,
+                                                child:
+                                                    isSilentVideo(
+                                                      snapshot.data!,
+                                                    )
+                                                    ? const Center(
+                                                        child: Icon(
+                                                          LoomIcons
+                                                              .gif_box_outlined,
+                                                        ),
+                                                      )
+                                                    : Image.memory(
+                                                        snapshot.data!,
+                                                        fit: BoxFit.cover,
+                                                        cacheWidth: 220,
+                                                        errorBuilder:
+                                                            (
+                                                              _,
+                                                              _,
+                                                              _,
+                                                            ) => const Icon(
+                                                              LoomIcons
+                                                                  .broken_image_outlined,
+                                                            ),
                                                       ),
-                                                ),
                                               )
                                             : const Icon(
                                                 LoomIcons.movie_outlined,
@@ -348,7 +364,7 @@ Future<File?> _chooseGif(
     final temp = await getTemporaryDirectory();
     await Directory('${temp.path}/loom_media_keyboard').create(recursive: true);
     return await File(
-      '${temp.path}/loom_media_keyboard/loom-${DateTime.now().microsecondsSinceEpoch}.gif',
+      '${temp.path}/loom_media_keyboard/loom-${DateTime.now().microsecondsSinceEpoch}.${isSilentVideo(bytes) ? 'mp4' : 'gif'}',
     ).writeAsBytes(bytes);
   } finally {
     bytes.fillRange(0, bytes.length, 0);
@@ -527,6 +543,12 @@ class _ExpressionsPanelState extends State<_ExpressionsPanel> {
                                         ? const Center(
                                             child: Icon(
                                               LoomIcons.movie_outlined,
+                                            ),
+                                          )
+                                        : isSilentVideo(frame.data!)
+                                        ? const Center(
+                                            child: Icon(
+                                              LoomIcons.gif_box_outlined,
                                             ),
                                           )
                                         : Image.memory(

@@ -49,7 +49,14 @@ func (m dashboardModel) startUpdate() (dashboardModel, tea.Cmd) {
 	m.updateEvents = events
 	mgr := m.inner.mgr
 	go func() {
-		status, output, err := applySelectedNodeUpdate(mgr, selected, func(progress updateProgress) {
+		if selected.State=="preview_available" {
+            events <- updateProgressMsg{percent:15,stage:"Checking package and installing Linux preview"}
+            status,err:=installSelectedPreview(mgr,selected)
+            events <- updateApplyMsg{status:status,err:err}
+            close(events)
+            return
+        }
+        status, output, err := applySelectedNodeUpdate(mgr, selected, func(progress updateProgress) {
 			events <- updateProgressMsg{percent: progress.Percent, stage: progress.Stage}
 		})
 		events <- updateApplyMsg{status: status, output: output, err: err}
@@ -120,7 +127,7 @@ func (m dashboardModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, checkUpdateCmd(m.inner.mgr)
 	case requestUpdateApplyMsg:
 		if m.updateBusy || m.inner.busy { m.inner.message = "Wait for the current operation to finish."; return m, nil }
-		if m.inner.update.State != "update_available" { m.inner.message = "No update is available."; return m, nil }
+		if m.inner.update.State != "update_available" && m.inner.update.State != "preview_available" { m.inner.message = "No update is available."; return m, nil }
 		updated, cmd := m.startUpdate()
 		return updated, cmd
 	case updateProgressMsg:

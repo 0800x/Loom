@@ -16,6 +16,11 @@ manager=$home/bin/loom-node-manager
 backup=$home/before-$revision
 [[ $EUID == 0 && -f $file && -f $home/deploy/.env && -x $manager ]]
 compose=(docker compose --env-file "$home/deploy/.env" -f "$file")
+for overlay in storage-legacy turn group-calls; do
+  extra="$home/deploy/docker-compose.$overlay.yml"
+  [[ ! -f $extra ]] || compose+=(-f "$extra")
+done
+doctor=$home/scripts/linux/diagnose-node.sh
 run_node() {
   "${compose[@]}" up -d --no-deps --pull never --wait --wait-timeout 130 loom-node
 }
@@ -23,6 +28,7 @@ restore() {
   [[ -f $backup/compose && -x $backup/manager ]]
   install -m 644 "$backup/compose" "$file"
   install -m 755 "$backup/manager" "$manager"
+  if [[ -f $backup/doctor ]]; then install -m 755 "$backup/doctor" "$doctor"; fi
   if [[ -f $backup/cli ]]; then
     install -m 755 "$backup/cli" /usr/local/bin/loom
     if [[ -f $backup/preview-version ]]; then
@@ -50,8 +56,12 @@ fi
 cd "$home"
 "${compose[@]}" config --quiet
 cid=$("${compose[@]}" ps -q loom-node)
-[[ -n $cid && $(docker inspect -f '{{.State.Health.Status}}' "$cid") == healthy ]]
+[[ -n $cid && $(docker inspect -f '{{.State.Health.Status}}' "$cid") == healthy ]] || { echo 'Current Node is not healthy. Run sudo loom doctor before updating.' >&2; exit 1; }
 cd - >/dev/null
+if [[ -d $backup ]] && cmp -s "$manager" loom-node-manager && [[ $(docker inspect -f '{{.Config.Image}}' "$cid") == "loom-node-candidate:$revision" ]]; then
+  echo "Already installed and healthy: $revision"
+  exit 0
+fi
 [[ ! -e $backup ]] || { echo 'Existing backup for this revision. Check the current installation.' >&2; exit 1; }
 image=loom-node-candidate:$revision
 work=$(mktemp -d "$home/deploy/.candidate.XXXXXXXX")
@@ -67,12 +77,14 @@ docker load -i node.tar.gz
 mkdir -m 700 "$backup"
 cp "$file" "$backup/compose"
 cp "$manager" "$backup/manager"
+if [[ -f $doctor && ! -L $doctor ]]; then cp "$doctor" "$backup/doctor"; fi
 if [[ -f /etc/loom/preview-updates ]]; then
   cp /usr/local/bin/loom "$backup/cli"
   cp /etc/loom/preview-updates "$backup/preview-version"
   cp "$home/bin/preview-update.py" "$backup/updater"
 fi
 refresh_cli() {
+  if [[ -f $backup/doctor ]]; then install -m 755 diagnose-node.sh "$doctor" || return 1; fi
   [[ -f $backup/preview-version ]] || return 0
   install -m 755 loom-cli.sh /usr/local/bin/loom &&
   install -m 755 preview-update.py "$home/bin/preview-update.py" &&

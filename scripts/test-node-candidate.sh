@@ -36,6 +36,7 @@ cp docker-compose.production.yml original
 bash "$bundle/node-candidate.sh" --check
 bash "$bundle/node-candidate.sh" --install
 cmp ../bin/loom-node-manager "$bundle/loom-node-manager"
+bash "$bundle/node-candidate.sh" --install | grep -F 'Already installed and healthy'
 "${compose[@]}" exec -T loom-node test -e /app/data/retained
 grep -Fx "    image: $image" docker-compose.production.yml
 # Exercise repeated upgrades from an existing preview, without replacing the rollback snapshot.

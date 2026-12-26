@@ -399,7 +399,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir upgrade
-          cp scripts/node-candidate.sh scripts/preview-update.py services/loom_server/scripts/linux/loom-cli.sh LICENSE COPYRIGHT release/node-upgrade.md upgrade/
+          cp scripts/node-candidate.sh scripts/preview-update.py services/loom_server/scripts/linux/loom-cli.sh services/loom_server/scripts/linux/diagnose-node.sh LICENSE COPYRIGHT release/node-upgrade.md upgrade/
           echo "$LOOM_VERSION" > upgrade/version.txt
           echo "$GITHUB_SHA" > upgrade/revision.txt
           uname -m > upgrade/architecture.txt
