@@ -75,6 +75,7 @@ void main() {
         }
         final onboardings = <_Onboarding>[];
         final controllers = <LoomGroupsController>[];
+        var interruptVerification = false;
         final incoming = <String>[];
         LoomGroupsController make(int i) => LoomGroupsController(
           onboarding: onboardings[i],
@@ -82,8 +83,17 @@ void main() {
           historyCodec: LoomSelfMessageCodec(
             recoveryEntropyProvider: () async => List<int>.filled(32, i + 1),
           ),
-          trustedDevice: (member) async =>
-              bundles.singleWhere((b) => b.deviceId == member.deviceId),
+          trustedDevice: (member) async {
+            if (interruptVerification &&
+                i == 0 &&
+                member.deviceId == bundles[0].deviceId) {
+              interruptVerification = false;
+              throw const SocketException(
+                'Directory disconnected during verification',
+              );
+            }
+            return bundles.singleWhere((b) => b.deviceId == member.deviceId);
+          },
           devicesForContact: (address) async => [
             bundles[fixtures.indexWhere(
                   (f) => f['receipt']['address'] == address,
@@ -264,7 +274,25 @@ void main() {
           expect(shares.single.location!['lat'], 35.02);
           expect(controllers[2].unreadCounts[id], previousUnread + 1);
           // Owner-only groups and token joins never require a saved contact.
-          final inviteId = await controllers[0].create('Invite-only', []);
+          final attempt = LoomGroupCreationAttempt();
+          final before = controllers[0].groups.length;
+          interruptVerification = true;
+          expect(
+            await controllers[0].create('Invite-only', [], attempt: attempt),
+            isNull,
+          );
+          expect(controllers[0].errorCode, 'group_network');
+          expect(
+            await controllers[0].open(),
+            isTrue,
+            reason: controllers[0].error,
+          );
+          final inviteId = await controllers[0].create(
+            'Invite-only',
+            [],
+            attempt: attempt,
+          );
+          expect(controllers[0].groups.length, before + 1);
           expect(inviteId, isNotNull, reason: controllers[0].error);
           expect(
             await controllers[0].send(inviteId!, 'earlier private history'),

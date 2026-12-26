@@ -107,6 +107,12 @@ jobs:
             apk="build/app/outputs/flutter-apk/app-$abi-release.apk"
             if [[ ! -f "$apk" ]]; then apk="build/app/outputs/apk/release/app-$abi-release-unsigned.apk"; fi
             python ../../scripts/release.py inspect-apk "$apk" "$abi"
+            # Check the two FFI exports in the actual stripped library for each ABI.
+            so="$RUNNER_TEMP/loom-mls-$abi.so"
+            unzip -p "$apk" "lib/$abi/libloom_mls.so" > "$so"
+            nm -D --defined-only "$so" | awk '$2 == "T" {print $3}' > "$so.exports"
+            grep -Fx loom_mls_request "$so.exports"
+            grep -Fx loom_mls_release "$so.exports"
             cp "$apk" "unsigned/$abi.apk"
           done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # actions/upload-artifact@v4

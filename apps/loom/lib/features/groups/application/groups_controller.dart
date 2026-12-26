@@ -36,6 +36,12 @@ class LoomGroupMessage {
   final bool forwarded;
 }
 
+/// Scoped to one form. Identical groups created in other forms are independent.
+class LoomGroupCreationAttempt {
+  String? _draft;
+  String? _id;
+}
+
 /// Uses the dedicated MLS inbox/outbox. Never sends through the legacy codec.
 class LoomGroupsController extends ChangeNotifier {
   LoomGroupsController({
@@ -982,15 +988,30 @@ class LoomGroupsController extends ChangeNotifier {
     return true;
   }
 
-  Future<String?> create(String title, List<String> addresses) async {
+  Future<String?> create(
+    String title,
+    List<String> addresses, {
+    LoomGroupCreationAttempt? attempt,
+  }) async {
+    final contacts = addresses.toSet().toList()..sort();
+    final draft = jsonEncode([ownDeviceId, title.trim(), contacts]);
     String? created;
     final ok = await _operation((epoch) async {
       await _initialize(epoch);
       await _session!.drain();
+      // A receipt can be lost after the server accepted the request. Drain
+      // replays its exact bytes and verifies the roster before cataloguing it.
+      final previous = attempt?._id;
+      if (previous != null &&
+          attempt?._draft == draft &&
+          _store!.groups.any((group) => group.id == previous)) {
+        created = previous;
+        return;
+      }
       final owner = await _session!.ownMember();
       final members = <LoomGroupMember>[owner];
       final deviceIds = <String>{};
-      for (final address in addresses.toSet()) {
+      for (final address in contacts) {
         final resolved = await devicesForContact(address.trim());
         if (resolved.isEmpty) {
           throw const LoomGroupProtocolException(
@@ -1016,7 +1037,14 @@ class LoomGroupsController extends ChangeNotifier {
         );
       }
       _guard(epoch);
-      created = await _session!.create(title: title, members: members);
+      created = await _session!.create(
+        title: title,
+        members: members,
+        onStaged: (id) {
+          attempt?._draft = draft;
+          attempt?._id = id;
+        },
+      );
     });
     return ok ? created : null;
   }

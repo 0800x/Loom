@@ -31,6 +31,7 @@ class LoomGroupCreateScreen extends StatefulWidget {
 }
 
 class _LoomGroupCreateScreenState extends State<LoomGroupCreateScreen> {
+  final _attempt = LoomGroupCreationAttempt();
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _search = TextEditingController();
@@ -262,6 +263,7 @@ class _LoomGroupCreateScreenState extends State<LoomGroupCreateScreen> {
       _createdId ??= await widget.groups.create(
         _name.text.trim(),
         _selected.keys.toList(),
+        attempt: _attempt,
       );
       if (!mounted) return;
       if (_createdId == null) {

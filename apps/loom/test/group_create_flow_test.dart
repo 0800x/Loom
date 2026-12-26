@@ -36,7 +36,11 @@ class Groups extends LoomGroupsController {
   List<String>? submittedMembers;
   Completer<String?>? pending;
   @override
-  Future<String?> create(String title, List<String> addresses) {
+  Future<String?> create(
+    String title,
+    List<String> addresses, {
+    LoomGroupCreationAttempt? attempt,
+  }) {
     submissions++;
     submittedName = title;
     submittedMembers = addresses;

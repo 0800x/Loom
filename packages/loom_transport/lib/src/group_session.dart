@@ -264,6 +264,7 @@ class LoomGroupSession {
   Future<String> create({
     required String title,
     required List<LoomGroupMember> members,
+    void Function(String groupId)? onStaged,
   }) {
     members = List<LoomGroupMember>.unmodifiable(members);
     return _serialized(() async {
@@ -314,6 +315,7 @@ class LoomGroupSession {
           localPayload: null,
         ),
       );
+      onStaged?.call(groupId);
       await _drain();
       return groupId;
     });

@@ -24,7 +24,11 @@ class _Groups extends LoomGroupsController {
   int previews = 0;
   List<String>? createdPeers;
   @override
-  Future<String?> create(String title, List<String> peers) async {
+  Future<String?> create(
+    String title,
+    List<String> peers, {
+    LoomGroupCreationAttempt? attempt,
+  }) async {
     createdPeers = peers;
     groups = [
       ...groups,
