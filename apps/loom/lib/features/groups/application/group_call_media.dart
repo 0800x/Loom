@@ -65,6 +65,10 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
   }
 
   lk.Room? _room;
+  // A local participant is created from the LiveKit JoinResponse.
+  bool get receivedJoin => _room?.localParticipant != null;
+  bool get awaitingSignal => !_closed && _awaitingSignal && !receivedJoin;
+  bool _awaitingSignal = false;
   lk.BaseKeyProvider? _keys;
   lk.EventsListener<lk.RoomEvent>? _events;
   LoomGroupCallSnapshot? _policy;
@@ -156,6 +160,7 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
       // SDK skips native frame cryptors for unencrypted/AV1 tracks. Never
       // auto-subscribe: require both current admission and supported encryption.
       stage = 'Media signaling failed';
+      _awaitingSignal = true;
       await room.connect(
         uri.toString(),
         token,
@@ -165,6 +170,7 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
         ),
       );
       stage = 'Encrypted media unavailable';
+      _awaitingSignal = false;
       if (_closed || generation != _generation || room.e2eeManager == null) {
         throw StateError('Encrypted media unavailable');
       }

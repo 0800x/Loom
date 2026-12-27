@@ -187,6 +187,7 @@ void main() {
     calls = LoomGroupCallController(
       groups: groups,
       otherCallActive: () => false,
+      firstSignalBudget: const Duration(milliseconds: 45),
       mediaFactory: () => media.closed ? (media = Media()) : media,
       heartbeatInterval: const Duration(milliseconds: 20),
     );
@@ -231,6 +232,24 @@ void main() {
       expect(media.microphoneStarts, 0);
     },
   );
+  test('stalled primary leaves time for advertised alternate', () async {
+    groups.alternate = true;
+    final first = media..wait = true;
+    expect(await calls.join('g'), isTrue);
+    expect(first.closed, isTrue);
+    expect(media.endpoint?.path, '/realtime/v1/conference');
+    first.hold.complete();
+    await Future<void>.delayed(Duration.zero);
+    expect(calls.phase, LoomGroupCallPhase.connected);
+    expect(media.microphoneStarts, 0);
+  });
+  test('ICE failure never opens another room', () async {
+    groups.alternate = true;
+    final first = media..failure = 'Media transport failed';
+    expect(await calls.join('g'), isFalse);
+    expect(media, same(first));
+    expect(calls.error, 'media_ice');
+  });
   test('access denial never switches routes', () async {
     groups.alternate = true;
     final first = media..failure = 'Media access rejected';

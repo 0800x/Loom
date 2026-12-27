@@ -38,7 +38,7 @@ class _ConversationPaneState extends State<_ConversationPane>
   late final ScrollController messageScroll;
   bool sending = false;
   bool _uploading = false;
-  String _uploadCaption = '';
+
   void _revealOutgoing() {
     if (messageScroll.hasClients) messageScroll.jumpTo(0);
   }
@@ -1101,7 +1101,12 @@ class _ConversationPaneState extends State<_ConversationPane>
     final video = pending.video;
     final voice = pending.kind == 'audio';
     LoomPreparedMedia? prepared;
-    final reply = widget.drafts.replies[conversation.id];
+    final drafts = widget.drafts;
+    final authorized = messaging.captureSendAuthorization();
+    VoidCallback? finishPreview;
+    var claimed = false;
+    var delivered = false;
+    final reply = drafts.replies[conversation.id];
     try {
       final sourceLength = await file.length();
       if (sourceLength <= 0 || sourceLength > 256 * 1024 * 1024) {
@@ -1297,10 +1302,19 @@ class _ConversationPaneState extends State<_ConversationPane>
             LoomAppLock.instance.locked) {
           return;
         }
+        if (!authorized()) return;
+        // Transfer ownership before yielding so another picker cannot delete it.
+        messaging.pendingMedia = null;
+        claimed = true;
+        finishPreview = messaging.showPreparingMedia(
+          conversation.id,
+          file,
+          pending.kind,
+          caption.text,
+        );
         final submitted = composer.value;
         setState(() {
           _uploading = true;
-          _uploadCaption = caption.text;
         });
         _revealOutgoing();
         // Give the progress surface a frame before preparation/encryption.
@@ -1311,12 +1325,7 @@ class _ConversationPaneState extends State<_ConversationPane>
           sticker: pending.sticker,
         );
         file = prepared.file;
-        if (!mounted ||
-            messaging.pendingMedia != pending ||
-            widget.conversation?.id != conversation.id ||
-            LoomAppLock.instance.locked) {
-          return;
-        }
+        if (!authorized()) return;
         if (await file.length() > messaging.mediaUploadLimit) {
           if (mounted) {
             _showComingSoon(
@@ -1330,6 +1339,7 @@ class _ConversationPaneState extends State<_ConversationPane>
           }
           return;
         }
+        if (!authorized()) return;
         final ok = await messaging.sendMedia(
           conversation.id,
           file,
@@ -1341,6 +1351,8 @@ class _ConversationPaneState extends State<_ConversationPane>
           waveform: pending.waveform,
           reply: reply,
         );
+        delivered = ok;
+        if (!authorized()) return;
         if (ok &&
             pending.kind == 'image' &&
             pending.file.path.toLowerCase().endsWith('.gif')) {
@@ -1355,11 +1367,8 @@ class _ConversationPaneState extends State<_ConversationPane>
             } catch (_) {}
           }
         }
-        if (ok && messaging.pendingMedia == pending) {
-          messaging.discardPendingMedia();
-        }
-        if (ok && widget.drafts.replies[conversation.id] == reply) {
-          widget.drafts.replies.remove(conversation.id);
+        if (ok && drafts.replies[conversation.id] == reply) {
+          drafts.replies.remove(conversation.id);
         }
         if (ok &&
             !pending.sticker &&
@@ -1400,6 +1409,17 @@ class _ConversationPaneState extends State<_ConversationPane>
       if (voice && LoomPlaybackController.voice.isSource(file)) {
         await LoomPlaybackController.voice.close();
       }
+      finishPreview?.call();
+      if (claimed) {
+        if (!delivered && authorized() && messaging.pendingMedia == null) {
+          messaging.pendingMedia = pending;
+        } else if (pending.owned &&
+            messaging.pendingMedia?.file.path != pending.file.path) {
+          unawaited(
+            pending.file.delete().catchError((Object _) => pending.file),
+          );
+        }
+      }
       await prepared?.dispose();
       if (mounted) {
         setState(() => _uploading = false);
@@ -1417,7 +1437,10 @@ class _ConversationPaneState extends State<_ConversationPane>
     final target = widget.conversation;
     final session = widget.messaging;
     final submitted = composer.value;
-    final gallery = widget.drafts.galleries.putIfAbsent(
+    if (target == null || session == null) return;
+    final drafts = widget.drafts;
+    final sessionActive = session.captureSendAuthorization();
+    final gallery = drafts.galleries.putIfAbsent(
       draftId,
       () => _GalleryDraft(composer.text),
     );
@@ -1425,8 +1448,7 @@ class _ConversationPaneState extends State<_ConversationPane>
       gallery.reply = widget.drafts.replies[draftId];
       gallery.replyCaptured = true;
     }
-    bool authorized() =>
-        mounted && draftId == _draftId && !LoomAppLock.instance.locked;
+    bool authorized() => !gallery.disposed && sessionActive();
     final choice = await showLoomSurface<String>(
       context: context,
       origin: _attachmentOrigin,
@@ -1436,7 +1458,7 @@ class _ConversationPaneState extends State<_ConversationPane>
         authorized: authorized,
         canShareAddress: address != null,
         send: (item, caption) async {
-          if (!authorized() || target == null || session == null) return false;
+          if (!authorized()) return false;
           final source = await item.resolve();
           if (source == null || !authorized()) return false;
           LoomPreparedMedia? prepared;
@@ -1446,7 +1468,8 @@ class _ConversationPaneState extends State<_ConversationPane>
                 : item.kind;
             prepared = await LoomMediaPreparation.prepare(source, kind);
             if (!authorized() ||
-                await prepared.file.length() > session.mediaUploadLimit) {
+                await prepared.file.length() > session.mediaUploadLimit ||
+                !authorized()) {
               return false;
             }
             final ok = await session.sendMedia(
@@ -1457,8 +1480,8 @@ class _ConversationPaneState extends State<_ConversationPane>
               previewInChat: false,
               reply: gallery.reply,
             );
-            if (ok && widget.drafts.replies[target.id] == gallery.reply) {
-              widget.drafts.replies.remove(target.id);
+            if (ok && drafts.replies[target.id] == gallery.reply) {
+              drafts.replies.remove(target.id);
             }
             return ok;
           } finally {
@@ -1484,7 +1507,7 @@ class _ConversationPaneState extends State<_ConversationPane>
       if (mounted && draftId == _draftId && composer.text == submitted.text) {
         composer.clear();
       }
-      widget.drafts.galleries.remove(draftId);
+      drafts.galleries.remove(draftId);
       gallery.dispose();
       if (mounted) setState(() {});
       return;
@@ -1727,23 +1750,40 @@ class _ConversationPaneState extends State<_ConversationPane>
         )
         .toList(growable: false);
     if (selected.isEmpty) return;
-    final target = await _forwardMessagePicker(context, messaging);
-    if (!mounted || target == null) return;
-    var sent = 0;
-    for (final message in selected) {
-      if (!mounted || widget.messaging != messaging) return;
-      if (await messaging.forwardContent(target, message)) sent++;
+    await _forwardMessages(selected);
+  }
+
+  Future<void> _forwardMessages(List<LoomVisibleMessage> messages) async {
+    final session = widget.messaging;
+    if (session == null) return;
+    final authorized = session.captureSendAuthorization();
+    final source = _draftId;
+    final targets = await _forwardMessagePicker(context, session);
+    if (!mounted || targets == null || source != _draftId || !authorized()) {
+      return;
     }
-    if (mounted) {
+    _clearMessageSelection();
+    var sent = 0;
+    for (final target in targets) {
+      for (final message in messages) {
+        if (!authorized()) return;
+        try {
+          if (await session.forwardContent(target, message)) sent++;
+        } catch (_) {
+          // Continue with the remaining recipients and report partial delivery.
+        }
+      }
+    }
+    final total = targets.length * messages.length;
+    if (mounted && authorized() && source == _draftId) {
       _showComingSoon(
         context,
         tr(
           context,
-          '$sent of ${selected.length} messages forwarded',
-          '$sent از ${selected.length} پیام فوروارد شد',
+          'Forwarded $sent of $total',
+          '$sent از $total پیام فوروارد شد',
         ),
       );
-      _clearMessageSelection();
     }
   }
 
@@ -1898,22 +1938,7 @@ class _ConversationPaneState extends State<_ConversationPane>
       );
       composerFocus.requestFocus();
     } else if (action == 'forward') {
-      final target = await _forwardMessagePicker(context, widget.messaging!);
-      if (!mounted || target == null || id != widget.conversation?.id) {
-        return;
-      }
-      final ok = await widget.messaging!.forwardContent(target, message);
-      if (!mounted) return;
-      _showComingSoon(
-        context,
-        ok
-            ? tr(context, 'Message forwarded', 'پیام فوروارد شد')
-            : tr(
-                context,
-                'Forwarding failed. Check the details above.',
-                'فوروارد انجام نشد؛ جزئیات را در بالای صفحه بررسی کنید.',
-              ),
-      );
+      await _forwardMessages([message]);
     } else if (action == 'reply') {
       _reply(message);
     } else if (action == 'select') {
@@ -2197,11 +2222,6 @@ class _ConversationPaneState extends State<_ConversationPane>
               )
               .toList(growable: false);
     final gallery = widget.drafts.galleries[conversation?.id];
-    final pending = messaging?.pendingMedia;
-    final showDraft =
-        _uploading &&
-        pending != null &&
-        pending.conversationId == conversation?.id;
     final transfers =
         messaging?.transfersFor(conversation?.id ?? '').toList() ?? const [];
     final showGallery =
@@ -2211,7 +2231,7 @@ class _ConversationPaneState extends State<_ConversationPane>
         !preview &&
         !searching &&
         !LoomAppLock.instance.locked &&
-        (showGallery || showDraft || transfers.isNotEmpty);
+        (showGallery || transfers.isNotEmpty);
     final offset = showPending ? 1 : 0;
     _messageIndexes.clear();
     for (var index = 0; index < messages.length; index++) {
@@ -2389,16 +2409,6 @@ class _ConversationPaneState extends State<_ConversationPane>
                                                   file: transfer.file,
                                                 ),
                                                 caption: transfer.caption,
-                                              ),
-                                            if (showDraft)
-                                              _OutgoingMedia(
-                                                key: ObjectKey(pending.file),
-                                                item: _GalleryItem(
-                                                  id: pending.file.path,
-                                                  file: pending.file,
-                                                  kind: pending.kind,
-                                                ),
-                                                caption: _uploadCaption,
                                               ),
                                             if (showGallery)
                                               _MediaBatchProgress(

@@ -73,11 +73,7 @@ class LoomContainerTransform extends StatelessWidget {
             return Positioned.fromRect(
               rect: destination,
               child: Transform.translate(
-                offset: Offset(
-                    sign * 28 * remaining,
-                    (origin.center.dy - destination.center.dy)
-                            .clamp(-18.0, 18.0) *
-                        remaining),
+                offset: Offset(sign * destination.width * remaining, 0),
                 child: child,
               ),
             );

@@ -1917,44 +1917,21 @@ class _OutgoingMediaState extends State<_OutgoingMedia> {
                               ),
                             ),
                           ),
-                        Align(
-                          alignment: visual
-                              ? Alignment.center
-                              : AlignmentDirectional.centerEnd,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            child: AnimatedSwitcher(
-                              duration: reduce
-                                  ? Duration.zero
-                                  : LoomMotion.component,
-                              child: Container(
-                                key: ValueKey(retry == null),
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: visual
-                                      ? Colors.black54
-                                      : context.loom.primary,
-                                ),
-                                child: SizedBox.square(
-                                  dimension: 22,
-                                  child: retry == null
-                                      ? const CircularProgressIndicator(
-                                          strokeWidth: 2.4,
-                                          color: Colors.white,
-                                        )
-                                      : const Icon(
-                                          LoomIcons.refresh_rounded,
-                                          color: Colors.white,
-                                        ),
-                                ),
-                              ),
+                        if (retry != null)
+                          const Align(
+                            alignment: Alignment.center,
+                            child: CircleAvatar(
+                              child: Icon(LoomIcons.refresh_rounded),
                             ),
                           ),
-                        ),
                       ],
                     ),
                   ),
+                  if (retry == null && !reduce)
+                    LinearProgressIndicator(
+                      minHeight: 2,
+                      color: context.loom.primary,
+                    ),
                   Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,

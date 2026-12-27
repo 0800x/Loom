@@ -248,13 +248,18 @@ String groupCallError(BuildContext c, String code) => switch (code) {
   ),
   'media_signal' => tr(
     c,
-    'Could not open the call WebSocket. Check the proxy and LiveKit service.',
-    'اتصال وب‌سوکت تماس برقرار نشد. پروکسی و سرویس LiveKit را بررسی کنید.',
+    'Could not open the call WebSocket. Check /conference/rtc forwarding and LiveKit.',
+    'اتصال وب‌سوکت تماس برقرار نشد. مسیر /conference/rtc و سرویس LiveKit را بررسی کنید.',
   ),
   'media_ice' => tr(
     c,
     'Call reached the server, but media timed out. Check TURN, TCP 7881 and UDP 50000–50100.',
     'اتصال به سرور برقرار شد ولی رسانه نرسید. TURN و پورت‌های رسانه را بررسی کنید.',
+  ),
+  'media_setup' => tr(
+    c,
+    'Call setup timed out on this device. Reopen the call.',
+    'آماده‌سازی تماس روی دستگاه طول کشید. دوباره وارد شوید.',
   ),
   'media_connect' => tr(
     c,
@@ -721,183 +726,51 @@ class _LoomGroupCallScreenState extends State<LoomGroupCallScreen> {
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
                       children: [
-                        Container(
-                          padding: const EdgeInsets.fromLTRB(18, 24, 18, 20),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(28),
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                Color.alphaBlend(
-                                  palette.primary.withValues(alpha: .16),
-                                  palette.surface,
-                                ),
-                                Color.alphaBlend(
-                                  palette.connectivity.withValues(alpha: .055),
-                                  palette.surface,
-                                ),
-                              ],
-                            ),
+                        const SizedBox(height: 24),
+                        Center(
+                          child: LoomGroupAvatar(
+                            groupId: widget.groupId,
+                            label: group?.title ?? 'Loom',
+                            groups: calls.groups,
+                            size: 96,
                           ),
-                          child: Column(
-                            children: [
-                              Stack(
-                                alignment: AlignmentDirectional.bottomEnd,
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.all(5),
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        width: 2,
-                                        color: live
-                                            ? palette.connectivity
-                                            : palette.primary.withValues(
-                                                alpha: .34,
-                                              ),
-                                      ),
-                                    ),
-                                    child: LoomGroupAvatar(
-                                      groupId: widget.groupId,
-                                      label: group?.title ?? 'Loom',
-                                      groups: calls.groups,
-                                      size: 80,
-                                    ),
-                                  ),
-                                  DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: palette.primary,
-                                      border: Border.all(
-                                        color: palette.surface,
-                                        width: 3,
-                                      ),
-                                    ),
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(7),
-                                      child: Icon(
-                                        call?.kind == 'video'
-                                            ? LoomIcons.videocam_outlined
-                                            : LoomIcons.call_outlined,
-                                        size: 17,
-                                        color: palette.onPrimary,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 14),
-                              if (group != null)
-                                Text(
-                                  group.title,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  textAlign: TextAlign.center,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineSmall
-                                      ?.copyWith(fontWeight: FontWeight.w700),
-                                ),
-                              const SizedBox(height: 5),
-                              Text(
-                                live
-                                    ? tr(
-                                        context,
-                                        'Call in progress',
-                                        'تماس در جریان است',
-                                      )
-                                    : tr(
-                                        context,
-                                        'Group voice & video',
-                                        'تماس صوتی و تصویری گروه',
-                                      ),
-                                style: TextStyle(
-                                  color: live
-                                      ? palette.connectivity
-                                      : palette.textSecondary,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              if (live &&
-                                  call != null &&
-                                  call.participants.isNotEmpty) ...[
-                                const SizedBox(height: 14),
-                                Wrap(
-                                  alignment: WrapAlignment.center,
-                                  spacing: 6,
-                                  runSpacing: 6,
-                                  children: [
-                                    for (final person in call.participants.take(
-                                      6,
-                                    ))
-                                      Tooltip(
-                                        message: person.name,
-                                        child: LoomAvatar(
-                                          label: person.name,
-                                          size: 32,
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ],
-                              const SizedBox(height: 18),
-                              Wrap(
-                                spacing: 10,
-                                runSpacing: 8,
-                                alignment: WrapAlignment.center,
-                                children: [
-                                  for (final pair in [
-                                    (
-                                      LoomIcons.mic_off_rounded,
-                                      tr(context, 'Mic off', 'میکروفن خاموش'),
-                                    ),
-                                    (
-                                      LoomIcons.videocam_off_rounded,
-                                      tr(context, 'Camera off', 'دوربین خاموش'),
-                                    ),
-                                  ])
-                                    DecoratedBox(
-                                      decoration: BoxDecoration(
-                                        color: palette.background.withValues(
-                                          alpha: .62,
-                                        ),
-                                        borderRadius: BorderRadius.circular(22),
-                                      ),
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                          vertical: 8,
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(
-                                              pair.$1,
-                                              size: 17,
-                                              color: palette.textSecondary,
-                                            ),
-                                            const SizedBox(width: 6),
-                                            Flexible(
-                                              child: Text(
-                                                pair.$2,
-                                                style: Theme.of(
-                                                  context,
-                                                ).textTheme.labelMedium,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ],
+                        ),
+                        const SizedBox(height: 18),
+                        Text(
+                          group?.title ?? 'Loom',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.headlineSmall
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          live
+                              ? tr(
+                                  context,
+                                  'Call in progress',
+                                  'تماس در جریان است',
+                                )
+                              : tr(context, 'Voice & video', 'صوتی و تصویری'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: live
+                                ? palette.connectivity
+                                : palette.textSecondary,
                           ),
+                        ),
+                        const SizedBox(height: 22),
+                        Text(
+                          tr(
+                            context,
+                            'You enter with your microphone and camera off.',
+                            'با میکروفن و دوربین خاموش وارد می‌شوید.',
+                          ),
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodyMedium,
                         ),
                         const SizedBox(height: 16),
                         if (_loading || _entering)
-                          const Center(child: CircularProgressIndicator())
+                          const LinearProgressIndicator(minHeight: 2)
                         else if (_error != null || calls.error != null)
                           LoomFeedbackSurface(
                             message: groupCallError(
@@ -945,37 +818,6 @@ class _LoomGroupCallScreenState extends State<LoomGroupCallScreen> {
                         ] else if (!_loading &&
                             _lobby?.available == true &&
                             (admin || _lobby?.memberStart == true)) ...[
-                          if (admin)
-                            DropdownButtonFormField<String>(
-                              isExpanded: true,
-                              initialValue: _mode,
-                              decoration: InputDecoration(
-                                labelText: tr(
-                                  context,
-                                  'Who can speak?',
-                                  'چه کسی می‌تواند صحبت کند؟',
-                                ),
-                              ),
-                              items: [
-                                DropdownMenuItem(
-                                  value: 'open',
-                                  child: Text(tr(context, 'Everyone', 'همه')),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'approval',
-                                  child: Text(
-                                    tr(
-                                      context,
-                                      'With admin approval',
-                                      'با اجازهٔ مدیر',
-                                    ),
-                                  ),
-                                ),
-                              ],
-                              onChanged: _entering || calls.busy
-                                  ? null
-                                  : (v) => setState(() => _mode = v ?? 'open'),
-                            ),
                           const SizedBox(height: 20),
                           FilledButton.icon(
                             style: FilledButton.styleFrom(
@@ -1022,31 +864,83 @@ class _LoomGroupCallScreenState extends State<LoomGroupCallScreen> {
                           ),
                         if (admin && _lobby?.memberStart != null) ...[
                           const SizedBox(height: 12),
-                          LoomGlassSurface(
-                            radius: LoomRadii.navigation,
-                            child: SwitchListTile.adaptive(
-                              title: Text(
-                                tr(
-                                  context,
-                                  'Anyone can start calls',
-                                  'همه بتوانند تماس را شروع کنند',
-                                ),
+                          ExpansionTile(
+                            title: Text(
+                              tr(
+                                context,
+                                'Call permissions',
+                                'دسترسی‌های تماس',
                               ),
-                              subtitle: Text(
-                                tr(
-                                  context,
-                                  'Only admins can moderate',
-                                  'مدیریت تماس فقط برای مدیران است',
-                                ),
-                              ),
-                              value: _lobby!.memberStart!,
-                              onChanged: _entering || _loading
-                                  ? null
-                                  : _setMemberStart,
                             ),
+                            children: [
+                              if (!live && _lobby?.available == true)
+                                DropdownButtonFormField<String>(
+                                  isExpanded: true,
+                                  initialValue: _mode,
+                                  decoration: InputDecoration(
+                                    labelText: tr(
+                                      context,
+                                      'Who can speak?',
+                                      'چه کسی می‌تواند صحبت کند؟',
+                                    ),
+                                  ),
+                                  items: [
+                                    DropdownMenuItem(
+                                      value: 'open',
+                                      child: Text(
+                                        tr(context, 'Everyone', 'همه'),
+                                      ),
+                                    ),
+                                    DropdownMenuItem(
+                                      value: 'approval',
+                                      child: Text(
+                                        tr(
+                                          context,
+                                          'With admin approval',
+                                          'با اجازهٔ مدیر',
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                  onChanged: _entering || calls.busy
+                                      ? null
+                                      : (v) =>
+                                            setState(() => _mode = v ?? 'open'),
+                                ),
+                              SwitchListTile.adaptive(
+                                title: Text(
+                                  tr(
+                                    context,
+                                    'Anyone can start calls',
+                                    'همه بتوانند تماس را شروع کنند',
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  tr(
+                                    context,
+                                    'Only admins can moderate',
+                                    'مدیریت تماس فقط برای مدیران است',
+                                  ),
+                                ),
+                                value: _lobby!.memberStart!,
+                                onChanged: _entering || _loading
+                                    ? null
+                                    : _setMemberStart,
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 18),
                         ],
+                        if (live && call != null)
+                          for (final person in call.participants)
+                            ListTile(
+                              leading: LoomAvatar(label: person.name, size: 38),
+                              title: Text(
+                                person.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
                         if (calls.isActive && !active)
                           Text(
                             tr(
@@ -1122,103 +1016,89 @@ class LoomGroupCallSurface extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
                 children: [
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(26),
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            context.loom.primary.withValues(alpha: .17),
-                            context.loom.connectivity.withValues(alpha: .055),
-                          ],
-                        ),
-                      ),
-                      child: Column(
-                        children: [
-                          if (call.kind != 'video') ...[
-                            if (talking.isEmpty)
-                              Wrap(
-                                alignment: WrapAlignment.center,
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: [
-                                  for (final person in ordered.take(5))
-                                    LoomAvatar(label: person.name, size: 42),
-                                ],
-                              )
-                            else
-                              Wrap(
-                                alignment: WrapAlignment.center,
-                                spacing: 12,
-                                runSpacing: 8,
-                                children: [
-                                  for (final person in talking.take(4))
-                                    DecoratedBox(
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: context.loom.connectivity,
-                                          width: 2,
-                                        ),
-                                      ),
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(4),
+                    padding: const EdgeInsets.fromLTRB(6, 14, 6, 16),
+                    child: Column(
+                      children: [
+                        if (call.kind != 'video') ...[
+                          Text(
+                            tr(context, 'Voice room', 'اتاق صوتی'),
+                            style: Theme.of(context).textTheme.headlineSmall,
+                          ),
+                          const SizedBox(height: 12),
+                          if (talking.isNotEmpty)
+                            Wrap(
+                              alignment: WrapAlignment.center,
+                              spacing: 12,
+                              runSpacing: 8,
+                              children: [
+                                for (final person in talking.take(4))
+                                  Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 35,
+                                        backgroundColor:
+                                            context.loom.connectivity,
                                         child: LoomAvatar(
                                           label: person.name,
-                                          size: 48,
+                                          size: 64,
                                         ),
                                       ),
-                                    ),
-                                ],
-                              ),
-                            const SizedBox(height: 12),
-                            if (talking.isNotEmpty)
-                              Text(
-                                talking.map((p) => p.name).join(' · '),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.titleMedium
-                                    ?.copyWith(
-                                      color: context.loom.connectivity,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                              ),
-                          ],
-                          if (joining)
-                            const Padding(
-                              padding: EdgeInsets.only(bottom: 12),
-                              child: LinearProgressIndicator(),
-                            ),
-                          Text(
-                            joining
-                                ? tr(context, 'Connecting…', 'در حال اتصال…')
-                                : call.mode == 'approval'
-                                ? tr(
-                                    context,
-                                    'Raise your hand to ask to speak',
-                                    'برای درخواست صحبت دستتان را بالا ببرید',
-                                  )
-                                : tr(
-                                    context,
-                                    'Everyone can speak',
-                                    'همه می‌توانند صحبت کنند',
+                                      const SizedBox(height: 6),
+                                      SizedBox(
+                                        width: 86,
+                                        child: Text(
+                                          person.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          textAlign: TextAlign.center,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(color: context.loom.textSecondary),
-                          ),
-                          if (call.joinLocked)
-                            Text(tr(context, 'Entry locked', 'ورود بسته است')),
-                          if (error != null)
+                              ],
+                            )
+                          else
                             Text(
-                              groupCallError(context, error!),
-                              textAlign: TextAlign.center,
+                              tr(
+                                context,
+                                '${call.participants.length} in the room',
+                                '${call.participants.length} نفر در اتاق',
+                              ),
                             ),
+                          const SizedBox(height: 10),
                         ],
-                      ),
+                        if (joining)
+                          const Padding(
+                            padding: EdgeInsets.only(bottom: 12),
+                            child: LinearProgressIndicator(),
+                          ),
+                        Text(
+                          joining
+                              ? tr(context, 'Connecting…', 'در حال اتصال…')
+                              : call.mode == 'approval'
+                              ? tr(
+                                  context,
+                                  'Raise your hand to ask to speak',
+                                  'برای درخواست صحبت دستتان را بالا ببرید',
+                                )
+                              : tr(
+                                  context,
+                                  'Everyone can speak',
+                                  'همه می‌توانند صحبت کنند',
+                                ),
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(color: context.loom.textSecondary),
+                        ),
+                        if (call.joinLocked)
+                          Text(tr(context, 'Entry locked', 'ورود بسته است')),
+                        if (error != null)
+                          Text(
+                            groupCallError(context, error!),
+                            textAlign: TextAlign.center,
+                          ),
+                      ],
                     ),
                   ),
                   if (call.kind == 'video')

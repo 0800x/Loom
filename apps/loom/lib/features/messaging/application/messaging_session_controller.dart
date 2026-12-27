@@ -238,6 +238,21 @@ class LoomMessagingSessionController extends ChangeNotifier
     List<double> waveform,
   })?
   pendingMedia;
+  // Navigation does not end a send. Changing account, node or lock epoch does.
+  bool Function() captureSendAuthorization() {
+    final epoch = _readableEpoch;
+    final receipt = onboarding.receipt;
+    final endpoint = onboarding.nodes.selectedEndpoint;
+    return () =>
+        !_disposed &&
+        !LoomAppLock.instance.locked &&
+        epoch == _readableEpoch &&
+        receipt != null &&
+        receipt.deviceId == onboarding.receipt?.deviceId &&
+        receipt.accountId == onboarding.receipt?.accountId &&
+        endpoint == onboarding.nodes.selectedEndpoint;
+  }
+
   void stagePickedMedia(
     String conversationId,
     File file,
@@ -285,6 +300,7 @@ class LoomMessagingSessionController extends ChangeNotifier
 
   void clearReadableState() {
     _readableEpoch++;
+    _transfers.clear();
     _clearPendingMedia();
     _cancelLive();
     visibleMessages = const {};
@@ -2197,6 +2213,25 @@ class LoomMessagingSessionController extends ChangeNotifier
   Iterable<({String conversationId, File file, String kind, String caption})>
   transfersFor(String id) =>
       _transfers.values.where((item) => item.conversationId == id);
+
+  VoidCallback showPreparingMedia(
+    String conversationId,
+    File file,
+    String kind,
+    String caption,
+  ) {
+    final key = Object();
+    _transfers[key] = (
+      conversationId: conversationId,
+      file: file,
+      kind: kind,
+      caption: caption,
+    );
+    notifyListeners();
+    return () {
+      if (_transfers.remove(key) != null && !_disposed) notifyListeners();
+    };
+  }
 
   Future<bool> sendMedia(
     String conversationId,

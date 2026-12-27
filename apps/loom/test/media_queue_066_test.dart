@@ -1,3 +1,8 @@
+import 'dart:io';
+import 'package:loom_models/loom_models.dart';
+import 'package:loom_next/features/nodes/application/node_directory_controller.dart';
+import 'package:loom_next/features/onboarding/application/onboarding_controller.dart';
+import 'package:loom_next/features/messaging/application/messaging_session_controller.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:image/image.dart' as img;
@@ -6,6 +11,38 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:loom_next/features/media/application/media_batch_controller.dart';
 
 void main() {
+  testWidgets('a send belongs to the original session across picker changes', (
+    tester,
+  ) async {
+    final nodes = LoomNodeDirectoryController();
+    final account = LoomOnboardingController(nodes: nodes)
+      ..receipt = const LoomRegistrationReceipt(
+        accountId: 'a',
+        deviceId: 'device-a',
+        address: '@alice:home.test',
+        homeNode: 'home.test',
+      );
+    final session = LoomMessagingSessionController(onboarding: account);
+    final authorized = session.captureSendAuthorization();
+    final done = session.showPreparingMedia(
+      'first',
+      File('original.jpg'),
+      'image',
+      'example',
+    );
+    session.stagePickedMedia('second', File('another.jpg'), false);
+    expect(authorized(), isTrue);
+    expect(session.transfersFor('second'), isEmpty);
+    expect(session.transfersFor('first').single.caption, 'example');
+    done();
+    expect(session.pendingMedia?.conversationId, 'second');
+    session.clearReadableState();
+    expect(authorized(), isFalse);
+    session.dispose();
+    account.dispose();
+    nodes.dispose();
+  });
+
   testWidgets('Media covers retain colour and reject malformed input', (
     tester,
   ) async {

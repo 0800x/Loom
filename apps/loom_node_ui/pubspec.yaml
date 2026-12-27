@@ -1,7 +1,7 @@
 name: loom_node_ui
 description: Desktop manager for a self-hosted Loom Node.
 publish_to: "none"
-version: 0.7.2+3
+version: 0.7.3+4
 environment:
   sdk: ">=3.6.2 <4.0.0"
   flutter: ">=3.22.0"

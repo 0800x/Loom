@@ -641,77 +641,204 @@ Future<bool> _confirmLocalDeletion(
 
 /// Conversation picker for forwarding. Returns the target conversation id or
 /// null when cancelled. Includes Saved Messages, direct chats and groups.
-Future<String?> _forwardMessagePicker(
+Future<List<String>?> _forwardMessagePicker(
   BuildContext context,
   LoomMessagingSessionController messaging,
 ) {
-  final queryFocus = FocusNode();
+  final chosen = <String>{};
   var filter = '';
-  return showLoomActionSheet<String>(
+  final all = messaging.conversations
+      .where((c) => !messaging.isPeerBlocked(c.peerAddress))
+      .toList();
+  final saved = all
+      .where((c) => c.kind == models.LoomConversationKind.self)
+      .firstOrNull;
+  if (saved != null) {
+    all.remove(saved);
+    all.insert(0, saved);
+  }
+  return showModalBottomSheet<List<String>>(
     context: context,
-    title: tr(context, 'Forward to', 'فوروارد به'),
-    builder: (sheetContext) => StatefulBuilder(
-      builder: (sheetContext, setSheetState) {
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (context) => StatefulBuilder(
+      builder: (context, update) {
+        final theme = Theme.of(context);
         final query = filter.trim().toLowerCase();
-        final targets = messaging.conversations
+        final savedName = tr(context, 'Saved Messages', 'پیام‌های ذخیره‌شده');
+        final targets = all
             .where(
-              (conversation) =>
-                  !messaging.isPeerBlocked(conversation.peerAddress) &&
-                  (query.isEmpty ||
-                      (conversation.title ?? '').toLowerCase().contains(query)),
+              (c) =>
+                  query.isEmpty ||
+                  '${c.title} ${c.peerAddress} ${c == saved ? savedName : ""}'
+                      .toLowerCase()
+                      .contains(query),
             )
-            .toList(growable: false);
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              autofocus: true,
-              focusNode: queryFocus,
-              onChanged: (value) => setSheetState(() => filter = value),
-              decoration: InputDecoration(
-                prefixIcon: const Icon(LoomIcons.search_rounded),
-                hintText: tr(context, 'Search', 'جستجو'),
-                isDense: true,
+            .toList();
+        return Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: FractionallySizedBox(
+            heightFactor: .88,
+            child: SafeArea(
+              top: false,
+              child: Column(
+                children: [
+                  ListTile(
+                    title: Text(
+                      tr(context, 'Forward to', 'فوروارد به'),
+                      style: theme.textTheme.titleLarge,
+                    ),
+                    trailing: CloseButton(
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: TextField(
+                      onChanged: (v) => update(() => filter = v),
+                      decoration: InputDecoration(
+                        prefixIcon: const Icon(LoomIcons.search_rounded),
+                        filled: true,
+                        border: const OutlineInputBorder(
+                          borderRadius: BorderRadius.all(Radius.circular(28)),
+                          borderSide: BorderSide.none,
+                        ),
+                        hintText: tr(
+                          context,
+                          'Search chats or addresses',
+                          'جستجوی گفتگو یا آدرس',
+                        ),
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: targets.isEmpty
+                        ? Center(
+                            child: Text(
+                              tr(context, 'No matches', 'نتیجه‌ای پیدا نشد'),
+                            ),
+                          )
+                        : GridView.builder(
+                            keyboardDismissBehavior:
+                                ScrollViewKeyboardDismissBehavior.onDrag,
+                            padding: const EdgeInsets.all(10),
+                            gridDelegate:
+                                SliverGridDelegateWithMaxCrossAxisExtent(
+                                  maxCrossAxisExtent: 112,
+                                  mainAxisExtent:
+                                      76 +
+                                      MediaQuery.textScalerOf(
+                                        context,
+                                      ).scale(30),
+                                ),
+                            itemCount: targets.length,
+                            itemBuilder: (context, index) {
+                              final c = targets[index];
+                              final name = c == saved
+                                  ? savedName
+                                  : c.title ??
+                                        tr(context, 'Conversation', 'گفتگو');
+                              final active = chosen.contains(c.id);
+                              return Semantics(
+                                selected: active,
+                                button: true,
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(18),
+                                  onTap: () => update(() {
+                                    if (!chosen.add(c.id)) chosen.remove(c.id);
+                                  }),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Stack(
+                                        children: [
+                                          if (c == saved)
+                                            const CircleAvatar(
+                                              radius: 26,
+                                              child: Icon(
+                                                LoomIcons
+                                                    .bookmark_border_rounded,
+                                              ),
+                                            )
+                                          else
+                                            LoomAvatar(label: name, size: 52),
+                                          if (active ||
+                                              c.kind ==
+                                                  models
+                                                      .LoomConversationKind
+                                                      .group)
+                                            PositionedDirectional(
+                                              end: 0,
+                                              bottom: 0,
+                                              child: CircleAvatar(
+                                                radius: 11,
+                                                backgroundColor: active
+                                                    ? theme.colorScheme.primary
+                                                    : theme
+                                                          .colorScheme
+                                                          .surfaceContainerHighest,
+                                                child: Icon(
+                                                  active
+                                                      ? LoomIcons.check
+                                                      : LoomIcons
+                                                            .groups_outlined,
+                                                  size: 14,
+                                                  color: active
+                                                      ? theme
+                                                            .colorScheme
+                                                            .onPrimary
+                                                      : theme
+                                                            .colorScheme
+                                                            .onSurface,
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        name,
+                                        textAlign: TextAlign.center,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.textTheme.labelMedium,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                  if (chosen.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          onPressed: () =>
+                              Navigator.pop(context, chosen.toList()),
+                          child: Text(
+                            tr(
+                              context,
+                              'Send to ${chosen.length} chats',
+                              'ارسال به ${chosen.length} گفتگو',
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
-            const SizedBox(height: 8),
-            Flexible(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.heightOf(sheetContext) * 0.42,
-                ),
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: targets.length,
-                  itemBuilder: (itemContext, index) {
-                    final conversation = targets[index];
-                    return ListTile(
-                      leading: Icon(
-                        conversation.kind == models.LoomConversationKind.group
-                            ? LoomIcons.groups_outlined
-                            : conversation.kind ==
-                                  models.LoomConversationKind.self
-                            ? LoomIcons.bookmark_border_rounded
-                            : LoomIcons.person_outline,
-                      ),
-                      title: Text(
-                        conversation.title ??
-                            tr(context, 'Conversation', 'گفتگو'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      onTap: () => Navigator.pop(sheetContext, conversation.id),
-                    );
-                  },
-                ),
-              ),
-            ),
-          ],
+          ),
         );
       },
     ),
-  ).whenComplete(queryFocus.dispose);
+  );
 }
 
 /// Compact reaction chips under a bubble. Each chip shows the emoji and the

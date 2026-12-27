@@ -1064,113 +1064,223 @@ class _PlaybackDetails extends StatelessWidget {
       isScrollControlled: true,
       showDragHandle: true,
       builder: (context) => SizedBox(
-        height: MediaQuery.sizeOf(context).height * .65,
+        height: MediaQuery.sizeOf(context).height * .78,
         child: DefaultTabController(
           length: 2,
           initialIndex: playlists ? 1 : 0,
           child: ListenableBuilder(
             listenable: p,
-            builder: (context, _) => Column(
-              children: [
-                TabBar(
-                  tabs: [
-                    Tab(text: tr(context, 'Queue', 'صف پخش')),
-                    Tab(text: tr(context, 'Playlists', 'پلی‌لیست‌ها')),
-                  ],
-                ),
-                Expanded(
-                  child: TabBarView(
-                    children: [
-                      ReorderableListView.builder(
-                        itemCount: p.queue.length,
-                        onReorderItem: p.reorderQueue,
-                        itemBuilder: (context, index) {
-                          final item = p.queue[index];
-                          return ListTile(
-                            key: ValueKey(item.id),
-                            selected: item.id == p.sourceId,
-                            leading: _Cover(
-                              file: item.artwork,
-                              size: 40,
-                              playing: item.id == p.sourceId && p.playing,
-                            ),
-                            title: Text(
-                              item.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            subtitle: Text(item.artist, maxLines: 1),
-                            onTap: () => p.playTrack(item.id),
-                            trailing: IconButton(
-                              tooltip: tr(
-                                context,
-                                'Remove from queue',
-                                'حذف از صف',
-                              ),
-                              onPressed: () => p.removeFromQueue(item.id),
-                              icon: const Icon(LoomIcons.close_rounded),
-                            ),
-                          );
-                        },
+            builder: (context, _) {
+              final tracks = p.queue;
+              final current = tracks
+                  .where((item) => item.id == p.sourceId)
+                  .firstOrNull;
+              return Column(
+                children: [
+                  if (current != null)
+                    ListTile(
+                      leading: _Cover(
+                        file: current.artwork,
+                        size: 48,
+                        playing: false,
                       ),
-                      p.playlists.isEmpty
-                          ? Center(
-                              child: Text(
-                                tr(
-                                  context,
-                                  'Save the current queue as a playlist',
-                                  'صف فعلی را به‌صورت پلی‌لیست ذخیره کنید',
-                                ),
-                              ),
-                            )
-                          : ListView(
-                              children: p.playlists.entries.map((entry) {
-                                final available = entry.value
-                                    .where((id) => p.track(id) != null)
-                                    .length;
-                                return ListTile(
-                                  leading: const Icon(
-                                    LoomIcons.queue_music_rounded,
-                                  ),
-                                  title: Text(entry.key),
-                                  subtitle: Text(
-                                    tr(
-                                      context,
-                                      '$available / ${entry.value.length} loaded · open the chat to load tracks',
-                                      '$available / ${entry.value.length} آماده · برای بارگذاری آهنگ‌ها چت را باز کنید',
-                                    ),
-                                  ),
-                                  onTap: available > 0
-                                      ? () => p.playPlaylist(entry.key)
-                                      : null,
-                                  trailing: IconButton(
-                                    tooltip: tr(
-                                      context,
-                                      'Delete playlist',
-                                      'حذف پلی‌لیست',
-                                    ),
-                                    onPressed: () =>
-                                        p.deletePlaylist(entry.key),
-                                    icon: const Icon(
-                                      LoomIcons.delete_outline_rounded,
-                                    ),
-                                  ),
-                                );
-                              }).toList(),
-                            ),
+                      title: Text(
+                        current.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(
+                        current.artist,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: IconButton.filled(
+                        onPressed: p.toggle,
+                        icon: Icon(
+                          p.playing
+                              ? LoomIcons.pause_rounded
+                              : LoomIcons.play_arrow_rounded,
+                        ),
+                      ),
+                    ),
+                  TabBar(
+                    tabs: [
+                      Tab(
+                        text: tr(
+                          context,
+                          'Queue · ${tracks.length}',
+                          'صف پخش · ${tracks.length}',
+                        ),
+                      ),
+                      Tab(text: tr(context, 'Playlists', 'پلی‌لیست‌ها')),
                     ],
                   ),
-                ),
-                SafeArea(
-                  top: false,
-                  child: TextButton.icon(
-                    onPressed: () => _save(context, p),
-                    icon: const Icon(LoomIcons.playlist_add_rounded),
-                    label: Text(tr(context, 'Save playlist', 'ذخیره پلی‌لیست')),
+                  Expanded(
+                    child: TabBarView(
+                      children: [
+                        ReorderableListView.builder(
+                          buildDefaultDragHandles: false,
+                          itemCount: tracks.length,
+                          onReorderItem: p.reorderQueue,
+                          itemBuilder: (context, index) {
+                            final item = tracks[index];
+                            return ListTile(
+                              key: ValueKey(item.id),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              selectedTileColor: Theme.of(context)
+                                  .colorScheme
+                                  .primaryContainer
+                                  .withValues(alpha: .42),
+                              selected: item.id == p.sourceId,
+                              leading: _Cover(
+                                file: item.artwork,
+                                size: 40,
+                                playing: item.id == p.sourceId && p.playing,
+                              ),
+                              title: Text(
+                                item.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              subtitle: Text(item.artist, maxLines: 1),
+                              onTap: () => item.id == p.sourceId
+                                  ? p.toggle()
+                                  : p.playTrack(item.id),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    tooltip: tr(
+                                      context,
+                                      'Remove from queue',
+                                      'حذف از صف',
+                                    ),
+                                    onPressed: () => p.removeFromQueue(item.id),
+                                    icon: const Icon(LoomIcons.close_rounded),
+                                  ),
+                                  ReorderableDragStartListener(
+                                    index: index,
+                                    child: const SizedBox.square(
+                                      dimension: 40,
+                                      child: Center(
+                                        child: Text(
+                                          '☰',
+                                          style: TextStyle(fontSize: 19),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                        p.playlists.isEmpty
+                            ? Center(
+                                child: Text(
+                                  tr(
+                                    context,
+                                    'Save the current queue as a playlist',
+                                    'صف فعلی را به‌صورت پلی‌لیست ذخیره کنید',
+                                  ),
+                                ),
+                              )
+                            : ListView(
+                                children: p.playlists.entries.map((entry) {
+                                  final available = entry.value
+                                      .where((id) => p.track(id) != null)
+                                      .length;
+                                  return ListTile(
+                                    leading: _Cover(
+                                      file: entry.value
+                                          .map((id) => p.track(id)?.artwork)
+                                          .nonNulls
+                                          .firstOrNull,
+                                      size: 48,
+                                      playing: false,
+                                    ),
+                                    title: Text(
+                                      entry.key,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    subtitle: Text(
+                                      tr(
+                                        context,
+                                        '$available / ${entry.value.length} loaded · open the chat to load tracks',
+                                        '$available / ${entry.value.length} آماده · برای بارگذاری آهنگ‌ها چت را باز کنید',
+                                      ),
+                                    ),
+                                    onTap: available > 0
+                                        ? () => p.playPlaylist(entry.key)
+                                        : null,
+                                    trailing: IconButton(
+                                      tooltip: tr(
+                                        context,
+                                        'Delete playlist',
+                                        'حذف پلی‌لیست',
+                                      ),
+                                      onPressed: () async {
+                                        final remove = await showDialog<bool>(
+                                          context: context,
+                                          builder: (ctx) => AlertDialog(
+                                            title: Text(
+                                              tr(
+                                                ctx,
+                                                'Delete playlist?',
+                                                'پلی‌لیست حذف شود؟',
+                                              ),
+                                            ),
+                                            content: Text(entry.key),
+                                            actions: [
+                                              TextButton(
+                                                onPressed: () =>
+                                                    Navigator.pop(ctx, false),
+                                                child: Text(
+                                                  tr(ctx, 'Cancel', 'انصراف'),
+                                                ),
+                                              ),
+                                              FilledButton(
+                                                onPressed: () =>
+                                                    Navigator.pop(ctx, true),
+                                                child: Text(
+                                                  tr(ctx, 'Delete', 'حذف'),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        );
+                                        if (remove == true) {
+                                          await p.deletePlaylist(entry.key);
+                                        }
+                                      },
+                                      icon: const Icon(
+                                        LoomIcons.delete_outline_rounded,
+                                      ),
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            ),
+                  SafeArea(
+                    top: false,
+                    child: TextButton.icon(
+                      onPressed: tracks.isEmpty
+                          ? null
+                          : () => _save(context, p),
+                      icon: const Icon(LoomIcons.playlist_add_rounded),
+                      label: Text(
+                        tr(context, 'Save playlist', 'ذخیره پلی‌لیست'),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),

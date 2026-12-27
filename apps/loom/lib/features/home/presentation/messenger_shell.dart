@@ -464,50 +464,65 @@ class _CompactLayoutState extends State<_CompactLayout>
               key: _conversationStackKey,
               children: [
                 Positioned.fill(
-                  child: Offstage(
-                    offstage: showConversation,
-                    child: SafeArea(
-                      top: widget.selected != 3 && widget.selected != 1,
-                      child: TickerMode(
-                        enabled: !showConversation,
-                        child: SlideTransition(
-                          position: _destinationAnimation.drive(
-                            Tween<Offset>(
-                              begin: Offset(
-                                Directionality.of(context) == TextDirection.rtl
-                                    ? -.18 * _tabDirection
-                                    : .18 * _tabDirection,
-                                0,
-                              ),
-                              end: Offset.zero,
-                            ).chain(CurveTween(curve: LoomMotion.standard)),
-                          ),
-                          child: LoomSectionSwipe(
-                            enabled: !showConversation,
-                            onPrevious: widget.selected > 0
-                                ? () => widget.onSelected(widget.selected - 1)
-                                : null,
-                            onNext: widget.selected < 3
-                                ? () => widget.onSelected(widget.selected + 1)
-                                : null,
-                            child: IndexedStack(
-                              index: widget.selected,
-                              children: [
-                                for (var i = 0; i < pages.length; i++)
-                                  _visited.contains(i)
-                                      ? ExcludeFocus(
-                                          excluding:
-                                              showConversation ||
-                                              i != widget.selected,
-                                          child: TickerMode(
-                                            enabled:
-                                                !showConversation &&
-                                                i == widget.selected,
-                                            child: pages[i],
-                                          ),
+                  child: IgnorePointer(
+                    ignoring: showConversation,
+                    child: ExcludeSemantics(
+                      excluding: showConversation,
+                      child: ExcludeFocus(
+                        excluding: showConversation,
+                        child: RepaintBoundary(
+                          child: SafeArea(
+                            top: widget.selected != 3 && widget.selected != 1,
+                            child: TickerMode(
+                              enabled: !showConversation,
+                              child: SlideTransition(
+                                position: _destinationAnimation.drive(
+                                  Tween<Offset>(
+                                    begin: Offset(
+                                      Directionality.of(context) ==
+                                              TextDirection.rtl
+                                          ? -.18 * _tabDirection
+                                          : .18 * _tabDirection,
+                                      0,
+                                    ),
+                                    end: Offset.zero,
+                                  ).chain(
+                                    CurveTween(curve: LoomMotion.standard),
+                                  ),
+                                ),
+                                child: LoomSectionSwipe(
+                                  enabled: !showConversation,
+                                  onPrevious: widget.selected > 0
+                                      ? () => widget.onSelected(
+                                          widget.selected - 1,
                                         )
-                                      : const SizedBox.shrink(),
-                              ],
+                                      : null,
+                                  onNext: widget.selected < 3
+                                      ? () => widget.onSelected(
+                                          widget.selected + 1,
+                                        )
+                                      : null,
+                                  child: IndexedStack(
+                                    index: widget.selected,
+                                    children: [
+                                      for (var i = 0; i < pages.length; i++)
+                                        _visited.contains(i)
+                                            ? ExcludeFocus(
+                                                excluding:
+                                                    showConversation ||
+                                                    i != widget.selected,
+                                                child: TickerMode(
+                                                  enabled:
+                                                      !showConversation &&
+                                                      i == widget.selected,
+                                                  child: pages[i],
+                                                ),
+                                              )
+                                            : const SizedBox.shrink(),
+                                    ],
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -516,7 +531,7 @@ class _CompactLayoutState extends State<_CompactLayout>
                   ),
                 ),
                 Positioned.fill(
-                  // Outgoing chat chrome remains painted during the fade. It
+                  // Outgoing chat chrome remains painted during the slide. It
                   // must stop intercepting taps and focus as soon as Back wins.
                   child: IgnorePointer(
                     ignoring: !showConversation,
@@ -527,7 +542,7 @@ class _CompactLayoutState extends State<_CompactLayout>
                         child: AnimatedSwitcher(
                           duration: reduceMotion
                               ? Duration.zero
-                              : const Duration(milliseconds: 205),
+                              : const Duration(milliseconds: 245),
                           switchInCurve: LoomMotion.linear,
                           switchOutCurve: LoomMotion.linear,
                           transitionBuilder: (child, animation) {

@@ -35,6 +35,7 @@ class LoomGroupCallController extends ChangeNotifier {
     required this.otherCallActive,
     LoomGroupCallMedia Function()? mediaFactory,
     LoomCallPlatformBridge? platform,
+    this.firstSignalBudget = const Duration(seconds: 11),
     this.heartbeatInterval = const Duration(seconds: 2),
     this.authorizationTimeout = const Duration(seconds: 8),
   }) : _factory = mediaFactory ?? LoomLiveKitGroupCallMedia.new,
@@ -46,6 +47,7 @@ class LoomGroupCallController extends ChangeNotifier {
   final bool Function() otherCallActive;
   final LoomGroupCallMedia Function() _factory;
   final LoomCallPlatformBridge _platform;
+  final Duration firstSignalBudget;
   final Duration heartbeatInterval, authorizationTimeout;
   LoomGroupCallPhase phase = LoomGroupCallPhase.idle;
   LoomGroupCallSnapshot? call;
@@ -229,19 +231,48 @@ class LoomGroupCallController extends ChangeNotifier {
           throw StateError('Media connection failed');
         }
         try {
-          await next.connect(uri, token, key).timeout(remaining);
+          final connection = next.connect(uri, token, key);
+          final attempt = uri != routes.last && firstSignalBudget < remaining
+              ? firstSignalBudget
+              : remaining;
+          await connection.timeout(
+            attempt,
+            onTimeout: () async {
+              _guard(generation);
+              if (next is! LoomLiveKitGroupCallMedia || next.awaitingSignal) {
+                throw StateError('Media signaling failed');
+              }
+              // Never reopen an admitted room while ICE or encryption starts.
+              final left = const Duration(seconds: 26) - elapsed.elapsed;
+              if (left > Duration.zero) {
+                await connection.timeout(
+                  left,
+                  onTimeout: () => throw StateError(
+                    next.receivedJoin
+                        ? 'Media transport failed'
+                        : 'Media setup timed out',
+                  ),
+                );
+                return;
+              }
+              throw StateError(
+                next.receivedJoin
+                    ? 'Media transport failed'
+                    : 'Media setup timed out',
+              );
+            },
+          );
           break;
         } catch (failure) {
           _guard(generation);
-          if (failure is StateError &&
-              failure.message != 'Media signaling failed' &&
-              failure.message != 'Media connection failed') {
+          if (failure is! StateError ||
+              (failure.message != 'Media signaling failed' &&
+                  failure.message != 'Media connection failed')) {
             rethrow;
           }
           if (uri == routes.last ||
               elapsed.elapsed >= const Duration(seconds: 22)) {
-            if (failure is StateError) rethrow;
-            throw StateError('Media connection failed');
+            rethrow;
           }
           next.removeListener(_mediaChanged);
           await next.close().timeout(const Duration(seconds: 2));
@@ -290,6 +321,8 @@ class LoomGroupCallController extends ChangeNotifier {
           return 'media_signal';
         case 'Media transport failed':
           return 'media_ice';
+        case 'Media setup timed out':
+          return 'media_setup';
         case 'Media connection failed':
           return 'media_connect';
         case 'Unsafe media endpoint':
