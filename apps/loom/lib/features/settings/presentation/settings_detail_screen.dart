@@ -1517,11 +1517,25 @@ class _StorageUsageCardState extends State<_StorageUsageCard> {
           ],
         );
       }
-      if (data == null) return const Center(child: CircularProgressIndicator());
+
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _UsageRing(sizes),
+          if (data == null)
+            SizedBox(
+              height: 222,
+              child: Center(
+                child: Text(
+                  tr(
+                    context,
+                    'Measuring local files…',
+                    'در حال اندازه‌گیری فایل‌های محلی…',
+                  ),
+                ),
+              ),
+            )
+          else
+            _UsageRing(sizes),
           Text(
             tr(
               context,
@@ -1535,13 +1549,13 @@ class _StorageUsageCardState extends State<_StorageUsageCard> {
             tr(context, 'Messages database', 'پایگاه دادهٔ پیام‌ها'),
             tr(context, 'Other databases', 'سایر پایگاه‌ها'),
             tr(context, 'Media cache', 'حافظهٔ موقت رسانه'),
-          ]),
+          ], measuring: data == null),
           const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: _clearing || sizes.last == 0 ? null : _clearCache,
             icon: const Icon(LoomIcons.cleaning_services_outlined),
             label: Text(
-              '${tr(context, "Clear media cache", "پاک‌سازی حافظهٔ موقت")} · ${_bytes(sizes.last)}',
+              '${tr(context, "Clear media cache", "پاک‌سازی حافظهٔ موقت")} · ${data == null ? "…" : _bytes(sizes.last)}',
             ),
           ),
           const SizedBox(height: 10),
@@ -1835,7 +1849,8 @@ class _UsageLink extends StatelessWidget {
 }
 
 class _UsageRows extends StatelessWidget {
-  const _UsageRows(this.sizes, this.labels);
+  const _UsageRows(this.sizes, this.labels, {this.measuring = false});
+  final bool measuring;
   final List<int> sizes;
   final List<String> labels;
   @override
@@ -1854,7 +1869,7 @@ class _UsageRows extends StatelessWidget {
                 ? null
                 : Text('${(100 * sizes[i] / total).toStringAsFixed(1)}%'),
             trailing: Text(
-              _bytes(sizes[i]),
+              measuring ? '…' : _bytes(sizes[i]),
               style: TextStyle(
                 color: context.loom.primary,
                 fontWeight: FontWeight.w600,

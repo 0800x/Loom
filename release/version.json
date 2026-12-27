@@ -13,6 +13,6 @@
   "compatibilityEpoch": 1,
   "acceptsEarlierNamespace": false,
   "protocolNamespace": "Loom",
-  "previousClient": "0.7.5+62",
-  "androidBuild": 63
+  "androidBuild": 63,
+  "previousClient": "0.7.5+62"
 }

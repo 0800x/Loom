@@ -2,7 +2,6 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import '../../../app/release_metadata.dart';
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:loom_crypto_bridge/loom_crypto_bridge.dart';
 import 'package:loom_design/loom_design.dart';
