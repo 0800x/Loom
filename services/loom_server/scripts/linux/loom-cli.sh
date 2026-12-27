@@ -12,6 +12,7 @@ Usage:
   loom                  Open the Loom Node Manager
   loom manager [args]   Open the Node Manager explicitly
   loom update [--check] Install or check the selected Node channel
+  loom auto-update on|off|status   Daily installation on the selected channel (default off)
   loom doctor           Diagnose startup without modifying services
   loom setup [options]  Open the guided Node setup wizard
   loom stop             Stop the Home Node without removing data or volumes
@@ -46,6 +47,47 @@ case "$command_name" in
   manager|tui)
     [[ $# -gt 0 ]] && shift || true
     exec "$LOOM_NODE_HOME/scripts/linux/manager.sh" "$@"
+    ;;
+  auto-update)
+    [[ $# == 2 ]] || { usage; exit 2; }
+    unit=loom-auto-update
+    case "$2" in
+      status) systemctl is-enabled "$unit.timer" || true; exit 0 ;;
+      on|off) [[ $EUID == 0 ]] || { echo "Run sudo loom auto-update $2" >&2; exit 1; } ;;
+      *) usage; exit 2 ;;
+    esac
+    if [[ $2 == off ]]; then
+      if [[ -f /etc/systemd/system/$unit.timer ]]; then
+        systemctl disable --now "$unit.timer"
+      fi
+      exit 0
+    fi
+    [[ -x /usr/local/bin/loom && -f /etc/loom/update-policy && $(cat /etc/loom/update-policy) == publisher ]] || {
+      echo 'Automatic updates require the installed publisher channel.' >&2; exit 1;
+    }
+    cat >"/etc/systemd/system/$unit.service" <<'SERVICE'
+[Unit]
+Description=Install verified Loom Node updates
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=oneshot
+Environment=HOME=/root
+ExecCondition=/usr/bin/grep -qx publisher /etc/loom/update-policy
+ExecStart=/usr/local/bin/loom update
+SERVICE
+    cat >"/etc/systemd/system/$unit.timer" <<'TIMER'
+[Unit]
+Description=Daily Loom Node update
+[Timer]
+OnCalendar=*-*-* 04:00:00
+RandomizedDelaySec=30min
+Persistent=true
+[Install]
+WantedBy=timers.target
+TIMER
+    systemctl daemon-reload
+    systemctl enable --now "$unit.timer"
     ;;
   update)
     mode=install

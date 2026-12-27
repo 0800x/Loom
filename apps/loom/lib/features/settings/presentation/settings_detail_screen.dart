@@ -298,7 +298,7 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
       title: tr(context, 'System default', 'پیش‌فرض سیستم'),
       subtitle: tr(
         context,
-        'Follow the device language (Persian or English)',
+        'Follow the device language',
         'از زبان دستگاه پیروی کن (فارسی یا انگلیسی)',
       ),
       selected: widget.localePreference == 'sys',
@@ -316,6 +316,19 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
       selected: widget.localePreference == 'fa',
       onTap: () => onLocaleChanged(const Locale('fa')),
     ),
+    for (final l in const [
+      ('العربية', 'ar', Locale('ar')),
+      ('한국어', 'ko_KR', Locale('ko', 'KR')),
+      ('조선말', 'ko_KP', Locale('ko', 'KP')),
+      ('简体中文', 'zh', Locale('zh')),
+      ('Русский', 'ru', Locale('ru')),
+    ])
+      _ChoiceRow(
+        title: l.$1,
+        subtitle: tr(context, 'Partial translation', 'ترجمهٔ اولیه'),
+        selected: widget.localePreference == l.$2,
+        onTap: () => onLocaleChanged(l.$3),
+      ),
   ];
 
   List<Widget> _federation(BuildContext context) => [

@@ -157,9 +157,11 @@ class Media extends LoomGroupCallMedia {
 
   @override
   Widget? video(String id) => null;
+  Completer<void>? closing;
   @override
   Future<void> close() async {
     closed = true;
+    await closing?.future;
     mic = false;
     cam = false;
   }
@@ -238,8 +240,11 @@ void main() {
   );
   test('stalled primary leaves time for advertised alternate', () async {
     groups.alternate = true;
-    final first = media..wait = true;
-    expect(await calls.join('g'), isTrue);
+    final first = media
+      ..wait = true
+      ..closing = Completer<void>();
+    expect(await calls.join('g').timeout(const Duration(seconds: 2)), isTrue);
+    first.closing!.complete();
     expect(first.closed, isTrue);
     expect(media.endpoint?.path, '/realtime/v1/conference');
     first.hold.complete();

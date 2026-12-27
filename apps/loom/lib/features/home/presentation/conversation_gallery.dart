@@ -53,10 +53,12 @@ class _GalleryDraft {
 class _AttachmentGallery extends StatefulWidget {
   const _AttachmentGallery({
     required this.draft,
+    required this.recipient,
     required this.authorized,
     required this.send,
     required this.canShareAddress,
   });
+  final String recipient;
   final _GalleryDraft draft;
   final bool Function() authorized;
   final Future<bool> Function(_GalleryItem, String) send;
@@ -78,8 +80,6 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
   bool _multiSelect = false;
 
   _GalleryMediaFilter _mediaFilter = _GalleryMediaFilter.all;
-  _GalleryItem? _previewItem;
-  Future<File?>? _previewFile;
   final _edited = <String, File>{};
   int _page = 0, _generation = 0;
   String? _error;
@@ -295,15 +295,25 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
     if (mounted) Navigator.pop(context, 'queued');
   }
 
-  Future<void> _previewSelection() async {
+  Future<void> _previewSelection([_GalleryItem? focus]) async {
+    if (batch.sending || _previewing) return;
+    final added = focus != null && !batch.pending.containsKey(focus.id);
+    if (added && !batch.toggle(focus.id, focus)) {
+      _showLimitSnack();
+      return;
+    }
     final items = batch.pending.values.toList(growable: false);
     if (items.isEmpty || batch.sending || _previewing) return;
-    _previewing = true;
+    setState(() => _previewing = true);
     try {
-      final send = await Navigator.push<bool>(
+      final send = await Navigator.push<List<String>>(
         context,
         MaterialPageRoute(
           builder: (_) => _GallerySelectionPreview(
+            recipient: widget.recipient,
+            initial: focus == null
+                ? 0
+                : items.indexWhere((e) => e.id == focus.id),
             items: items,
             caption: widget.draft.caption,
             authorized: widget.authorized,
@@ -311,34 +321,41 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
           ),
         ),
       );
-      if (send == true && mounted && widget.authorized()) await _send();
+      if (!mounted) return;
+      if (send == null) {
+        if (added) batch.remove(focus.id);
+        return;
+      }
+      if (widget.authorized()) {
+        for (final item in items) {
+          if (!send.contains(item.id)) batch.remove(item.id);
+        }
+        await _send();
+      }
     } finally {
-      _previewing = false;
+      if (mounted) setState(() => _previewing = false);
     }
   }
 
-  void _openPreview(_GalleryItem item) {
-    if (batch.sending) return;
-    setState(() {
-      _previewItem = item;
-      _previewFile = item.resolve();
-    });
-  }
-
-  void _closePreview() {
-    if (!mounted) return;
-    setState(() {
-      _previewItem = null;
-      _previewFile = null;
-    });
-  }
-
   /// Swaps an edited file into the batch; returns the replacement item.
-  Future<_GalleryItem?> _replaceItemWithEdit(_GalleryItem item) async {
+  Future<_GalleryItem?> _replaceItemWithEdit(
+    _GalleryItem item, [
+    bool paint = false,
+  ]) async {
     if (batch.sending) return null;
     final source = await item.resolve();
     if (!mounted || source == null) return null;
-    final edited = await showLoomImageEditor(context, source: source);
+    final edited = item.kind == 'video' || paint
+        ? await Navigator.of(context).push<File>(
+            MaterialPageRoute(
+              builder: (_) => _MediaPreviewGuard(
+                child: item.kind == 'video'
+                    ? _TrimMovie(source)
+                    : _Markup(source),
+              ),
+            ),
+          )
+        : await showLoomImageEditor(context, source: source);
     if (!mounted || edited == null) return null;
     final replacement = _GalleryItem(
       id: item.id,
@@ -350,33 +367,6 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
       batch.replace(item.id, replacement);
     }
     return replacement;
-  }
-
-  /// Swaps the previewed item's backing file with the editor output. Pending
-  /// batch payloads are replaced in place so the selection order is kept.
-  Future<void> _editPreview(_GalleryItem item) async {
-    if (batch.sending) return;
-    final replacement = await _replaceItemWithEdit(item);
-    if (!mounted || replacement == null) return;
-    setState(() {
-      _previewItem = replacement;
-      _previewFile = replacement.resolve();
-    });
-  }
-
-  /// Confirm-send from the single preview: an isolated item is sent directly
-  /// (pops 'sent'); anything batch-related keeps the handed-off upload flow.
-  Future<void> _sendFromPreview(_GalleryItem item) async {
-    if (batch.sending || !widget.authorized()) return;
-    if (batch.pending.isNotEmpty) {
-      if (!batch.pending.containsKey(item.id) && !batch.toggle(item.id, item)) {
-        _showLimitSnack();
-        return;
-      }
-      await _send();
-      return;
-    }
-    if (batch.toggle(item.id, item)) await _send();
   }
 
   void _switchAlbum(AssetPathEntity album) {
@@ -452,93 +442,85 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
   @override
   Widget build(BuildContext context) {
     final selected = batch.pending.keys.toList();
-    final previewItem = _previewItem;
     return PopScope(
-      canPop: !batch.sending && previewItem == null,
-      onPopInvokedWithResult: (didPop, _) {
-        if (didPop || !mounted) return;
-        if (_previewItem != null) {
-          _closePreview();
-        }
-      },
+      canPop: !batch.sending,
       child: SizedBox.expand(
         child: SafeArea(
           top: false,
-          child: previewItem != null
-              ? _buildPreviewStage(previewItem)
-              : Column(
-                  children: [
-                    _buildHeader(),
-                    if (_permission == PermissionState.limited)
-                      TextButton.icon(
-                        onPressed: batch.sending
-                            ? null
-                            : () async {
-                                await PhotoManager.presentLimited(
-                                  type: RequestType.common,
-                                );
-                                if (mounted) await _loadLibrary();
-                              },
-                        icon: const Icon(LoomIcons.photo_library_outlined),
-                        label: Text(
-                          tr(
-                            context,
-                            'Manage selected-photo access',
-                            'مدیریت دسترسی عکس‌های انتخاب‌شده',
-                          ),
-                        ),
-                      ),
-                    if (_error != null || batch.error != null)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Text(
-                          tr(
-                            context,
-                            'Some items are unavailable or were not sent. Your remaining selection is kept.',
-                            'بعضی موارد در دسترس نیستند یا ارسال نشدند؛ انتخاب‌های باقی‌مانده حفظ شده‌اند.',
-                          ),
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(color: context.loom.critical),
-                        ),
-                      ),
-                    if (MediaQuery.viewInsetsOf(context).bottom == 0)
-                      _buildMediaFilters(),
-                    Expanded(
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          _buildGrid(selected),
-                          if (selected.isEmpty &&
-                              MediaQuery.viewInsetsOf(context).bottom == 0)
-                            Positioned(
-                              left: 0,
-                              right: 0,
-                              bottom: 0,
-                              child: _buildActionRow(),
-                            ),
-                        ],
-                      ),
+          child: Column(
+            children: [
+              _buildHeader(),
+              if (_permission == PermissionState.limited)
+                TextButton.icon(
+                  onPressed: batch.sending
+                      ? null
+                      : () async {
+                          await PhotoManager.presentLimited(
+                            type: RequestType.common,
+                          );
+                          if (mounted) await _loadLibrary();
+                        },
+                  icon: const Icon(LoomIcons.photo_library_outlined),
+                  label: Text(
+                    tr(
+                      context,
+                      'Manage selected-photo access',
+                      'مدیریت دسترسی عکس‌های انتخاب‌شده',
                     ),
-                    if (selected.isNotEmpty) _buildTray(selected),
-                    if (batch.sending)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        child: Column(
-                          children: [
-                            LinearProgressIndicator(
-                              value: batch.total == 0
-                                  ? null
-                                  : batch.completed / batch.total,
-                            ),
-                            Text('${batch.completed} / ${batch.total}'),
-                          ],
-                        ),
+                  ),
+                ),
+              if (_error != null || batch.error != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    tr(
+                      context,
+                      'Some items are unavailable or were not sent. Your remaining selection is kept.',
+                      'بعضی موارد در دسترس نیستند یا ارسال نشدند؛ انتخاب‌های باقی‌مانده حفظ شده‌اند.',
+                    ),
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: context.loom.critical,
+                    ),
+                  ),
+                ),
+              if (MediaQuery.viewInsetsOf(context).bottom == 0)
+                _buildMediaFilters(),
+              Expanded(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    _buildGrid(selected),
+                    if (selected.isEmpty &&
+                        MediaQuery.viewInsetsOf(context).bottom == 0)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: _buildActionRow(),
                       ),
                   ],
                 ),
+              ),
+              if (selected.isNotEmpty) _buildTray(selected),
+              if (batch.sending)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: Column(
+                    children: [
+                      LinearProgressIndicator(
+                        value: batch.total == 0
+                            ? null
+                            : batch.completed / batch.total,
+                      ),
+                      Text('${batch.completed} / ${batch.total}'),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -651,9 +633,9 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
   Widget _buildActionRow() {
     final tools = _actionTiles();
     return SizedBox(
-      height: 78,
+      height: 66,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         child: LoomGlassSurface(
           radius: 34,
           liveBackdrop: true,
@@ -669,10 +651,10 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
               child: SingleChildScrollView(
                 key: const PageStorageKey('attachment-tools'),
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.all(5),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Row(
                   children: [
-                    for (final tile in tools) SizedBox(width: 76, child: tile),
+                    for (final tile in tools) SizedBox(width: 69, child: tile),
                   ],
                 ),
               ),
@@ -866,34 +848,47 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
                   ),
                 ),
               SliverGrid(
-                delegate: SliverChildBuilderDelegate((context, index) {
-                  final asset = visibleAssets[index];
-                  return _GalleryThumb(
-                    key: ValueKey(asset.id),
-                    asset: asset,
-                    file: _edited[asset.id],
-                    number: selected.indexOf(asset.id) + 1,
-                    multiSelect: _multiSelect || selected.isNotEmpty,
-                    enabled: !batch.sending,
-                    onTap: () {
-                      final item = _GalleryItem(
-                        id: asset.id,
-                        asset: asset,
-                        kind: asset.type == AssetType.video ? 'video' : 'image',
-                        file: _edited[asset.id],
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) {
+                    if (Platform.isAndroid && index == 0)
+                      return _CameraTile(
+                        active: !_previewing && !batch.sending,
                       );
-                      _toggle(item);
-                    },
-                    onLongPress: () => _openPreview(
-                      _GalleryItem(
-                        id: asset.id,
-                        asset: asset,
-                        kind: asset.type == AssetType.video ? 'video' : 'image',
-                        file: _edited[asset.id],
+                    final asset =
+                        visibleAssets[index - (Platform.isAndroid ? 1 : 0)];
+                    return _GalleryThumb(
+                      key: ValueKey(asset.id),
+                      asset: asset,
+                      file: _edited[asset.id],
+                      number: selected.indexOf(asset.id) + 1,
+                      multiSelect: _multiSelect,
+                      enabled: !batch.sending,
+                      onTap: () {
+                        final item = _GalleryItem(
+                          id: asset.id,
+                          asset: asset,
+                          kind: asset.type == AssetType.video
+                              ? 'video'
+                              : 'image',
+                          file: _edited[asset.id],
+                        );
+                        _toggle(item);
+                      },
+                      onLongPress: () => _previewSelection(
+                        _GalleryItem(
+                          id: asset.id,
+                          asset: asset,
+                          kind: asset.type == AssetType.video
+                              ? 'video'
+                              : 'image',
+                          file: _edited[asset.id],
+                        ),
                       ),
-                    ),
-                  );
-                }, childCount: visibleAssets.length),
+                    );
+                  },
+                  childCount:
+                      visibleAssets.length + (Platform.isAndroid ? 1 : 0),
+                ),
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: columns,
                   crossAxisSpacing: 4,
@@ -1014,247 +1009,6 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
     dark: false,
     enabled: !batch.sending,
   );
-
-  /// Full-bleed single-asset stage shown in place of the grid. The pop
-  /// contract stays intact: confirm-send pops 'sent'/'queued' via the same
-  /// send flows, back returns to the grid, and dismissing pops null.
-  Widget _buildPreviewStage(_GalleryItem item) {
-    final isVideo = item.kind == 'video';
-    final reduceMotion = LoomAccessibility.fromContext(context).reduceMotion;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: reduceMotion ? Duration.zero : LoomMotion.fast,
-      curve: LoomMotion.standard,
-      builder: (context, t, child) => Opacity(opacity: t, child: child),
-      child: ColoredBox(
-        color: Colors.black,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
-              child: Row(
-                children: [
-                  IconButton(
-                    tooltip: tr(context, 'Back', 'بازگشت'),
-                    onPressed: _closePreview,
-                    icon: const Icon(
-                      LoomIcons.arrow_back_rounded,
-                      color: Colors.white,
-                    ),
-                  ),
-                  Expanded(
-                    child: Text(
-                      widget.draft.documents.contains(item.id)
-                          ? tr(context, 'Original file', 'فایل اصلی')
-                          : tr(context, 'Preview', 'پیش‌نمایش'),
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: batch.sending
-                        ? null
-                        : () => setState(() => batch.toggle(item.id, item)),
-                    tooltip: tr(context, 'Select', 'انتخاب'),
-                    icon: Icon(
-                      batch.pending.containsKey(item.id)
-                          ? LoomIcons.check
-                          : LoomIcons.add_rounded,
-                      color: Colors.white,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 6,
-                  vertical: 10,
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      FutureBuilder<File?>(
-                        future: _previewFile,
-                        builder: (context, snapshot) {
-                          if (snapshot.connectionState !=
-                              ConnectionState.done) {
-                            return const Center(
-                              child: CircularProgressIndicator(),
-                            );
-                          }
-                          final file = snapshot.data;
-                          if (file == null || snapshot.hasError) {
-                            return Center(
-                              child: Text(
-                                tr(
-                                  context,
-                                  'This item is unavailable.',
-                                  'این مورد در دسترس نیست.',
-                                ),
-                                style: TextStyle(
-                                  color: context.loom.textSecondary,
-                                ),
-                              ),
-                            );
-                          }
-                          if (isVideo) {
-                            return Center(
-                              child: _LocalVideoPreview(
-                                key: ValueKey(file.path),
-                                file: file,
-                                active: true,
-                              ),
-                            );
-                          }
-                          return InteractiveViewer(
-                            maxScale: 4,
-                            child: Center(
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(20),
-                                child: Image.file(
-                                  file,
-                                  fit: BoxFit.contain,
-                                  cacheWidth: 1080,
-                                  errorBuilder: (_, _, _) => Icon(
-                                    LoomIcons.broken_image_outlined,
-                                    color: context.loom.textSecondary,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                      if (isVideo && item.asset != null)
-                        PositionedDirectional(
-                          bottom: 8,
-                          end: 8,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.black54,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              mediaTime(
-                                Duration(seconds: item.asset!.duration),
-                              ),
-                              textDirection: TextDirection.ltr,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _CaptionComposer(
-                      controller: widget.draft.caption,
-                      dark: true,
-                      enabled: !batch.sending,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-              child: Row(
-                children: [
-                  const Spacer(),
-                  if (!isVideo)
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: Colors.white12,
-                        borderRadius: BorderRadius.circular(26),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton.filledTonal(
-                            tooltip: widget.draft.documents.contains(item.id)
-                                ? tr(
-                                    context,
-                                    'Send as photo',
-                                    'ارسال به‌صورت عکس',
-                                  )
-                                : tr(
-                                    context,
-                                    'Send as original file',
-                                    'ارسال فایل با کیفیت اصلی',
-                                  ),
-                            onPressed: batch.sending
-                                ? null
-                                : () => setState(() {
-                                    final docs = widget.draft.documents;
-                                    if (!docs.remove(item.id)) {
-                                      docs.add(item.id);
-                                    }
-                                  }),
-                            icon: Icon(
-                              LoomIcons.insert_drive_file_outlined,
-                              color: widget.draft.documents.contains(item.id)
-                                  ? context.loom.primary
-                                  : Colors.white,
-                            ),
-                          ),
-                          IconButton.filledTonal(
-                            style: IconButton.styleFrom(
-                              backgroundColor: context.loom.primary.withValues(
-                                alpha: .13,
-                              ),
-                            ),
-                            tooltip: tr(context, 'Edit', 'ویرایش'),
-                            onPressed: batch.sending
-                                ? null
-                                : () => unawaited(_editPreview(item)),
-                            icon: const Icon(
-                              LoomIcons.edit_outlined,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  const Spacer(),
-                  const SizedBox(width: 8),
-                  _GallerySendFab(
-                    count:
-                        batch.pending.length +
-                        (batch.pending.containsKey(item.id) ? 0 : 1),
-                    busy: batch.sending,
-                    enabled: !batch.sending,
-                    onTap: () => unawaited(_sendFromPreview(item)),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 /// Compact horizontal shortcut that keeps more of the gallery visible.
@@ -1939,7 +1693,28 @@ class _OutgoingMediaState extends State<_OutgoingMedia> {
                               child: Icon(
                                 visual
                                     ? LoomIcons.videocam_outlined
+                                    : item.kind == 'audio'
+                                    ? LoomIcons.music_note_outlined
                                     : LoomIcons.attachment,
+                              ),
+                            ),
+                          ),
+                        if (!visual)
+                          PositionedDirectional(
+                            end: 13,
+                            top: 18,
+                            child: Semantics(
+                              label: label,
+                              child: SizedBox.square(
+                                dimension: 21,
+                                child: retry != null
+                                    ? const Icon(Icons.refresh, size: 20)
+                                    : reduce
+                                    ? const Icon(Icons.schedule, size: 20)
+                                    : CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: context.loom.primary,
+                                      ),
                               ),
                             ),
                           ),
@@ -1960,7 +1735,7 @@ class _OutgoingMediaState extends State<_OutgoingMedia> {
                               ),
                             ),
                           ),
-                        if (retry != null)
+                        if (visual && retry != null)
                           const Align(
                             alignment: Alignment.center,
                             child: CircleAvatar(
@@ -1970,33 +1745,34 @@ class _OutgoingMediaState extends State<_OutgoingMedia> {
                       ],
                     ),
                   ),
-                  if (retry == null && !reduce)
+                  if (visual && retry == null && !reduce)
                     LinearProgressIndicator(
                       minHeight: 2,
                       color: context.loom.primary,
                     ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 7,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            widget.caption,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
+                  if (visual || widget.caption.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              widget.caption,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
-                        ),
-                        Text(
-                          label,
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(color: context.loom.primary),
-                        ),
-                      ],
+                          Text(
+                            label,
+                            style: Theme.of(context).textTheme.labelSmall
+                                ?.copyWith(color: context.loom.primary),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),

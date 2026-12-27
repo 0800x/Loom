@@ -53,7 +53,13 @@ class LoomAppearancePreferencesStore {
           .firstOrNull;
       final language = data['language'];
       final languagePreference = switch (language) {
-        'en' || 'fa' => language as String,
+        'en' ||
+        'fa' ||
+        'ar' ||
+        'ko_KR' ||
+        'ko_KP' ||
+        'zh' ||
+        'ru' => language as String,
         'sys' => 'sys',
         // Legacy installs saved a concrete locale; keep honouring it.
         Object? _ => null,

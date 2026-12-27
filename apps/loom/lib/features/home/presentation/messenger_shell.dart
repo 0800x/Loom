@@ -91,6 +91,7 @@ part 'conversation_voice.dart';
 part 'conversation_recording.dart';
 part 'conversation_gallery.dart';
 part 'conversation_gallery_preview.dart';
+part 'media_tools.dart';
 part 'conversation_shared_media.dart';
 part 'conversation_settings_screen.dart';
 

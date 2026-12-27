@@ -83,6 +83,7 @@ class MainActivity : AudioServiceActivity() {
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "loom/health").setMethodCallHandler { call, result ->
             when (call.method) {
+                "cameraGranted" -> result.success(checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
                 "fault" -> {
                     val code = call.arguments as? Int
                     if (code != null && code in 0..7) health.edit().putInt("lastFault", code).apply()

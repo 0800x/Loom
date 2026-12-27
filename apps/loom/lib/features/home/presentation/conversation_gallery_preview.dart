@@ -7,17 +7,21 @@ part of 'messenger_shell.dart';
 class _GallerySelectionPreview extends StatefulWidget {
   const _GallerySelectionPreview({
     required this.items,
+    required this.initial,
+    required this.recipient,
     required this.caption,
     required this.authorized,
     required this.onEdit,
   });
+  final int initial;
+  final String recipient;
   final List<_GalleryItem> items;
   final TextEditingController caption;
   final bool Function() authorized;
 
   /// Swaps an edited file into the batch; the preview rebuilds with the
   /// replacement item. Null keeps the item unchanged.
-  final Future<_GalleryItem?> Function(_GalleryItem) onEdit;
+  final Future<_GalleryItem?> Function(_GalleryItem, bool) onEdit;
   @override
   State<_GallerySelectionPreview> createState() =>
       _GallerySelectionPreviewState();
@@ -26,14 +30,16 @@ class _GallerySelectionPreview extends StatefulWidget {
 class _GallerySelectionPreviewState extends State<_GallerySelectionPreview> {
   final _files = <int, Future<File?>>{};
   late List<_GalleryItem> _items;
-  int _page = 0;
+  late int _page;
   bool _editing = false;
-  final _pageController = PageController();
+  late final PageController _pageController;
 
   @override
   void initState() {
     super.initState();
     _items = widget.items;
+    _page = widget.initial;
+    _pageController = PageController(initialPage: _page);
     LoomAppLock.instance.addListener(_locked);
   }
 
@@ -41,7 +47,8 @@ class _GallerySelectionPreviewState extends State<_GallerySelectionPreview> {
     if (LoomAppLock.instance.locked) {
       PaintingBinding.instance.imageCache.clear();
       PaintingBinding.instance.imageCache.clearLiveImages();
-      if (mounted) Navigator.pop(context);
+      if (mounted && ModalRoute.of(context)?.isCurrent == true)
+        Navigator.pop(context);
     }
   }
 
@@ -63,13 +70,13 @@ class _GallerySelectionPreviewState extends State<_GallerySelectionPreview> {
     });
   }
 
-  Future<void> _editCurrent() async {
+  Future<void> _editCurrent([bool paint = false]) async {
     if (_editing) return;
     final item = _items[_page.clamp(0, _items.length - 1)];
-    if (item.kind == 'video') return;
+
     setState(() => _editing = true);
     try {
-      final replacement = await widget.onEdit(item);
+      final replacement = await widget.onEdit(item, paint);
       if (replacement == null || !mounted) return;
       setState(() {
         _items = [
@@ -110,11 +117,18 @@ class _GallerySelectionPreviewState extends State<_GallerySelectionPreview> {
                   IconButton(
                     tooltip: tr(context, 'Close', 'بستن'),
                     onPressed: () => Navigator.pop(context),
-                    icon: const Icon(LoomIcons.close, color: Colors.white),
+                    icon: const Icon(
+                      Icons.arrow_back_rounded,
+                      color: Colors.white,
+                    ),
                   ),
                   Expanded(
                     child: Text(
-                      '${_page + 1} / ${_items.length}',
+                      _items.length == 1
+                          ? widget.recipient
+                          : '${_page + 1} / ${_items.length}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: Colors.white,
@@ -130,7 +144,7 @@ class _GallerySelectionPreviewState extends State<_GallerySelectionPreview> {
                     ),
                     onPressed: _removeCurrent,
                     icon: const Icon(
-                      LoomIcons.delete_outline,
+                      Icons.check_circle_outline,
                       color: Colors.white,
                     ),
                   ),
@@ -140,6 +154,7 @@ class _GallerySelectionPreviewState extends State<_GallerySelectionPreview> {
             Expanded(
               child: PageView.builder(
                 controller: _pageController,
+                onPageChanged: (v) => setState(() => _page = v),
                 itemCount: _items.length,
                 itemBuilder: (context, index) {
                   final item = _items[index];
@@ -167,11 +182,11 @@ class _GallerySelectionPreviewState extends State<_GallerySelectionPreview> {
                       }
                       return Padding(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 8,
+                          horizontal: 0,
+                          vertical: 0,
                         ),
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.zero,
                           child: item.kind == 'video'
                               ? _LocalVideoPreview(
                                   key: ValueKey(file.path),
@@ -238,8 +253,11 @@ class _GallerySelectionPreviewState extends State<_GallerySelectionPreview> {
                           Expanded(
                             child: LoomComposerKeyboard(
                               controller: widget.caption,
-                              enabled: widget.authorized(),
-                              onSend: () => Navigator.pop(context, true),
+                              enabled: widget.authorized() && !_editing,
+                              onSend: () => Navigator.pop(
+                                context,
+                                _items.map((e) => e.id).toList(),
+                              ),
                               child: _CaptionComposer(
                                 controller: widget.caption,
                                 dark: true,
@@ -255,18 +273,69 @@ class _GallerySelectionPreviewState extends State<_GallerySelectionPreview> {
                       child: Row(
                         children: [
                           const Spacer(),
-                          if (item.kind != 'video')
-                            FilledButton.tonalIcon(
-                              onPressed: _editing ? null : _editCurrent,
-                              icon: const Icon(LoomIcons.tune_rounded),
-                              label: Text(tr(context, 'Edit', 'ویرایش')),
+                          Flexible(
+                            flex: 5,
+                            child: LoomGlassSurface(
+                              radius: 32,
+                              liveBackdrop: true,
+                              tint: Colors.white12,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (item.kind != 'video') ...[
+                                    IconButton(
+                                      tooltip: tr(
+                                        context,
+                                        'Crop and filters',
+                                        'برش و فیلتر',
+                                      ),
+                                      color: Colors.white,
+                                      onPressed: _editing ? null : _editCurrent,
+                                      icon: const Icon(Icons.crop_rotate),
+                                    ),
+                                    IconButton(
+                                      tooltip: tr(
+                                        context,
+                                        'Draw and add text',
+                                        'نقاشی و متن',
+                                      ),
+                                      color: Colors.white,
+                                      onPressed: _editing
+                                          ? null
+                                          : () => _editCurrent(true),
+                                      icon: const Icon(Icons.brush_outlined),
+                                    ),
+                                  ] else if (Platform.isAndroid)
+                                    IconButton(
+                                      tooltip: tr(
+                                        context,
+                                        'Trim and sound',
+                                        'برش و صدا',
+                                      ),
+                                      color: Colors.white,
+                                      onPressed: _editing ? null : _editCurrent,
+                                      icon: const Icon(Icons.content_cut),
+                                    ),
+                                  if (item.kind != 'video')
+                                    IconButton(
+                                      tooltip: tr(context, 'Adjust', 'تنظیم'),
+                                      color: Colors.white,
+                                      onPressed: _editing ? null : _editCurrent,
+                                      icon: const Icon(Icons.tune),
+                                    ),
+                                ],
+                              ),
                             ),
+                          ),
                           const Spacer(),
                           _GallerySendFab(
                             count: _items.length,
                             busy: _editing,
                             enabled: widget.authorized() && !_editing,
-                            onTap: () => Navigator.pop(context, true),
+                            onTap: () => Navigator.pop(
+                              context,
+                              _items.map((e) => e.id).toList(),
+                            ),
                           ),
                         ],
                       ),

@@ -112,6 +112,10 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
         uncryptedMagicBytes: '',
         discardFrameWhenCryptorNotReady: true,
       );
+      if (_closed || generation != _generation) {
+        await keys.keyProvider.dispose();
+        throw StateError('Call closed');
+      }
       _keys = keys;
       // The provider owns and clears its copy. A failed route must not
       // mutate the admitted key needed for the same-node fallback.
@@ -183,7 +187,9 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
       // Output routing is optional; unsupported desktop speakerphone methods
       // must never tear down an otherwise encrypted, authorized connection.
       try {
-        await speakerphone(true);
+        await speakerphone(true).timeout(const Duration(seconds: 2));
+      } on TimeoutException {
+        _audioRouteAvailable = false;
       } on MissingPluginException {
         _audioRouteAvailable = false;
       } on PlatformException {
@@ -192,13 +198,9 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
       notifyListeners();
     } catch (error) {
       final joined = receivedJoin;
-      try {
-        await close();
-      } catch (_) {
-        // Preserve the original connect error even if native teardown fails.
-      } finally {
-        await _destroyKeys();
-      }
+      // close detaches listeners and invalidates the generation synchronously.
+      // Native disconnect can wait on the very socket that just failed.
+      unawaited(close().catchError((Object _) {}));
       if (error is lk.MediaConnectException) {
         throw StateError('Media transport failed');
       }

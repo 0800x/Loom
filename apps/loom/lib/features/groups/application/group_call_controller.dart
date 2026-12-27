@@ -225,7 +225,7 @@ class LoomGroupCallController extends ChangeNotifier {
       });
       // Both paths share the same admission and deadline. Never retry
       // an authorization, encryption or ICE rejection on a different path.
-      stage = 'media_setup';
+      stage = 'media_connect';
       final elapsed = Stopwatch()..start();
       for (final uri in routes) {
         _guard(generation);
@@ -284,12 +284,10 @@ class LoomGroupCallController extends ChangeNotifier {
             rethrow;
           }
           next.removeListener(_mediaChanged);
-          await next.close().timeout(
-            const Duration(seconds: 2),
-            onTimeout: () => throw StateError('Media setup timed out'),
-          );
-          _guard(generation);
           media = null;
+          // The old instance is invalidated before starting a fresh route.
+          unawaited(next.close().catchError((Object _) {}));
+          _guard(generation);
         }
       }
       _guard(generation);

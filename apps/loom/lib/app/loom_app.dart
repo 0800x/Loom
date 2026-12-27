@@ -289,6 +289,8 @@ class _LoomAppState extends State<LoomApp> with SingleTickerProviderStateMixin {
     _mutateWithThemeTransition(
       () => localePreference = value.languageCode == _systemLocaleCode
           ? 'sys'
+          : value.languageCode == 'ko'
+          ? (value.countryCode == 'KP' ? 'ko_KP' : 'ko_KR')
           : value.languageCode,
     );
     _saveAppearance();
@@ -773,21 +775,18 @@ class _LoomAppState extends State<LoomApp> with SingleTickerProviderStateMixin {
 
   static const _systemLocaleCode = 'sys';
 
-  /// The concrete locale rendered by MaterialApp, resolved from the
-  /// preference: explicit choices win, otherwise follow the OS (fa→fa,
-  /// everything else→en). Recomputed on every build so a mid-session OS
-  /// language change is picked up on the next theme pass.
   Locale get _resolvedLocale {
-    switch (localePreference) {
-      case 'fa':
-        return const Locale('fa');
-      case 'en':
-        return const Locale('en');
-    }
     final system = WidgetsBinding.instance.platformDispatcher.locale;
-    return system.languageCode == 'fa'
-        ? const Locale('fa')
-        : const Locale('en');
+    final code = localePreference == 'sys'
+        ? system.languageCode
+        : localePreference;
+    return switch (code) {
+      'ko_KP' => const Locale('ko', 'KP'),
+      'ko_KR' => const Locale('ko', 'KR'),
+      'ko' => Locale('ko', system.countryCode == 'KP' ? 'KP' : 'KR'),
+      'fa' || 'ar' || 'zh' || 'ru' => Locale(code),
+      _ => const Locale('en'),
+    };
   }
 
   String? get _localeFontFamily =>
@@ -1016,7 +1015,15 @@ class _LoomAppState extends State<LoomApp> with SingleTickerProviderStateMixin {
                           GlobalWidgetsLocalizations.delegate,
                           GlobalCupertinoLocalizations.delegate,
                         ],
-                        supportedLocales: const [Locale('en'), Locale('fa')],
+                        supportedLocales: const [
+                          Locale('en'),
+                          Locale('fa'),
+                          Locale('ar'),
+                          Locale('ko', 'KR'),
+                          Locale('ko', 'KP'),
+                          Locale('ru'),
+                          Locale('zh'),
+                        ],
                         initialRoute: '/',
                         routes: <String, WidgetBuilder>{
                           '/': (_) => LoomStartupGate(

@@ -91,7 +91,7 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel> {
     children: [
       const RepaintBoundary(child: _PreviewCard()),
       const SizedBox(height: 8),
-      const _MessageMetrics(),
+      _MessageMetrics(key: ValueKey(_reset)),
       const SizedBox(height: LoomSpacing.xs),
       Text(
         tr(
@@ -104,6 +104,7 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel> {
     ],
   );
 
+  int _reset = 0;
   Widget _themeCards(BuildContext context) {
     const modes = LoomThemeMode.values;
     return Row(
@@ -128,45 +129,57 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel> {
     LoomAppearanceScope? appearance,
   ) {
     final p = context.loom;
-    return Wrap(
-      spacing: LoomSpacing.xs,
-      runSpacing: LoomSpacing.xs,
-      children: [
-        for (final option in <(int?, String)>[
-          (null, tr(context, 'Default', 'پیش‌فرض')),
-          (0xFF3B82F6, tr(context, 'Blue', 'آبی')),
-          (0xFF8B5CF6, tr(context, 'Purple', 'بنفش')),
-          (0xFF14B8A6, tr(context, 'Teal', 'سبزآبی')),
-          (0xFFEC4899, tr(context, 'Pink', 'صورتی')),
-          (0xFFF59E0B, tr(context, 'Amber', 'کهربایی')),
-          (0xFF0066FF, tr(context, 'Azure', 'لاجوردی')),
-          (0xFF0284C7, tr(context, 'Sky', 'آسمانی')),
-          (0xFF0891B2, tr(context, 'Cyan', 'فیروزه‌ای')),
-          (0xFF4F46E5, tr(context, 'Indigo', 'نیلی')),
-          (0xFF6D28D9, tr(context, 'Iris', 'زنبقی')),
-          (0xFFA855F7, tr(context, 'Orchid', 'ارغوانی')),
-          (0xFFC026D3, tr(context, 'Magenta', 'سرخابی')),
-          (0xFFE11D48, tr(context, 'Rose', 'گل‌سرخی')),
-          (0xFFDC2626, tr(context, 'Ruby', 'یاقوتی')),
-          (0xFFF97316, tr(context, 'Orange', 'نارنجی')),
-          (0xFFD97706, tr(context, 'Copper', 'مسی')),
-          (0xFFA16207, tr(context, 'Gold', 'طلایی')),
-          (0xFF65A30D, tr(context, 'Lime', 'لیمویی')),
-          (0xFF16A34A, tr(context, 'Leaf', 'سبز')),
-          (0xFF059669, tr(context, 'Emerald', 'زمردی')),
-          (0xFF0F766E, tr(context, 'Jade', 'یشمی')),
-          (0xFF64748B, tr(context, 'Slate', 'سربی')),
-          (0xFF78716C, tr(context, 'Stone', 'سنگی')),
-        ])
-          _AccentSwatch(
-            label: option.$2,
-            color: option.$1 == null ? p.primary : Color(option.$1!),
-            selected: appearance?.accent == option.$1,
-            onTap: appearance?.onAccentChanged == null
-                ? null
-                : () => appearance!.onAccentChanged!(option.$1),
-          ),
-      ],
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        spacing: LoomSpacing.xs,
+        children: [
+          for (final option in <(int?, String)>[
+            (null, tr(context, 'Default', 'پیش‌فرض')),
+            (0xFFA24932, tr(context, 'Clay', 'سفال')),
+            (0xFF72C1FA, tr(context, 'Sky', 'آسمان')),
+            (0xFFB3EC65, tr(context, 'Lime', 'لیمویی')),
+            (0xFF8DEAFE, tr(context, 'Ice', 'یخ')),
+            (0xFFAD295C, tr(context, 'Berry', 'تمشک')),
+            (0xFF9FCE9A, tr(context, 'Sage', 'مریم‌گلی')),
+            (0xFF3651AC, tr(context, 'Ink', 'جوهر')),
+            (0xFFFFA56B, tr(context, 'Copper', 'مس')),
+            (0xFFDB92EC, tr(context, 'Orchid', 'ارکیده')),
+            (0xFF007B83, tr(context, 'Lagoon', 'تالاب')),
+            (0xFF3B82F6, tr(context, 'Blue', 'آبی')),
+            (0xFF8B5CF6, tr(context, 'Purple', 'بنفش')),
+            (0xFF14B8A6, tr(context, 'Teal', 'سبزآبی')),
+            (0xFFEC4899, tr(context, 'Pink', 'صورتی')),
+            (0xFFF59E0B, tr(context, 'Amber', 'کهربایی')),
+            (0xFF0066FF, tr(context, 'Azure', 'لاجوردی')),
+            (0xFF0284C7, tr(context, 'Sky', 'آسمانی')),
+            (0xFF0891B2, tr(context, 'Cyan', 'فیروزه‌ای')),
+            (0xFF4F46E5, tr(context, 'Indigo', 'نیلی')),
+            (0xFF6D28D9, tr(context, 'Iris', 'زنبقی')),
+            (0xFFA855F7, tr(context, 'Orchid', 'ارغوانی')),
+            (0xFFC026D3, tr(context, 'Magenta', 'سرخابی')),
+            (0xFFE11D48, tr(context, 'Rose', 'گل‌سرخی')),
+            (0xFFDC2626, tr(context, 'Ruby', 'یاقوتی')),
+            (0xFFF97316, tr(context, 'Orange', 'نارنجی')),
+            (0xFFD97706, tr(context, 'Copper', 'مسی')),
+            (0xFFA16207, tr(context, 'Gold', 'طلایی')),
+            (0xFF65A30D, tr(context, 'Lime', 'لیمویی')),
+            (0xFF16A34A, tr(context, 'Leaf', 'سبز')),
+            (0xFF059669, tr(context, 'Emerald', 'زمردی')),
+            (0xFF0F766E, tr(context, 'Jade', 'یشمی')),
+            (0xFF64748B, tr(context, 'Slate', 'سربی')),
+            (0xFF78716C, tr(context, 'Stone', 'سنگی')),
+          ])
+            _AccentSwatch(
+              label: option.$2,
+              color: option.$1 == null ? p.primary : Color(option.$1!),
+              selected: appearance?.accent == option.$1,
+              onTap: appearance?.onAccentChanged == null
+                  ? null
+                  : () => appearance!.onAccentChanged!(option.$1),
+            ),
+        ],
+      ),
     );
   }
 
@@ -175,45 +188,110 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel> {
     final appearance = LoomAppearanceScope.maybeOf(context);
     final sections = <Widget>[
       _previewColumn(context),
+      Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: TextButton.icon(
+          icon: const Icon(Icons.restore_rounded),
+          label: Text(tr(context, 'Reset appearance', 'بازنشانی ظاهر')),
+          onPressed: () {
+            widget.onThemeChanged(LoomThemeMode.dark);
+            widget.onQualityChanged(LoomGlassQuality.high);
+            appearance?.onAccentChanged?.call(null);
+            appearance?.onMetrics?.call(16, 20);
+            appearance?.onChatDensityChanged?.call(LoomChatDensity.comfortable);
+            appearance?.onMotionChanged?.call(LoomMotionPreference.system);
+            setState(() => _reset++);
+          },
+        ),
+      ),
+
       _section(context, tr(context, 'Theme', 'تم'), _themeCards(context)),
       _section(
         context,
         tr(context, 'Colour themes', 'تم‌های رنگی'),
         Align(
           alignment: AlignmentDirectional.centerStart,
-          child: Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final preset in [
-                (tr(context, 'Iris', 'زنبق'), LoomThemeMode.light, 0xFF7351C9),
-                (tr(context, 'Tide', 'موج'), LoomThemeMode.dark, 0xFF46D7CB),
-                (
-                  tr(context, 'Cherry', 'گیلاس'),
-                  LoomThemeMode.light,
-                  0xFFB32A58,
-                ),
-                (tr(context, 'Ember', 'اخگر'), LoomThemeMode.oled, 0xFFFFA369),
-                (tr(context, 'Moss', 'خزه'), LoomThemeMode.light, 0xFF367A48),
-                (tr(context, 'Polar', 'قطبی'), LoomThemeMode.oled, 0xFF82BAFF),
-                (tr(context, 'Plum', 'آلو'), LoomThemeMode.dark, 0xFFE6A5FF),
-                (tr(context, 'Honey', 'عسل'), LoomThemeMode.dark, 0xFFEAC064),
-              ])
-                _ColourPreview(
-                  name: preset.$1,
-                  mode: preset.$2,
-                  accent: Color(preset.$3),
-                  selected:
-                      widget.mode == preset.$2 &&
-                      appearance?.accent == preset.$3,
-                  onTap: appearance?.onAccentChanged == null
-                      ? null
-                      : () {
-                          widget.onThemeChanged(preset.$2);
-                          appearance!.onAccentChanged!(preset.$3);
-                        },
-                ),
-            ],
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              spacing: 6,
+              children: [
+                for (final preset in [
+                  (
+                    tr(context, 'Clay', 'سفال'),
+                    LoomThemeMode.light,
+                    0xFFA24932,
+                  ),
+                  (tr(context, 'Sky', 'آسمان'), LoomThemeMode.dark, 0xFF72C1FA),
+                  (
+                    tr(context, 'Lime', 'لیمویی'),
+                    LoomThemeMode.oled,
+                    0xFFB3EC65,
+                  ),
+                  (tr(context, 'Ice', 'یخ'), LoomThemeMode.oled, 0xFF8DEAFE),
+                  (
+                    tr(context, 'Berry', 'تمشک'),
+                    LoomThemeMode.light,
+                    0xFFAD295C,
+                  ),
+                  (
+                    tr(context, 'Sage', 'مریم‌گلی'),
+                    LoomThemeMode.dark,
+                    0xFF9FCE9A,
+                  ),
+                  (tr(context, 'Ink', 'جوهر'), LoomThemeMode.light, 0xFF3651AC),
+                  (tr(context, 'Copper', 'مس'), LoomThemeMode.oled, 0xFFFFA56B),
+                  (
+                    tr(context, 'Orchid', 'ارکیده'),
+                    LoomThemeMode.dark,
+                    0xFFDB92EC,
+                  ),
+                  (
+                    tr(context, 'Lagoon', 'تالاب'),
+                    LoomThemeMode.light,
+                    0xFF007B83,
+                  ),
+                  (
+                    tr(context, 'Iris', 'زنبق'),
+                    LoomThemeMode.light,
+                    0xFF7351C9,
+                  ),
+                  (tr(context, 'Tide', 'موج'), LoomThemeMode.dark, 0xFF46D7CB),
+                  (
+                    tr(context, 'Cherry', 'گیلاس'),
+                    LoomThemeMode.light,
+                    0xFFB32A58,
+                  ),
+                  (
+                    tr(context, 'Ember', 'اخگر'),
+                    LoomThemeMode.oled,
+                    0xFFFFA369,
+                  ),
+                  (tr(context, 'Moss', 'خزه'), LoomThemeMode.light, 0xFF367A48),
+                  (
+                    tr(context, 'Polar', 'قطبی'),
+                    LoomThemeMode.oled,
+                    0xFF82BAFF,
+                  ),
+                  (tr(context, 'Plum', 'آلو'), LoomThemeMode.dark, 0xFFE6A5FF),
+                  (tr(context, 'Honey', 'عسل'), LoomThemeMode.dark, 0xFFEAC064),
+                ])
+                  _ColourPreview(
+                    name: preset.$1,
+                    mode: preset.$2,
+                    accent: Color(preset.$3),
+                    selected:
+                        widget.mode == preset.$2 &&
+                        appearance?.accent == preset.$3,
+                    onTap: appearance?.onAccentChanged == null
+                        ? null
+                        : () {
+                            widget.onThemeChanged(preset.$2);
+                            appearance!.onAccentChanged!(preset.$3);
+                          },
+                  ),
+              ],
+            ),
           ),
         ),
         detail: tr(
@@ -497,7 +575,7 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel> {
 
 /// Header + framed live wallpaper preview with rounded 20 corners.
 class _MessageMetrics extends StatefulWidget {
-  const _MessageMetrics();
+  const _MessageMetrics({super.key});
   @override
   State<_MessageMetrics> createState() => _MessageMetricsState();
 }

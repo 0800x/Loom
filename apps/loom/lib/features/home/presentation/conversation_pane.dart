@@ -1126,7 +1126,7 @@ class _ConversationPaneState extends State<_ConversationPane>
       );
       String? confirmed;
       try {
-        if (pending.sticker) {
+        if (pending.sticker || pending.music) {
           confirmed = 'send';
         } else if (voice) {
           confirmed = await showModalBottomSheet<String>(
@@ -1457,6 +1457,7 @@ class _ConversationPaneState extends State<_ConversationPane>
       identity: ('attachment-gallery', draftId),
       builder: (_) => _AttachmentGallery(
         draft: gallery,
+        recipient: widget.conversation?.title ?? '',
         authorized: authorized,
         canShareAddress: address != null,
         send: (item, caption) async {
