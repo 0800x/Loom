@@ -1437,9 +1437,8 @@ class _ConversationPaneState extends State<_ConversationPane>
     final target = widget.conversation;
     final session = widget.messaging;
     final submitted = composer.value;
-    if (target == null || session == null) return;
     final drafts = widget.drafts;
-    final sessionActive = session.captureSendAuthorization();
+    final sessionActive = session?.captureSendAuthorization();
     final gallery = drafts.galleries.putIfAbsent(
       draftId,
       () => _GalleryDraft(composer.text),
@@ -1448,7 +1447,10 @@ class _ConversationPaneState extends State<_ConversationPane>
       gallery.reply = widget.drafts.replies[draftId];
       gallery.replyCaptured = true;
     }
-    bool authorized() => !gallery.disposed && sessionActive();
+    bool authorized() =>
+        !gallery.disposed &&
+        !LoomAppLock.instance.locked &&
+        (sessionActive?.call() ?? true);
     final choice = await showLoomSurface<String>(
       context: context,
       origin: _attachmentOrigin,
@@ -1458,7 +1460,7 @@ class _ConversationPaneState extends State<_ConversationPane>
         authorized: authorized,
         canShareAddress: address != null,
         send: (item, caption) async {
-          if (!authorized()) return false;
+          if (target == null || session == null || !authorized()) return false;
           final source = await item.resolve();
           if (source == null || !authorized()) return false;
           LoomPreparedMedia? prepared;
@@ -2415,35 +2417,32 @@ class _ConversationPaneState extends State<_ConversationPane>
                                                 batch: gallery.batch,
                                                 builder: (context) {
                                                   final batch = gallery.batch;
-                                                  final items = batch
-                                                      .pending
-                                                      .values
-                                                      .toList();
-                                                  return Column(
-                                                    children: [
-                                                      for (
-                                                        var i = 0;
-                                                        i < items.length;
-                                                        i++
-                                                      )
-                                                        _OutgoingMedia(
-                                                          key: ValueKey(
-                                                            items[i].id,
-                                                          ),
-                                                          item: items[i],
-                                                          caption:
-                                                              i == 0 &&
-                                                                  !batch
-                                                                      .captionSent
-                                                              ? gallery
-                                                                    .caption
-                                                                    .text
-                                                              : '',
-                                                          retry: batch.sending
-                                                              ? null
-                                                              : _attach,
+                                                  final items =
+                                                      batch.pending.values;
+                                                  if (items.isEmpty)
+                                                    return const SizedBox.shrink();
+                                                  final item = items.first;
+                                                  final caption =
+                                                      batch.captionSent
+                                                      ? ''
+                                                      : gallery.caption.text;
+                                                  final count = items.length;
+                                                  return _OutgoingMedia(
+                                                    key: ValueKey(item.id),
+                                                    item: item,
+                                                    caption: [
+                                                      if (count > 1)
+                                                        tr(
+                                                          context,
+                                                          '$count remaining',
+                                                          '$count مورد باقی مانده',
                                                         ),
-                                                    ],
+                                                      if (caption.isNotEmpty)
+                                                        caption,
+                                                    ].join(' · '),
+                                                    retry: batch.sending
+                                                        ? null
+                                                        : _attach,
                                                   );
                                                 },
                                               ),

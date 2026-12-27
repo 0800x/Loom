@@ -11,8 +11,8 @@
     "terminalManager": "0.8.16",
     "nodeUi": "0.7.3+4"
   },
-  "protocolNamespace": "Loom",
   "compatibilityEpoch": 1,
   "acceptsEarlierNamespace": false,
-  "previousClient": "0.7.2+59"
+  "previousClient": "0.7.2+59",
+  "protocolNamespace": "Loom"
 }

@@ -6,7 +6,14 @@ class _ConversationDrafts {
   final scrollOffsets = <String, double>{};
   void dispose() {
     for (final gallery in galleries.values) {
-      gallery.dispose();
+      // Standalone group and profile routes own their drafts. Keep a
+      // confirmed batch alive until it settles, even when that route pops.
+      final upload = gallery.upload;
+      if (gallery.batch.sending && upload != null) {
+        unawaited(upload.whenComplete(gallery.dispose));
+      } else {
+        gallery.dispose();
+      }
     }
   }
 

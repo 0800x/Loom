@@ -464,62 +464,75 @@ class _CompactLayoutState extends State<_CompactLayout>
               key: _conversationStackKey,
               children: [
                 Positioned.fill(
-                  child: IgnorePointer(
-                    ignoring: showConversation,
-                    child: ExcludeSemantics(
-                      excluding: showConversation,
-                      child: ExcludeFocus(
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween<double>(
+                      begin: 0,
+                      end: showConversation ? 1 : 0,
+                    ),
+                    duration: reduceMotion
+                        ? Duration.zero
+                        : const Duration(milliseconds: 245),
+                    builder: (context, value, child) => Offstage(
+                      offstage: showConversation && value == 1,
+                      child: child,
+                    ),
+                    child: IgnorePointer(
+                      ignoring: showConversation,
+                      child: ExcludeSemantics(
                         excluding: showConversation,
-                        child: RepaintBoundary(
-                          child: SafeArea(
-                            top: widget.selected != 3 && widget.selected != 1,
-                            child: TickerMode(
-                              enabled: !showConversation,
-                              child: SlideTransition(
-                                position: _destinationAnimation.drive(
-                                  Tween<Offset>(
-                                    begin: Offset(
-                                      Directionality.of(context) ==
-                                              TextDirection.rtl
-                                          ? -.18 * _tabDirection
-                                          : .18 * _tabDirection,
-                                      0,
+                        child: ExcludeFocus(
+                          excluding: showConversation,
+                          child: RepaintBoundary(
+                            child: SafeArea(
+                              top: widget.selected != 3 && widget.selected != 1,
+                              child: TickerMode(
+                                enabled: !showConversation,
+                                child: SlideTransition(
+                                  position: _destinationAnimation.drive(
+                                    Tween<Offset>(
+                                      begin: Offset(
+                                        Directionality.of(context) ==
+                                                TextDirection.rtl
+                                            ? -.18 * _tabDirection
+                                            : .18 * _tabDirection,
+                                        0,
+                                      ),
+                                      end: Offset.zero,
+                                    ).chain(
+                                      CurveTween(curve: LoomMotion.standard),
                                     ),
-                                    end: Offset.zero,
-                                  ).chain(
-                                    CurveTween(curve: LoomMotion.standard),
                                   ),
-                                ),
-                                child: LoomSectionSwipe(
-                                  enabled: !showConversation,
-                                  onPrevious: widget.selected > 0
-                                      ? () => widget.onSelected(
-                                          widget.selected - 1,
-                                        )
-                                      : null,
-                                  onNext: widget.selected < 3
-                                      ? () => widget.onSelected(
-                                          widget.selected + 1,
-                                        )
-                                      : null,
-                                  child: IndexedStack(
-                                    index: widget.selected,
-                                    children: [
-                                      for (var i = 0; i < pages.length; i++)
-                                        _visited.contains(i)
-                                            ? ExcludeFocus(
-                                                excluding:
-                                                    showConversation ||
-                                                    i != widget.selected,
-                                                child: TickerMode(
-                                                  enabled:
-                                                      !showConversation &&
-                                                      i == widget.selected,
-                                                  child: pages[i],
-                                                ),
-                                              )
-                                            : const SizedBox.shrink(),
-                                    ],
+                                  child: LoomSectionSwipe(
+                                    enabled: !showConversation,
+                                    onPrevious: widget.selected > 0
+                                        ? () => widget.onSelected(
+                                            widget.selected - 1,
+                                          )
+                                        : null,
+                                    onNext: widget.selected < 3
+                                        ? () => widget.onSelected(
+                                            widget.selected + 1,
+                                          )
+                                        : null,
+                                    child: IndexedStack(
+                                      index: widget.selected,
+                                      children: [
+                                        for (var i = 0; i < pages.length; i++)
+                                          _visited.contains(i)
+                                              ? ExcludeFocus(
+                                                  excluding:
+                                                      showConversation ||
+                                                      i != widget.selected,
+                                                  child: TickerMode(
+                                                    enabled:
+                                                        !showConversation &&
+                                                        i == widget.selected,
+                                                    child: pages[i],
+                                                  ),
+                                                )
+                                              : const SizedBox.shrink(),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
