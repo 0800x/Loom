@@ -1027,7 +1027,7 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
       curve: LoomMotion.standard,
       builder: (context, t, child) => Opacity(opacity: t, child: child),
       child: ColoredBox(
-        color: Theme.of(context).colorScheme.surface,
+        color: context.loom.background,
         child: Column(
           children: [
             Padding(
@@ -1044,7 +1044,10 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
                   ),
                   Expanded(
                     child: Text(
-                      tr(context, 'Preview', 'پیش‌نمایش'),
+                      widget.draft.documents.contains(item.id)
+                          ? tr(context, 'Original file', 'فایل اصلی')
+                          : tr(context, 'Preview', 'پیش‌نمایش'),
+                      textAlign: TextAlign.center,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -1054,7 +1057,7 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
                     ),
                   ),
                   if (!isVideo)
-                    IconButton(
+                    IconButton.filledTonal(
                       tooltip: widget.draft.documents.contains(item.id)
                           ? tr(context, 'Send as photo', 'ارسال به‌صورت عکس')
                           : tr(
@@ -1076,13 +1079,18 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
                       ),
                     ),
                   if (!isVideo)
-                    IconButton(
+                    IconButton.filledTonal(
+                      style: IconButton.styleFrom(
+                        backgroundColor: context.loom.primary.withValues(
+                          alpha: .13,
+                        ),
+                      ),
                       tooltip: tr(context, 'Edit', 'ویرایش'),
                       onPressed: batch.sending
                           ? null
                           : () => unawaited(_editPreview(item)),
                       icon: Icon(
-                        LoomIcons.tune_rounded,
+                        LoomIcons.edit_outlined,
                         color: context.loom.textPrimary,
                       ),
                     ),
@@ -1092,8 +1100,8 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
+                  horizontal: 6,
+                  vertical: 10,
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(16),
@@ -1136,13 +1144,16 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
                           return InteractiveViewer(
                             maxScale: 4,
                             child: Center(
-                              child: Image.file(
-                                file,
-                                fit: BoxFit.contain,
-                                cacheWidth: 1080,
-                                errorBuilder: (_, _, _) => Icon(
-                                  LoomIcons.broken_image_outlined,
-                                  color: context.loom.textSecondary,
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(20),
+                                child: Image.file(
+                                  file,
+                                  fit: BoxFit.contain,
+                                  cacheWidth: 1080,
+                                  errorBuilder: (_, _, _) => Icon(
+                                    LoomIcons.broken_image_outlined,
+                                    color: context.loom.textSecondary,
+                                  ),
                                 ),
                               ),
                             ),
@@ -1180,7 +1191,7 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
               child: Row(
                 children: [
                   Expanded(child: _buildCaptionField()),
@@ -1240,7 +1251,7 @@ class _GalleryActionTile extends StatelessWidget {
       selected: active,
       button: true,
       child: Material(
-        color: active ? p.primary.withValues(alpha: .115) : Colors.transparent,
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(28),
         child: InkWell(
           onTap: enabled ? onTap : null,
@@ -1249,10 +1260,20 @@ class _GalleryActionTile extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               DecoratedBox(
-                decoration: BoxDecoration(color: tint, shape: BoxShape.circle),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color.lerp(tint, Colors.white, .2)!, tint],
+                  ),
+                  border: active
+                      ? Border.all(color: p.textPrimary, width: 1.5)
+                      : null,
+                ),
                 child: Padding(
                   padding: const EdgeInsets.all(6),
-                  child: Icon(icon, size: 18, color: Colors.white),
+                  child: Icon(icon, size: 20, color: Colors.white),
                 ),
               ),
               const SizedBox(height: 3),

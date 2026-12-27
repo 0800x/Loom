@@ -625,6 +625,7 @@ class _ExpressionsPanelState extends State<_ExpressionsPanel> {
                 padding: const EdgeInsets.only(bottom: 4),
                 child: LoomGlassSurface(
                   radius: 30,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
                   liveBackdrop: true,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -632,8 +633,13 @@ class _ExpressionsPanelState extends State<_ExpressionsPanel> {
                       for (final gif in [false, true])
                         TextButton(
                           style: TextButton.styleFrom(
+                            shape: const StadiumBorder(),
+                            minimumSize: const Size(74, 36),
+                            foregroundColor: gif == widget.gif
+                                ? context.loom.onPrimary
+                                : context.loom.textSecondary,
                             backgroundColor: gif == widget.gif
-                                ? context.loom.primary.withValues(alpha: .18)
+                                ? context.loom.primary
                                 : Colors.transparent,
                           ),
                           onPressed: () => widget.switchTab(gif),

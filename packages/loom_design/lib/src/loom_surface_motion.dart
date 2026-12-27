@@ -151,75 +151,24 @@ class LoomSurfaceClipper extends CustomClipper<Path> {
       curvedStretch != oldClipper.curvedStretch;
 }
 
-/// A grabber that reads as a control rather than a line: a translucent
-/// capsule well cradles the pill, and on fullscreen surfaces it performs a
-/// single downward nudge when it first appears to teach the pull gesture.
-class LoomGrabHandle extends StatefulWidget {
+/// Sheets reserve a slim grip. Fullscreen pages only show it while pulling.
+class LoomGrabHandle extends StatelessWidget {
   const LoomGrabHandle({super.key, this.hint = false, this.dragging = false});
-
-  /// Play the pull-down teaching nudge once when mounted.
   final bool hint;
-
-  /// Visually engaged while the user is dragging the surface.
   final bool dragging;
   @override
-  State<LoomGrabHandle> createState() => _LoomGrabHandleState();
-}
-
-class _LoomGrabHandleState extends State<LoomGrabHandle>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _nudge = AnimationController(
-    vsync: this,
-    duration: LoomMotion.slow,
-  )..value = 1;
-
-  @override
-  void initState() {
-    super.initState();
-    if (!widget.hint) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (LoomAccessibility.fromContext(context).reduceMotion) return;
-      _nudge.forward(from: 0);
-    });
-  }
-
-  @override
-  void dispose() {
-    _nudge.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final onSurface = Theme.of(context).colorScheme.onSurface;
-    final pill = onSurface.withValues(alpha: widget.dragging ? .62 : .38);
-    return AnimatedBuilder(
-      animation: _nudge,
-      builder: (context, child) {
-        final t = _nudge.value;
-        final dy = math.sin(math.pi * t) * 5;
-        return Transform.translate(offset: Offset(0, dy), child: child);
-      },
-      child: AnimatedContainer(
-        duration: LoomMotion.fast,
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 7),
-        decoration: BoxDecoration(
-          color: onSurface.withValues(alpha: widget.dragging ? .14 : .09),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: onSurface.withValues(alpha: widget.dragging ? .16 : .10),
-          ),
-        ),
-        child: AnimatedContainer(
-          duration: LoomMotion.fast,
-          width: widget.dragging ? 42 : 36,
-          height: 5,
-          decoration: BoxDecoration(
-            color: pill,
-            borderRadius: BorderRadius.circular(3),
-          ),
-        ),
+    if (hint && !dragging) return const SizedBox.shrink();
+    return AnimatedContainer(
+      duration: LoomMotion.fast,
+      width: dragging ? 42 : 32,
+      height: 4,
+      decoration: BoxDecoration(
+        color: Theme.of(context)
+            .colorScheme
+            .onSurface
+            .withValues(alpha: dragging ? .56 : .26),
+        borderRadius: BorderRadius.circular(4),
       ),
     );
   }
@@ -487,7 +436,7 @@ class LoomSurfaceRoute<T> extends PopupRoute<T> {
                               if (_interactive.value) _settle();
                             },
                             child: SizedBox(
-                              height: 34,
+                              height: 24,
                               width: double.infinity,
                               child: Center(
                                 child: ValueListenableBuilder<bool>(

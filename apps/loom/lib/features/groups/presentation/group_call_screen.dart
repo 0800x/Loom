@@ -247,8 +247,8 @@ String groupCallError(BuildContext c, String code) => switch (code) {
   ),
   'media_signal' => tr(
     c,
-    'Signaling failed. Retry on Node 0.10.17 for the alternate WebSocket route.',
-    'اتصال تماس برقرار نشد. در نود ۰.۱۰.۱۷ با تلاش مجدد مسیر دوم وب‌سوکت بررسی می‌شود.',
+    'Could not open the call WebSocket. Check the proxy and LiveKit service.',
+    'اتصال وب‌سوکت تماس برقرار نشد. پروکسی و سرویس LiveKit را بررسی کنید.',
   ),
   'media_ice' => tr(
     c,
@@ -775,6 +775,7 @@ class _LoomGroupCallScreenState extends State<LoomGroupCallScreen> {
                                 : _refresh,
                           ),
                         if (admin && _lobby?.memberStart != null) ...[
+                          const SizedBox(height: 12),
                           LoomGlassSurface(
                             radius: LoomRadii.navigation,
                             child: SwitchListTile.adaptive(

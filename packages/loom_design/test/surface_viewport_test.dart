@@ -3,6 +3,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:loom_design/loom_design.dart';
 
 void main() {
+  testWidgets('fullscreen grips stay hidden until a drag starts',
+      (tester) async {
+    await tester.pumpWidget(
+        const MaterialApp(home: Center(child: LoomGrabHandle(hint: true))));
+    expect(tester.getSize(find.byType(LoomGrabHandle)), Size.zero);
+    await tester.pumpWidget(const MaterialApp(
+        home: Center(child: LoomGrabHandle(hint: true, dragging: true))));
+    expect(tester.getSize(find.byType(LoomGrabHandle)).height, 4);
+  });
+
   testWidgets('surface stays inside a Navigator shortened by a media bar', (
     tester,
   ) async {

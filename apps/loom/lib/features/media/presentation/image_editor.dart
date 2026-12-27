@@ -378,8 +378,11 @@ class _LoomImageEditorState extends State<_LoomImageEditor> {
     Widget choice(String label, bool active, VoidCallback on) => TextButton(
       onPressed: on,
       style: TextButton.styleFrom(
-        foregroundColor: active ? p.primaryStrong : p.textSecondary,
-        backgroundColor: active ? p.primaryContainer : Colors.transparent,
+        shape: const StadiumBorder(),
+        minimumSize: const Size(44, 36),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        foregroundColor: active ? p.onPrimary : p.textSecondary,
+        backgroundColor: active ? p.primary : Colors.transparent,
       ),
       child: Text(label),
     );
@@ -606,6 +609,7 @@ class _LoomImageEditorState extends State<_LoomImageEditor> {
                           ),
                         ),
                       ),
+                      const SizedBox(height: 10),
                       LoomGlassSurface(
                         radius: 28,
                         liveBackdrop: true,

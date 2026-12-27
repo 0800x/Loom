@@ -51,7 +51,6 @@ class LoomGroupCallController extends ChangeNotifier {
   LoomGroupCallSnapshot? call;
   LoomGroupCallMedia? media;
   String? activeGroupId, ownParticipantId, error;
-  String? _retryGroup;
   bool busy = false, speakerEnabled = true, _disposed = false, _polling = false;
   int _generation = 0;
   Timer? _heartbeat, _watchdog;
@@ -198,18 +197,11 @@ class LoomGroupCallController extends ChangeNotifier {
         throw StateError('Invalid call token');
       }
       final primary = _uri(joined['url']);
-      final alternate =
-          _retryGroup == id && joined['realtimeConference'] == true;
-      _retryGroup = null;
-      final uri = alternate
-          ? primary.replace(path: '/realtime/v1/conference')
-          : primary;
-      final next = _factory();
-      if (next is LoomLiveKitGroupCallMedia) {
-        next.configureRelay(joined['relay']);
-      }
-      media = next;
-      next.addListener(_mediaChanged);
+      final routes = [
+        primary,
+        if (joined['realtimeConference'] == true)
+          primary.replace(path: '/realtime/v1/conference'),
+      ];
       _lastAuthorized = DateTime.now();
       _admissionDeadline = DateTime.now().add(const Duration(seconds: 30));
       _heartbeat = Timer.periodic(heartbeatInterval, (_) => unawaited(_poll()));
@@ -221,14 +213,41 @@ class LoomGroupCallController extends ChangeNotifier {
           unawaited(leave(reason: 'authorization_lost'));
         }
       });
-      try {
-        await next
-            .connect(uri, token, key)
-            .timeout(const Duration(seconds: 26));
-      } on StateError {
-        rethrow;
-      } catch (_) {
-        throw StateError('Media connection failed');
+      // Both paths share the same admission and deadline. Never retry
+      // an authorization, encryption or ICE rejection on a different path.
+      final elapsed = Stopwatch()..start();
+      for (final uri in routes) {
+        _guard(generation);
+        final next = _factory();
+        if (next is LoomLiveKitGroupCallMedia) {
+          next.configureRelay(joined['relay']);
+        }
+        media = next;
+        next.addListener(_mediaChanged);
+        final remaining = const Duration(seconds: 26) - elapsed.elapsed;
+        if (remaining <= Duration.zero) {
+          throw StateError('Media connection failed');
+        }
+        try {
+          await next.connect(uri, token, key).timeout(remaining);
+          break;
+        } catch (failure) {
+          _guard(generation);
+          if (failure is StateError &&
+              failure.message != 'Media signaling failed' &&
+              failure.message != 'Media connection failed') {
+            rethrow;
+          }
+          if (uri == routes.last ||
+              elapsed.elapsed >= const Duration(seconds: 22)) {
+            if (failure is StateError) rethrow;
+            throw StateError('Media connection failed');
+          }
+          next.removeListener(_mediaChanged);
+          await next.close().timeout(const Duration(seconds: 2));
+          _guard(generation);
+          media = null;
+        }
       }
       _guard(generation);
       key.fillRange(0, key.length, 0);
@@ -244,9 +263,6 @@ class LoomGroupCallController extends ChangeNotifier {
     } catch (failure) {
       if (!_disposed && generation == _generation) {
         error = _safe(failure);
-        if (error == 'media_signal' || error == 'media_connect') {
-          _retryGroup = id;
-        }
         await leave();
       }
       return false;

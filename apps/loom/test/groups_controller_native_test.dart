@@ -184,11 +184,23 @@ void main() {
           expect(controllers[1].unreadCounts[id], 0);
           controllers[1].dispose();
           controllers[1] = make(1);
+          var catalogueFirst = false;
+          void observeCatalogue() {
+            if (controllers[1].groups.any((group) => group.id == id) &&
+                controllers[1].messages.isEmpty &&
+                !controllers[1].ready) {
+              catalogueFirst = true;
+            }
+          }
+
+          controllers[1].addListener(observeCatalogue);
           expect(
             await controllers[1].open(),
             isTrue,
             reason: controllers[1].error,
           );
+          controllers[1].removeListener(observeCatalogue);
+          expect(catalogueFirst, isTrue);
           expect(controllers[1].messages[id]!.single.text, 'private hello');
           expect(controllers[1].unreadCounts[id], 0);
           for (final file in support.listSync().whereType<File>()) {

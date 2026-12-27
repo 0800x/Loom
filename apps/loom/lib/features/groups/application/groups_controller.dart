@@ -344,7 +344,16 @@ class LoomGroupsController extends ChangeNotifier {
     final path = '${support.path}/mls-device-$name.sqlite3';
     final store = LoomGroupStore.openFile(path);
     _store = store;
-    for (final group in store.groups) {
+    // Publish the unlocked device catalogue before decrypting history.
+    // Never carry it over a lock, an account switch or a device change.
+    final catalogue = store.groups;
+    if (groups.isEmpty && catalogue.isNotEmpty) {
+      _guard(epoch);
+      groups = List.unmodifiable(catalogue);
+      notifyListeners();
+      _guard(epoch);
+    }
+    for (final group in catalogue) {
       _lastNotified[group.id] = store.historySummary(group.id).last;
     }
     try {

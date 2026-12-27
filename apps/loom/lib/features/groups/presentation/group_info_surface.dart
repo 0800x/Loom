@@ -251,14 +251,15 @@ class _LoomGroupInfoSurfaceState extends State<LoomGroupInfoSurface> {
                                   onTap: widget.onNotifications!,
                                 ),
                             ];
-                            return SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: Wrap(
+                                alignment: WrapAlignment.center,
+                                spacing: 6,
+                                runSpacing: 14,
                                 children: [
-                                  for (var i = 0; i < actions.length; i++) ...[
-                                    if (i > 0) const SizedBox(width: 16),
-                                    actions[i],
-                                  ],
+                                  for (final action in actions)
+                                    SizedBox(width: 86, child: action),
                                 ],
                               ),
                             );
@@ -512,7 +513,8 @@ class _GroupAction extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             label,
-            maxLines: 1,
+            textAlign: TextAlign.center,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(
               context,
@@ -565,7 +567,7 @@ class _MemberPill extends StatelessWidget {
           child: Text(
             '$label $count',
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: selected ? Colors.white : p.textPrimary,
+              color: selected ? p.onPrimary : p.textPrimary,
               fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
             ),
           ),

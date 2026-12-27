@@ -98,16 +98,17 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
     }
     lk.disableLogging();
     final generation = _generation;
-    final keys = await lk.BaseKeyProvider.create(
-      sharedKey: true,
-      keyRingSize: 1,
-      ratchetWindowSize: 0,
-      failureTolerance: 0,
-      uncryptedMagicBytes: '',
-      discardFrameWhenCryptorNotReady: true,
-    );
-    _keys = keys;
+    var stage = 'Encrypted media unavailable';
     try {
+      final keys = await lk.BaseKeyProvider.create(
+        sharedKey: true,
+        keyRingSize: 1,
+        ratchetWindowSize: 0,
+        failureTolerance: 0,
+        uncryptedMagicBytes: '',
+        discardFrameWhenCryptorNotReady: true,
+      );
+      _keys = keys;
       await keys.setRawKey(key);
       if (_closed || generation != _generation) {
         throw StateError('Call closed');
@@ -154,6 +155,7 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
       });
       // SDK skips native frame cryptors for unencrypted/AV1 tracks. Never
       // auto-subscribe: require both current admission and supported encryption.
+      stage = 'Media signaling failed';
       await room.connect(
         uri.toString(),
         token,
@@ -162,10 +164,12 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
           rtcConfiguration: _rtc,
         ),
       );
+      stage = 'Encrypted media unavailable';
       if (_closed || generation != _generation || room.e2eeManager == null) {
         throw StateError('Encrypted media unavailable');
       }
       await room.setE2EEEnabled(true);
+      stage = 'Media transport failed';
       _encryptionReady = true;
       await _subscriptions();
       // Output routing is optional; unsupported desktop speakerphone methods
@@ -194,7 +198,8 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
       if (error is lk.LiveKitE2EEException) {
         throw StateError('Encrypted media unavailable');
       }
-      rethrow;
+      if (error is StateError && error.message == 'Call closed') rethrow;
+      throw StateError(stage);
     }
   }
 

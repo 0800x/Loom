@@ -66,6 +66,7 @@ class Groups extends LoomGroupsController {
       );
   final keys = <Uint8List>[];
   bool publish = true;
+  bool alternate = false;
   String url = 'wss://home.test/conference';
   @override
   Future<Uint8List> exportCallKey(String id, String call, int epoch) async {
@@ -88,6 +89,7 @@ class Groups extends LoomGroupsController {
       'participantId': participantId,
       'token': 'test',
       'url': url,
+      'realtimeConference': alternate,
     },
   };
 }
@@ -104,8 +106,12 @@ class Media extends LoomGroupCallMedia {
   bool get cameraEnabled => cam;
   @override
   Set<String> get speakers => {};
+  Uri? endpoint;
+  String? failure;
   @override
   Future<void> connect(Uri uri, String token, Uint8List key) async {
+    endpoint = uri;
+    if (failure != null) throw StateError(failure!);
     if (wait) {
       await hold.future;
     }
@@ -178,10 +184,11 @@ void main() {
       ..ready = true
       ..groups = [state];
     media = Media();
+    final first = media;
     calls = LoomGroupCallController(
       groups: groups,
       otherCallActive: () => false,
-      mediaFactory: () => media,
+      mediaFactory: () => first.closed ? (media = Media()) : first,
       heartbeatInterval: const Duration(milliseconds: 20),
     );
   });
@@ -209,6 +216,29 @@ void main() {
       LoomAppLock.instance.locked = false;
     },
   );
+  test(
+    'signaling failure uses the advertised same-node fallback once',
+    () async {
+      groups.alternate = true;
+      final first = media..failure = 'Media signaling failed';
+      expect(await calls.join('g'), isTrue);
+      expect(first.closed, isTrue);
+      expect(first.endpoint?.path, '/conference');
+      expect(
+        media.endpoint.toString(),
+        'wss://home.test/realtime/v1/conference',
+      );
+      expect(groups.keys.single.every((b) => b == 0), isTrue);
+      expect(media.microphoneStarts, 0);
+    },
+  );
+  test('access denial never switches routes', () async {
+    groups.alternate = true;
+    final first = media..failure = 'Media access rejected';
+    expect(await calls.join('g'), isFalse);
+    expect(media, same(first));
+    expect(calls.error, 'media_denied');
+  });
   test('rapid camera flips collapse into a single switch', () async {
     expect(await calls.join('g'), true);
     final first = calls.switchCamera();
