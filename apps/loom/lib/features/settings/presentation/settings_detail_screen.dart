@@ -503,6 +503,14 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
   List<Widget> _storage(BuildContext context) => [
     _SectionTitle(tr(context, 'Storage usage', 'مصرف فضا')),
     const _StorageUsageCard(),
+    if (LoomMessagingSessionScope.maybeOf(context) case final session?) ...[
+      const SizedBox(height: 12),
+      _SectionTitle(tr(context, 'File transfers', 'انتقال فایل')),
+      _ValueRow(
+        label: tr(context, 'Maximum upload size', 'حداکثر حجم ارسال'),
+        value: '${(session.mediaUploadLimit / 1048576).toStringAsFixed(1)} MiB',
+      ),
+    ],
     const SizedBox(height: 16),
     _SectionTitle(tr(context, 'On this device', 'روی این دستگاه')),
     const _DbEncryptionStatusRow(),
@@ -1790,7 +1798,7 @@ class _ReleaseControlsState extends State<_ReleaseControls> {
                             },
                           );
                   } catch (_) {}
-                  if (!mounted) return;
+                  if (!mounted || !context.mounted) return;
                   setState(() {
                     busy = false;
                     progress = null;

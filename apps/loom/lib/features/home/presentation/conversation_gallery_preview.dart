@@ -228,45 +228,50 @@ class _GallerySelectionPreviewState extends State<_GallerySelectionPreview> {
               offset: 6,
               child: SafeArea(
                 top: false,
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: LoomComposerKeyboard(
-                          controller: widget.caption,
-                          enabled: widget.authorized(),
-                          onSend: () => Navigator.pop(context, true),
-                          child: _CaptionComposer(
-                            controller: widget.caption,
-                            dark: true,
-                            enabled: !_editing,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: LoomComposerKeyboard(
+                              controller: widget.caption,
+                              enabled: widget.authorized(),
+                              onSend: () => Navigator.pop(context, true),
+                              child: _CaptionComposer(
+                                controller: widget.caption,
+                                dark: true,
+                                enabled: !_editing,
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                  child: Row(
-                    children: [
-                      const Spacer(),
-                      if (item.kind != 'video')
-                        FilledButton.tonalIcon(
-                          onPressed: _editing ? null : _editCurrent,
-                          icon: const Icon(LoomIcons.tune_rounded),
-                          label: Text(tr(context, 'Edit', 'ویرایش')),
-                        ),
-                      const Spacer(),
-                      _GallerySendFab(
-                        count: _items.length,
-                        busy: _editing,
-                        enabled: widget.authorized() && !_editing,
-                        onTap: () => Navigator.pop(context, true),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                      child: Row(
+                        children: [
+                          const Spacer(),
+                          if (item.kind != 'video')
+                            FilledButton.tonalIcon(
+                              onPressed: _editing ? null : _editCurrent,
+                              icon: const Icon(LoomIcons.tune_rounded),
+                              label: Text(tr(context, 'Edit', 'ویرایش')),
+                            ),
+                          const Spacer(),
+                          _GallerySendFab(
+                            count: _items.length,
+                            busy: _editing,
+                            enabled: widget.authorized() && !_editing,
+                            onTap: () => Navigator.pop(context, true),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),

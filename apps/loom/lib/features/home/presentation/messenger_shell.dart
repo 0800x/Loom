@@ -2116,6 +2116,10 @@ class _LiveMessageBubble extends StatelessWidget {
     return LoomMessageBubble(
       messageSize: style?.messageSize,
       corners: style?.corners,
+      mouseSelection:
+          !deleted &&
+          !highlighted &&
+          defaultTargetPlatform == TargetPlatform.windows,
       onQuoteSelection: deleted ? null : onQuoteSelection,
       quoteLabel: tr(context, 'Quote', 'نقل‌قول'),
       music:

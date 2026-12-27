@@ -395,6 +395,7 @@ class LoomMessageBubble extends StatelessWidget {
     this.messageSize,
     this.corners,
     this.onQuoteSelection,
+    this.mouseSelection = false,
     this.quoteLabel = 'Quote',
     this.banner,
     this.footer,
@@ -408,6 +409,7 @@ class LoomMessageBubble extends StatelessWidget {
   final ValueChanged<Uri>? onLinkTap;
   final bool grouped, continues, highlighted;
   final double? messageSize, corners;
+  final bool mouseSelection;
   final ValueChanged<String>? onQuoteSelection;
   final String quoteLabel;
   final bool music;
@@ -624,6 +626,7 @@ class LoomMessageBubble extends StatelessWidget {
           final messageText = _LinkedMessageText(
             text: text,
             onQuoteSelection: onQuoteSelection,
+            mouseSelection: mouseSelection,
             quoteLabel: quoteLabel,
             onLinkTap: onLinkTap,
             linkColor: overlay || round ? Colors.white : p.primaryStrong,
@@ -1220,6 +1223,7 @@ class _LinkedMessageText extends StatefulWidget {
   const _LinkedMessageText({
     required this.text,
     required this.selectable,
+    required this.mouseSelection,
     required this.onQuoteSelection,
     required this.quoteLabel,
     this.onLinkTap,
@@ -1228,6 +1232,7 @@ class _LinkedMessageText extends StatefulWidget {
   });
   final String text;
   final bool selectable;
+  final bool mouseSelection;
   final ValueChanged<String>? onQuoteSelection;
   final String quoteLabel;
   final TextStyle? style;
@@ -1284,6 +1289,10 @@ class _LinkedMessageTextState extends State<_LinkedMessageText> {
         : first.codeUnitAt(0) >= 0x0590
             ? TextDirection.rtl
             : TextDirection.ltr;
+    // Keep link recognizers and the system mouse selection menu together.
+    if (widget.mouseSelection && _recognizers.isNotEmpty) {
+      return SelectionArea(child: Text.rich(span, textDirection: direction));
+    }
     final quote = widget.onQuoteSelection;
     if (quote != null) {
       return SelectableText(widget.text,

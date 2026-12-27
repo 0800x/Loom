@@ -13,6 +13,6 @@
   },
   "compatibilityEpoch": 1,
   "acceptsEarlierNamespace": false,
-  "previousClient": "0.7.3+60",
-  "protocolNamespace": "Loom"
+  "protocolNamespace": "Loom",
+  "previousClient": "0.7.3+60"
 }

@@ -113,6 +113,7 @@ class _LoomAppState extends State<LoomApp> with SingleTickerProviderStateMixin {
   bool _openingGroupLink = false;
 
   Timer? _updates;
+  Timer? _saveMetrics;
   Future<void> _checkRelease() async {
     try {
       final version = await LoomDesktopUpdates.automatic();
@@ -745,6 +746,7 @@ class _LoomAppState extends State<LoomApp> with SingleTickerProviderStateMixin {
   @override
   void dispose() {
     _updates?.cancel();
+    _saveMetrics?.cancel();
     _dismissSessionError();
     _groupLinkChannel.setMethodCallHandler(null);
     _themeLerp?.dispose();
@@ -954,7 +956,11 @@ class _LoomAppState extends State<LoomApp> with SingleTickerProviderStateMixin {
                                       messageSize = size;
                                       corners = radius;
                                     });
-                                    _saveAppearance();
+                                    _saveMetrics?.cancel();
+                                    _saveMetrics = Timer(
+                                      const Duration(milliseconds: 220),
+                                      _saveAppearance,
+                                    );
                                   },
                                   onChatDensityChanged: (value) {
                                     setState(() => chatDensity = value);
