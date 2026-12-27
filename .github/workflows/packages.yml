@@ -39,7 +39,8 @@ jobs:
           - runner: macos-15-intel
             platform: macos
             arch: x64
-          - runner: macos-26
+          # Cross-compile with explicit Rust and Xcode targets on the available Intel host.
+          - runner: macos-15-intel
             platform: macos
             arch: arm64
     runs-on: ${{ matrix.runner }}
@@ -221,7 +222,7 @@ jobs:
           LOOM_CXX_FLAGS='OTHER_CPLUSPLUSFLAGS=$(inherited) '"$LOOM_CLANG_MAPPING"
           LOOM_SWIFT_FLAGS='OTHER_SWIFT_FLAGS=$(inherited) -file-prefix-map '"$GITHUB_WORKSPACE=/loom"
           LOOM_LD_FLAGS='OTHER_LDFLAGS=$(inherited) -Wl,-oso_prefix,'"$GITHUB_WORKSPACE/"
-          xcodebuild -workspace macos/Runner.xcworkspace -scheme Runner -configuration Release -derivedDataPath build/macos ARCHS="$APPLE_ARCH" ONLY_ACTIVE_ARCH=YES CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=NO "$LOOM_C_FLAGS" "$LOOM_CXX_FLAGS" "$LOOM_SWIFT_FLAGS" "$LOOM_LD_FLAGS" build
+          xcodebuild -workspace macos/Runner.xcworkspace -scheme Runner -configuration Release -derivedDataPath build/macos ARCHS="$APPLE_ARCH" ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=NO "$LOOM_C_FLAGS" "$LOOM_CXX_FLAGS" "$LOOM_SWIFT_FLAGS" "$LOOM_LD_FLAGS" build
           APP=$(find build/macos/Build/Products/Release -maxdepth 1 -name '*.app' -print -quit)
           test -n "$APP"
           cp "../../native/loom_mls/target/$RUST_TARGET/release/libloom_mls.dylib" "$APP/Contents/Frameworks/"
