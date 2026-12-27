@@ -80,7 +80,7 @@ class LoomReleaseJob : JobService() {
                     .setPeriodic(12L * 3600000).setPersisted(true).build())
         }
 
-        fun download(context: Context, version: String): Boolean {
+        @Synchronized fun download(context: Context, version: String): Boolean {
             val prefs = context.getSharedPreferences(PREFS, MODE_PRIVATE)
             val tag = prefs.getString("tag", null) ?: return false
             val abi = prefs.getString("abi", null) ?: return false
@@ -90,14 +90,20 @@ class LoomReleaseJob : JobService() {
             val file = "Loom-$version-$abi.apk"
             val uri = Uri.parse("https://github.com/0800x/Loom/releases/download/$tag/$file")
             val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-            if (Build.VERSION.SDK_INT < 29) {
-                context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                return true
+            val digest = prefs.getString("digest", null) ?: return false
+            if (!digest.matches(Regex("[0-9a-f]{64}"))) return false
+            val previous = prefs.getLong("pending", -1)
+            if (previous != -1L && prefs.getString("expected", "") == digest) {
+                manager.query(DownloadManager.Query().setFilterById(previous))?.use {
+                    if (it.moveToFirst() && it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) != DownloadManager.STATUS_FAILED) return true
+                }
             }
-            manager.enqueue(DownloadManager.Request(uri).setTitle(file)
+            if (previous != -1L) manager.remove(previous)
+            val id = manager.enqueue(DownloadManager.Request(uri).setTitle(file)
                 .setMimeType("application/vnd.android.package-archive")
-                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, file))
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
+                .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, "update-$digest.apk"))
+            prefs.edit().putLong("pending",id).putString("expected",digest).remove("asked").apply()
             return true
         }
 
@@ -118,6 +124,7 @@ class LoomReleaseJob : JobService() {
             val tag = Regex("""(?:preview-|v)?([0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6})(?:-[a-f0-9]{12})?""")
             var newest = installed
             var selectedTag: String? = null
+            var digest: String? = null
             var selectedAbi: String? = null
             for (i in 0 until releases.length()) {
                 val release = releases.getJSONObject(i)
@@ -131,15 +138,17 @@ class LoomReleaseJob : JobService() {
                     (0 until assets.length()).any { index ->
                         val asset = assets.optJSONObject(index) ?: return@any false
                         asset.optString("name") == "Loom-${match.groupValues[1]}-$arch.apk" &&
-                            asset.optString("state") == "uploaded"
+                            asset.optString("state") == "uploaded" && asset.optString("digest").matches(Regex("sha256:[0-9a-f]{64}"))
                     }
                 } ?: continue
+                digest = (0 until assets.length()).mapNotNull { assets.optJSONObject(it) }
+                    .first { it.optString("name") == "Loom-${match.groupValues[1]}-$abi.apk" }.getString("digest").removePrefix("sha256:")
                 newest = candidate
                 selectedTag = match.value
                 selectedAbi = abi
             }
             if (selectedTag != null) context.getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-                .putString("tag", selectedTag).putString("abi", selectedAbi).apply()
+                .putString("digest", digest).putString("tag", selectedTag).putString("abi", selectedAbi).apply()
             return if (newest == installed) null else newest.joinToString(".")
         }
     }

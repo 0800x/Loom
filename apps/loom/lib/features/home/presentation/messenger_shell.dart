@@ -2574,7 +2574,7 @@ class _SettingsPane extends StatelessWidget {
         (
           LoomIcons.devices_outlined,
           tr(context, 'Devices', 'دستگاه‌ها'),
-          '/security',
+          '/devices',
         ),
       ],
       [
@@ -2902,7 +2902,7 @@ class _SettingsPane extends StatelessWidget {
     '/settings/chat-folders' => const Color(0xff167c71),
     '/settings/appearance' => const Color(0xff7951bd),
     '/settings/nearby' => const Color(0xff117c97),
-    '/security' => const Color(0xff4163ad),
+    '/devices' || '/security' => const Color(0xff4163ad),
     '/settings/language' => const Color(0xff5262b6),
     '/settings/about' => const Color(0xff57657c),
     '/nodes' => const Color(0xff257578),

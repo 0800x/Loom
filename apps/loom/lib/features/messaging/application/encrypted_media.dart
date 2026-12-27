@@ -1,3 +1,4 @@
+import 'loom_traffic.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -18,7 +19,7 @@ class LoomEncryptedMedia {
   static Uri _trustedUri(Map<String, Object?> media, String senderHome) {
     final uri = Uri.parse(media['url'] as String);
     if (uri.scheme != 'https' ||
-        uri.host.toLowerCase() != senderHome.toLowerCase() ||
+        uri.authority.toLowerCase() != senderHome.toLowerCase() ||
         uri.userInfo.isNotEmpty ||
         uri.hasQuery ||
         uri.hasFragment ||
@@ -252,6 +253,14 @@ class LoomEncryptedMedia {
         }
         onPreparing?.call();
         final encrypted = chunks.takeBytes();
+        unawaited(
+          LoomTraffic.record(
+            media['kind'],
+            media['music'] == true,
+            encrypted.length,
+            sent: false,
+          ),
+        );
         final clear = await decrypt(
           encrypted,
           media['key'] as String,

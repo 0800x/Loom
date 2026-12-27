@@ -35,10 +35,16 @@ class LoomGroupCallController extends ChangeNotifier {
     required this.otherCallActive,
     LoomGroupCallMedia Function()? mediaFactory,
     LoomCallPlatformBridge? platform,
+    Future<int> Function(Uri, String)? routeProbe,
     this.firstSignalBudget = const Duration(seconds: 11),
     this.heartbeatInterval = const Duration(seconds: 2),
     this.authorizationTimeout = const Duration(seconds: 8),
-  }) : _factory = mediaFactory ?? LoomLiveKitGroupCallMedia.new,
+  }) : _probe =
+           routeProbe ??
+           (mediaFactory == null
+               ? LoomLiveKitGroupCallMedia.validateRoute
+               : null),
+       _factory = mediaFactory ?? LoomLiveKitGroupCallMedia.new,
        _platform = platform ?? LoomCallPlatformBridge() {
     groups.addListener(_groupsChanged);
     LoomAppLock.instance.addListener(_locked);
@@ -46,6 +52,7 @@ class LoomGroupCallController extends ChangeNotifier {
   final LoomGroupsController groups;
   final bool Function() otherCallActive;
   final LoomGroupCallMedia Function() _factory;
+  final Future<int> Function(Uri, String)? _probe;
   final LoomCallPlatformBridge _platform;
   final Duration firstSignalBudget;
   final Duration heartbeatInterval, authorizationTimeout;
@@ -225,21 +232,42 @@ class LoomGroupCallController extends ChangeNotifier {
       });
       // Both paths share the same admission and deadline. Never retry
       // an authorization, encryption or ICE rejection on a different path.
-      stage = 'media_connect';
+      stage = 'media_signal';
       final elapsed = Stopwatch()..start();
+      final probe = _probe;
+      if (probe != null && routes.length == 2) {
+        final statuses = await Future.wait(
+          routes.map((uri) => probe(uri, token)),
+        );
+        _guard(generation);
+        // Prefer a confirmed path if a proxy only forwards realtime.
+        // Validation never grants admission. WebSocket auth remains mandatory.
+        if (statuses.first != 200 &&
+            statuses.last == 200 &&
+            ![401, 403].contains(statuses.first)) {
+          routes.removeAt(0);
+        } else if (statuses.every((v) => v == -1)) {
+          throw StateError('Media TLS failed');
+        } else if (statuses.every((v) => v == 404 || v == 405)) {
+          throw StateError('Media routes missing');
+        }
+      }
       for (final uri in routes) {
         _guard(generation);
+        stage = 'media_init';
         final next = _factory();
         if (next is LoomLiveKitGroupCallMedia) {
+          stage = 'media_relay';
           next.configureRelay(joined['relay']);
         }
         media = next;
         next.addListener(_mediaChanged);
         final remaining = const Duration(seconds: 26) - elapsed.elapsed;
         if (remaining <= Duration.zero) {
-          throw StateError('Media connection failed');
+          throw StateError('Media signaling failed');
         }
         try {
+          stage = 'media_sdk';
           final connection = next.connect(uri, token, key);
           final attempt = uri != routes.last && firstSignalBudget < remaining
               ? firstSignalBudget
@@ -291,6 +319,7 @@ class LoomGroupCallController extends ChangeNotifier {
         }
       }
       _guard(generation);
+      stage = 'keys_changed';
       key.fillRange(0, key.length, 0);
       _connectingKey = null;
       stage = 'audio_setup';
@@ -344,6 +373,12 @@ class LoomGroupCallController extends ChangeNotifier {
           return 'media_ice';
         case 'Media setup timed out':
           return 'media_setup';
+        case 'Media TLS failed':
+          return 'media_tls';
+        case 'Media routes missing':
+          return 'media_path';
+        case 'Call closed':
+          return 'media_closed';
         case 'Media connection failed':
           return 'media_connect';
         case 'Unsafe media endpoint':
@@ -596,7 +631,7 @@ class LoomGroupCallController extends ChangeNotifier {
     }
     final future = () async {
       try {
-        await current?.close();
+        await current?.close().timeout(const Duration(seconds: 3));
       } catch (_) {
         /* continue teardown */
       }

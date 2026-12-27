@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+import '../../messaging/application/loom_traffic.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -375,24 +377,47 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
   ];
 
   List<Widget> _privacy(BuildContext context) => [
+    LoomSettingsGroup(
+      children: [
+        LoomSettingsRow(
+          icon: LoomIcons.devices_outlined,
+          title: tr(context, 'Devices', 'دستگاه‌ها'),
+          subtitle: tr(
+            context,
+            'Link a device or check its fingerprint',
+            'اتصال دستگاه و بررسی اثر انگشت',
+          ),
+          onTap: () => Navigator.pushNamed(context, '/devices'),
+        ),
+      ],
+    ),
+    const SizedBox(height: 18),
     _SectionTitle(tr(context, 'Security', 'امنیت')),
-    const LoomAppLockSettings(),
-    const SizedBox(height: 12),
-    LoomSettingsRow(
-      icon: LoomIcons.devices_outlined,
-      title: tr(context, 'Devices', 'دستگاه‌ها'),
-      subtitle: tr(
-        context,
-        'Link a device or check its fingerprint',
-        'اتصال دستگاه و بررسی اثر انگشت',
-      ),
-      onTap: () => Navigator.pushNamed(context, '/security'),
+    LoomSettingsGroup(
+      children: [
+        const LoomAppLockSettings(),
+        Divider(height: 1, color: context.loom.border),
+        LoomSettingsRow(
+          icon: LoomIcons.shield_outlined,
+          title: tr(context, 'Keys and recovery', 'کلیدها و بازیابی'),
+          subtitle: tr(
+            context,
+            'Identity, encryption and security events',
+            'هویت، رمزنگاری و رویدادهای امنیتی',
+          ),
+          onTap: () => Navigator.pushNamed(context, '/security'),
+        ),
+      ],
     ),
     const SizedBox(height: 16),
     _SectionTitle(tr(context, 'Privacy', 'حریم خصوصی')),
-    const _LocalSearchToggle(),
-    const SizedBox(height: 16),
-    const _BlockedContactsCard(),
+    LoomSettingsGroup(
+      children: [
+        const _LocalSearchToggle(),
+        Divider(height: 1, color: context.loom.border),
+        const _BlockedContactsCard(),
+      ],
+    ),
     const SizedBox(height: 16),
     LoomSettingsRow(
       icon: LoomIcons.person_outline,
@@ -514,7 +539,7 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
   ];
 
   List<Widget> _storage(BuildContext context) => [
-    _SectionTitle(tr(context, 'Storage usage', 'مصرف فضا')),
+    _SectionTitle(tr(context, 'Disk and network usage', 'فضا و مصرف اینترنت')),
     const _StorageUsageCard(),
     if (LoomMessagingSessionScope.maybeOf(context) case final session?) ...[
       const SizedBox(height: 12),
@@ -1307,7 +1332,8 @@ class _BlockedContactsCard extends StatelessWidget {
 /// cache-clearing action. Sizes are informational only; nothing is deleted
 /// unless the user presses "Clear media cache".
 class _StorageUsageCard extends StatefulWidget {
-  const _StorageUsageCard();
+  const _StorageUsageCard({this.detail = false});
+  final bool detail;
 
   @override
   State<_StorageUsageCard> createState() => _StorageUsageCardState();
@@ -1320,6 +1346,7 @@ class _StorageUsageCardState extends State<_StorageUsageCard> {
   /// Mirror of the stale-cache directory list the session controller cleans
   /// on startup; these are the same directories users can clear manually.
   static const _cacheDirNames = [
+    'loom_media_encrypted',
     'loom_media_view',
     'loom_media_prepare',
     'loom_media_record',
@@ -1391,6 +1418,30 @@ class _StorageUsageCardState extends State<_StorageUsageCard> {
 
   Future<void> _clearCache() async {
     if (_clearing) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(tr(c, 'Clear media cache?', 'حافظهٔ موقت پاک شود؟')),
+        content: Text(
+          tr(
+            c,
+            'Temporary copies on this device will be removed. Some files may no longer be available from their sender.',
+            'نسخه‌های موقت این دستگاه حذف می‌شوند. ممکن است بعضی فایل‌ها دیگر از فرستنده قابل دریافت نباشند.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(tr(c, 'Cancel', 'انصراف')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(tr(c, 'Clear', 'پاک کردن')),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || ok != true) return;
     setState(() => _clearing = true);
     try {
       try {
@@ -1404,7 +1455,7 @@ class _StorageUsageCardState extends State<_StorageUsageCard> {
           } catch (_) {}
         }
       } catch (_) {}
-      setState(() => _breakdown = _measure());
+      if (mounted) setState(() => _breakdown = _measure());
     } finally {
       if (mounted) {
         setState(() => _clearing = false);
@@ -1412,165 +1463,100 @@ class _StorageUsageCardState extends State<_StorageUsageCard> {
     }
   }
 
-  String _formatBytes(int bytes) {
-    if (bytes < 1024) return '$bytes B';
-    final kb = bytes / 1024;
-    if (kb < 1024) return '${kb.toStringAsFixed(kb < 10 ? 1 : 0)} KB';
-    final mb = kb / 1024;
-    if (mb < 1024) return '${mb.toStringAsFixed(mb < 10 ? 1 : 0)} MB';
-    return '${(mb / 1024).toStringAsFixed(2)} GB';
-  }
-
   @override
-  Widget build(BuildContext context) {
-    final p = context.loom;
-    final cacheColor = p.warning;
-    return FutureBuilder<_StorageBreakdown>(
-      future: _breakdown,
-      builder: (context, snapshot) {
-        final data = snapshot.data;
-        final loading = data == null;
-        final messages = data?.messagesDatabase ?? 0;
-        final other = data?.otherDatabases ?? 0;
-        final cache = data?.mediaCache ?? 0;
-        final total = messages + other + cache;
-        double fraction(int part) => total <= 0 ? 0 : part / total;
-        return Container(
-          margin: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 4),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: p.surfaceElevated,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: p.border),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: p.primary.withAlphaFraction(.12),
-                      borderRadius: BorderRadius.circular(13),
-                    ),
-                    child: Icon(
-                      LoomIcons.storage_outlined,
-                      size: 22,
-                      color: p.primary,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          tr(context, 'Local files', 'فایل‌های محلی'),
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w600),
+  Widget build(BuildContext context) => FutureBuilder<_StorageBreakdown>(
+    future: _breakdown,
+    builder: (context, snapshot) {
+      final data = snapshot.data;
+      final sizes = [
+        data?.messagesDatabase ?? 0,
+        data?.otherDatabases ?? 0,
+        data?.mediaCache ?? 0,
+      ];
+      final total = sizes.reduce((a, b) => a + b);
+      if (!widget.detail) {
+        return LoomSettingsGroup(
+          children: [
+            _UsageLink(
+              icon: LoomIcons.storage_rounded,
+              label: tr(context, 'Storage usage', 'مصرف فضا'),
+              value: data == null ? '…' : _bytes(total),
+              color: _tones[0],
+              onTap: () async {
+                await Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (c) => LoomSettingsPage(
+                      appBar: LoomSettingsAppBar(
+                        title: Text(tr(c, 'Storage usage', 'مصرف فضا')),
+                      ),
+                      body: ListView(
+                        padding: LoomSettingsPage.inset(
+                          c,
+                          const EdgeInsets.all(16),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          loading
-                              ? tr(
-                                  context,
-                                  'Measuring local files…',
-                                  'در حال اندازه‌گیری فایل‌های محلی…',
-                                )
-                              : tr(
-                                  context,
-                                  '${_formatBytes(total)} used by Loom on this device',
-                                  '${_formatBytes(total)} توسط لوم روی این دستگاه',
-                                ),
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(color: p.textSecondary),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              if (!loading) ...[
-                const SizedBox(height: 14),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: SizedBox(
-                    height: 8,
-                    child: Row(
-                      children: [
-                        Expanded(
-                          flex: (fraction(messages) * 1000).round() + 1,
-                          child: ColoredBox(color: p.primary),
-                        ),
-                        Expanded(
-                          flex: (fraction(other) * 1000).round() + 1,
-                          child: ColoredBox(
-                            color: p.secondary.withAlphaFraction(.75),
-                          ),
-                        ),
-                        Expanded(
-                          flex: (fraction(cache) * 1000).round() + 1,
-                          child: ColoredBox(color: cacheColor),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                _StorageLegendRow(
-                  color: p.primary,
-                  label: tr(
-                    context,
-                    'Messages database',
-                    'پایگاه دادهٔ پیام‌ها',
-                  ),
-                  value: _formatBytes(messages),
-                ),
-                _StorageLegendRow(
-                  color: p.secondary.withAlphaFraction(.75),
-                  label: tr(context, 'Other local data', 'سایر داده‌های محلی'),
-                  value: _formatBytes(other),
-                ),
-                _StorageLegendRow(
-                  color: cacheColor,
-                  label: tr(context, 'Media cache', 'حافظهٔ موقت رسانه'),
-                  value: _formatBytes(cache),
-                  last: true,
-                ),
-                if (cache > 0) ...[
-                  const SizedBox(height: 6),
-                  Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: TextButton.icon(
-                      onPressed: _clearing ? null : _clearCache,
-                      icon: _clearing
-                          ? const SizedBox.square(
-                              dimension: 14,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(
-                              LoomIcons.delete_outline_rounded,
-                              size: 18,
-                            ),
-                      label: Text(
-                        tr(
-                          context,
-                          'Clear media cache',
-                          'پاک‌سازی حافظهٔ موقت',
-                        ),
+                        children: const [_StorageUsageCard(detail: true)],
                       ),
                     ),
                   ),
-                ],
-              ],
-            ],
-          ),
+                );
+                if (mounted) setState(() => _breakdown = _measure());
+              },
+            ),
+            Divider(height: 1, color: context.loom.border),
+            _UsageLink(
+              icon: LoomIcons.analytics_outlined,
+              label: tr(context, 'Data usage', 'مصرف اینترنت'),
+              value: _bytes(_mediaTotal()),
+              color: _tones[1],
+              onTap: () => Navigator.push<void>(
+                context,
+                MaterialPageRoute(builder: (_) => const _NetworkUsage()),
+              ),
+            ),
+          ],
         );
-      },
-    );
-  }
+      }
+      if (data == null) return const Center(child: CircularProgressIndicator());
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _UsageRing(sizes),
+          Text(
+            tr(
+              context,
+              'Local databases and temporary media',
+              'پایگاه‌های داده و رسانه‌های موقت',
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 20),
+          _UsageRows(sizes, [
+            tr(context, 'Messages database', 'پایگاه دادهٔ پیام‌ها'),
+            tr(context, 'Other databases', 'سایر پایگاه‌ها'),
+            tr(context, 'Media cache', 'حافظهٔ موقت رسانه'),
+          ]),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: _clearing || sizes.last == 0 ? null : _clearCache,
+            icon: const Icon(LoomIcons.cleaning_services_outlined),
+            label: Text(
+              '${tr(context, "Clear media cache", "پاک‌سازی حافظهٔ موقت")} · ${_bytes(sizes.last)}',
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            tr(
+              context,
+              'Clearing temporary files keeps your messages and account.',
+              'با پاک کردن فایل‌های موقت، حساب و پیام‌ها حفظ می‌شوند.',
+            ),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      );
+    },
+  );
 }
 
 class _StorageBreakdown {
@@ -1583,52 +1569,6 @@ class _StorageBreakdown {
   final int messagesDatabase;
   final int otherDatabases;
   final int mediaCache;
-}
-
-class _StorageLegendRow extends StatelessWidget {
-  const _StorageLegendRow({
-    required this.color,
-    required this.label,
-    required this.value,
-    this.last = false,
-  });
-
-  final Color color;
-  final String label;
-  final String value;
-  final bool last;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.loom;
-    return Padding(
-      padding: EdgeInsets.only(bottom: last ? 0 : 6),
-      child: Row(
-        children: [
-          Container(
-            width: 9,
-            height: 9,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              label,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: p.textSecondary),
-            ),
-          ),
-          Text(
-            value,
-            style: Theme.of(
-              context,
-            ).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// Data & Storage row that surfaces the live SQLCipher at-rest state and
@@ -1788,8 +1728,10 @@ class _ReleaseControlsState extends State<_ReleaseControls> {
           title: 'Loom $available',
           subtitle: tr(
             context,
-            'Download for this device',
-            'دانلود برای این دستگاه',
+            Platform.isAndroid
+                ? 'Download and install'
+                : 'Download for this device',
+            Platform.isAndroid ? 'دانلود و نصب' : 'دانلود برای این دستگاه',
           ),
           showDivider: false,
           onTap: busy
@@ -1824,7 +1766,11 @@ class _ReleaseControlsState extends State<_ReleaseControls> {
                             'دانلود ناموفق بود. اتصال و فضای خالی را بررسی کنید.',
                           )
                         : Platform.isAndroid
-                        ? tr(context, 'Download started', 'دانلود شروع شد')
+                        ? tr(
+                            context,
+                            'After verification, approve installation in Android.',
+                            'پس از بررسی فایل، نصب را در اندروید تأیید کنید.',
+                          )
                         : tr(
                             context,
                             'Saved to Downloads',
@@ -1835,4 +1781,310 @@ class _ReleaseControlsState extends State<_ReleaseControls> {
         ),
     ],
   );
+}
+
+const _tones = [
+  Color(0xff478ff1),
+  Color(0xff21b896),
+  Color(0xffecad26),
+  Color(0xff9972e6),
+  Color(0xffed5868),
+];
+String _bytes(int n) {
+  var v = n.toDouble();
+  int unit = 0;
+  while (v >= 1024 && unit < 4) {
+    v /= 1024;
+    unit++;
+  }
+  return '${v.toStringAsFixed(unit == 0 ? 0 : 2)} ${const ["B", "KB", "MB", "GB", "TB"][unit]}';
+}
+
+int _mediaTotal() => LoomTraffic.totals.values.fold<int>(
+  0,
+  (sum, v) => sum + v.sent + v.received,
+);
+
+class _UsageLink extends StatelessWidget {
+  const _UsageLink({
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.value,
+    required this.onTap,
+  });
+  final IconData icon;
+  final Color color;
+  final String label, value;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => ListTile(
+    leading: Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Icon(icon, color: Colors.white, size: 21),
+    ),
+    title: Text(label),
+    trailing: Text(value, style: TextStyle(color: context.loom.primary)),
+    onTap: onTap,
+  );
+}
+
+class _UsageRows extends StatelessWidget {
+  const _UsageRows(this.sizes, this.labels);
+  final List<int> sizes;
+  final List<String> labels;
+  @override
+  Widget build(BuildContext context) {
+    final total = sizes.reduce((a, b) => a + b);
+    return LoomSettingsGroup(
+      children: [
+        for (var i = 0; i < sizes.length; i++) ...[
+          if (i != 0)
+            Divider(height: 1, indent: 54, color: context.loom.border),
+          ListTile(
+            leading: CircleAvatar(radius: 10, backgroundColor: _tones[i]),
+            minLeadingWidth: 20,
+            title: Text(labels[i]),
+            subtitle: total == 0
+                ? null
+                : Text('${(100 * sizes[i] / total).toStringAsFixed(1)}%'),
+            trailing: Text(
+              _bytes(sizes[i]),
+              style: TextStyle(
+                color: context.loom.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _NetworkUsage extends StatefulWidget {
+  const _NetworkUsage();
+  @override
+  State<_NetworkUsage> createState() => _NetworkUsageState();
+}
+
+class _NetworkUsageState extends State<_NetworkUsage> {
+  String selected = 'all';
+  late final stats = const MethodChannel(
+    'loom/releases',
+  ).invokeListMethod<int>('usage');
+  @override
+  Widget build(BuildContext context) {
+    final names = [
+      tr(context, 'Videos', 'ویدیوها'),
+      tr(context, 'Photos', 'عکس‌ها'),
+      tr(context, 'Music', 'موسیقی'),
+      tr(context, 'Voice messages', 'پیام‌های صوتی'),
+      tr(context, 'Documents', 'سندها'),
+    ];
+    const categories = ['video', 'photo', 'music', 'voice', 'file'];
+    final sizes = List.filled(5, 0);
+    int sent = 0, received = 0;
+    for (final entry in LoomTraffic.totals.entries) {
+      if (selected != 'all' && entry.key.$1 != selected) continue;
+      sent += entry.value.sent;
+      received += entry.value.received;
+      sizes[categories.indexOf(entry.key.$2)] +=
+          entry.value.sent + entry.value.received;
+    }
+    return LoomSettingsPage(
+      appBar: LoomSettingsAppBar(
+        title: Text(tr(context, 'Data usage', 'مصرف اینترنت')),
+      ),
+      body: ListView(
+        padding: LoomSettingsPage.inset(
+          context,
+          const EdgeInsets.fromLTRB(16, 12, 16, 36),
+        ),
+        children: [
+          if (Platform.isAndroid)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                spacing: 6,
+                children: [
+                  for (final option in [
+                    ('all', tr(context, 'All', 'همه')),
+                    ('mobile', tr(context, 'Mobile', 'همراه')),
+                    ('wifi', 'Wi-Fi'),
+                    ('roaming', tr(context, 'Roaming', 'رومینگ')),
+                    ('other', tr(context, 'Other', 'سایر')),
+                  ])
+                    ChoiceChip(
+                      showCheckmark: false,
+                      label: Text(option.$2),
+                      selected: selected == option.$1,
+                      onSelected: (_) => setState(() => selected = option.$1),
+                    ),
+                ],
+              ),
+            ),
+          _UsageRing(sizes, key: ValueKey(selected)),
+          Text(
+            tr(
+              context,
+              'Media transferred since opening Loom, by network at completion.',
+              'انتقال رسانه از زمان اجرای لوم، بر اساس شبکه هنگام پایان انتقال.',
+            ),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: context.loom.textSecondary),
+          ),
+          const SizedBox(height: 16),
+          _UsageRows(sizes, names),
+          const SizedBox(height: 16),
+          _SectionTitle(tr(context, 'Media traffic', 'ترافیک رسانه')),
+          _UsageRows(
+            [sent, received],
+            [
+              tr(context, 'Sent', 'ارسال‌شده'),
+              tr(context, 'Received', 'دریافت‌شده'),
+            ],
+          ),
+          if (Platform.isAndroid)
+            FutureBuilder<List<int>?>(
+              future: stats,
+              builder: (c, s) {
+                final v = s.data;
+                if (v == null || v.length < 2 || v[0] < 0 || v[1] < 0) {
+                  return const SizedBox.shrink();
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: 16),
+                    _SectionTitle(
+                      tr(
+                        c,
+                        'All Loom traffic since device boot',
+                        'کل ترافیک لوم از روشن شدن دستگاه',
+                      ),
+                    ),
+                    _UsageRows(
+                      [v[0], v[1]],
+                      [
+                        tr(c, 'Sent', 'ارسال‌شده'),
+                        tr(c, 'Received', 'دریافت‌شده'),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _UsageRing extends StatelessWidget {
+  const _UsageRing(this.values, {super.key});
+  final List<int> values;
+  @override
+  Widget build(BuildContext context) {
+    final total = values.reduce((a, b) => a + b);
+    return RepaintBoundary(
+      child: Center(
+        child: SizedBox.square(
+          dimension: 222,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: LoomAccessibility.fromContext(context).reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 620),
+            curve: Curves.easeOutCubic,
+            builder: (_, v, child) => CustomPaint(
+              painter: _RingPainter(values, total, v, context.loom.border),
+              child: child,
+            ),
+            child: Center(
+              child: SizedBox(
+                width: 105,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    _bytes(total),
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                    textDirection: TextDirection.ltr,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.parts, this.total, this.progress, this.track);
+  final List<int> parts;
+  final int total;
+  final double progress;
+  final Color track;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centre = size.center(Offset.zero);
+    final radius = size.shortestSide * .38;
+    final pen = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = radius * .38
+      ..color = track;
+    canvas.drawCircle(centre, radius, pen);
+    if (total == 0) return;
+    var angle = -math.pi / 2;
+    for (var i = 0; i < parts.length; i++) {
+      final portion = parts[i] / total;
+      final sweep = portion * math.pi * 2 * progress;
+      if (sweep > 0) {
+        canvas.drawArc(
+          Rect.fromCircle(center: centre, radius: radius),
+          angle,
+          sweep - math.min(sweep * .1, .024),
+          false,
+          pen..color = _tones[i],
+        );
+        if (portion >= .09 && progress > .94) {
+          final text = TextPainter(
+            text: TextSpan(
+              text: '${(100 * portion).round()}%',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 12,
+                shadows: [Shadow(blurRadius: 3, color: Colors.black45)],
+              ),
+            ),
+            textDirection: TextDirection.ltr,
+          )..layout();
+          text.paint(
+            canvas,
+            centre +
+                Offset.fromDirection(angle + sweep / 2, radius) -
+                text.size.center(Offset.zero),
+          );
+          text.dispose();
+        }
+      }
+      angle += sweep;
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter oldDelegate) =>
+      oldDelegate.progress != progress ||
+      oldDelegate.track != track ||
+      !listEquals(oldDelegate.parts, parts);
 }

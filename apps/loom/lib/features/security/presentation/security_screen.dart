@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'package:flutter/services.dart';
+import '../../../app/release_metadata.dart';
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -705,6 +708,160 @@ class _DbEncryptionCardState extends State<_DbEncryptionCard> {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+class LoomDevicesPage extends StatefulWidget {
+  const LoomDevicesPage({super.key});
+  @override
+  State<LoomDevicesPage> createState() => _DevicesState();
+}
+
+class _DevicesState extends State<LoomDevicesPage> {
+  late final model = Platform.isAndroid
+      ? const MethodChannel('loom/releases').invokeMethod<String>('device')
+      : Future<String?>.value(Platform.operatingSystem);
+  @override
+  Widget build(BuildContext context) {
+    final p = context.loom;
+    return LoomSettingsPage(
+      appBar: LoomSettingsAppBar(
+        title: Text(tr(context, 'Devices', 'دستگاه‌ها')),
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 620),
+          child: ListView(
+            padding: LoomSettingsPage.inset(context, const EdgeInsets.all(14)),
+            children: [
+              LoomSettingsGroup(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 26, 18, 18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Center(
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Container(
+                                width: 148,
+                                height: 98,
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      p.primary.withValues(alpha: .28),
+                                      p.secondary.withValues(alpha: .06),
+                                    ],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(color: p.border),
+                                ),
+                              ),
+                              Icon(
+                                LoomIcons.devices_outlined,
+                                size: 69,
+                                color: p.primary,
+                              ),
+                              Positioned(
+                                right: 6,
+                                bottom: 3,
+                                child: CircleAvatar(
+                                  radius: 19,
+                                  backgroundColor: p.primary,
+                                  child: Icon(
+                                    LoomIcons.qr_code_rounded,
+                                    color: p.onPrimary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        Text(
+                          tr(
+                            context,
+                            'Use a temporary QR code to link a new device to Loom.',
+                            'با یک کد QR موقت دستگاه تازه‌ای به لوم وصل کن.',
+                          ),
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodyLarge,
+                        ),
+                        const SizedBox(height: 18),
+                        FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 50),
+                          ),
+                          icon: const Icon(LoomIcons.qr_code_scanner_rounded),
+                          onPressed: () =>
+                              Navigator.pushNamed(context, '/link-device'),
+                          label: Text(
+                            tr(
+                              context,
+                              'Link a new device',
+                              'اتصال دستگاه جدید',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              LoomSettingsGroup(
+                children: [
+                  ListTile(
+                    title: Text(
+                      tr(context, 'This device', 'این دستگاه'),
+                      style: TextStyle(
+                        color: p.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  FutureBuilder<String?>(
+                    future: model,
+                    builder: (c, s) => ListTile(
+                      leading: const CircleAvatar(
+                        backgroundColor: Color(0xff279d76),
+                        child: Icon(
+                          LoomIcons.devices_outlined,
+                          color: Colors.white,
+                        ),
+                      ),
+                      title: Text(s.data ?? Platform.operatingSystem),
+                      subtitle: Text(
+                        'Loom $loomReleaseVersion · ${Platform.operatingSystem}',
+                      ),
+                    ),
+                  ),
+                  Divider(indent: 62, height: 1, color: p.border),
+                  LoomSettingsRow(
+                    icon: LoomIcons.shield_outlined,
+                    title: tr(
+                      context,
+                      'Device fingerprint',
+                      'اثر انگشت دستگاه',
+                    ),
+                    subtitle: tr(
+                      context,
+                      'Verify identity and review security events',
+                      'بررسی هویت و رویدادهای امنیتی',
+                    ),
+                    onTap: () => Navigator.pushNamed(context, '/security'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

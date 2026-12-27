@@ -111,7 +111,26 @@ class MainActivity : AudioServiceActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "loom/releases").setMethodCallHandler { call, result ->
             val app = applicationContext
             when (call.method) {
-                "download" -> result.success(runCatching { LoomReleaseJob.download(app, call.arguments as String) }.getOrDefault(false))
+                "download" -> {
+                    val ok = runCatching { LoomReleaseJob.download(app, call.arguments as String) }.getOrDefault(false)
+                    if (ok) updates.watch(true)
+                    result.success(ok)
+                }
+                "device" -> result.success(android.os.Build.MANUFACTURER+" "+android.os.Build.MODEL)
+                "networkClass" -> result.success(runCatching {
+                    val cm = app.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+                    val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+                    when {
+                        caps?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true -> "wifi"
+                        caps?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) != true -> "other"
+                        android.os.Build.VERSION.SDK_INT >= 28 && !caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING) -> "roaming"
+                        else -> "mobile"
+                    }
+                }.getOrDefault("other"))
+                "usage" -> {
+                    val uid = android.os.Process.myUid()
+                    result.success(listOf(android.net.TrafficStats.getUidTxBytes(uid), android.net.TrafficStats.getUidRxBytes(uid),android.os.SystemClock.elapsedRealtime()))
+                }
                 "enabled" -> result.success(LoomReleaseJob.enabled(app))
                 "setEnabled" -> runCatching {
                     LoomReleaseJob.schedule(app, call.arguments == true)
@@ -241,13 +260,16 @@ class MainActivity : AudioServiceActivity() {
         messageNotifications?.consume(intent)
     }
 
+    private val updates by lazy { LoomInstall(this) }
     override fun onResume() {
         super.onResume()
+        updates.watch(false)
         wallpaperMotion?.start()
         appLock?.onResume()
     }
 
     override fun onPause() {
+        updates.pause()
         appLock?.onPause()
         wallpaperMotion?.pause()
         super.onPause()

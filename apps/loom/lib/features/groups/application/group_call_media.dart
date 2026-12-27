@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -27,6 +28,32 @@ abstract class LoomGroupCallMedia extends ChangeNotifier {
 }
 
 class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
+  // Only probe the already validated Home Node. Never follow a redirect
+  // with an admission token or put it in a query string.
+  static Future<int> validateRoute(Uri route, String token) async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 2);
+    try {
+      return await (() async {
+        final request = await client.getUrl(
+          route.replace(
+            scheme: route.scheme == 'wss' ? 'https' : 'http',
+            path: '${route.path}/rtc/validate',
+          ),
+        );
+        request.followRedirects = false;
+        request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+        final response = await request.close();
+        return response.statusCode;
+      })().timeout(const Duration(seconds: 2));
+    } on HandshakeException {
+      return -1;
+    } catch (_) {
+      return 0;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
   lk.RTCConfiguration _rtc = const lk.RTCConfiguration();
 
   void configureRelay(Object? raw) {
@@ -56,7 +83,7 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
     _rtc = lk.RTCConfiguration(
       iceServers: [
         lk.RTCIceServer(
-          urls: urls.cast<String>(),
+          urls: List<String>.from(urls),
           username: username,
           credential: credential,
         ),
@@ -198,6 +225,7 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
       notifyListeners();
     } catch (error) {
       final joined = receivedJoin;
+      final wasClosed = _closed;
       // close detaches listeners and invalidates the generation synchronously.
       // Native disconnect can wait on the very socket that just failed.
       unawaited(close().catchError((Object _) {}));
@@ -216,7 +244,7 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
       if (error is lk.LiveKitE2EEException) {
         throw StateError('Encrypted media unavailable');
       }
-      if (error is StateError && error.message == 'Call closed') rethrow;
+      if (wasClosed) throw StateError('Call closed');
       throw StateError(
         joined && stage == 'Media signaling failed'
             ? 'Media transport failed'

@@ -1054,6 +1054,7 @@ class _LoomAppState extends State<LoomApp> with SingleTickerProviderStateMixin {
                           '/profile': (_) =>
                               const ProfileScreen(preview: false),
                           '/profile-qr': (_) => const LoomProfileQrScreen(),
+                          '/devices': (_) => const LoomDevicesPage(),
                           '/security': (_) => const SecurityScreen(),
                           '/calls': (_) => const LoomCallsScreen(),
                           loomActiveCallRouteName: (_) =>

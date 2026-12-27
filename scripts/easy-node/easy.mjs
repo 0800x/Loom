@@ -37,29 +37,35 @@ async function run(){
   if(!test && !candidates.length)throw Error('Connect to a private IPv4 LAN, then reopen Loom Node.');
   candidates.forEach((ip,i)=>console.log('  '+(i+1)+'   '+ip));
   let ip=test?'127.0.0.1':undefined;
+  let dns=test?'loom.home.arpa':'';
   while(!ip){
-  const index=Number(await ask('\nChoose a stable LAN address [1]  ','address')||1)-1;
-  ip=candidates[index];
-  if(!ip)console.log('Choose a number from 1 to '+candidates.length);
+    const value=(await ask('Choose LAN IP or number, optionally followed by DNS (1 loom.home.arpa) [1]  ','address')||'1').toLowerCase();
+    const [choice,name='',extra]=value.split(/\s+/);
+    if(extra||name&&(name.length>253||!name.includes('.')||!/[.][a-z][^.]*$/.test(name)||!name.split('.').every(p=>/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(p)))){
+      console.log('Use a full local DNS name without protocol, port or wildcard.');continue;
+    }
+    ip=candidates.includes(choice)?choice:candidates[Number(choice)-1];
+    dns=name;
+    if(!ip)console.log('Choose a listed private IPv4 address.');
   }
-  writeFileSync(settings,ip+'\n',{flag:'wx',mode:0o600});
+  writeFileSync(settings,ip+(dns?' '+dns:'')+'\n',{flag:'wx',mode:0o600});
  }
- const host=readFileSync(settings,'utf8').trim();
+ const [host,dns='']=readFileSync(settings,'utf8').trim().split(/\s+/);
  if(!test&&!candidates.includes(host))throw Error('Restore the original LAN address '+host+' on this computer. Data has not been reset.');
  if(!existsSync(tlsPath)||process.argv[2]==='--renew'){
   if(!existsSync(tlsPath)&&existsSync(join(root,'data')))throw Error('Restore the TLS directory from backup.');
   if(existsSync(tlsPath)&&await ask('All clients will need to import the new certificate. Type RENEW  ')!=='RENEW')return;
   const temp=mkdtempSync(join(root,'issue-'));
-  execFileSync(fileURLToPath(new URL(win?'./issue.exe':'./issue',import.meta.url)),[host],{cwd:temp});
+  execFileSync(fileURLToPath(new URL(win?'./issue.exe':'./issue',import.meta.url)),dns?[host,dns]:[host],{cwd:temp});
   const old=join(root,'previous-'+Date.now());
   if(existsSync(tlsPath))renameSync(tlsPath,old);
   try{renameSync(temp,tlsPath);}catch(err){if(existsSync(old))renameSync(old,tlsPath);throw err;}
  }
  const cert=file('Loom-public.pem'),key=file('private.pem'),leaf=new X509Certificate(cert);
- if(leaf.ca||!leaf.checkIP(host)||!leaf.checkPrivateKey(createPrivateKey(key)))throw Error('Invalid local TLS certificate or key.');
+ if(leaf.ca||(dns&&!leaf.checkHost(dns,{wildcards:false}))||!leaf.checkIP(host)||!leaf.checkPrivateKey(createPrivateKey(key)))throw Error('Invalid local TLS certificate or key.');
  if(Date.now()<Date.parse(leaf.validFrom)||Date.now()>=Date.parse(leaf.validTo))throw Error('Check the clock or use Renew certificate.');
  const port=test?17483:7483;
- const domain=host+':'+port;
+ const domain=(dns||host)+':'+port;
  const data=resolve(root,'data');
  // Do not pick up a production store or secrets from the parent terminal.
  for(const k of Object.keys(process.env))if(k.startsWith('LOOM_'))delete process.env[k];
@@ -73,11 +79,16 @@ async function run(){
  const node=new LoomNodeServer(config,undefined,undefined,approvals,undefined,undefined,undefined,undefined,{cert,key});
  await attachV2DeliveryService(node,config);
  await node.listen();
- const info=()=>console.log('\n  Online   '+config.publicBaseUrl+'\n  Data     '+root+'\n  Share    '+join(tlsPath,'Loom-public.pem')+'\n  SHA256   '+leaf.fingerprint256+'\n  Expires  '+leaf.validTo+'\n\n  Import ONLY Loom-public.pem in Loom. Verify the fingerprint separately.');
+ const share=join(root,'Loom-public.pem');
+ // Share this file alone. The key stays in the private TLS directory.
+ const copy=join(root,'.public-'+Date.now());
+ writeFileSync(copy,cert,{mode:0o600,flag:'wx'});renameSync(copy,share);
+ if(dns)console.log('  Local DNS must map '+dns+' to '+host+' on client devices.');
+ const info=()=>console.log('\n  Online   '+config.publicBaseUrl+'\n  Data     '+root+'\n  Share    '+share+'\n  SHA256   '+leaf.fingerprint256+'\n  Expires  '+leaf.validTo+'\n\n  Import ONLY Loom-public.pem in Loom. Verify the fingerprint separately.');
  info();
  if(test){
   if((await node.federationRouting.listUsers()).length!==0)throw Error("Non-empty test store");
-  await new Promise((ok,fail)=>get(config.publicBaseUrl+'/healthz',{ca:cert,timeout:5000},r=>{
+  await new Promise((ok,fail)=>get('https://'+host+':'+port+'/healthz',{ca:cert,timeout:5000,servername:dns||undefined},r=>{
    let text='';r.on('data',d=>text+=d);r.on('end',()=>r.statusCode===200&&text.trim()==='ok'?ok():fail(Error('Health check failed')));
   }).on('timeout',()=>fail(Error('Timeout'))).on('error',fail));
   await node.close();return;

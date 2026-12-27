@@ -1,3 +1,4 @@
+import 'loom_traffic.dart';
 import 'live_location_projection.dart';
 
 import 'dart:async';
@@ -2338,6 +2339,9 @@ class LoomMessagingSessionController extends ChangeNotifier
         conversationId: conversationId,
         encryptedFile: encryptedFile,
         contentType: 'application/octet-stream',
+      );
+      unawaited(
+        LoomTraffic.record(kind, music, sealed.bytes.length, sent: true),
       );
       if (!RegExp(r'^att_[a-f0-9]{64}$').hasMatch(receipt.attachmentId)) {
         throw StateError(

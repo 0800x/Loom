@@ -238,6 +238,22 @@ void main() {
       expect(media.microphoneStarts, 0);
     },
   );
+  test(
+    'an unavailable proxy route is skipped before opening the room',
+    () async {
+      groups.alternate = true;
+      calls.dispose();
+      calls = LoomGroupCallController(
+        groups: groups,
+        otherCallActive: () => false,
+        mediaFactory: () => media,
+        routeProbe: (uri, _) async => uri.path == '/conference' ? 404 : 200,
+      );
+      expect(await calls.join('g'), isTrue);
+      expect(media.endpoint?.path, '/realtime/v1/conference');
+      expect(media.microphoneStarts, 0);
+    },
+  );
   test('stalled primary leaves time for advertised alternate', () async {
     groups.alternate = true;
     final first = media

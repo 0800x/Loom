@@ -58,6 +58,29 @@ void main() {
     );
   });
 
+  testWidgets(
+    'usage charts open with empty totals and keep local history separate',
+    (tester) async {
+      const locale = Locale('en');
+      await tester.pumpWidget(
+        host(
+          page(LoomSettingsSection.storage, locale),
+          LoomThemeMode.dark,
+          locale,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Data usage'));
+      await tester.pumpAndSettle();
+      expect(find.text('Documents'), findsOneWidget);
+      Navigator.of(tester.element(find.text('Documents'))).pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Storage usage'));
+      await tester.pumpAndSettle();
+      expect(find.text('Messages database'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
   for (final mode in LoomThemeMode.values) {
     for (final locale in const [Locale('en'), Locale('fa')]) {
       for (final section in LoomSettingsSection.values) {

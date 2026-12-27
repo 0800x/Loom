@@ -4,6 +4,7 @@ import os
 import shutil
 import subprocess
 import tarfile
+import zipfile
 
 root = Path(__file__).resolve().parents[2]
 src = root / 'services/loom_server'
@@ -40,6 +41,12 @@ shutil.rmtree(out/'node_modules/.bin', ignore_errors=True)
 subprocess.run([out/node.name, '--experimental-strip-types', out/'easy.mjs','--self-test'],
                cwd=out, timeout=60, check=True)
 if not win:
+    shutil.copy2(root/'scripts/easy-node/setup.sh',out/'setup.sh')
+    subprocess.run(['bash','setup.sh','--self-test'],cwd=out,check=True,timeout=60)
+    with zipfile.ZipFile(root/'dist'/f"Loom-{os.environ['LOOM_VERSION']}-node-linux-{os.environ['ARCH']}-offline.zip",'w',zipfile.ZIP_DEFLATED) as archive:
+        for path in out.rglob('*'):
+            if path.is_file():
+                archive.write(path,path.relative_to(out))
     name = f"Loom-{os.environ['LOOM_VERSION']}-node-linux-{os.environ['ARCH']}-easy.tar.gz"
     with tarfile.open(root/'dist'/name,'w:gz') as archive:
         for path in out.iterdir():

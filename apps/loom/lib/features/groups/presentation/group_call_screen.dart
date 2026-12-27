@@ -291,6 +291,36 @@ String groupCallError(BuildContext c, String code) => switch (code) {
     'Call setup timed out on this device. Reopen the call.',
     'آماده‌سازی تماس روی دستگاه طول کشید. دوباره وارد شوید.',
   ),
+  'media_tls' => tr(
+    c,
+    'The conference TLS certificate could not be verified.',
+    'گواهی اتصال امن تماس تأیید نشد.',
+  ),
+  'media_path' => tr(
+    c,
+    'Both conference paths returned 404 or 405. Check the proxy routes.',
+    'هر دو مسیر تماس خطای ۴۰۴ یا ۴۰۵ دادند. مسیرهای پروکسی را بررسی کنید.',
+  ),
+  'media_closed' => tr(
+    c,
+    'The media session closed during setup.',
+    'نشست رسانه هنگام اتصال بسته شد.',
+  ),
+  'media_init' => tr(
+    c,
+    'The device could not start the media engine.',
+    'موتور تماس روی دستگاه اجرا نشد.',
+  ),
+  'media_relay' => tr(
+    c,
+    'The device could not load the TURN configuration.',
+    'دستگاه تنظیمات TURN را نپذیرفت.',
+  ),
+  'media_sdk' => tr(
+    c,
+    'The media SDK stopped during connection.',
+    'اتصال در کتابخانهٔ تماس متوقف شد.',
+  ),
   'media_connect' => tr(
     c,
     'Media connection failed. Check /conference WebSocket forwarding and the media ports.',

@@ -89,6 +89,28 @@ void main() {
       expect(await (files.single as File).readAsBytes(), sealed.bytes);
     },
   );
+  test('LAN attachments require the exact nonstandard HTTPS port', () async {
+    final uri = Uri.parse(
+      media['url'] as String,
+    ).replace(host: 'loom.home.arpa', port: 7483);
+    media['url'] = uri.toString();
+    await expectLater(
+      LoomEncryptedMedia.readCached(
+        media,
+        'loom.home.arpa',
+        temporaryDirectory: () async => temp,
+      ),
+      throwsFormatException,
+    );
+    expect(
+      await LoomEncryptedMedia.readCached(
+        media,
+        uri.authority,
+        temporaryDirectory: () async => temp,
+      ),
+      isNull,
+    );
+  });
   test('cached media still rejects a different sender Home Node', () async {
     await cache();
     await expectLater(
