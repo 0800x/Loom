@@ -2419,8 +2419,9 @@ class _ConversationPaneState extends State<_ConversationPane>
                                                   final batch = gallery.batch;
                                                   final items =
                                                       batch.pending.values;
-                                                  if (items.isEmpty)
+                                                  if (items.isEmpty) {
                                                     return const SizedBox.shrink();
+                                                  }
                                                   final item = items.first;
                                                   final caption =
                                                       batch.captionSent

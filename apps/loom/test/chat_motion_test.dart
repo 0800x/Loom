@@ -117,9 +117,16 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('pending-uploads')),
-          matching: find.byType(CircularProgressIndicator),
+          matching: find.byType(LinearProgressIndicator),
         ),
         findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('pending-uploads')),
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsNothing,
       );
       messaging.setUploading(false);
       await tester.pumpAndSettle();
