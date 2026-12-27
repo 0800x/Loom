@@ -1105,78 +1105,84 @@ class _PlaybackDetails extends StatelessWidget {
                     ),
                   TabBar(
                     tabs: [
-                      Tab(
-                        text: tr(
-                          context,
-                          'Queue · ${tracks.length}',
-                          'صف پخش · ${tracks.length}',
-                        ),
-                      ),
+                      Tab(text: tr(context, 'Queue', 'صف پخش')),
                       Tab(text: tr(context, 'Playlists', 'پلی‌لیست‌ها')),
                     ],
                   ),
                   Expanded(
                     child: TabBarView(
                       children: [
-                        ReorderableListView.builder(
-                          buildDefaultDragHandles: false,
-                          itemCount: tracks.length,
-                          onReorderItem: p.reorderQueue,
-                          itemBuilder: (context, index) {
-                            final item = tracks[index];
-                            return ListTile(
-                              key: ValueKey(item.id),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
+                        if (tracks.isEmpty)
+                          Center(
+                            child: Text(
+                              tr(
+                                context,
+                                'No tracks in the queue',
+                                'صف پخش خالی است',
                               ),
-                              selectedTileColor: Theme.of(context)
-                                  .colorScheme
-                                  .primaryContainer
-                                  .withValues(alpha: .42),
-                              selected: item.id == p.sourceId,
-                              leading: _Cover(
-                                file: item.artwork,
-                                size: 40,
-                                playing: item.id == p.sourceId && p.playing,
-                              ),
-                              title: Text(
-                                item.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              subtitle: Text(item.artist, maxLines: 1),
-                              onTap: () => item.id == p.sourceId
-                                  ? p.toggle()
-                                  : p.playTrack(item.id),
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    tooltip: tr(
-                                      context,
-                                      'Remove from queue',
-                                      'حذف از صف',
+                            ),
+                          )
+                        else
+                          ReorderableListView.builder(
+                            buildDefaultDragHandles: false,
+                            itemCount: tracks.length,
+                            onReorderItem: p.reorderQueue,
+                            itemBuilder: (context, index) {
+                              final item = tracks[index];
+                              return ListTile(
+                                key: ValueKey(item.id),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                selectedTileColor: Theme.of(context)
+                                    .colorScheme
+                                    .primaryContainer
+                                    .withValues(alpha: .42),
+                                selected: item.id == p.sourceId,
+                                leading: _Cover(
+                                  file: item.artwork,
+                                  size: 40,
+                                  playing: item.id == p.sourceId && p.playing,
+                                ),
+                                title: Text(
+                                  item.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                subtitle: Text(item.artist, maxLines: 1),
+                                onTap: () => item.id == p.sourceId
+                                    ? p.toggle()
+                                    : p.playTrack(item.id),
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    IconButton(
+                                      tooltip: tr(
+                                        context,
+                                        'Remove from queue',
+                                        'حذف از صف',
+                                      ),
+                                      onPressed: () =>
+                                          p.removeFromQueue(item.id),
+                                      icon: const Icon(LoomIcons.close_rounded),
                                     ),
-                                    onPressed: () => p.removeFromQueue(item.id),
-                                    icon: const Icon(LoomIcons.close_rounded),
-                                  ),
-                                  ReorderableDragStartListener(
-                                    index: index,
-                                    child: const SizedBox.square(
-                                      dimension: 40,
-                                      child: Center(
-                                        child: Text(
-                                          '☰',
-                                          style: TextStyle(fontSize: 19),
+                                    ReorderableDragStartListener(
+                                      index: index,
+                                      child: const SizedBox.square(
+                                        dimension: 40,
+                                        child: Center(
+                                          child: Text(
+                                            '☰',
+                                            style: TextStyle(fontSize: 19),
+                                          ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
                         p.playlists.isEmpty
                             ? Center(
                                 child: Text(
