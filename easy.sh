@@ -2,12 +2,12 @@
 # Loom LAN setup or one-time upgrade of a healthy Docker Node.
 set -euo pipefail
 umask 077
-version=0.7.3
-tag=preview-0.7.3-44f9f33811f8
+version=0.7.4
+tag=preview-0.7.4-f5557f64a5d6
 base="https://github.com/0800x/Loom/releases/download/$tag"
 case "$(uname -sm)" in
-  'Linux x86_64') arch=amd64; pin=4e32b2fd8bfcb4ba4cbb8ebdfd41c253aedc66875e4b3d7cca712705a92faf12 ;;
-  'Linux aarch64') arch=arm64; pin=e84c01cb8d6169145fcf13a38b45f8477b5565dd796b1aad2a800e1e6ec39bb0 ;;
+  'Linux x86_64') arch=amd64; pin=05319a474ca3ad09a12a8a8e3e1601f35fa5c37b87e0280de3c3ab95dad28475 ;;
+  'Linux aarch64') arch=arm64; pin=1c631b03c97de30db3935d5e2eb72524577c314fc0d211d54488edf645f0e8ea ;;
   *) echo 'Requires Linux x86_64 or aarch64.' >&2; exit 1 ;;
 esac
 download() {
@@ -35,13 +35,13 @@ case "${1:-easy}" in
       [[ -f /etc/loom/update-policy && $(cat /etc/loom/update-policy) == publisher && -f /usr/local/bin/loom && ! -L /usr/local/bin/loom ]] || { echo 'Publisher policy and the standard Loom CLI are required. Use upgrade for a one-time installation.' >&2; exit 1; }
       command -v python3 >/dev/null
     fi
-    work=$(mktemp -d /root/loom-0.7.3.XXXXXXXX)
+    work=$(mktemp -d /root/loom-0.7.4.XXXXXXXX)
     echo "Keep for rollback: $work"
     cd "$work"
-    download "Loom-Node-0.10.19-Manager-0.8.16-linux-$arch.zip" upgrade.zip
+    download "Loom-Node-0.10.20-Manager-0.8.17-linux-$arch.zip" upgrade.zip
     echo "$pin  upgrade.zip" | sha256sum -c -
     if command -v unzip >/dev/null; then unzip -q upgrade.zip; else python3 -I -m zipfile -e upgrade.zip .; fi
-    [[ $(cat version.txt) == "$version" && $(cat revision.txt) == "44f9f33811f8f853bd1cebd12031628c0164376b" ]] || { echo 'Unexpected build identity.' >&2; exit 1; }
+    [[ $(cat version.txt) == "$version" && $(cat revision.txt) == "f5557f64a5d6c4b7fb642f1aa1fd48e39b67ceb8" ]] || { echo 'Unexpected build identity.' >&2; exit 1; }
     bash node-candidate.sh --install
     if [[ $1 == upgrade-track && ! -f /etc/loom/preview-updates ]]; then bash node-candidate.sh --enable-preview-updates; fi
     ;;
