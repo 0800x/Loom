@@ -184,11 +184,10 @@ void main() {
       ..ready = true
       ..groups = [state];
     media = Media();
-    final first = media;
     calls = LoomGroupCallController(
       groups: groups,
       otherCallActive: () => false,
-      mediaFactory: () => first.closed ? (media = Media()) : first,
+      mediaFactory: () => media.closed ? (media = Media()) : media,
       heartbeatInterval: const Duration(milliseconds: 20),
     );
   });
