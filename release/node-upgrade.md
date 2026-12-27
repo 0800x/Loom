@@ -1,6 +1,6 @@
 # Linux Node updates
 
-Loom 0.7.4 bundles Manager 0.8.17. [راهنمای فارسی](node-upgrade.fa.md) Node 0.10.20 includes local HTTPS support for standalone installations. After upgrading, check **Calls → Set up group calls** in the Manager. [LiveKit setup](../docs/group-calls.md) is separate.
+Loom 0.7.5 bundles Manager 0.8.18. [راهنمای فارسی](node-upgrade.fa.md) Node 0.10.21 includes local HTTPS support for standalone installations. After upgrading, check **Calls → Set up group calls** in the Manager. [LiveKit setup](../docs/group-calls.md) is separate.
 
 The older CLI has no update command. The publisher channel selects dedicated Node releases. It deliberately ignores client preview tags. An existing preview image also used to prevent the next ZIP upgrade from finding the image line in Compose.
 
@@ -9,7 +9,7 @@ The older CLI has no update command. The publisher channel selects dedicated Nod
 For a healthy Docker Node in the default path, back up data and configuration, close Manager and expect a brief restart.
 
 ```bash
-sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/preview-0.7.4-f5557f64a5d6/easy.sh -o "$f"; echo "e1f2548efadbbf36646aa692ea8afdf37057ee5e9f03361789685fad25ed1b28  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
+sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/preview-0.7.5-a685a718e15e/easy.sh -o "$f"; echo "4a8415161e5012d032c674a361108884528a52d046da4479ecee49235831d7d4  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
 ```
 
 ## One-time setup for an existing Linux installation
@@ -40,3 +40,9 @@ From then on, run `loom update` to install a newer preview. The CLI uses the fix
 Keep the matching ZIP and run `bash node-candidate.sh --rollback` as root from its verified extraction directory. This restores the previous Compose file, Manager and any saved CLI state. It does not restore database contents.
 
 A production installation with the new CLI and Manager and no preview opt-in uses the protected Node channel for `loom update --check` and `loom update`. The dashboard checks the selected channel. The preview installer runs only through the CLI. Do not remove the approval ledger or replace the policy to work around an update error.
+
+## Optional daily updates on Linux
+
+After installing this CLI on a systemd host with publisher policy, run **sudo loom auto-update on**. This schedules **loom update** daily between 04:00 and 04:30 server time. Missed runs can start after boot. An upgrade can restart Node. Preview tracking remains a separate choice.
+
+Check with **loom auto-update status**. Use **sudo loom auto-update off** to stop future runs without interrupting an installation in progress. Inspect results with **sudo journalctl -u loom-auto-update.service**.
