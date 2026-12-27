@@ -9,19 +9,21 @@ class _GallerySelectionPreview extends StatefulWidget {
     required this.items,
     required this.initial,
     required this.recipient,
+    required this.documents,
     required this.caption,
     required this.authorized,
     required this.onEdit,
   });
   final int initial;
   final String recipient;
+  final Set<String> documents;
   final List<_GalleryItem> items;
   final TextEditingController caption;
   final bool Function() authorized;
 
   /// Swaps an edited file into the batch; the preview rebuilds with the
   /// replacement item. Null keeps the item unchanged.
-  final Future<_GalleryItem?> Function(_GalleryItem, bool) onEdit;
+  final Future<_GalleryItem?> Function(_GalleryItem, bool, bool) onEdit;
   @override
   State<_GallerySelectionPreview> createState() =>
       _GallerySelectionPreviewState();
@@ -47,8 +49,9 @@ class _GallerySelectionPreviewState extends State<_GallerySelectionPreview> {
     if (LoomAppLock.instance.locked) {
       PaintingBinding.instance.imageCache.clear();
       PaintingBinding.instance.imageCache.clearLiveImages();
-      if (mounted && ModalRoute.of(context)?.isCurrent == true)
+      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
         Navigator.pop(context);
+      }
     }
   }
 
@@ -70,13 +73,13 @@ class _GallerySelectionPreviewState extends State<_GallerySelectionPreview> {
     });
   }
 
-  Future<void> _editCurrent([bool paint = false]) async {
+  Future<void> _editCurrent([bool paint = false, bool adjust = false]) async {
     if (_editing) return;
     final item = _items[_page.clamp(0, _items.length - 1)];
 
     setState(() => _editing = true);
     try {
-      final replacement = await widget.onEdit(item, paint);
+      final replacement = await widget.onEdit(item, paint, adjust);
       if (replacement == null || !mounted) return;
       setState(() {
         _items = [
@@ -118,7 +121,7 @@ class _GallerySelectionPreviewState extends State<_GallerySelectionPreview> {
                     tooltip: tr(context, 'Close', 'بستن'),
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(
-                      Icons.arrow_back_rounded,
+                      LoomIcons.arrow_back_rounded,
                       color: Colors.white,
                     ),
                   ),
@@ -144,7 +147,7 @@ class _GallerySelectionPreviewState extends State<_GallerySelectionPreview> {
                     ),
                     onPressed: _removeCurrent,
                     icon: const Icon(
-                      Icons.check_circle_outline,
+                      LoomIcons.check_circle_rounded,
                       color: Colors.white,
                     ),
                   ),
@@ -272,62 +275,106 @@ class _GallerySelectionPreviewState extends State<_GallerySelectionPreview> {
                       padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                       child: Row(
                         children: [
-                          const Spacer(),
-                          Flexible(
-                            flex: 5,
+                          Expanded(
                             child: LoomGlassSurface(
                               radius: 32,
                               liveBackdrop: true,
                               tint: Colors.white12,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (item.kind != 'video') ...[
+                              child: SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (item.kind != 'video') ...[
+                                      IconButton(
+                                        tooltip: tr(
+                                          context,
+                                          'Crop and filters',
+                                          'برش و فیلتر',
+                                        ),
+                                        color: Colors.white,
+                                        onPressed: _editing
+                                            ? null
+                                            : _editCurrent,
+                                        icon: const Icon(
+                                          LoomIcons.crop_rounded,
+                                        ),
+                                      ),
+                                      IconButton(
+                                        tooltip: tr(
+                                          context,
+                                          'Draw and add text',
+                                          'نقاشی و متن',
+                                        ),
+                                        color: Colors.white,
+                                        onPressed: _editing
+                                            ? null
+                                            : () => _editCurrent(true),
+                                        icon: const Icon(
+                                          LoomIcons.draw_rounded,
+                                        ),
+                                      ),
+                                    ] else if (Platform.isAndroid)
+                                      IconButton(
+                                        tooltip: tr(
+                                          context,
+                                          'Trim and sound',
+                                          'برش و صدا',
+                                        ),
+                                        color: Colors.white,
+                                        onPressed: _editing
+                                            ? null
+                                            : _editCurrent,
+                                        icon: const Icon(
+                                          LoomIcons.edit_rounded,
+                                        ),
+                                      ),
+                                    if (item.kind != 'video')
+                                      IconButton(
+                                        tooltip: tr(context, 'Adjust', 'تنظیم'),
+                                        color: Colors.white,
+                                        onPressed: _editing
+                                            ? null
+                                            : () => _editCurrent(false, true),
+                                        icon: const Icon(
+                                          LoomIcons.tune_rounded,
+                                        ),
+                                      ),
                                     IconButton(
                                       tooltip: tr(
                                         context,
-                                        'Crop and filters',
-                                        'برش و فیلتر',
+                                        'Send as original file',
+                                        'ارسال به صورت فایل اصلی',
                                       ),
-                                      color: Colors.white,
-                                      onPressed: _editing ? null : _editCurrent,
-                                      icon: const Icon(Icons.crop_rotate),
-                                    ),
-                                    IconButton(
-                                      tooltip: tr(
-                                        context,
-                                        'Draw and add text',
-                                        'نقاشی و متن',
+                                      isSelected: widget.documents.contains(
+                                        item.id,
                                       ),
-                                      color: Colors.white,
+                                      selectedIcon: const Icon(
+                                        LoomIcons.check_circle_rounded,
+                                        color: Colors.lightBlueAccent,
+                                      ),
+                                      icon: const Icon(
+                                        LoomIcons.insert_drive_file_outlined,
+                                        color: Colors.white,
+                                      ),
                                       onPressed: _editing
                                           ? null
-                                          : () => _editCurrent(true),
-                                      icon: const Icon(Icons.brush_outlined),
+                                          : () => setState(() {
+                                              if (!widget.documents.add(
+                                                item.id,
+                                              )) {
+                                                widget.documents.remove(
+                                                  item.id,
+                                                );
+                                              }
+                                            }),
                                     ),
-                                  ] else if (Platform.isAndroid)
-                                    IconButton(
-                                      tooltip: tr(
-                                        context,
-                                        'Trim and sound',
-                                        'برش و صدا',
-                                      ),
-                                      color: Colors.white,
-                                      onPressed: _editing ? null : _editCurrent,
-                                      icon: const Icon(Icons.content_cut),
-                                    ),
-                                  if (item.kind != 'video')
-                                    IconButton(
-                                      tooltip: tr(context, 'Adjust', 'تنظیم'),
-                                      color: Colors.white,
-                                      onPressed: _editing ? null : _editCurrent,
-                                      icon: const Icon(Icons.tune),
-                                    ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                           ),
-                          const Spacer(),
+                          const SizedBox(width: 10),
                           _GallerySendFab(
                             count: _items.length,
                             busy: _editing,

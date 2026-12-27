@@ -188,23 +188,6 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel> {
     final appearance = LoomAppearanceScope.maybeOf(context);
     final sections = <Widget>[
       _previewColumn(context),
-      Align(
-        alignment: AlignmentDirectional.centerEnd,
-        child: TextButton.icon(
-          icon: const Icon(Icons.restore_rounded),
-          label: Text(tr(context, 'Reset appearance', 'بازنشانی ظاهر')),
-          onPressed: () {
-            widget.onThemeChanged(LoomThemeMode.dark);
-            widget.onQualityChanged(LoomGlassQuality.high);
-            appearance?.onAccentChanged?.call(null);
-            appearance?.onMetrics?.call(16, 20);
-            appearance?.onChatDensityChanged?.call(LoomChatDensity.comfortable);
-            appearance?.onMotionChanged?.call(LoomMotionPreference.system);
-            setState(() => _reset++);
-          },
-        ),
-      ),
-
       _section(context, tr(context, 'Theme', 'تم'), _themeCards(context)),
       _section(
         context,
@@ -517,10 +500,27 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel> {
           'برای پیمایش روان‌تر، جلوه‌ها را کمتر کنید. تنظیمات دسترس‌پذیری همچنان رعایت می‌شوند.',
         ),
       ),
+      Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: TextButton.icon(
+          icon: const Icon(LoomIcons.history_rounded),
+          label: Text(tr(context, 'Reset appearance', 'بازنشانی ظاهر')),
+          onPressed: () {
+            widget.onThemeChanged(LoomThemeMode.dark);
+            widget.onQualityChanged(LoomGlassQuality.high);
+            appearance?.onAccentChanged?.call(null);
+            appearance?.onMetrics?.call(16, 20);
+            appearance?.onChatDensityChanged?.call(LoomChatDensity.comfortable);
+            appearance?.onMotionChanged?.call(LoomMotionPreference.system);
+            setState(() => _reset++);
+          },
+        ),
+      ),
     ];
     final preview = sections.first;
     final groups = <Widget>[
       sections[1],
+      sections[9],
       sections[5],
       _category(context, tr(context, "Colours", "رنگ‌ها")),
       sections[2],

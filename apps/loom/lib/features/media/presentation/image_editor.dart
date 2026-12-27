@@ -11,11 +11,12 @@ import '../../../app/loom_strings.dart';
 Future<File?> showLoomImageEditor(
   BuildContext context, {
   required File source,
+  bool adjust = false,
 }) {
   return Navigator.of(context).push<File>(
     MaterialPageRoute<File>(
       fullscreenDialog: true,
-      builder: (_) => _LoomImageEditor(source: source),
+      builder: (_) => _LoomImageEditor(source: source, adjust: adjust),
     ),
   );
 }
@@ -53,7 +54,8 @@ Rect loomCropRect(Rect view, Rect crop) => Rect.fromLTWH(
 );
 
 class _LoomImageEditor extends StatefulWidget {
-  const _LoomImageEditor({required this.source});
+  const _LoomImageEditor({required this.source, required this.adjust});
+  final bool adjust;
   final File source;
   @override
   State<_LoomImageEditor> createState() => _LoomImageEditorState();
@@ -62,7 +64,7 @@ class _LoomImageEditor extends StatefulWidget {
 class _LoomImageEditorState extends State<_LoomImageEditor> {
   ui.Image? image;
   bool saving = false, failed = false;
-  int tool = 0;
+  late int tool = widget.adjust ? 1 : 0;
   _Edit state = _original;
   final undo = <_Edit>[], redo = <_Edit>[];
   _Edit? start;

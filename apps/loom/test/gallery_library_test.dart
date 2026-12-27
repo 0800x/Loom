@@ -103,6 +103,12 @@ void main() {
       'all',
     );
     expect(find.byKey(const ValueKey('screenshot')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('screenshot')));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Draw and add text'), findsOneWidget);
+    expect(find.byTooltip('Send as original file'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('select-screenshot')));
     await tester.pumpAndSettle();
     generation++;

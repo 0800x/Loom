@@ -311,6 +311,7 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
         MaterialPageRoute(
           builder: (_) => _GallerySelectionPreview(
             recipient: widget.recipient,
+            documents: widget.draft.documents,
             initial: focus == null
                 ? 0
                 : items.indexWhere((e) => e.id == focus.id),
@@ -341,6 +342,7 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
   Future<_GalleryItem?> _replaceItemWithEdit(
     _GalleryItem item, [
     bool paint = false,
+    bool adjust = false,
   ]) async {
     if (batch.sending) return null;
     final source = await item.resolve();
@@ -355,7 +357,7 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
               ),
             ),
           )
-        : await showLoomImageEditor(context, source: source);
+        : await showLoomImageEditor(context, source: source, adjust: adjust);
     if (!mounted || edited == null) return null;
     final replacement = _GalleryItem(
       id: item.id,
@@ -850,10 +852,11 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
               SliverGrid(
                 delegate: SliverChildBuilderDelegate(
                   (context, index) {
-                    if (Platform.isAndroid && index == 0)
+                    if (Platform.isAndroid && index == 0) {
                       return _CameraTile(
                         active: !_previewing && !batch.sending,
                       );
+                    }
                     final asset =
                         visibleAssets[index - (Platform.isAndroid ? 1 : 0)];
                     return _GalleryThumb(
@@ -1708,12 +1711,13 @@ class _OutgoingMediaState extends State<_OutgoingMedia> {
                               child: SizedBox.square(
                                 dimension: 21,
                                 child: retry != null
-                                    ? const Icon(Icons.refresh, size: 20)
-                                    : reduce
-                                    ? const Icon(Icons.schedule, size: 20)
-                                    : CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: context.loom.primary,
+                                    ? const Icon(
+                                        LoomIcons.refresh_rounded,
+                                        size: 20,
+                                      )
+                                    : const Icon(
+                                        LoomIcons.schedule_rounded,
+                                        size: 20,
                                       ),
                               ),
                             ),
@@ -1745,7 +1749,7 @@ class _OutgoingMediaState extends State<_OutgoingMedia> {
                       ],
                     ),
                   ),
-                  if (visual && retry == null && !reduce)
+                  if (retry == null && !reduce)
                     LinearProgressIndicator(
                       minHeight: 2,
                       color: context.loom.primary,

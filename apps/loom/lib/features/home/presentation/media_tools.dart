@@ -105,10 +105,11 @@ class _CameraTileState extends State<_CameraTile> with WidgetsBindingObserver {
             : () async {
                 visible = false;
                 await update(++serial);
-                if (mounted &&
+                if (context.mounted &&
                     !LoomAppLock.instance.locked &&
-                    ModalRoute.of(context)?.isCurrent == true)
+                    ModalRoute.of(context)?.isCurrent == true) {
                   Navigator.pop(context, 'camera');
+                }
               },
         child: ColoredBox(
           color: Colors.black87,
@@ -130,7 +131,7 @@ class _CameraTileState extends State<_CameraTile> with WidgetsBindingObserver {
                 child: const Padding(
                   padding: EdgeInsets.all(9),
                   child: Icon(
-                    Icons.camera_alt_rounded,
+                    LoomIcons.camera_alt_outlined,
                     color: Colors.white,
                     shadows: [Shadow(blurRadius: 6)],
                   ),
@@ -179,8 +180,9 @@ class _TrimMovieState extends State<_TrimMovie> {
 
   void stopAtEnd() {
     if (player.value.isPlaying &&
-        player.value.position.inSeconds >= (range?.end ?? length))
+        player.value.position.inSeconds >= (range?.end ?? length)) {
       unawaited(player.pause());
+    }
   }
 
   @override
@@ -248,7 +250,7 @@ class _TrimMovieState extends State<_TrimMovie> {
                 IconButton(
                   color: Colors.white,
                   onPressed: r == null || busy ? null : save,
-                  icon: const Icon(Icons.check),
+                  icon: const Icon(LoomIcons.check),
                 ),
               ],
             ),
@@ -308,7 +310,9 @@ class _TrimMovieState extends State<_TrimMovie> {
                                 if (mounted) await player.play();
                               }
                             },
-                      icon: Icon(v.isPlaying ? Icons.pause : Icons.play_arrow),
+                      icon: Icon(
+                        v.isPlaying ? LoomIcons.pause : LoomIcons.play_arrow,
+                      ),
                     ),
                   ),
                   Text(
@@ -323,7 +327,11 @@ class _TrimMovieState extends State<_TrimMovie> {
                             setState(() => mute = !mute);
                             unawaited(player.setVolume(mute ? 0 : 1));
                           },
-                    icon: Icon(mute ? Icons.volume_off : Icons.volume_up),
+                    icon: Icon(
+                      mute
+                          ? LoomIcons.volume_off_outlined
+                          : LoomIcons.volume_up_rounded,
+                    ),
                   ),
                 ],
               ),
@@ -476,7 +484,7 @@ class _MarkupState extends State<_Markup> {
                     onPressed: busy || marks.isEmpty
                         ? null
                         : () => setState(marks.removeLast),
-                    icon: const Icon(Icons.undo),
+                    icon: const Icon(LoomIcons.undo_rounded),
                   ),
                   TextButton(
                     onPressed: busy ? null : () => setState(marks.clear),
@@ -485,7 +493,7 @@ class _MarkupState extends State<_Markup> {
                   const Spacer(),
                   IconButton(
                     onPressed: busy || src == null ? null : save,
-                    icon: const Icon(Icons.check),
+                    icon: const Icon(LoomIcons.check),
                   ),
                 ],
               ),
@@ -563,7 +571,7 @@ class _MarkupState extends State<_Markup> {
                 children: [
                   IconButton(
                     onPressed: () => setState(() => stamp = null),
-                    icon: Icon(Icons.brush, color: ink),
+                    icon: Icon(LoomIcons.draw_rounded, color: ink),
                   ),
                   Expanded(
                     child: Slider(
@@ -575,7 +583,7 @@ class _MarkupState extends State<_Markup> {
                   ),
                   IconButton(
                     onPressed: text,
-                    icon: const Icon(Icons.text_fields),
+                    icon: const Icon(LoomIcons.text_fields),
                   ),
                 ],
               ),
@@ -598,7 +606,9 @@ class _MarkupState extends State<_Markup> {
                         IconButton(
                           onPressed: () => setState(() => ink = c),
                           icon: Icon(
-                            c == ink ? Icons.check_circle : Icons.circle,
+                            c == ink
+                                ? LoomIcons.check_circle_rounded
+                                : LoomIcons.circle,
                             color: c,
                           ),
                         ),
