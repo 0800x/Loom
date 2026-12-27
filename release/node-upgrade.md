@@ -1,6 +1,6 @@
 # Linux Node updates
 
-Loom 0.7.2 bundles Manager 0.8.15. [راهنمای فارسی](node-upgrade.fa.md) Node 0.10.18 includes local HTTPS support for standalone installations. After upgrading, check **Calls → Set up group calls** in the Manager. [LiveKit setup](../docs/group-calls.md) is separate.
+Loom 0.7.3 bundles Manager 0.8.16. [راهنمای فارسی](node-upgrade.fa.md) Node 0.10.19 includes local HTTPS support for standalone installations. After upgrading, check **Calls → Set up group calls** in the Manager. [LiveKit setup](../docs/group-calls.md) is separate.
 
 The older CLI has no update command. The publisher channel selects dedicated Node releases. It deliberately ignores client preview tags. An existing preview image also used to prevent the next ZIP upgrade from finding the image line in Compose.
 
@@ -9,7 +9,7 @@ The older CLI has no update command. The publisher channel selects dedicated Nod
 For a healthy Docker Node in the default path, back up data and configuration, close Manager and expect a brief restart.
 
 ```bash
-sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/preview-0.7.2-a625bff24e29/easy.sh -o "$f"; echo "5a9da7a062f27b976bf7ba2a3dbbd321983ed9716968b45838c9b8bd1edb2bf0  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
+sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/preview-0.7.3-44f9f33811f8/easy.sh -o "$f"; echo "07cd10f2d35c3a00c658222e2c0f48930187471a22b7e0c9a7e444071e406cdb  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
 ```
 
 ## One-time setup for an existing Linux installation
