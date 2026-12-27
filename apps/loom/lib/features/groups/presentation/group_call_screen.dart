@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../../app/loom_strings.dart';
 import '../application/group_call_controller.dart';
 import '../application/group_call_models.dart';
+import 'group_avatar.dart';
 
 const loomGroupCallRoute = '/group-call';
 Future<void> showLoomGroupCall(
@@ -576,6 +577,8 @@ class _LoomGroupCallScreenState extends State<LoomGroupCallScreen> {
     final group = calls.groups.groups
         .where((g) => g.id == widget.groupId)
         .firstOrNull;
+    final live = call?.phase == 'active';
+    final palette = context.loom;
     return LoomPullToDismiss(
       grabberOffset: 60,
       onDismiss: () => Navigator.maybePop(context),
@@ -594,7 +597,9 @@ class _LoomGroupCallScreenState extends State<LoomGroupCallScreen> {
                   calls: calls,
                 )
               : Text(
-                  group?.title ?? tr(context, 'Group call', 'تماس گروه'),
+                  active
+                      ? group?.title ?? tr(context, 'Group call', 'تماس گروه')
+                      : tr(context, 'Group call', 'تماس گروه'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -716,49 +721,181 @@ class _LoomGroupCallScreenState extends State<LoomGroupCallScreen> {
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
                       children: [
-                        Center(
-                          child: LoomGlassSurface(
-                            radius: 44,
-                            padding: const EdgeInsets.all(20),
-                            child: Icon(
-                              call?.kind == 'video'
-                                  ? LoomIcons.videocam_outlined
-                                  : LoomIcons.call_outlined,
-                              size: 40,
-                              color: context.loom.connectivity,
+                        Container(
+                          padding: const EdgeInsets.fromLTRB(18, 24, 18, 20),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(28),
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                Color.alphaBlend(
+                                  palette.primary.withValues(alpha: .16),
+                                  palette.surface,
+                                ),
+                                Color.alphaBlend(
+                                  palette.connectivity.withValues(alpha: .055),
+                                  palette.surface,
+                                ),
+                              ],
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 14),
-                        if (group != null)
-                          Text(
-                            group.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.headlineSmall
-                                ?.copyWith(fontWeight: FontWeight.w700),
+                          child: Column(
+                            children: [
+                              Stack(
+                                alignment: AlignmentDirectional.bottomEnd,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(5),
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        width: 2,
+                                        color: live
+                                            ? palette.connectivity
+                                            : palette.primary.withValues(
+                                                alpha: .34,
+                                              ),
+                                      ),
+                                    ),
+                                    child: LoomGroupAvatar(
+                                      groupId: widget.groupId,
+                                      label: group?.title ?? 'Loom',
+                                      groups: calls.groups,
+                                      size: 80,
+                                    ),
+                                  ),
+                                  DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: palette.primary,
+                                      border: Border.all(
+                                        color: palette.surface,
+                                        width: 3,
+                                      ),
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(7),
+                                      child: Icon(
+                                        call?.kind == 'video'
+                                            ? LoomIcons.videocam_outlined
+                                            : LoomIcons.call_outlined,
+                                        size: 17,
+                                        color: palette.onPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 14),
+                              if (group != null)
+                                Text(
+                                  group.title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineSmall
+                                      ?.copyWith(fontWeight: FontWeight.w700),
+                                ),
+                              const SizedBox(height: 5),
+                              Text(
+                                live
+                                    ? tr(
+                                        context,
+                                        'Call in progress',
+                                        'تماس در جریان است',
+                                      )
+                                    : tr(
+                                        context,
+                                        'Group voice & video',
+                                        'تماس صوتی و تصویری گروه',
+                                      ),
+                                style: TextStyle(
+                                  color: live
+                                      ? palette.connectivity
+                                      : palette.textSecondary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              if (live &&
+                                  call != null &&
+                                  call.participants.isNotEmpty) ...[
+                                const SizedBox(height: 14),
+                                Wrap(
+                                  alignment: WrapAlignment.center,
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  children: [
+                                    for (final person in call.participants.take(
+                                      6,
+                                    ))
+                                      Tooltip(
+                                        message: person.name,
+                                        child: LoomAvatar(
+                                          label: person.name,
+                                          size: 32,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ],
+                              const SizedBox(height: 18),
+                              Wrap(
+                                spacing: 10,
+                                runSpacing: 8,
+                                alignment: WrapAlignment.center,
+                                children: [
+                                  for (final pair in [
+                                    (
+                                      LoomIcons.mic_off_rounded,
+                                      tr(context, 'Mic off', 'میکروفن خاموش'),
+                                    ),
+                                    (
+                                      LoomIcons.videocam_off_rounded,
+                                      tr(context, 'Camera off', 'دوربین خاموش'),
+                                    ),
+                                  ])
+                                    DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        color: palette.background.withValues(
+                                          alpha: .62,
+                                        ),
+                                        borderRadius: BorderRadius.circular(22),
+                                      ),
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 8,
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              pair.$1,
+                                              size: 17,
+                                              color: palette.textSecondary,
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Flexible(
+                                              child: Text(
+                                                pair.$2,
+                                                style: Theme.of(
+                                                  context,
+                                                ).textTheme.labelMedium,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ],
                           ),
-                        Text(
-                          tr(
-                            context,
-                            'Group voice & video',
-                            'تماس صوتی و تصویری گروه',
-                          ),
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(color: context.loom.textSecondary),
                         ),
                         const SizedBox(height: 16),
-                        Text(
-                          tr(
-                            context,
-                            'Join with your microphone and camera off. Turn them on when you are ready.',
-                            'با میکروفن و دوربین خاموش وارد می‌شوید. هر وقت آماده بودید آن‌ها را روشن کنید.',
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 24),
                         if (_loading || _entering)
                           const Center(child: CircularProgressIndicator())
                         else if (_error != null || calls.error != null)
@@ -774,33 +911,7 @@ class _LoomGroupCallScreenState extends State<LoomGroupCallScreen> {
                                 ? () => unawaited(_enter())
                                 : _refresh,
                           ),
-                        if (admin && _lobby?.memberStart != null) ...[
-                          const SizedBox(height: 12),
-                          LoomGlassSurface(
-                            radius: LoomRadii.navigation,
-                            child: SwitchListTile.adaptive(
-                              title: Text(
-                                tr(
-                                  context,
-                                  'Anyone can start calls',
-                                  'همه بتوانند تماس را شروع کنند',
-                                ),
-                              ),
-                              subtitle: Text(
-                                tr(
-                                  context,
-                                  'Only admins can moderate',
-                                  'مدیریت تماس فقط برای مدیران است',
-                                ),
-                              ),
-                              value: _lobby!.memberStart!,
-                              onChanged: _entering || _loading
-                                  ? null
-                                  : _setMemberStart,
-                            ),
-                          ),
-                          const SizedBox(height: 18),
-                        ],
+                        const SizedBox(height: 8),
                         if (!_loading && _lobby?.available == false)
                           Text(
                             tr(
@@ -819,6 +930,10 @@ class _LoomGroupCallScreenState extends State<LoomGroupCallScreen> {
                           ),
                           const SizedBox(height: 16),
                           FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(0, 54),
+                              shape: const StadiumBorder(),
+                            ),
                             onPressed: calls.isActive || calls.busy || _entering
                                 ? null
                                 : () => unawaited(_enter()),
@@ -832,6 +947,7 @@ class _LoomGroupCallScreenState extends State<LoomGroupCallScreen> {
                             (admin || _lobby?.memberStart == true)) ...[
                           if (admin)
                             DropdownButtonFormField<String>(
+                              isExpanded: true,
                               initialValue: _mode,
                               decoration: InputDecoration(
                                 labelText: tr(
@@ -862,6 +978,10 @@ class _LoomGroupCallScreenState extends State<LoomGroupCallScreen> {
                             ),
                           const SizedBox(height: 20),
                           FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(0, 54),
+                              shape: const StadiumBorder(),
+                            ),
                             onPressed: calls.isActive || calls.busy || _entering
                                 ? null
                                 : () => unawaited(_enter(kind: 'audio')),
@@ -873,6 +993,10 @@ class _LoomGroupCallScreenState extends State<LoomGroupCallScreen> {
                           if (_lobby!.video) ...[
                             const SizedBox(height: 12),
                             OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 54),
+                                shape: const StadiumBorder(),
+                              ),
                               onPressed:
                                   calls.isActive || calls.busy || _entering
                                   ? null
@@ -896,6 +1020,33 @@ class _LoomGroupCallScreenState extends State<LoomGroupCallScreen> {
                             ),
                             textAlign: TextAlign.center,
                           ),
+                        if (admin && _lobby?.memberStart != null) ...[
+                          const SizedBox(height: 12),
+                          LoomGlassSurface(
+                            radius: LoomRadii.navigation,
+                            child: SwitchListTile.adaptive(
+                              title: Text(
+                                tr(
+                                  context,
+                                  'Anyone can start calls',
+                                  'همه بتوانند تماس را شروع کنند',
+                                ),
+                              ),
+                              subtitle: Text(
+                                tr(
+                                  context,
+                                  'Only admins can moderate',
+                                  'مدیریت تماس فقط برای مدیران است',
+                                ),
+                              ),
+                              value: _lobby!.memberStart!,
+                              onChanged: _entering || _loading
+                                  ? null
+                                  : _setMemberStart,
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                        ],
                         if (calls.isActive && !active)
                           Text(
                             tr(
@@ -988,36 +1139,52 @@ class LoomGroupCallSurface extends StatelessWidget {
                       child: Column(
                         children: [
                           if (call.kind != 'video') ...[
-                            AnimatedContainer(
-                              duration: MediaQuery.disableAnimationsOf(context)
-                                  ? Duration.zero
-                                  : const Duration(milliseconds: 220),
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: context.loom.primary.withAlphaFraction(
-                                  talking.isEmpty ? .06 : .23,
-                                ),
+                            if (talking.isEmpty)
+                              Wrap(
+                                alignment: WrapAlignment.center,
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (final person in ordered.take(5))
+                                    LoomAvatar(label: person.name, size: 42),
+                                ],
+                              )
+                            else
+                              Wrap(
+                                alignment: WrapAlignment.center,
+                                spacing: 12,
+                                runSpacing: 8,
+                                children: [
+                                  for (final person in talking.take(4))
+                                    DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: context.loom.connectivity,
+                                          width: 2,
+                                        ),
+                                      ),
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(4),
+                                        child: LoomAvatar(
+                                          label: person.name,
+                                          size: 48,
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
-                              child: CircleAvatar(
-                                radius: 34,
-                                backgroundColor: context.loom.primaryContainer,
-                                child: Icon(
-                                  talking.isEmpty
-                                      ? LoomIcons.graphic_eq_rounded
-                                      : LoomIcons.volume_up_rounded,
-                                  size: 32,
-                                  color: context.loom.primaryStrong,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 12),
                             if (talking.isNotEmpty)
                               Text(
                                 talking.map((p) => p.name).join(' · '),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.titleMedium,
+                                style: Theme.of(context).textTheme.titleMedium
+                                    ?.copyWith(
+                                      color: context.loom.connectivity,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                               ),
                           ],
                           if (joining)
@@ -1028,12 +1195,7 @@ class LoomGroupCallSurface extends StatelessWidget {
                           Text(
                             joining
                                 ? tr(context, 'Connecting…', 'در حال اتصال…')
-                                : '${call.participants.length} ${tr(context, 'participants', 'شرکت‌کننده')}',
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            call.mode == 'approval'
+                                : call.mode == 'approval'
                                 ? tr(
                                     context,
                                     'Raise your hand to ask to speak',
@@ -1045,6 +1207,8 @@ class LoomGroupCallSurface extends StatelessWidget {
                                     'همه می‌توانند صحبت کنند',
                                   ),
                             textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(color: context.loom.textSecondary),
                           ),
                           if (call.joinLocked)
                             Text(tr(context, 'Entry locked', 'ورود بسته است')),
@@ -1209,6 +1373,7 @@ class LoomGroupCallSurface extends StatelessWidget {
                   ),
                   for (final p in ordered)
                     ListTile(
+                      dense: true,
                       tileColor: speakers.contains(p.id)
                           ? context.loom.connectivity.withValues(alpha: .12)
                           : context.loom.surfaceElevated,
@@ -1484,7 +1649,11 @@ class LoomGroupCallSurface extends StatelessWidget {
                         icon: LoomIcons.call_end_rounded,
                       ),
                     ];
-                    final columns = box.maxWidth < 440 && controls.length > 3
+                    final columns =
+                        (box.maxWidth / controls.length < 62 ||
+                                MediaQuery.textScalerOf(context).scale(12) >
+                                    15) &&
+                            controls.length > 3
                         ? 3
                         : controls.length;
                     final width =

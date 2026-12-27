@@ -480,7 +480,7 @@ class _ConversationPaneState extends State<_ConversationPane>
     _openChoreoTimer?.cancel();
     _openRevealed.clear();
     _openChoreo = true;
-    _openChoreoTimer = Timer(const Duration(milliseconds: 360), () {
+    _openChoreoTimer = Timer(const Duration(milliseconds: 210), () {
       if (mounted) _openChoreo = false;
     });
   }
@@ -2554,7 +2554,7 @@ class _ConversationPaneState extends State<_ConversationPane>
                                           _enteringMessages.contains(clientId);
                                       final choreo =
                                           _openChoreo &&
-                                          index < 5 &&
+                                          index < 2 &&
                                           !_openRevealed.contains(clientId);
                                       final content = KeyedSubtree(
                                         key: _messageKeys.putIfAbsent(
@@ -2711,7 +2711,7 @@ class _ConversationPaneState extends State<_ConversationPane>
                                                 offset: 6,
                                                 duration: LoomMotion.fast,
                                                 delay: Duration(
-                                                  milliseconds: index * 16,
+                                                  milliseconds: index * 10,
                                                 ),
                                                 onEnd: () =>
                                                     _openRevealed.add(clientId),

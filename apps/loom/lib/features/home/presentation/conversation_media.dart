@@ -1236,7 +1236,9 @@ class _RichMessageContentState extends State<_RichMessageContent> {
                 .toList() ??
             <double>[];
         return ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: LoomSizing.audioRowMin),
+          constraints: BoxConstraints(
+            minHeight: isMusic ? 52 : LoomSizing.audioRowMin,
+          ),
           child: Row(
             children: [
               if (_cover != null)
@@ -1244,7 +1246,7 @@ class _RichMessageContentState extends State<_RichMessageContent> {
                   alignment: Alignment.center,
                   children: [
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(isMusic ? 24 : 12),
                       child: Image.memory(
                         _cover!,
                         width: 48,

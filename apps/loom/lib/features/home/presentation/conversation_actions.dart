@@ -356,6 +356,12 @@ Future<String?> _chooseMessageAction(
         ));
     }
   }
+  // Put destructive actions after sharing, selection and editing actions.
+  final destructive = actions
+      .where((a) => a.value.startsWith('delete'))
+      .toList();
+  actions.removeWhere((a) => a.value.startsWith('delete'));
+  actions.addAll(destructive);
   return showGeneralDialog<String>(
     context: context,
     barrierDismissible: true,
@@ -388,75 +394,82 @@ Future<String?> _chooseMessageAction(
                   children: [
                     if (message.readable)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
-                          children: [
-                            for (final emoji in _quickReactions)
-                              SizedBox(
-                                width: 38,
-                                height: 44,
-                                child: InkWell(
-                                  borderRadius: BorderRadius.circular(14),
-                                  onTap: () =>
-                                      Navigator.pop(context, 'react:$emoji'),
-                                  child: Center(
-                                    child: Text(
-                                      emoji,
-                                      style: const TextStyle(fontSize: 23),
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: LoomGlassSurface(
+                          radius: 28,
+                          liveBackdrop: false,
+                          tint: context.loom.surfaceElevated,
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: Row(
+                            children: [
+                              for (final emoji in _quickReactions)
+                                Expanded(
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(24),
+                                    onTap: () =>
+                                        Navigator.pop(context, 'react:$emoji'),
+                                    child: SizedBox(
+                                      height: 46,
+                                      child: Center(
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(
+                                            emoji,
+                                            style: const TextStyle(
+                                              fontSize: 24,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    Container(
-                      margin: const EdgeInsets.fromLTRB(4, 0, 4, 6),
-                      padding: const EdgeInsetsDirectional.fromSTEB(
-                        10,
-                        8,
-                        10,
-                        8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: context.loom.surfaceMuted.withValues(alpha: .75),
-                        borderRadius: BorderRadius.circular(13),
-                        border: BorderDirectional(
-                          start: BorderSide(
-                            color: context.loom.primary,
-                            width: 2.5,
+                            ],
                           ),
                         ),
                       ),
-                      child: Text(
-                        message.content.text.trim().isEmpty
-                            ? _messageActionPreview(context, message)
-                            : message.content.text,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall,
+                    if (message.content.text.trim().isEmpty)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.fromSTEB(
+                          12,
+                          2,
+                          12,
+                          6,
+                        ),
+                        child: Text(
+                          _messageActionPreview(context, message),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(color: context.loom.textSecondary),
+                        ),
                       ),
-                    ),
                     for (final action in actions)
                       InkWell(
                         borderRadius: BorderRadius.circular(13),
                         onTap: () => Navigator.pop(context, action.value),
                         child: SizedBox(
-                          height: 44,
+                          height: 46,
                           child: Row(
                             children: [
                               const SizedBox(width: 10),
                               Icon(
                                 action.icon,
                                 size: 20,
-                                color: context.loom.textSecondary,
+                                color: action.value.startsWith('delete')
+                                    ? context.loom.critical
+                                    : context.loom.textPrimary,
                               ),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
                                   action.label,
-                                  style: Theme.of(context).textTheme.bodyMedium,
+                                  style: Theme.of(context).textTheme.bodyMedium
+                                      ?.copyWith(
+                                        color: action.value.startsWith('delete')
+                                            ? context.loom.critical
+                                            : context.loom.textPrimary,
+                                      ),
                                 ),
                               ),
                             ],
@@ -510,7 +523,7 @@ class _MessageContextMenuLayout extends SingleChildLayoutDelegate {
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
       BoxConstraints(
-        maxWidth: math.min(360.0, constraints.maxWidth - 24),
+        maxWidth: math.min(312.0, constraints.maxWidth - 24),
         maxHeight: constraints.maxHeight - safeTop - safeBottom,
       );
 

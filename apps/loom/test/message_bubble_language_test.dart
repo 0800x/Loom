@@ -63,6 +63,37 @@ double _edge(WidgetTester tester, String text) =>
     tester.getCenter(find.byType(LoomMessageBubble)).dx;
 
 void main() {
+  for (final locale in const [Locale('en'), Locale('fa')]) {
+    testWidgets('Music keeps the clock and menu beside the track in $locale', (
+      tester,
+    ) async {
+      var opened = false;
+      await tester.pumpWidget(
+        _host(
+          LoomMessageBubble(
+            time: '12:34',
+            mine: true,
+            music: true,
+            text: '',
+            presentation: LoomMessagePresentation.voice,
+            onActions: () => opened = true,
+            content: const SizedBox(height: 60, key: ValueKey('track')),
+          ),
+          locale: locale,
+        ),
+      );
+      final row = tester.getRect(find.byKey(const ValueKey('track')));
+      expect(
+        tester.getCenter(find.text('12:34')).dy,
+        lessThanOrEqualTo(row.bottom),
+      );
+      await tester.tap(find.byIcon(LoomIcons.more_vert_rounded));
+      await tester.pump();
+      expect(opened, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets(
     'short text bubbles are symmetric and fit their contents in both scripts',
     (tester) async {

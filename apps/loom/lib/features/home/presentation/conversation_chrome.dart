@@ -249,6 +249,12 @@ class _ConversationHeader extends StatelessWidget {
                         // Intentionally slim: everything else lives in the chat
                         // settings screen so the menu stays glanceable.
                         items: [
+                          if (conversation != null)
+                            ..._conversationManagementItems(
+                              context,
+                              conversation!,
+                              archived,
+                            ).where((entry) => entry.$1 == 'mute'),
                           if (canCall &&
                               conversation?.kind ==
                                   models.LoomConversationKind.group)
@@ -275,6 +281,11 @@ class _ConversationHeader extends StatelessWidget {
                             tr(context, 'Search messages', 'جستجوی پیام‌ها'),
                           ),
                           (
+                            'wallpaper',
+                            LoomIcons.wallpaper_rounded,
+                            tr(context, 'Change wallpaper', 'تغییر پس‌زمینه'),
+                          ),
+                          (
                             'settings',
                             LoomIcons.settings_outlined,
                             tr(context, 'Chat settings', 'تنظیمات گفتگو'),
@@ -294,6 +305,15 @@ class _ConversationHeader extends StatelessWidget {
                                     'جزئیات گفتگو',
                                   ),
                           ),
+                          if (conversation != null)
+                            ..._conversationManagementItems(
+                              context,
+                              conversation!,
+                              archived,
+                            ).where(
+                              (entry) =>
+                                  entry.$1 == 'clear' || entry.$1 == 'delete',
+                            ),
                         ],
                       ),
                     ],
@@ -349,7 +369,7 @@ class _LoomMenuButtonState extends State<_LoomMenuButton>
     final insets = MediaQuery.paddingOf(context);
     final maxWidth = (viewport.width - insets.horizontal - 24).clamp(
       160.0,
-      320.0,
+      274.0,
     );
     final view = View.of(context);
     final keyboard = math.max(
@@ -415,18 +435,22 @@ class _LoomMenuButtonState extends State<_LoomMenuButton>
                           Size(0, LoomSizing.minTouch),
                         ),
                       ),
-                      leadingIcon: CircleAvatar(
-                        radius: 15,
-                        backgroundColor: context.loom.primary.withValues(
-                          alpha: .13,
-                        ),
-                        child: Icon(
-                          item.$2,
-                          size: 17,
-                          color: context.loom.primary,
+                      leadingIcon: Icon(
+                        item.$2,
+                        size: 21,
+                        color: item.$1 == 'delete'
+                            ? context.loom.critical
+                            : context.loom.textPrimary,
+                      ),
+                      child: Text(
+                        item.$3,
+                        softWrap: true,
+                        style: TextStyle(
+                          color: item.$1 == 'delete'
+                              ? context.loom.critical
+                              : context.loom.textPrimary,
                         ),
                       ),
-                      child: Text(item.$3, softWrap: true),
                     ),
                   ),
                 ),

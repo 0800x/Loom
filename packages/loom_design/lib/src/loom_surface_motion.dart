@@ -39,6 +39,7 @@ class LoomContainerTransform extends StatelessWidget {
     this.sourceRadius = 24,
     this.linear = false,
     this.curvedStretch = false,
+    this.slideOnly = false,
     super.key,
   });
   final Animation<double> animation;
@@ -50,6 +51,7 @@ class LoomContainerTransform extends StatelessWidget {
   /// Gentle, continuous edge curvature for large expanding surfaces.
   /// Small menus keep the simpler rounded container transform.
   final bool curvedStretch;
+  final bool slideOnly;
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
         animation: animation,
@@ -63,6 +65,23 @@ class LoomContainerTransform extends StatelessWidget {
                   : const LoomSpringCurve().transform(animation.value);
           // A portrait destination must never squeeze text into the source
           // avatar's aspect ratio. Keep a single scale for full-screen pages.
+          if (slideOnly) {
+            final remaining = 1 -
+                Curves.easeOutCubic.transform(reduced ? 1.0 : animation.value);
+            final sign =
+                Directionality.of(context) == TextDirection.rtl ? -1 : 1;
+            return Positioned.fromRect(
+              rect: destination,
+              child: Transform.translate(
+                offset: Offset(
+                    sign * 28 * remaining,
+                    (origin.center.dy - destination.center.dy)
+                            .clamp(-18.0, 18.0) *
+                        remaining),
+                child: child,
+              ),
+            );
+          }
           if (curvedStretch) {
             final progress = t.clamp(0.0, 1.0);
             return Positioned.fromRect(
@@ -112,10 +131,12 @@ class LoomSurfaceClipper extends CustomClipper<Path> {
     required this.progress,
     required this.radius,
     this.curvedStretch = false,
+    this.slideOnly = false,
   });
   final double progress;
   final Radius radius;
   final bool curvedStretch;
+  final bool slideOnly;
 
   @override
   Path getClip(Size size) {

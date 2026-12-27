@@ -276,11 +276,11 @@ Future<void> showLoomPlaybackDetails(
     final size = MediaQuery.sizeOf(context);
     final start =
         origin ?? Rect.fromLTWH(12, size.height - 92, size.width - 24, 60);
-    final duration = _motionDuration(context, 260);
+    final duration = _motionDuration(context, 210);
     await Navigator.of(context, rootNavigator: true).push<void>(
       PageRouteBuilder<void>(
         transitionDuration: duration,
-        reverseTransitionDuration: _motionDuration(context, 220),
+        reverseTransitionDuration: _motionDuration(context, 175),
         pageBuilder: (_, _, _) => const _PlaybackDetails(),
         transitionsBuilder: (_, animation, _, child) {
           final anchor = Alignment(
@@ -292,7 +292,7 @@ Future<void> showLoomPlaybackDetails(
           );
           return SlideTransition(
             position: Tween<Offset>(
-              begin: Offset(0, anchor.y),
+              begin: Offset(0, anchor.y * .38),
               end: Offset.zero,
             ).animate(progress),
             child: RepaintBoundary(child: child),
@@ -416,7 +416,7 @@ class LoomAudioTile extends StatelessWidget {
         // Message metadata is available before the decoder finishes probing the
         // file. Use it as a duration fallback so music progress does not sit at
         // zero while the player is already advancing its position.
-        final totalDuration = p.duration > Duration.zero
+        final totalDuration = active && p.duration > Duration.zero
             ? p.duration
             : duration ?? Duration.zero;
         final progress = active && totalDuration.inMilliseconds > 0
@@ -426,6 +426,9 @@ class LoomAudioTile extends StatelessWidget {
               )
             : 0.0;
         final elapsed = active ? p.position : duration ?? Duration.zero;
+        final inline = music && embedded;
+        final art = track?.artwork;
+        final hasCover = inline && art != null;
         final playSize = music && !embedded ? 36.0 : 44.0;
         const coverSize = 64.0;
         final play = IconButton(
@@ -436,11 +439,15 @@ class LoomAudioTile extends StatelessWidget {
           ),
           iconSize: music && !embedded ? 20 : 24,
           style: IconButton.styleFrom(
-            foregroundColor: music && !embedded ? Colors.white : color,
+            foregroundColor: music && (!embedded || hasCover)
+                ? Colors.white
+                : color,
             // A dark player cover gets a bright frosted control; in a chat
             // bubble, inherit the bubble's own foreground instead of creating
             // a second high-contrast card treatment.
-            backgroundColor: music && !embedded
+            backgroundColor: hasCover
+                ? Colors.black38
+                : music && !embedded
                 ? Colors.white.withValues(alpha: .24)
                 : color.withValues(alpha: .12),
             // Keep the cover art clean: a stroked halo looked like an extra
@@ -528,6 +535,8 @@ class LoomAudioTile extends StatelessWidget {
         final time = Text(
           active && p.error != null
               ? tr(context, 'Retry playback', 'پخش دوباره')
+              : inline && !active && duration != null
+              ? '0:00 / ${mediaTime(duration!)}'
               : active
               ? '${mediaTime(elapsed)} / ${mediaTime(totalDuration)}'
               : duration != null
@@ -616,6 +625,26 @@ class LoomAudioTile extends StatelessWidget {
                       ],
                     ),
                   )
+                else if (hasCover)
+                  Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      ClipOval(
+                        child: Image.file(
+                          art,
+                          width: 46,
+                          height: 46,
+                          fit: BoxFit.cover,
+                          cacheWidth: 108,
+                          errorBuilder: (_, _, _) => ColoredBox(
+                            color: context.loom.primaryContainer,
+                            child: const SizedBox.square(dimension: 46),
+                          ),
+                        ),
+                      ),
+                      play,
+                    ],
+                  )
                 else
                   play,
                 const SizedBox(width: 8),
@@ -656,10 +685,28 @@ class LoomAudioTile extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                            if (music) const SizedBox(height: 7),
-                            seek,
-                            const SizedBox(height: 3),
-                            time,
+                            if (inline) ...[
+                              const SizedBox(height: 2),
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: time,
+                                    ),
+                                  ),
+                                  if (active) ...[
+                                    const SizedBox(width: 6),
+                                    Expanded(child: seek),
+                                  ],
+                                ],
+                              ),
+                            ] else ...[
+                              if (music) const SizedBox(height: 7),
+                              seek,
+                              const SizedBox(height: 3),
+                              time,
+                            ],
                           ],
                         ),
                 ),
@@ -1157,14 +1204,14 @@ class _PlaybackDetails extends StatelessWidget {
             if (p.artwork != null)
               RepaintBoundary(
                 child: ImageFiltered(
-                  imageFilter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                  imageFilter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
                   child: Transform.scale(
-                    scale: 1.35,
+                    scale: 1.12,
                     child: Image.file(
                       p.artwork!,
                       fit: BoxFit.cover,
                       gaplessPlayback: true,
-                      cacheWidth: 160,
+                      cacheWidth: 64,
                       errorBuilder: (_, _, _) => const SizedBox.expand(),
                     ),
                   ),
@@ -1302,7 +1349,7 @@ class _PlaybackDetails extends StatelessWidget {
                           const SizedBox(height: 22),
                           LoomGlassSurface(
                             radius: 28,
-                            liveBackdrop: true,
+                            liveBackdrop: false,
                             padding: const EdgeInsets.fromLTRB(10, 12, 10, 6),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,

@@ -527,7 +527,7 @@ class _CompactLayoutState extends State<_CompactLayout>
                         child: AnimatedSwitcher(
                           duration: reduceMotion
                               ? Duration.zero
-                              : LoomMotion.route,
+                              : const Duration(milliseconds: 205),
                           switchInCurve: LoomMotion.linear,
                           switchOutCurve: LoomMotion.linear,
                           transitionBuilder: (child, animation) {
@@ -553,6 +553,7 @@ class _CompactLayoutState extends State<_CompactLayout>
                                   fit: StackFit.expand,
                                   children: [
                                     LoomContainerTransform(
+                                      slideOnly: true,
                                       animation: animation,
                                       origin: source,
                                       destination: destination,
@@ -2081,6 +2082,10 @@ class _LiveMessageBubble extends StatelessWidget {
             onTap: onReactionTap,
           );
     return LoomMessageBubble(
+      music:
+          !deleted &&
+          message.content.attachment?['music'] == true &&
+          presentation == LoomMessagePresentation.voice,
       presentation: presentation,
       onLinkTap: (uri) async {
         if (uri.scheme == 'loom-mention') {

@@ -386,6 +386,7 @@ class LoomMessageBubble extends StatelessWidget {
     this.quotedAuthor,
     this.content,
     this.presentation = LoomMessagePresentation.text,
+    this.music = false,
     this.onQuoteTap,
     this.onLinkTap,
     this.grouped = false,
@@ -402,6 +403,7 @@ class LoomMessageBubble extends StatelessWidget {
   final VoidCallback? onQuoteTap;
   final ValueChanged<Uri>? onLinkTap;
   final bool grouped, continues, highlighted;
+  final bool music;
   final String text;
   final String time;
   final bool mine;
@@ -672,7 +674,32 @@ class LoomMessageBubble extends StatelessWidget {
                     ),
                   if (quote != null)
                     Padding(padding: const EdgeInsets.all(8), child: quote),
-                  if (overlay)
+                  if (music)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Row(children: [
+                        Expanded(child: content!),
+                        const SizedBox(width: 4),
+                        Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              if (onActions != null)
+                                IconButton(
+                                  tooltip: MaterialLocalizations.of(context)
+                                      .moreButtonTooltip,
+                                  onPressed: onActions,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints.tightFor(
+                                      width: 42, height: 40),
+                                  icon: Icon(LoomIcons.more_vert_rounded,
+                                      size: 19, color: secondary),
+                                ),
+                              if (text.isEmpty) metadata,
+                            ]),
+                      ]),
+                    )
+                  else if (overlay)
                     Stack(
                       children: [
                         content!,
@@ -704,7 +731,7 @@ class LoomMessageBubble extends StatelessWidget {
                       padding: const EdgeInsets.fromLTRB(10, 7, 10, 0),
                       child: messageText,
                     ),
-                  if (!overlay)
+                  if (!overlay && (!music || text.isNotEmpty))
                     Padding(
                       padding: const EdgeInsets.fromLTRB(10, 2, 10, 5),
                       child: Align(
