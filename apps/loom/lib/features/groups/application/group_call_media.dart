@@ -113,7 +113,9 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
         discardFrameWhenCryptorNotReady: true,
       );
       _keys = keys;
-      await keys.setRawKey(key);
+      // The provider owns and clears its copy. A failed route must not
+      // mutate the admitted key needed for the same-node fallback.
+      await keys.setRawKey(Uint8List.fromList(key));
       if (_closed || generation != _generation) {
         throw StateError('Call closed');
       }
@@ -189,8 +191,14 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
       }
       notifyListeners();
     } catch (error) {
-      await close();
-      await _destroyKeys();
+      final joined = receivedJoin;
+      try {
+        await close();
+      } catch (_) {
+        // Preserve the original connect error even if native teardown fails.
+      } finally {
+        await _destroyKeys();
+      }
       if (error is lk.MediaConnectException) {
         throw StateError('Media transport failed');
       }
@@ -199,13 +207,19 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
         throw StateError('Media access rejected');
       }
       if (error is lk.ConnectException) {
-        throw StateError('Media signaling failed');
+        throw StateError(
+          joined ? 'Media transport failed' : 'Media signaling failed',
+        );
       }
       if (error is lk.LiveKitE2EEException) {
         throw StateError('Encrypted media unavailable');
       }
       if (error is StateError && error.message == 'Call closed') rethrow;
-      throw StateError(stage);
+      throw StateError(
+        joined && stage == 'Media signaling failed'
+            ? 'Media transport failed'
+            : stage,
+      );
     }
   }
 

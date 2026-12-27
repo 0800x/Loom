@@ -52,11 +52,11 @@ class LoomReleaseJob : JobService() {
             if (manager.getNotificationChannel(channel)?.importance == NotificationManager.IMPORTANCE_NONE) return
             Notification.Builder(this, channel)
         } else Notification.Builder(this)
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/0800x/Loom/releases"))
-        val open = PendingIntent.getActivity(this, ID, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val intent = Intent(this, LoomDownloadReceiver::class.java).putExtra("version",version)
+        val open = PendingIntent.getBroadcast(this, ID, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         manager.notify(ID, builder.setSmallIcon(R.mipmap.ic_launcher).setAutoCancel(true)
             .setContentTitle(if (fa) "نسخهٔ $version لوم منتشر شد" else "Loom $version is available")
-            .setContentText(if (fa) "مشاهدهٔ تغییرات و دانلود" else "View changes and downloads")
+            .setContentText(if (fa) "دانلود برای این دستگاه" else "Download for this device")
             .setContentIntent(open).build())
         prefs.edit().putString("announced", version).apply()
     }
@@ -80,6 +80,27 @@ class LoomReleaseJob : JobService() {
                     .setPeriodic(12L * 3600000).setPersisted(true).build())
         }
 
+        fun download(context: Context, version: String): Boolean {
+            val prefs = context.getSharedPreferences(PREFS, MODE_PRIVATE)
+            val tag = prefs.getString("tag", null) ?: return false
+            val abi = prefs.getString("abi", null) ?: return false
+            if (abi !in Build.SUPPORTED_ABIS || abi !in listOf("arm64-v8a","armeabi-v7a","x86_64")) return false
+            if (!Regex("""(?:preview-|v)?([0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6})(?:-[a-f0-9]{12})?""").matchEntire(tag)
+                    .let { it?.groupValues?.get(1) == version }) return false
+            val file = "Loom-$version-$abi.apk"
+            val uri = Uri.parse("https://github.com/0800x/Loom/releases/download/$tag/$file")
+            val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            if (Build.VERSION.SDK_INT < 29) {
+                context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return true
+            }
+            manager.enqueue(DownloadManager.Request(uri).setTitle(file)
+                .setMimeType("application/vnd.android.package-archive")
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, file))
+            return true
+        }
+
         private val versions = compareBy<List<Int>>({ it[0] }, { it[1] }, { it[2] })
         @Suppress("DEPRECATION")
         fun latest(context: Context): String? {
@@ -96,14 +117,39 @@ class LoomReleaseJob : JobService() {
             } finally { connection.disconnect() }
             val tag = Regex("""(?:preview-|v)?([0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6})(?:-[a-f0-9]{12})?""")
             var newest = installed
+            var selectedTag: String? = null
+            var selectedAbi: String? = null
             for (i in 0 until releases.length()) {
                 val release = releases.getJSONObject(i)
                 if (release.optBoolean("draft")) continue
                 val match = tag.matchEntire(release.optString("tag_name")) ?: continue
                 val candidate = match.groupValues[1].split('.').map { it.toInt() }
-                if (versions.compare(candidate, newest) > 0) newest = candidate
+                if (versions.compare(candidate, newest) <= 0) continue
+                val assets = release.optJSONArray("assets") ?: continue
+                val abi = Build.SUPPORTED_ABIS.firstOrNull { arch ->
+                    arch in listOf("arm64-v8a","armeabi-v7a","x86_64") &&
+                    (0 until assets.length()).any { index ->
+                        val asset = assets.optJSONObject(index) ?: return@any false
+                        asset.optString("name") == "Loom-${match.groupValues[1]}-$arch.apk" &&
+                            asset.optString("state") == "uploaded"
+                    }
+                } ?: continue
+                newest = candidate
+                selectedTag = match.value
+                selectedAbi = abi
             }
+            if (selectedTag != null) context.getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putString("tag", selectedTag).putString("abi", selectedAbi).apply()
             return if (newest == installed) null else newest.joinToString(".")
+        }
+    }
+}
+
+class LoomDownloadReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val version = intent.getStringExtra("version") ?: return
+        if (!runCatching { LoomReleaseJob.download(context,version) }.getOrDefault(false)) {
+            android.widget.Toast.makeText(context, "Open Loom to check for updates", android.widget.Toast.LENGTH_LONG).show()
         }
     }
 }

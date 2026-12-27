@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../app/loom_strings.dart';
 import '../../../app/chat_wallpaper.dart';
+import '../../../app/appearance_preferences.dart';
 
 class LoomWallpaperEditor extends StatefulWidget {
   const LoomWallpaperEditor({this.chatId, super.key});
@@ -343,12 +344,16 @@ class LoomAppearancePreviewMessages extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           LoomMessageBubble(
+            messageSize: LoomAppearanceScope.maybeOf(context)?.messageSize,
+            corners: LoomAppearanceScope.maybeOf(context)?.corners,
             text: tr(context, 'Looks good.', 'چه پس‌زمینهٔ خوبی!'),
             time: '12:40',
             mine: false,
           ),
           const SizedBox(height: 8),
           LoomMessageBubble(
+            messageSize: LoomAppearanceScope.maybeOf(context)?.messageSize,
+            corners: LoomAppearanceScope.maybeOf(context)?.corners,
             text: tr(context, 'Your style.', 'سلیقهٔ خودت!'),
             time: '12:41',
             mine: true,

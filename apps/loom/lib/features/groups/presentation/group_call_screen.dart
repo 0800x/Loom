@@ -241,6 +241,36 @@ class _GroupMiniCallBarState extends State<_GroupMiniCallBar> {
 }
 
 String groupCallError(BuildContext c, String code) => switch (code) {
+  'other_call' => tr(
+    c,
+    'Finish the current call or dismiss the incoming call first.',
+    'اول تماس فعلی را تمام کنید یا تماس ورودی را رد کنید.',
+  ),
+  'node_request' => tr(
+    c,
+    'Could not load the call from your Home Node. Check the connection and refresh.',
+    'دریافت اطلاعات تماس از سرور ممکن نشد. اتصال را بررسی و صفحه را تازه کنید.',
+  ),
+  'node_timeout' => tr(
+    c,
+    'The Home Node timed out while checking the call.',
+    'سرور در زمان بررسی تماس پاسخی نداد.',
+  ),
+  'audio_setup' => tr(
+    c,
+    'Could not start the audio session. Close other calls and try again.',
+    'راه‌اندازی صدای تماس ممکن نشد. تماس‌های دیگر را ببندید.',
+  ),
+  'snapshot' => tr(
+    c,
+    'The call data does not match this group. Sync the group and reopen the call.',
+    'اطلاعات تماس با گروه هماهنگ نیست. گروه را همگام کنید و دوباره وارد شوید.',
+  ),
+  'admission' => tr(
+    c,
+    'The Home Node could not confirm your place in the call. Reopen the group.',
+    'سرور ورود شما به تماس را تأیید نکرد. گروه را دوباره باز کنید.',
+  ),
   'media_denied' => tr(
     c,
     'Call access was rejected. Reopen the group and check your membership.',
@@ -401,7 +431,10 @@ class _LoomGroupCallScreenState extends State<LoomGroupCallScreen> {
   }
 
   Future<void> _setMemberStart(bool value) async {
-    setState(() => _entering = true);
+    setState(() {
+      _error = null;
+      _entering = true;
+    });
     try {
       await _calls!.groups.callRequest(widget.groupId, 'preferences', {
         'memberStart': value,
@@ -468,7 +501,10 @@ class _LoomGroupCallScreenState extends State<LoomGroupCallScreen> {
 
   Future<void> _enter({String? kind, String? expected}) async {
     if (_entering || _loading || _calls!.busy || _calls!.isActive) return;
-    setState(() => _entering = true);
+    setState(() {
+      _error = null;
+      _entering = true;
+    });
     try {
       final joined = await _calls!.join(
         widget.groupId,

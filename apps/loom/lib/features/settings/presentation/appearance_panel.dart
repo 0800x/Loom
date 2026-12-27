@@ -62,7 +62,13 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(title, style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              title,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: context.loom.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             if (detail != null) ...[
               const SizedBox(height: 4),
               Text(
@@ -84,6 +90,8 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       const RepaintBoundary(child: _PreviewCard()),
+      const SizedBox(height: 8),
+      const _MessageMetrics(),
       const SizedBox(height: LoomSpacing.xs),
       Text(
         tr(
@@ -191,44 +199,19 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel> {
                 (tr(context, 'Plum', 'آلو'), LoomThemeMode.dark, 0xFFE6A5FF),
                 (tr(context, 'Honey', 'عسل'), LoomThemeMode.dark, 0xFFEAC064),
               ])
-                Padding(
-                  padding: EdgeInsets.zero,
-                  child: ChoiceChip(
-                    showCheckmark: false,
-                    selectedColor: Color(preset.$3).withValues(alpha: .18),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    side: BorderSide(
-                      color:
-                          appearance?.accent == preset.$3 &&
-                              widget.mode == preset.$2
-                          ? Color(preset.$3)
-                          : context.loom.border,
-                    ),
-                    label: Text(preset.$1),
-                    avatar: CircleAvatar(
-                      backgroundColor: Color(preset.$3),
-                      child: Icon(
-                        preset.$2 == LoomThemeMode.light
-                            ? LoomIcons.light_mode_outlined
-                            : LoomIcons.dark_mode_outlined,
-                        size: 14,
-                        color: preset.$2 == LoomThemeMode.light
-                            ? Colors.white
-                            : Colors.black,
-                      ),
-                    ),
-                    selected:
-                        widget.mode == preset.$2 &&
-                        appearance?.accent == preset.$3,
-                    onSelected: appearance?.onAccentChanged == null
-                        ? null
-                        : (_) {
-                            widget.onThemeChanged(preset.$2);
-                            appearance!.onAccentChanged!(preset.$3);
-                          },
-                  ),
+                _ColourPreview(
+                  name: preset.$1,
+                  mode: preset.$2,
+                  accent: Color(preset.$3),
+                  selected:
+                      widget.mode == preset.$2 &&
+                      appearance?.accent == preset.$3,
+                  onTap: appearance?.onAccentChanged == null
+                      ? null
+                      : () {
+                          widget.onThemeChanged(preset.$2);
+                          appearance!.onAccentChanged!(preset.$3);
+                        },
                 ),
             ],
           ),
@@ -460,6 +443,7 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel> {
     final preview = sections.first;
     final groups = <Widget>[
       sections[1],
+      sections[5],
       _category(context, tr(context, "Colours", "رنگ‌ها")),
       sections[2],
       sections[4],
@@ -467,7 +451,7 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel> {
         context,
         tr(context, 'Chats & backgrounds', 'گفتگو و پس‌زمینه'),
       ),
-      sections[5],
+
       sections[6],
       _category(context, tr(context, 'Motion & transparency', 'حرکت و شفافیت')),
       sections[7],
@@ -512,6 +496,197 @@ class _LoomAppearancePanelState extends State<LoomAppearancePanel> {
 }
 
 /// Header + framed live wallpaper preview with rounded 20 corners.
+class _MessageMetrics extends StatefulWidget {
+  const _MessageMetrics();
+  @override
+  State<_MessageMetrics> createState() => _MessageMetricsState();
+}
+
+class _MessageMetricsState extends State<_MessageMetrics> {
+  double? size, radius;
+  @override
+  Widget build(BuildContext context) {
+    final settings = LoomAppearanceScope.maybeOf(context);
+    if (settings == null || settings.onMetrics == null) {
+      return const SizedBox.shrink();
+    }
+    final font = size ?? settings.messageSize;
+    final corner = radius ?? settings.corners;
+    Widget control(
+      String title,
+      double value,
+      double low,
+      double high,
+      bool isFont,
+    ) => Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(
+                  color: context.loom.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            Text(
+              value.round().toString(),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ],
+        ),
+        Slider(
+          value: value,
+          min: low,
+          max: high,
+          divisions: (high - low).round(),
+          label: value.round().toString(),
+          onChanged: (v) {
+            setState(() {
+              if (isFont) {
+                size = v;
+              } else {
+                radius = v;
+              }
+            });
+            settings.onMetrics!(size ?? font, radius ?? corner);
+          },
+        ),
+      ],
+    );
+    return LoomSettingsGroup(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+          child: Column(
+            children: [
+              control(
+                tr(context, 'Message text size', 'اندازهٔ متن پیام'),
+                font,
+                12,
+                24,
+                true,
+              ),
+              control(
+                tr(context, 'Message corners', 'گردی گوشه‌های پیام'),
+                corner,
+                4,
+                26,
+                false,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ColourPreview extends StatelessWidget {
+  const _ColourPreview({
+    required this.name,
+    required this.mode,
+    required this.accent,
+    required this.selected,
+    required this.onTap,
+  });
+  final String name;
+  final LoomThemeMode mode;
+  final Color accent;
+  final bool selected;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) {
+    final dark = mode != LoomThemeMode.light;
+    final base = dark ? const Color(0xff102034) : const Color(0xffe6eef7);
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(15),
+        child: SizedBox(
+          width: 78,
+          child: Column(
+            children: [
+              Container(
+                height: 92,
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    width: 2,
+                    color: selected ? accent : context.loom.border,
+                  ),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Color.alphaBlend(accent.withValues(alpha: .45), base),
+                      base,
+                    ],
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (selected)
+                      Align(
+                        alignment: AlignmentDirectional.topEnd,
+                        child: CircleAvatar(
+                          radius: 10,
+                          backgroundColor: accent,
+                          child: const Icon(
+                            LoomIcons.check,
+                            size: 13,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    const Spacer(),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Container(
+                        height: 14,
+                        width: 38,
+                        decoration: BoxDecoration(
+                          color: dark ? const Color(0xff35435a) : Colors.white,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: Container(
+                        height: 16,
+                        width: 46,
+                        decoration: BoxDecoration(
+                          color: accent,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _PreviewCard extends StatelessWidget {
   const _PreviewCard();
 

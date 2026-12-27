@@ -139,13 +139,16 @@ class LoomGroupCallController extends ChangeNotifier {
     String? expectedCallId,
     String mode = 'open',
   }) async {
-    if (_disposed ||
-        isActive ||
-        otherCallActive() ||
-        LoomAppLock.instance.locked) {
+    if (_disposed || isActive || LoomAppLock.instance.locked) {
+      return false;
+    }
+    if (otherCallActive()) {
+      error = 'other_call';
+      notifyListeners();
       return false;
     }
     final generation = ++_generation;
+    var stage = 'audio_setup';
     Uint8List? key;
     activeGroupId = id;
     phase = LoomGroupCallPhase.joining;
@@ -156,6 +159,7 @@ class LoomGroupCallController extends ChangeNotifier {
     try {
       await LoomPlaybackController.pauseAll();
       _guard(generation);
+      stage = 'node_request';
       final r = startKind == null
           ? await groups.callRequest(id, '')
           : await groups.callRequest(id, 'start', {
@@ -163,6 +167,7 @@ class LoomGroupCallController extends ChangeNotifier {
               'mode': mode,
             });
       _guard(generation);
+      stage = 'snapshot';
       final selected = await _decode(id, r['call']);
       _guard(generation);
       if (selected == null ||
@@ -171,6 +176,7 @@ class LoomGroupCallController extends ChangeNotifier {
         throw StateError('No active call');
       }
       call = selected;
+      stage = 'keys_changed';
       key = await groups.exportCallKey(id, selected.id, selected.epoch);
       _guard(generation);
       final verification = await LoomCallVerification.fromGroupCallKey(
@@ -180,6 +186,7 @@ class LoomGroupCallController extends ChangeNotifier {
       encryptionDigits = verification.digits;
       encryptionEmoji = verification.emoji;
       _connectingKey = key;
+      stage = 'admission';
       final joined = await groups.callRequest(id, 'join', {
         'callId': selected.id,
       });
@@ -198,6 +205,7 @@ class LoomGroupCallController extends ChangeNotifier {
       if (token is! String || token.isEmpty || token.length > 8192) {
         throw StateError('Invalid call token');
       }
+      stage = 'endpoint';
       final primary = _uri(joined['url']);
       final routes = [
         primary,
@@ -217,6 +225,7 @@ class LoomGroupCallController extends ChangeNotifier {
       });
       // Both paths share the same admission and deadline. Never retry
       // an authorization, encryption or ICE rejection on a different path.
+      stage = 'media_setup';
       final elapsed = Stopwatch()..start();
       for (final uri in routes) {
         _guard(generation);
@@ -275,7 +284,10 @@ class LoomGroupCallController extends ChangeNotifier {
             rethrow;
           }
           next.removeListener(_mediaChanged);
-          await next.close().timeout(const Duration(seconds: 2));
+          await next.close().timeout(
+            const Duration(seconds: 2),
+            onTimeout: () => throw StateError('Media setup timed out'),
+          );
           _guard(generation);
           media = null;
         }
@@ -283,6 +295,7 @@ class LoomGroupCallController extends ChangeNotifier {
       _guard(generation);
       key.fillRange(0, key.length, 0);
       _connectingKey = null;
+      stage = 'audio_setup';
       phase = LoomGroupCallPhase.connected;
       connectedAt = DateTime.now();
       busy = false;
@@ -293,7 +306,8 @@ class LoomGroupCallController extends ChangeNotifier {
       return true;
     } catch (failure) {
       if (!_disposed && generation == _generation) {
-        error = _safe(failure);
+        final code = _safe(failure);
+        error = code == 'unavailable' ? stage : code;
         await leave();
       }
       return false;
@@ -305,12 +319,21 @@ class LoomGroupCallController extends ChangeNotifier {
     }
   }
 
-  String failureCode(Object failure) => _safe(failure);
+  String failureCode(Object failure) {
+    final code = _safe(failure);
+    return code == 'unavailable' ? 'node_request' : code;
+  }
 
   String _safe(Object failure) {
-    if (failure is TimeoutException) return 'authorization_lost';
+    if (failure is TimeoutException) return 'node_timeout';
+    if (failure is FormatException || failure is TypeError) return 'snapshot';
     if (failure is StateError) {
       switch (failure.message) {
+        case 'Call changed':
+          return 'changed';
+        case 'Membership mismatch':
+        case 'Invalid call token':
+          return 'media_denied';
         case 'Group keys changed':
         case 'Group call key unavailable':
         case 'Group call membership unavailable':
@@ -335,6 +358,9 @@ class LoomGroupCallController extends ChangeNotifier {
     }
     if (failure is LoomGroupProtocolException) {
       return switch (failure.code) {
+        'group_call_member_required' => 'keys_changed',
+        'group_call_participant_unavailable' => 'admission',
+        'group_call_token' => 'media_denied',
         'not_found' => 'server_update_required',
         'group_call_transport_unavailable' => 'transport',
         'group_paused' => 'paused',
@@ -348,7 +374,13 @@ class LoomGroupCallController extends ChangeNotifier {
         'group_call_admin_required' ||
         'group_call_owner_required' => 'permission_required',
         'rate_limited' || 'group_call_request_rate_limited' => 'rate_limited',
-        _ => 'unavailable',
+        _ => switch (failure.status) {
+          401 || 403 => 'media_denied',
+          409 => 'changed',
+          429 => 'rate_limited',
+          >= 500 => 'transport',
+          _ => 'node_request',
+        },
       };
     }
     return 'unavailable';

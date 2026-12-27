@@ -147,7 +147,9 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
+          constraints: BoxConstraints(
+            maxWidth: section == LoomSettingsSection.appearance ? 980 : 640,
+          ),
           child: ListView(
             key: PageStorageKey('settings-${section.name}'),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -360,8 +362,21 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
   ];
 
   List<Widget> _privacy(BuildContext context) => [
+    _SectionTitle(tr(context, 'Security', 'امنیت')),
     const LoomAppLockSettings(),
+    const SizedBox(height: 12),
+    LoomSettingsRow(
+      icon: LoomIcons.devices_outlined,
+      title: tr(context, 'Devices', 'دستگاه‌ها'),
+      subtitle: tr(
+        context,
+        'Link a device or check its fingerprint',
+        'اتصال دستگاه و بررسی اثر انگشت',
+      ),
+      onTap: () => Navigator.pushNamed(context, '/security'),
+    ),
     const SizedBox(height: 16),
+    _SectionTitle(tr(context, 'Privacy', 'حریم خصوصی')),
     const _LocalSearchToggle(),
     const SizedBox(height: 16),
     const _BlockedContactsCard(),
@@ -377,6 +392,7 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
       onTap: () => Navigator.pushNamed(context, '/settings/accounts'),
     ),
     const SizedBox(height: 16),
+    _SectionTitle(tr(context, 'Data protection', 'محافظت از داده‌ها')),
     _StatusRow(
       icon: LoomIcons.analytics_outlined,
       title: tr(context, 'Usage analytics', 'تحلیل رفتار'),
@@ -485,9 +501,13 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
   ];
 
   List<Widget> _storage(BuildContext context) => [
+    _SectionTitle(tr(context, 'Storage usage', 'مصرف فضا')),
     const _StorageUsageCard(),
+    const SizedBox(height: 16),
     _SectionTitle(tr(context, 'On this device', 'روی این دستگاه')),
     const _DbEncryptionStatusRow(),
+    const SizedBox(height: 12),
+    _SectionTitle(tr(context, 'Local history', 'تاریخچهٔ محلی')),
     LoomSettingsRow(
       icon: LoomIcons.cleaning_services_outlined,
       title: tr(context, 'Manage local messages', 'مدیریت پیام‌های محلی'),
@@ -1426,7 +1446,7 @@ class _StorageUsageCardState extends State<_StorageUsageCard> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          tr(context, 'Storage usage', 'مصرف فضا'),
+                          tr(context, 'Local files', 'فایل‌های محلی'),
                           style: Theme.of(context).textTheme.titleMedium
                               ?.copyWith(fontWeight: FontWeight.w600),
                         ),
@@ -1654,6 +1674,7 @@ class _ReleaseControlsState extends State<_ReleaseControls> {
   bool? enabled;
   bool busy = false;
   String? available;
+  double? progress;
   @override
   void initState() {
     super.initState();
@@ -1733,7 +1754,7 @@ class _ReleaseControlsState extends State<_ReleaseControls> {
                 ),
         ),
       ),
-      if (busy) const LinearProgressIndicator(),
+      if (busy) LinearProgressIndicator(value: progress),
       LoomSettingsRow(
         icon: LoomIcons.refresh_rounded,
         title: tr(context, 'Check for updates', 'بررسی نسخه جدید'),
@@ -1744,21 +1765,52 @@ class _ReleaseControlsState extends State<_ReleaseControls> {
         LoomSettingsRow(
           icon: LoomIcons.download_rounded,
           title: 'Loom $available',
-          subtitle: tr(context, 'View release on GitHub', 'مشاهده در گیت‌هاب'),
+          subtitle: tr(
+            context,
+            'Download for this device',
+            'دانلود برای این دستگاه',
+          ),
           showDivider: false,
-          onTap: () async {
-            try {
-              if (await launchUrl(
-                Uri.parse('https://github.com/0800x/Loom/releases'),
-                mode: LaunchMode.externalApplication,
-              )) {
-                return;
-              }
-            } catch (_) {}
-            if (context.mounted) {
-              _notice(tr(context, 'Could not open GitHub', 'گیت‌هاب باز نشد'));
-            }
-          },
+          onTap: busy
+              ? null
+              : () async {
+                  setState(() => busy = true);
+                  var done = false;
+                  try {
+                    done = Platform.isAndroid
+                        ? await channel.invokeMethod<bool>(
+                                'download',
+                                available,
+                              ) ==
+                              true
+                        : await LoomDesktopUpdates.download(
+                            available!,
+                            progress: (value) {
+                              if (mounted) setState(() => progress = value);
+                            },
+                          );
+                  } catch (_) {}
+                  if (!mounted) return;
+                  setState(() {
+                    busy = false;
+                    progress = null;
+                  });
+                  _notice(
+                    !done
+                        ? tr(
+                            context,
+                            'Download failed. Check your connection and free space.',
+                            'دانلود ناموفق بود. اتصال و فضای خالی را بررسی کنید.',
+                          )
+                        : Platform.isAndroid
+                        ? tr(context, 'Download started', 'دانلود شروع شد')
+                        : tr(
+                            context,
+                            'Saved to Downloads',
+                            'در پوشهٔ دانلودها ذخیره شد',
+                          ),
+                  );
+                },
         ),
     ],
   );

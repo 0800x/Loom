@@ -281,6 +281,65 @@ class _SecurityScreenState extends State<SecurityScreen> {
             : ListView(
                 padding: const EdgeInsets.all(LoomSpacing.md),
                 children: <Widget>[
+                  LoomSettingsGroup(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          children: [
+                            CircleAvatar(
+                              radius: 36,
+                              backgroundColor: palette.primary.withValues(
+                                alpha: .14,
+                              ),
+                              child: Icon(
+                                LoomIcons.devices_outlined,
+                                color: palette.primary,
+                                size: 38,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            Text(
+                              tr(
+                                context,
+                                'Sessions & devices',
+                                'نشست‌ها و دستگاه‌ها',
+                              ),
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              tr(
+                                context,
+                                'Generate a short-lived QR for a password-authenticated new device',
+                                'ساخت QR کوتاه‌عمر برای دستگاه جدیدی که با رمز عبور وارد شده',
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 14),
+                            SizedBox(
+                              width: double.infinity,
+                              child: FilledButton.icon(
+                                onPressed: () => Navigator.pushNamed(
+                                  context,
+                                  '/link-device',
+                                ),
+                                icon: const Icon(LoomIcons.qr_code_rounded),
+                                label: Text(
+                                  tr(
+                                    context,
+                                    'Link a new device',
+                                    'اتصال دستگاه جدید',
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
                   if (LoomOnboardingScope.of(context).committedIdentity != null)
                     _recoveryBackupSection(context),
                   if (controller.error != null)
@@ -351,32 +410,6 @@ class _SecurityScreenState extends State<SecurityScreen> {
                   _SecurityValue(
                     label: tr(context, 'Trust state', 'وضعیت اعتماد'),
                     value: controller.localTrust?.name ?? '—',
-                  ),
-                  const SizedBox(height: LoomSpacing.lg),
-                  Text(
-                    tr(context, 'Sessions & devices', 'نشست‌ها و دستگاه‌ها'),
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: LoomSpacing.xs),
-                  LoomSettingsGroup(
-                    children: [
-                      LoomSettingsRow(
-                        icon: LoomIcons.qr_code_rounded,
-                        title: tr(
-                          context,
-                          'Link a new device',
-                          'اتصال دستگاه جدید',
-                        ),
-                        subtitle: tr(
-                          context,
-                          'Generate a short-lived QR for a password-authenticated new device',
-                          'ساخت QR کوتاه‌عمر برای دستگاه جدیدی که با رمز عبور وارد شده',
-                        ),
-                        showDivider: false,
-                        onTap: () =>
-                            Navigator.pushNamed(context, '/link-device'),
-                      ),
-                    ],
                   ),
                   const SizedBox(height: LoomSpacing.lg),
                   Text(

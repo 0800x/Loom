@@ -332,7 +332,9 @@ void main() {
         tester.widget<SelectableText>(find.byType(SelectableText)).data,
         'Hello from Sara',
       );
-      await tester.tap(find.text('Done'));
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('1 selected'), findsOneWidget);
+      await tester.tap(find.byTooltip('Cancel selection'));
       await tester.pumpAndSettle();
       await tester.longPress(find.text('Hello from Sara'));
       await tester.pumpAndSettle();

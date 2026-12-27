@@ -1027,7 +1027,7 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
       curve: LoomMotion.standard,
       builder: (context, t, child) => Opacity(opacity: t, child: child),
       child: ColoredBox(
-        color: context.loom.background,
+        color: Colors.black,
         child: Column(
           children: [
             Padding(
@@ -1037,9 +1037,9 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
                   IconButton(
                     tooltip: tr(context, 'Back', 'بازگشت'),
                     onPressed: _closePreview,
-                    icon: Icon(
+                    icon: const Icon(
                       LoomIcons.arrow_back_rounded,
-                      color: context.loom.textPrimary,
+                      color: Colors.white,
                     ),
                   ),
                   Expanded(
@@ -1050,50 +1050,24 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
                       textAlign: TextAlign.center,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: context.loom.textPrimary,
+                      style: const TextStyle(
+                        color: Colors.white,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
-                  if (!isVideo)
-                    IconButton.filledTonal(
-                      tooltip: widget.draft.documents.contains(item.id)
-                          ? tr(context, 'Send as photo', 'ارسال به‌صورت عکس')
-                          : tr(
-                              context,
-                              'Send as original file',
-                              'ارسال فایل با کیفیت اصلی',
-                            ),
-                      onPressed: batch.sending
-                          ? null
-                          : () => setState(() {
-                              final docs = widget.draft.documents;
-                              if (!docs.remove(item.id)) docs.add(item.id);
-                            }),
-                      icon: Icon(
-                        LoomIcons.insert_drive_file_outlined,
-                        color: widget.draft.documents.contains(item.id)
-                            ? context.loom.primary
-                            : context.loom.textPrimary,
-                      ),
+                  IconButton(
+                    onPressed: batch.sending
+                        ? null
+                        : () => setState(() => batch.toggle(item.id, item)),
+                    tooltip: tr(context, 'Select', 'انتخاب'),
+                    icon: Icon(
+                      batch.pending.containsKey(item.id)
+                          ? LoomIcons.check
+                          : LoomIcons.add_rounded,
+                      color: Colors.white,
                     ),
-                  if (!isVideo)
-                    IconButton.filledTonal(
-                      style: IconButton.styleFrom(
-                        backgroundColor: context.loom.primary.withValues(
-                          alpha: .13,
-                        ),
-                      ),
-                      tooltip: tr(context, 'Edit', 'ویرایش'),
-                      onPressed: batch.sending
-                          ? null
-                          : () => unawaited(_editPreview(item)),
-                      icon: Icon(
-                        LoomIcons.edit_outlined,
-                        color: context.loom.textPrimary,
-                      ),
-                    ),
+                  ),
                 ],
               ),
             ),
@@ -1194,7 +1168,76 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
               child: Row(
                 children: [
-                  Expanded(child: _buildCaptionField()),
+                  Expanded(
+                    child: _CaptionComposer(
+                      controller: widget.draft.caption,
+                      dark: true,
+                      enabled: !batch.sending,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+              child: Row(
+                children: [
+                  const Spacer(),
+                  if (!isVideo)
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Colors.white12,
+                        borderRadius: BorderRadius.circular(26),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton.filledTonal(
+                            tooltip: widget.draft.documents.contains(item.id)
+                                ? tr(
+                                    context,
+                                    'Send as photo',
+                                    'ارسال به‌صورت عکس',
+                                  )
+                                : tr(
+                                    context,
+                                    'Send as original file',
+                                    'ارسال فایل با کیفیت اصلی',
+                                  ),
+                            onPressed: batch.sending
+                                ? null
+                                : () => setState(() {
+                                    final docs = widget.draft.documents;
+                                    if (!docs.remove(item.id)) {
+                                      docs.add(item.id);
+                                    }
+                                  }),
+                            icon: Icon(
+                              LoomIcons.insert_drive_file_outlined,
+                              color: widget.draft.documents.contains(item.id)
+                                  ? context.loom.primary
+                                  : Colors.white,
+                            ),
+                          ),
+                          IconButton.filledTonal(
+                            style: IconButton.styleFrom(
+                              backgroundColor: context.loom.primary.withValues(
+                                alpha: .13,
+                              ),
+                            ),
+                            tooltip: tr(context, 'Edit', 'ویرایش'),
+                            onPressed: batch.sending
+                                ? null
+                                : () => unawaited(_editPreview(item)),
+                            icon: const Icon(
+                              LoomIcons.edit_outlined,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const Spacer(),
                   const SizedBox(width: 8),
                   _GallerySendFab(
                     count:

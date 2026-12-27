@@ -78,6 +78,7 @@ class _LoomAppState extends State<LoomApp> with SingleTickerProviderStateMixin {
   LoomGlassQuality glassQuality = LoomGlassQuality.high;
   int? accent;
   LoomMotionPreference motion = LoomMotionPreference.system;
+  double messageSize = 16, corners = 20;
   LoomChatDensity chatDensity = LoomChatDensity.comfortable;
 
   /// The persisted language choice: 'en', 'fa', or 'sys' (follow the OS).
@@ -127,9 +128,32 @@ class _LoomAppState extends State<LoomApp> with SingleTickerProviderStateMixin {
             ),
           ),
           action: SnackBarAction(
-            label: tr(ctx, 'Details', 'جزئیات'),
-            onPressed: () =>
-                navigatorKey.currentState?.pushNamed('/settings/about'),
+            label: tr(ctx, 'Download', 'دانلود'),
+            onPressed: () async {
+              final messenger = ScaffoldMessenger.maybeOf(ctx);
+              messenger?.showSnackBar(
+                SnackBar(
+                  content: Text(
+                    tr(ctx, 'Downloading Loom…', 'در حال دانلود لوم…'),
+                  ),
+                ),
+              );
+              final done = await LoomDesktopUpdates.download(version);
+              if (!ctx.mounted) return;
+              messenger?.showSnackBar(
+                SnackBar(
+                  content: Text(
+                    done
+                        ? tr(
+                            ctx,
+                            'Saved to Downloads',
+                            'در پوشهٔ دانلودها ذخیره شد',
+                          )
+                        : tr(ctx, 'Download failed', 'دانلود ناموفق بود'),
+                  ),
+                ),
+              );
+            },
           ),
         ),
       );
@@ -226,6 +250,8 @@ class _LoomAppState extends State<LoomApp> with SingleTickerProviderStateMixin {
       accent = saved.accent;
       motion = saved.motion;
       chatDensity = saved.chatDensity;
+      messageSize = saved.messageSize;
+      corners = saved.corners;
     });
   }
 
@@ -240,6 +266,8 @@ class _LoomAppState extends State<LoomApp> with SingleTickerProviderStateMixin {
           accent: accent,
           motion: motion,
           chatDensity: chatDensity,
+          messageSize: messageSize,
+          corners: corners,
         ),
       ),
     );
@@ -919,6 +947,15 @@ class _LoomAppState extends State<LoomApp> with SingleTickerProviderStateMixin {
                                   mode: mode,
                                   motion: motion,
                                   chatDensity: chatDensity,
+                                  messageSize: messageSize,
+                                  corners: corners,
+                                  onMetrics: (size, radius) {
+                                    setState(() {
+                                      messageSize = size;
+                                      corners = radius;
+                                    });
+                                    _saveAppearance();
+                                  },
                                   onChatDensityChanged: (value) {
                                     setState(() => chatDensity = value);
                                     _saveAppearance();

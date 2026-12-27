@@ -99,7 +99,7 @@ class _GallerySelectionPreviewState extends State<_GallerySelectionPreview> {
     return Scaffold(
       backgroundColor: Colors.black,
       body: SafeArea(
-        top: false,
+        top: true,
         child: Column(
           children: [
             // Transparent flat top bar.
@@ -122,17 +122,6 @@ class _GallerySelectionPreviewState extends State<_GallerySelectionPreview> {
                       ),
                     ),
                   ),
-                  if (item.kind != 'video')
-                    IconButton(
-                      tooltip: tr(context, 'Edit', 'ویرایش'),
-                      onPressed: _editCurrent,
-                      icon: const Icon(
-                        LoomIcons.tune_rounded,
-                        color: Colors.white,
-                      ),
-                    )
-                  else
-                    const SizedBox(width: 48),
                   IconButton(
                     tooltip: tr(
                       context,
@@ -255,7 +244,21 @@ class _GallerySelectionPreviewState extends State<_GallerySelectionPreview> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                  child: Row(
+                    children: [
+                      const Spacer(),
+                      if (item.kind != 'video')
+                        FilledButton.tonalIcon(
+                          onPressed: _editing ? null : _editCurrent,
+                          icon: const Icon(LoomIcons.tune_rounded),
+                          label: Text(tr(context, 'Edit', 'ویرایش')),
+                        ),
+                      const Spacer(),
                       _GallerySendFab(
                         count: _items.length,
                         busy: _editing,

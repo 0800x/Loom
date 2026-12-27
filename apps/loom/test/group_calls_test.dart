@@ -66,6 +66,7 @@ class Groups extends LoomGroupsController {
       );
   final keys = <Uint8List>[];
   bool publish = true;
+  bool failJoin = false;
   bool alternate = false;
   String url = 'wss://home.test/conference';
   @override
@@ -80,18 +81,21 @@ class Groups extends LoomGroupsController {
     String id,
     String action, [
     Map<String, Object?>? body,
-  ]) async => {
-    'available': true,
-    'video': true,
-    'maximum': 16,
-    'call': snapshot(publish: publish),
-    if (action == 'join') ...{
-      'participantId': participantId,
-      'token': 'test',
-      'url': url,
-      'realtimeConference': alternate,
-    },
-  };
+  ]) async {
+    if (failJoin && action == 'join') throw StateError('internal detail');
+    return {
+      'available': true,
+      'video': true,
+      'maximum': 16,
+      'call': snapshot(publish: publish),
+      if (action == 'join') ...{
+        'participantId': participantId,
+        'token': 'test',
+        'url': url,
+        'realtimeConference': alternate,
+      },
+    };
+  }
 }
 
 class Media extends LoomGroupCallMedia {
@@ -250,6 +254,17 @@ void main() {
     expect(media, same(first));
     expect(calls.error, 'media_ice');
   });
+  test(
+    'join failures identify admission without exposing internal details',
+    () async {
+      groups.failJoin = true;
+      expect(await calls.join('g'), isFalse);
+      expect(calls.error, 'admission');
+      expect(media.endpoint, isNull);
+      groups.failJoin = false;
+      expect(await calls.join('g'), isTrue);
+    },
+  );
   test('access denial never switches routes', () async {
     groups.alternate = true;
     final first = media..failure = 'Media access rejected';

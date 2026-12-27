@@ -12,6 +12,8 @@ class LoomAppearancePreferences {
     required this.localePreference,
     this.accent,
     this.motion = LoomMotionPreference.system,
+    this.messageSize = 16,
+    this.corners = 20,
     this.chatDensity = LoomChatDensity.comfortable,
   });
 
@@ -22,6 +24,7 @@ class LoomAppearancePreferences {
   final String localePreference;
   final int? accent;
   final LoomMotionPreference motion;
+  final double messageSize, corners;
   final LoomChatDensity chatDensity;
 }
 
@@ -62,6 +65,13 @@ class LoomAppearancePreferencesStore {
         theme: theme,
         glass: glass,
         localePreference: languagePreference,
+        messageSize:
+            (data['messageSize'] is num ? data['messageSize'] as num : 16)
+                .clamp(12, 24)
+                .toDouble(),
+        corners: (data['corners'] is num ? data['corners'] as num : 20)
+            .clamp(4, 26)
+            .toDouble(),
         chatDensity:
             LoomChatDensity.values
                 .where((v) => v.name == data['chatDensity'])
@@ -99,6 +109,8 @@ class LoomAppearancePreferencesStore {
             'accent': value.accent,
             'motion': value.motion.name,
             'chatDensity': value.chatDensity.name,
+            'messageSize': value.messageSize,
+            'corners': value.corners,
           }),
           flush: true,
         );
@@ -119,8 +131,11 @@ class LoomAppearanceScope extends InheritedWidget {
     this.onAccentChanged,
     this.motion = LoomMotionPreference.system,
     this.onMotionChanged,
+    this.messageSize = 16,
+    this.corners = 20,
     this.chatDensity = LoomChatDensity.comfortable,
     this.onChatDensityChanged,
+    this.onMetrics,
     required super.child,
     super.key,
   });
@@ -129,13 +144,17 @@ class LoomAppearanceScope extends InheritedWidget {
   final ValueChanged<int?>? onAccentChanged;
   final LoomMotionPreference motion;
   final ValueChanged<LoomMotionPreference>? onMotionChanged;
+  final double messageSize, corners;
   final LoomChatDensity chatDensity;
+  final void Function(double size, double radius)? onMetrics;
   final ValueChanged<LoomChatDensity>? onChatDensityChanged;
   final ValueChanged<LoomThemeMode> onChanged;
   static LoomAppearanceScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<LoomAppearanceScope>();
   @override
   bool updateShouldNotify(LoomAppearanceScope oldWidget) =>
+      oldWidget.messageSize != messageSize ||
+      oldWidget.corners != corners ||
       oldWidget.motion != motion ||
       oldWidget.chatDensity != chatDensity ||
       oldWidget.mode != mode ||

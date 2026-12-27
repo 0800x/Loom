@@ -392,6 +392,10 @@ class LoomMessageBubble extends StatelessWidget {
     this.grouped = false,
     this.continues = false,
     this.highlighted = false,
+    this.messageSize,
+    this.corners,
+    this.onQuoteSelection,
+    this.quoteLabel = 'Quote',
     this.banner,
     this.footer,
     this.editedLabel,
@@ -403,6 +407,9 @@ class LoomMessageBubble extends StatelessWidget {
   final VoidCallback? onQuoteTap;
   final ValueChanged<Uri>? onLinkTap;
   final bool grouped, continues, highlighted;
+  final double? messageSize, corners;
+  final ValueChanged<String>? onQuoteSelection;
+  final String quoteLabel;
   final bool music;
   final String text;
   final String time;
@@ -489,7 +496,7 @@ class LoomMessageBubble extends StatelessWidget {
               .toDouble();
           // Tight corners join messages on the same side of a run.
           const join = Radius.circular(LoomRadii.bubbleTail);
-          const outer = Radius.circular(LoomRadii.bubble);
+          final outer = Radius.circular(corners ?? LoomRadii.bubble);
           final radius = BorderRadius.only(
               topLeft: grouped && !mine ? join : outer,
               topRight: grouped && mine ? join : outer,
@@ -616,11 +623,14 @@ class LoomMessageBubble extends StatelessWidget {
                 );
           final messageText = _LinkedMessageText(
             text: text,
+            onQuoteSelection: onQuoteSelection,
+            quoteLabel: quoteLabel,
             onLinkTap: onLinkTap,
             linkColor: overlay || round ? Colors.white : p.primaryStrong,
             selectable: onActions == null && onReply == null && onTap == null,
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                   color: foreground,
+                  fontSize: messageSize,
                   height: LoomChatTypography.messageLineHeight,
                   letterSpacing: LoomChatTypography.messageLetterSpacing,
                 ),
@@ -1210,12 +1220,16 @@ class _LinkedMessageText extends StatefulWidget {
   const _LinkedMessageText({
     required this.text,
     required this.selectable,
+    required this.onQuoteSelection,
+    required this.quoteLabel,
     this.onLinkTap,
     this.linkColor,
     this.style,
   });
   final String text;
   final bool selectable;
+  final ValueChanged<String>? onQuoteSelection;
+  final String quoteLabel;
   final TextStyle? style;
   final Color? linkColor;
   final ValueChanged<Uri>? onLinkTap;
@@ -1270,6 +1284,27 @@ class _LinkedMessageTextState extends State<_LinkedMessageText> {
         : first.codeUnitAt(0) >= 0x0590
             ? TextDirection.rtl
             : TextDirection.ltr;
+    final quote = widget.onQuoteSelection;
+    if (quote != null) {
+      return SelectableText(widget.text,
+          style: widget.style,
+          textDirection: direction, contextMenuBuilder: (context, editable) {
+        final value = editable.textEditingValue;
+        final range = value.selection;
+        return AdaptiveTextSelectionToolbar.buttonItems(
+            anchors: editable.contextMenuAnchors,
+            buttonItems: [
+              ...editable.contextMenuButtonItems,
+              if (range.isValid && !range.isCollapsed)
+                ContextMenuButtonItem(
+                    label: widget.quoteLabel,
+                    onPressed: () {
+                      editable.hideToolbar();
+                      quote(range.textInside(value.text));
+                    }),
+            ]);
+      });
+    }
     return widget.selectable
         ? SelectableText.rich(span, textDirection: direction)
         : Text.rich(span, textDirection: direction);

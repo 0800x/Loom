@@ -1642,6 +1642,22 @@ class _ConversationPaneState extends State<_ConversationPane>
     composerFocus.requestFocus();
   }
 
+  void _quoteRange(LoomVisibleMessage message, String text) {
+    if (!message.readable ||
+        text.trim().isEmpty ||
+        LoomAppLock.instance.locked) {
+      return;
+    }
+    _clearMessageSelection();
+    _reply(message);
+    final prefix = text.split('\n').map((line) => '> $line').join('\n');
+    final body = '$prefix\n${composer.text}';
+    composer.value = TextEditingValue(
+      text: body,
+      selection: TextSelection.collapsed(offset: body.length),
+    );
+  }
+
   void _toggleMessageSelection(LoomVisibleMessage message) {
     if (!message.readable) return;
     HapticFeedback.selectionClick();
@@ -1944,19 +1960,13 @@ class _ConversationPaneState extends State<_ConversationPane>
     } else if (action == 'reply') {
       _reply(message);
     } else if (action == 'select') {
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(tr(context, 'Select text', 'انتخاب متن')),
-          content: SingleChildScrollView(child: SelectableText(message.text)),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(tr(context, 'Done', 'تمام')),
-            ),
-          ],
-        ),
-      );
+      if (message.readable) {
+        setState(() {
+          _selectedMessageIds
+            ..clear()
+            ..add(message.record.clientId);
+        });
+      }
     } else if (action == 'copy') {
       try {
         await Clipboard.setData(ClipboardData(text: message.text));
@@ -2600,6 +2610,18 @@ class _ConversationPaneState extends State<_ConversationPane>
                                                         quoted.record.clientId,
                                                       ),
                                                     ),
+                                              onQuoteSelection:
+                                                  message.readable &&
+                                                      (selectedMessage ||
+                                                          (!selectingMessages &&
+                                                              defaultTargetPlatform ==
+                                                                  TargetPlatform
+                                                                      .windows))
+                                                  ? (text) => _quoteRange(
+                                                      message,
+                                                      text,
+                                                    )
+                                                  : null,
                                               onActions: selectingMessages
                                                   ? () =>
                                                         _toggleMessageSelection(
@@ -3311,19 +3333,26 @@ class _ConversationPaneState extends State<_ConversationPane>
                         },
                         child: header,
                       )
-                    : _MessageSelectionHeader(
-                        count: _selectedMessageIds.length,
-                        onCancel: _clearMessageSelection,
-                        onSaveGif: _selectedGif == null
-                            ? null
-                            : () {
-                                final item = _selectedGif;
-                                if (item != null) {
-                                  unawaited(_saveGifMessage(item));
-                                }
-                              },
-                        onCopy: () => unawaited(_copySelectedMessages()),
-                        onForward: () => unawaited(_forwardSelectedMessages()),
+                    : PopScope(
+                        canPop: false,
+                        onPopInvokedWithResult: (didPop, _) {
+                          if (!didPop) _clearMessageSelection();
+                        },
+                        child: _MessageSelectionHeader(
+                          count: _selectedMessageIds.length,
+                          onCancel: _clearMessageSelection,
+                          onSaveGif: _selectedGif == null
+                              ? null
+                              : () {
+                                  final item = _selectedGif;
+                                  if (item != null) {
+                                    unawaited(_saveGifMessage(item));
+                                  }
+                                },
+                          onCopy: () => unawaited(_copySelectedMessages()),
+                          onForward: () =>
+                              unawaited(_forwardSelectedMessages()),
+                        ),
                       ),
               ),
             ],

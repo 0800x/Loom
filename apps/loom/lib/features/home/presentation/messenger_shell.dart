@@ -51,6 +51,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../app/loom_strings.dart';
+import '../../../app/appearance_preferences.dart';
 import '../../../app/release_metadata.dart';
 import '../../../app/chat_wallpaper.dart';
 import '../../settings/presentation/chat_wallpaper_editor.dart';
@@ -2031,6 +2032,7 @@ class _LiveMessageBubble extends StatelessWidget {
     required this.message,
     required this.ownAddress,
     this.onActions,
+    this.onQuoteSelection,
     this.onReply,
     this.onTap,
     this.quotedText,
@@ -2048,6 +2050,7 @@ class _LiveMessageBubble extends StatelessWidget {
 
   final LoomVisibleMessage message;
   final String? ownAddress;
+  final ValueChanged<String>? onQuoteSelection;
   final VoidCallback? onActions;
   final VoidCallback? onReply;
   final VoidCallback? onTap;
@@ -2109,7 +2112,12 @@ class _LiveMessageBubble extends StatelessWidget {
             ownAddress: ownAddress,
             onTap: onReactionTap,
           );
+    final style = LoomAppearanceScope.maybeOf(context);
     return LoomMessageBubble(
+      messageSize: style?.messageSize,
+      corners: style?.corners,
+      onQuoteSelection: deleted ? null : onQuoteSelection,
+      quoteLabel: tr(context, 'Quote', 'نقل‌قول'),
       music:
           !deleted &&
           message.content.attachment?['music'] == true &&

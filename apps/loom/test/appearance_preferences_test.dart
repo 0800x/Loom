@@ -56,6 +56,8 @@ void main() {
             glass: LoomGlassQuality.high,
             localePreference: 'fa',
             accent: 0xFF009688,
+            messageSize: 19,
+            corners: 12,
             motion: LoomMotionPreference.reduced,
             chatDensity: LoomChatDensity.compact,
           ),
@@ -67,6 +69,8 @@ void main() {
       expect(restored.theme, LoomThemeMode.oled);
       expect(restored.localePreference, 'fa');
       expect(restored.accent, 0xFF009688);
+      expect(restored.messageSize, 19);
+      expect(restored.corners, 12);
       expect(restored.motion, LoomMotionPreference.reduced);
       expect(restored.chatDensity, LoomChatDensity.compact);
       expect(
