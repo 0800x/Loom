@@ -1,15 +1,17 @@
-# Loom 0.7.7 Beta · Build 64
+# Loom 0.7.8 Beta · Build 65
 
-- A white woven envelope on aqua replaces the launcher artwork. The welcome and lock screens draw it once. Reduced motion shows the finished mark immediately.
-- The welcome screen separates account creation, sign-in and recovery. Setup uses outlined fields, larger headings and full-width actions in light and dark themes.
-- Existing credentials, PIN and recovery steps are unchanged. No server upgrade is needed for these UI changes.
+- About now shows Android download progress, verification, permission and installer status. Tap the update again to retry a cancelled installation. If an earlier client cannot open the installer, install this APK manually once.
+- Group calls enable hierarchical logging before disabling LiveKit logs. This removes a startup exception before signaling. A working conference route and media server are still needed.
+- Device fingerprints are selectable and copyable. The security page reads existing device keys and explains trust separately from key validity.
+- The mobile player adds circular artwork, a progress ring and adjacent queue covers. The slider remains available for precise seeking.
 
-Android APKs use the existing release certificate. Windows and Linux packages are unsigned. macOS builds use ad hoc signatures.
+Android APKs use the existing release certificate. Windows and Linux packages are unsigned. macOS uses ad hoc signatures.
 
 ## فارسی
 
-- آیکن جدید لوم یک پاکت سفید با گره روی زمینهٔ آکواست. در صفحه‌های شروع و قفل، لوگو یک بار رسم می‌شود. با فعال کردن کاهش حرکت، لوگو از ابتدا کامل نمایش داده می‌شود.
-- ساخت حساب، ورود و بازیابی هر کدام دکمهٔ جدا دارند. فرم‌ها در حالت روشن و تیره با عنوان‌های درشت‌تر و کادرهای ساده‌تر نمایش داده می‌شوند.
-- رمز، پین و مراحل بازیابی قبلی تغییری نکرده‌اند. برای این تغییرات نیازی به ارتقای سرور نیست.
+- صفحهٔ دربارهٔ لوم درصد دانلود و وضعیت بررسی فایل، مجوز و اجرای نصب‌کننده را نشان می‌دهد. اگر نصب را لغو کردید، دوباره روی نسخه بزنید. اگر نسخهٔ قدیمی نصب‌کننده را باز نمی‌کند، این نسخه را یک بار دستی نصب کنید.
+- خطایی در تنظیم لاگ LiveKit پیش از اتصال تماس گروهی رفع شد. تماس همچنان به مسیر کنفرانس و سرور رسانهٔ در دسترس نیاز دارد.
+- اثر انگشت دستگاه و هویت را می‌توانید انتخاب و کپی کنید. وضعیت اعتماد جدا از اعتبار کلیدها نمایش داده می‌شود.
+- پلیر موبایل کاور گرد، حلقهٔ پیشرفت، دسترسی به آهنگ‌های مجاور و نوار جابه‌جایی دارد.
 
-نسخهٔ اندروید با گواهی قبلی امضا شده است. بسته‌های ویندوز و لینوکس امضا ندارند و امضای مک محلی است.
+اندروید با گواهی قبلی امضا شده است. بسته‌های ویندوز و لینوکس امضا ندارند و امضای مک محلی است.

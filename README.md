@@ -5,12 +5,12 @@
 
 **A messenger for Android and desktop with a server you can run yourself.**
 
-[![0.7.7 Beta](https://img.shields.io/badge/0.7.7-beta-087F74)](https://github.com/0800x/Loom/releases/tag/preview-0.7.7-ec7c56c4b4c9)
+[![0.7.8 Beta](https://img.shields.io/badge/0.7.8-beta-087F74)](https://github.com/0800x/Loom/releases/tag/preview-0.7.8-b53f65aa5b7c)
 [![Checks](https://img.shields.io/github/actions/workflow/status/0800x/Loom/checks.yml?branch=main&label=checks)](https://github.com/0800x/Loom/actions/workflows/checks.yml)
 [![Downloads](https://img.shields.io/github/downloads/0800x/Loom/total?color=087F74&label=downloads)](https://github.com/0800x/Loom/releases)
 [![Stars](https://img.shields.io/github/stars/0800x/Loom?color=4462AA)](https://github.com/0800x/Loom/stargazers)
 
-[فارسی](README.fa.md)　·　[Android](https://github.com/0800x/Loom/releases/download/preview-0.7.7-ec7c56c4b4c9/Loom-0.7.7-arm64-v8a.apk)　·　[Windows](https://github.com/0800x/Loom/releases/download/preview-0.7.7-ec7c56c4b4c9/Loom-0.7.7-windows-x64-installer.exe)　·　[macOS](https://github.com/0800x/Loom/releases/tag/preview-0.7.7-ec7c56c4b4c9)　·　[Linux](https://github.com/0800x/Loom/releases/download/preview-0.7.7-ec7c56c4b4c9/Loom-0.7.7-linux-x64.tar.gz)　·　[Node](docs/node-setup.md)　·　[Community](https://t.me/LoomMessanger)
+[فارسی](README.fa.md)　·　[Android](https://github.com/0800x/Loom/releases/download/preview-0.7.8-b53f65aa5b7c/Loom-0.7.8-arm64-v8a.apk)　·　[Windows](https://github.com/0800x/Loom/releases/download/preview-0.7.8-b53f65aa5b7c/Loom-0.7.8-windows-x64-installer.exe)　·　[macOS](https://github.com/0800x/Loom/releases/tag/preview-0.7.8-b53f65aa5b7c)　·　[Linux](https://github.com/0800x/Loom/releases/download/preview-0.7.8-b53f65aa5b7c/Loom-0.7.8-linux-x64.tar.gz)　·　[Node](docs/node-setup.md)　·　[Community](https://t.me/LoomMessanger)
 
 </div>
 
@@ -36,30 +36,30 @@ When your connection drops, Loom keeps outgoing messages on your device. A reach
 
 <a id="download"></a>
 
-## Download · 0.7.7 Beta · Build 64
+## Download · 0.7.8 Beta · Build 65
 
 | Device | Package | Signing |
 | --- | --- | --- |
-| Android | [ARM64](https://github.com/0800x/Loom/releases/download/preview-0.7.7-ec7c56c4b4c9/Loom-0.7.7-arm64-v8a.apk) · [ARMv7](https://github.com/0800x/Loom/releases/download/preview-0.7.7-ec7c56c4b4c9/Loom-0.7.7-armeabi-v7a.apk) · [x86_64](https://github.com/0800x/Loom/releases/download/preview-0.7.7-ec7c56c4b4c9/Loom-0.7.7-x86_64.apk) | Release signed |
-| Windows | [x64 · EXE](https://github.com/0800x/Loom/releases/download/preview-0.7.7-ec7c56c4b4c9/Loom-0.7.7-windows-x64-installer.exe) · [Portable ZIP](https://github.com/0800x/Loom/releases/download/preview-0.7.7-ec7c56c4b4c9/Loom-0.7.7-windows-x64-portable.zip) | Unsigned |
-| macOS | [Apple Silicon](https://github.com/0800x/Loom/releases/download/preview-0.7.7-ec7c56c4b4c9/Loom-0.7.7-macos-arm64-adhoc.dmg) · [Intel](https://github.com/0800x/Loom/releases/download/preview-0.7.7-ec7c56c4b4c9/Loom-0.7.7-macos-x64-adhoc.dmg) | Ad hoc, unnotarized |
-| Linux | [x64 · tar.gz](https://github.com/0800x/Loom/releases/download/preview-0.7.7-ec7c56c4b4c9/Loom-0.7.7-linux-x64.tar.gz) | Unsigned |
+| Android | [ARM64](https://github.com/0800x/Loom/releases/download/preview-0.7.8-b53f65aa5b7c/Loom-0.7.8-arm64-v8a.apk) · [ARMv7](https://github.com/0800x/Loom/releases/download/preview-0.7.8-b53f65aa5b7c/Loom-0.7.8-armeabi-v7a.apk) · [x86_64](https://github.com/0800x/Loom/releases/download/preview-0.7.8-b53f65aa5b7c/Loom-0.7.8-x86_64.apk) | Release signed |
+| Windows | [x64 · EXE](https://github.com/0800x/Loom/releases/download/preview-0.7.8-b53f65aa5b7c/Loom-0.7.8-windows-x64-installer.exe) · [Portable ZIP](https://github.com/0800x/Loom/releases/download/preview-0.7.8-b53f65aa5b7c/Loom-0.7.8-windows-x64-portable.zip) | Unsigned |
+| macOS | [Apple Silicon](https://github.com/0800x/Loom/releases/download/preview-0.7.8-b53f65aa5b7c/Loom-0.7.8-macos-arm64-adhoc.dmg) · [Intel](https://github.com/0800x/Loom/releases/download/preview-0.7.8-b53f65aa5b7c/Loom-0.7.8-macos-x64-adhoc.dmg) | Ad hoc, unnotarized |
+| Linux | [x64 · tar.gz](https://github.com/0800x/Loom/releases/download/preview-0.7.8-b53f65aa5b7c/Loom-0.7.8-linux-x64.tar.gz) | Unsigned |
 
-[Other architectures, portable clients and SHA256SUMS](https://github.com/0800x/Loom/releases/tag/preview-0.7.7-ec7c56c4b4c9)
+[Other architectures, portable clients and SHA256SUMS](https://github.com/0800x/Loom/releases/tag/preview-0.7.8-b53f65aa5b7c)
 
-**Host on your network**　[Windows x64 server setup](https://github.com/0800x/Loom/releases/download/preview-0.7.7-ec7c56c4b4c9/Loom-0.7.7-node-windows-x64-setup.exe) · [Linux x64](https://github.com/0800x/Loom/releases/download/preview-0.7.7-ec7c56c4b4c9/Loom-0.7.7-node-linux-amd64-easy.tar.gz) · [Linux ARM64](https://github.com/0800x/Loom/releases/download/preview-0.7.7-ec7c56c4b4c9/Loom-0.7.7-node-linux-arm64-easy.tar.gz) · [Quick start](#host-a-home-node)
+**Host on your network**　[Windows x64 server setup](https://github.com/0800x/Loom/releases/download/preview-0.7.8-b53f65aa5b7c/Loom-0.7.8-node-windows-x64-setup.exe) · [Linux x64](https://github.com/0800x/Loom/releases/download/preview-0.7.8-b53f65aa5b7c/Loom-0.7.8-node-linux-amd64-easy.tar.gz) · [Linux ARM64](https://github.com/0800x/Loom/releases/download/preview-0.7.8-b53f65aa5b7c/Loom-0.7.8-node-linux-arm64-easy.tar.gz) · [Quick start](#host-a-home-node)
 
 ### Inside the monorepo
 
 | Component | Source and builds |
 | --- | --- |
 | [Messenger](apps/loom) | [Android](https://github.com/0800x/Loom/actions/workflows/android.yml) · [Windows / macOS / Linux](https://github.com/0800x/Loom/actions/workflows/packages.yml) |
-| [Home Node](services/loom_server) · 0.10.22 | [Linux x64](https://github.com/0800x/Loom/releases/download/preview-0.7.7-ec7c56c4b4c9/Loom-0.7.7-node-linux-amd64-source-bundle.tar.gz) · [ARM64](https://github.com/0800x/Loom/releases/download/preview-0.7.7-ec7c56c4b4c9/Loom-0.7.7-node-linux-arm64-source-bundle.tar.gz) · [Windows](https://github.com/0800x/Loom/releases/download/preview-0.7.7-ec7c56c4b4c9/Loom-0.7.7-node-windows-amd64-source-bundle.zip) |
-| [Manager](tools/loom_node_manager) · 0.8.19 | [Linux x64](https://github.com/0800x/Loom/releases/download/preview-0.7.7-ec7c56c4b4c9/Loom-0.7.7-manager-linux-amd64) · [ARM64](https://github.com/0800x/Loom/releases/download/preview-0.7.7-ec7c56c4b4c9/Loom-0.7.7-manager-linux-arm64) · [Windows](https://github.com/0800x/Loom/releases/download/preview-0.7.7-ec7c56c4b4c9/Loom-0.7.7-manager-windows-amd64.exe) |
+| [Home Node](services/loom_server) · 0.10.22 | [Linux x64](https://github.com/0800x/Loom/releases/download/preview-0.7.8-b53f65aa5b7c/Loom-0.7.8-node-linux-amd64-source-bundle.tar.gz) · [ARM64](https://github.com/0800x/Loom/releases/download/preview-0.7.8-b53f65aa5b7c/Loom-0.7.8-node-linux-arm64-source-bundle.tar.gz) · [Windows](https://github.com/0800x/Loom/releases/download/preview-0.7.8-b53f65aa5b7c/Loom-0.7.8-node-windows-amd64-source-bundle.zip) |
+| [Manager](tools/loom_node_manager) · 0.8.19 | [Linux x64](https://github.com/0800x/Loom/releases/download/preview-0.7.8-b53f65aa5b7c/Loom-0.7.8-manager-linux-amd64) · [ARM64](https://github.com/0800x/Loom/releases/download/preview-0.7.8-b53f65aa5b7c/Loom-0.7.8-manager-linux-arm64) · [Windows](https://github.com/0800x/Loom/releases/download/preview-0.7.8-b53f65aa5b7c/Loom-0.7.8-manager-windows-amd64.exe) |
 | [Node UI](apps/loom_node_ui) | Flutter source |
 | [Shared packages](packages) | [CI](https://github.com/0800x/Loom/actions/workflows/checks.yml) · [Docs](docs/README.md) |
 
-**[Upgrade an existing Linux Node](release/node-upgrade.md)** · [amd64](https://github.com/0800x/Loom/releases/download/preview-0.7.7-ec7c56c4b4c9/Loom-Node-0.10.22-Manager-0.8.19-linux-amd64.zip) · [arm64](https://github.com/0800x/Loom/releases/download/preview-0.7.7-ec7c56c4b4c9/Loom-Node-0.10.22-Manager-0.8.19-linux-arm64.zip)
+**[Upgrade an existing Linux Node](release/node-upgrade.md)** · [amd64](https://github.com/0800x/Loom/releases/download/preview-0.7.8-b53f65aa5b7c/Loom-Node-0.10.22-Manager-0.8.19-linux-amd64.zip) · [arm64](https://github.com/0800x/Loom/releases/download/preview-0.7.8-b53f65aa5b7c/Loom-Node-0.10.22-Manager-0.8.19-linux-arm64.zip)
 
 **Upgrading?** Back up first and install over your existing copy. Recovery words alone cannot restore conversations.
 
@@ -99,12 +99,12 @@ If a chat crashes or a text stays queued, reopen Loom and copy the sanitized rep
 
 For a family or small team on the same reachable network. The package includes Node.js, SQLite, file storage and a local HTTPS certificate generator. No Docker, public domain or online certificate service is required. Download before an outage. Without a network path to the host, delivery still has to wait.
 
-**Windows x64** · [Run the server installer](https://github.com/0800x/Loom/releases/download/preview-0.7.7-ec7c56c4b4c9/Loom-0.7.7-node-windows-x64-setup.exe), then open **Loom Home Node → Loom Manager**. The installer is unsigned. Compare the download's SHA-256 with [the release checksums](https://github.com/0800x/Loom/releases/download/preview-0.7.7-ec7c56c4b4c9/SHA256SUMS) before running it.
+**Windows x64** · [Run the server installer](https://github.com/0800x/Loom/releases/download/preview-0.7.8-b53f65aa5b7c/Loom-0.7.8-node-windows-x64-setup.exe), then open **Loom Home Node → Loom Manager**. The installer is unsigned. Compare the download's SHA-256 with [the release checksums](https://github.com/0800x/Loom/releases/download/preview-0.7.8-b53f65aa5b7c/SHA256SUMS) before running it.
 
 **Linux x64 or ARM64** · On a recent glibc system with Bash, curl, tar and coreutils, run as your normal user. The helper checks the release hash, tests HTTPS and starts the server.
 
 ```bash
-bash -c 'set -e; f=$(mktemp); curl -fsSL --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/preview-0.7.7-ec7c56c4b4c9/easy.sh -o "$f"; echo "3a28d0e23fd9d16f7e1bb7703e3eaf8bc037093708047b541e53e5fd404a99f4  $f" | sha256sum -c -; bash "$f" easy; rm -f "$f"' && "$HOME/.local/bin/loom-easy"
+bash -c 'set -e; f=$(mktemp); curl -fsSL --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/preview-0.7.8-b53f65aa5b7c/easy.sh -o "$f"; echo "4ddf04318d5f20d2e0868f89a01be7aadb5125f5583de1eaba3f318660594ac8  $f" | sha256sum -c -; bash "$f" easy; rm -f "$f"' && "$HOME/.local/bin/loom-easy"
 ```
 
 For an offline installation, verify the Linux archive against the checksums in advance and unpack it into an empty private folder. From that folder run `./node --experimental-strip-types easy.mjs`.
@@ -132,7 +132,7 @@ For federation and [group media](docs/group-calls.md), use the full deployment. 
 Use the following **one-command upgrade** with or without preview tracking on a healthy /opt/loom-node installation with Docker Compose v2, curl, unzip or Python 3, flock and sha256sum. Close Manager, back up data and configuration, and expect a brief restart. Keep the printed folder for [rollback](release/node-upgrade.md).
 
 ```bash
-sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/preview-0.7.7-ec7c56c4b4c9/easy.sh -o "$f"; echo "3a28d0e23fd9d16f7e1bb7703e3eaf8bc037093708047b541e53e5fd404a99f4  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
+sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/preview-0.7.8-b53f65aa5b7c/easy.sh -o "$f"; echo "4ddf04318d5f20d2e0868f89a01be7aadb5125f5583de1eaba3f318660594ac8  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
 ```
 
 The command leaves channel policy unchanged. To opt in to future previews on an existing publisher-policy setup with Python 3 and the standard CLI, replace `upgrade;` with `upgrade-track;` before running. For manual approval, use the [step-by-step checks](release/node-upgrade.md).
@@ -189,7 +189,7 @@ Run `bash scripts/validate.sh` from the repository root for the full suite. See 
 
 ## Offline standalone node
 
-[Windows x64](https://github.com/0800x/Loom/releases/download/preview-0.7.7-ec7c56c4b4c9/Loom-0.7.7-node-windows-x64-setup.exe) · [Linux amd64](https://github.com/0800x/Loom/releases/download/preview-0.7.7-ec7c56c4b4c9/Loom-0.7.7-node-linux-amd64-offline.zip) · [Linux arm64](https://github.com/0800x/Loom/releases/download/preview-0.7.7-ec7c56c4b4c9/Loom-0.7.7-node-linux-arm64-offline.zip)
+[Windows x64](https://github.com/0800x/Loom/releases/download/preview-0.7.8-b53f65aa5b7c/Loom-0.7.8-node-windows-x64-setup.exe) · [Linux amd64](https://github.com/0800x/Loom/releases/download/preview-0.7.8-b53f65aa5b7c/Loom-0.7.8-node-linux-amd64-offline.zip) · [Linux arm64](https://github.com/0800x/Loom/releases/download/preview-0.7.8-b53f65aa5b7c/Loom-0.7.8-node-linux-arm64-offline.zip)
 
 Run the Windows installer or extract the Linux ZIP on a recent glibc system and run `bash setup.sh` as a regular user. Keep the process running. This SQLite node works without Docker or online downloads. It does not include LiveKit or upgrade a Docker installation.
 
