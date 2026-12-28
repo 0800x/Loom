@@ -288,7 +288,7 @@ class LoomSetupBackdrop extends StatelessWidget {
       borderRadius: BorderRadius.circular(16),
       borderSide: BorderSide(color: context.loom.borderStrong),
     );
-    return ColoredBox(
+    return Material(
       color: dark ? context.loom.background : Colors.white,
       child: Theme(
         data: theme.copyWith(
