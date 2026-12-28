@@ -48,13 +48,10 @@ jobs:
           - runner: windows-2022
             platform: windows
             arch: x64
+          # Build both targets in sequence so a second macOS runner isn't required.
           - runner: macos-15
             platform: macos
-            arch: x64
-          # Use the Apple silicon pool for both explicit Rust and Xcode targets.
-          - runner: macos-15
-            platform: macos
-            arch: arm64
+            arch: both
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     steps:
@@ -198,58 +195,21 @@ jobs:
           python ../../scripts/prepare-native-package-config.py .
           dart --packages=.dart_tool/package_config.json ../../scripts/check-native-package-config.dart .dart_tool/package_config.json
           flutter build ${{ matrix.platform }} --no-pub --release --split-debug-info="${{ runner.temp }}/loom-symbols/${{ matrix.platform }}-${{ matrix.arch }}"
-      - name: Build macOS application and native MLS for exact architecture
+      - name: Build, sign and verify both macOS packages
         if: matrix.platform == 'macos'
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [[ '${{ matrix.arch }}' == arm64 ]]; then RUST_TARGET=aarch64-apple-darwin; APPLE_ARCH=arm64; else RUST_TARGET=x86_64-apple-darwin; APPLE_ARCH=x86_64; fi
-          rustup target add "$RUST_TARGET"
-          cargo build --locked --release --target "$RUST_TARGET" --manifest-path native/loom_mls/Cargo.toml
-          cd apps/loom
-          flutter pub get
-          python ../../scripts/prepare-native-package-config.py .
-          dart --packages=.dart_tool/package_config.json ../../scripts/check-native-package-config.dart .dart_tool/package_config.json
-          # SwiftPM can leave a partial remote binary artifact after a failed GitHub download.
-          SPM_ARTIFACT="$HOME/Library/Caches/org.swift.swiftpm/artifacts/https___github_com_webrtc_sdk_Specs_releases_download_150_7871_01_WebRTC_xcframework_zip"
-          build_ok=0
-          for attempt in 1 2 3; do
-            rm -rf "$SPM_ARTIFACT"
-            log="$RUNNER_TEMP/flutter-macos-config-$attempt.log"
-            if flutter build macos --no-pub --release --config-only --split-debug-info="$RUNNER_TEMP/loom-symbols/macos-${{ matrix.arch }}" >"$log" 2>&1; then
-              cat "$log"
-              build_ok=1
-              break
-            else
-              status=$?
-            fi
-            cat "$log"
-            if ! grep -Eiq 'failed downloading|already exists in file system|timed out|HTTP.*(502|503|504)|connection reset|network connection was lost' "$log"; then
-              exit "$status"
-            fi
-            if [[ "$attempt" -lt 3 ]]; then
-              echo "Transient SwiftPM download/cache error; retrying ($((attempt + 1))/3)"
-              sleep "$((attempt * 10))"
-            fi
-          done
-          [[ "$build_ok" -eq 1 ]] || { echo 'SwiftPM WebRTC artifact did not resolve after 3 attempts' >&2; exit 1; }
-          LOOM_CLANG_MAPPING="-ffile-prefix-map=$GITHUB_WORKSPACE=/loom -fdebug-prefix-map=$GITHUB_WORKSPACE=/loom"
-          LOOM_C_FLAGS='OTHER_CFLAGS=$(inherited) '"$LOOM_CLANG_MAPPING"
-          LOOM_CXX_FLAGS='OTHER_CPLUSPLUSFLAGS=$(inherited) '"$LOOM_CLANG_MAPPING"
-          LOOM_SWIFT_FLAGS='OTHER_SWIFT_FLAGS=$(inherited) -file-prefix-map '"$GITHUB_WORKSPACE=/loom"
-          LOOM_LD_FLAGS='OTHER_LDFLAGS=$(inherited) -Wl,-oso_prefix,'"$GITHUB_WORKSPACE/"
-          xcodebuild -workspace macos/Runner.xcworkspace -scheme Runner -configuration Release -derivedDataPath build/macos ARCHS="$APPLE_ARCH" ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=NO "$LOOM_C_FLAGS" "$LOOM_CXX_FLAGS" "$LOOM_SWIFT_FLAGS" "$LOOM_LD_FLAGS" build
-          APP=$(find build/macos/Build/Products/Release -maxdepth 1 -name '*.app' -print -quit)
-          test -n "$APP"
-          cp "../../native/loom_mls/target/$RUST_TARGET/release/libloom_mls.dylib" "$APP/Contents/Frameworks/"
-          install_name_tool -id '@rpath/libloom_mls.dylib' "$APP/Contents/Frameworks/libloom_mls.dylib"
-          # Remove Mach-O debug symbol tables (including absolute N_OSO paths)
-          # before signing; keep runtime symbols and load commands intact.
-          python ../../scripts/strip-macos-debug.py "$APP"
-          codesign --force --deep --sign - "$APP"
-          codesign --verify --deep --strict "$APP"
-          EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Contents/Info.plist")
-          lipo "$APP/Contents/MacOS/$EXECUTABLE" -verify_arch "$APPLE_ARCH"
+        run: bash scripts/package-macos-pair.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: matrix.platform == 'macos'
+        with:
+          name: Loom-${{ env.LOOM_VERSION }}-macos-arm64
+          path: dist-arm64/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: matrix.platform == 'macos'
+        with:
+          name: Loom-${{ env.LOOM_VERSION }}-macos-x64
+          path: dist-x64/
+          if-no-files-found: error
       - name: Package and inspect Linux application bundle
         if: matrix.platform == 'linux'
         shell: bash
@@ -313,36 +273,15 @@ jobs:
           if ($check.ExitCode -ne 0) { throw 'Setup failed' }
           & "$env:RUNNER_TEMP\installed\node.exe" --experimental-strip-types "$env:RUNNER_TEMP\installed\easy.mjs" --self-test
           if ($LASTEXITCODE -ne 0) { throw 'Installed HTTPS probe failed' }
-      - name: Package full unsigned macOS .app
-        if: matrix.platform == 'macos'
-        shell: bash
-        run: |
-          set -euo pipefail
-          APP=$(find apps/loom/build/macos/Build/Products/Release -maxdepth 1 -name '*.app' -print -quit)
-          test -n "$APP"
-          python scripts/release.py inspect-native "$APP/Contents/Frameworks/libloom_mls.dylib" '${{ matrix.arch }}'
-          mkdir -p dist
-          ditto -c -k --sequesterRsrc --keepParent "$APP" "dist/Loom-$LOOM_VERSION-macos-${{ matrix.arch }}-adhoc.zip"
-          STAGE="$RUNNER_TEMP/loom-dmg"
-          mkdir -p "$STAGE"
-          ditto "$APP" "$STAGE/$(basename "$APP")"
-          ln -s /Applications "$STAGE/Applications"
-          DMG="dist/Loom-$LOOM_VERSION-macos-${{ matrix.arch }}-adhoc.dmg"
-          hdiutil create -volname Loom -srcfolder "$STAGE" -format UDZO -ov "$DMG"
-          hdiutil verify "$DMG"
-          MOUNT="$RUNNER_TEMP/loom-dmg-mount"
-          mkdir -p "$MOUNT"
-          hdiutil attach "$DMG" -readonly -nobrowse -mountpoint "$MOUNT"
-          codesign --verify --deep --strict "$MOUNT/$(basename "$APP")"
-          test -f "$MOUNT/$(basename "$APP")/Contents/Frameworks/libloom_mls.dylib"
-          hdiutil detach "$MOUNT"
       - name: Build manifest and checksums
+        if: matrix.platform != 'macos'
         shell: bash
         run: |
           python scripts/audit-artifact.py dist
           python scripts/test-build-metadata.py
           python scripts/release.py manifest --directory dist --platform '${{ matrix.platform }}' --arch '${{ matrix.arch }}' --signing '${{ matrix.platform == 'macos' && 'adhoc-engineering' || 'unsigned-engineering' }}' --toolchain 'flutter=flutter --version' --toolchain 'rust=rustc --version'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # actions/upload-artifact@v4
+        if: matrix.platform != 'macos'
         with:
           name: Loom-${{ env.LOOM_VERSION }}-${{ matrix.platform }}-${{ matrix.arch }}
           path: dist/
