@@ -1,3 +1,4 @@
+import { FormatInput } from './Format';
 import { MediaStudio } from './MediaStudio';
 import { Forward } from './Forward';
 import { copyTextToClipboard } from '../../lib/clipboard';
@@ -743,7 +744,11 @@ export function ConversationView({
                 )}
 
                 {!selectedFile && (
-                  <textarea
+                  <FormatInput
+                    write={(v) => {
+                      setText(v);
+                      drafts.set(conversationId, v);
+                    }}
                     dir="auto"
                     ref={inputRef}
                     rows={1}

@@ -316,6 +316,19 @@ test('Glass panels, photo edits and encrypted audio across browsers', async ({ b
     await a.waitForTimeout(380);
     await a.screenshot({ path: join(SHOTS, name + '.png') });
   };
+  const input = a.getByLabel('Message text');
+  await input.fill('تست قالب');
+  await input.selectText();
+  await a.getByRole('button', { name: 'Bold', exact: true }).click({timeout:5000});
+  await expect(input).toHaveValue('**تست قالب**');
+  await input.press('Enter');
+  await expect(b.locator('.bubble-text b')).toHaveText('تست قالب');
+  await input.fill('مخفی');
+  await input.selectText();
+  await a.getByRole('button', { name: 'Spoiler', exact: true }).click({timeout:5000});
+  await input.press('Enter');
+  await b.getByLabel('Reveal spoiler').click({timeout:5000});
+  await expect(b.locator('.bubble-text').last()).toHaveText('مخفی');
   for (const text of ['سلام، این یه پیامه', 'صدای آهنگ رو چک کن', 'منتظر جوابت هستم']) {
     await a.getByLabel('Message text').fill(text);
     await a.getByLabel('Message text').press('Enter');

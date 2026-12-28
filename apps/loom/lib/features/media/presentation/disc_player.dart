@@ -31,16 +31,14 @@ class _DiscPlayer extends StatelessWidget {
           backgroundColor: const Color(0xff05060d),
           body: DecoratedBox(
             decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+              gradient: RadialGradient(
+                center: Alignment(-.55, -.65),
+                radius: 1.28,
                 colors: [
-                  Color(0xff060812),
-                  Color(0xff020205),
-                  Color(0xff20223f),
-                  Color(0xff11162c),
+                  Color(0xff393563),
+                  Color(0xff181932),
+                  Color(0xff0c0d19),
                 ],
-                stops: [0, .36, .78, 1],
               ),
             ),
             child: SafeArea(
@@ -48,15 +46,20 @@ class _DiscPlayer extends StatelessWidget {
                 listenable: p,
                 builder: (context, _) => LayoutBuilder(
                   builder: (context, bounds) {
-                    final wide = bounds.maxWidth >= 760;
+                    final wide =
+                        bounds.maxWidth >= 740 ||
+                        (bounds.maxWidth >= 600 && bounds.maxHeight < 490);
+                    final short = bounds.maxHeight < 620;
                     final size = math.min(
-                      bounds.maxWidth * (wide ? .39 : .82),
-                      (bounds.maxHeight * .39).clamp(130.0, 378.0).toDouble(),
+                      bounds.maxWidth * (wide ? .35 : .72),
+                      ((bounds.maxHeight - (wide ? 264 : 355)) * .90)
+                          .clamp(94.0, 348.0)
+                          .toDouble(),
                     );
                     final tracks = p.queue;
-                    final next = tracks
-                        .skip(tracks.indexWhere((v) => v.id == p.sourceId) + 1)
-                        .take(6);
+                    final start =
+                        tracks.indexWhere((v) => v.id == p.sourceId) + 1;
+                    final count = tracks.length - start;
                     final detail = Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -70,7 +73,7 @@ class _DiscPlayer extends StatelessWidget {
                               onPressed: () => Navigator.maybePop(context),
                             ),
                             const Spacer(),
-                            if (wide) ...[
+                            ...[
                               Text(
                                 tr(context, 'Music player', 'پخش موسیقی'),
                                 style: const TextStyle(
@@ -110,8 +113,8 @@ class _DiscPlayer extends StatelessWidget {
                         Padding(
                           padding: const EdgeInsetsDirectional.only(
                             start: 12,
-                            top: 8,
-                            bottom: 18,
+                            top: 2,
+                            bottom: 8,
                           ),
                           child: Row(
                             children: [
@@ -140,11 +143,11 @@ class _DiscPlayer extends StatelessWidget {
                                           p.title,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontSize: 29,
+                                          style: TextStyle(
+                                            fontSize: short ? 22 : 27,
                                             height: 1.2,
                                             letterSpacing: -.8,
-                                            fontWeight: FontWeight.w300,
+                                            fontWeight: FontWeight.w600,
                                           ),
                                         ),
                                         Text(
@@ -192,7 +195,46 @@ class _DiscPlayer extends StatelessWidget {
                               'پخش در دسترس نیست',
                             ),
                           ),
-                        SizedBox(height: bounds.maxHeight < 610 ? 12 : 28),
+                        ValueListenableBuilder<Duration>(
+                          valueListenable: p.timeline,
+                          builder: (context, time, _) => Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: Row(
+                              children: [
+                                Text(
+                                  mediaTime(time),
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontFeatures: [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                                Expanded(
+                                  child: _SeekSlider(
+                                    position: time,
+                                    duration: p.duration,
+                                    enabled:
+                                        p.duration.inMilliseconds > 0 &&
+                                        !p.loading,
+                                    onSeek: p.seek,
+                                  ),
+                                ),
+                                Text(
+                                  mediaTime(p.duration),
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.white70,
+                                    fontFeatures: [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+
                         Directionality(
                           textDirection: TextDirection.ltr,
                           child: FittedBox(
@@ -281,74 +323,130 @@ class _DiscPlayer extends StatelessWidget {
                         ),
                       ],
                     );
-                    final songs = Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                tr(
-                                  context,
-                                  wide ? 'Up next' : 'Next Songs',
-                                  'آهنگ‌های بعدی',
+                    final songs = DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: .06),
+                        borderRadius: BorderRadius.circular(26),
+                        border: Border.all(color: Colors.white12),
+                      ),
+                      child: Column(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: TextButton.icon(
+                                    onPressed: playlists,
+                                    icon: const Icon(
+                                      LoomIcons.playlist_play_rounded,
+                                    ),
+                                    label: Text(
+                                      tr(context, 'Playlists', 'پلی‌لیست‌ها'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
                                 ),
-                                style: const TextStyle(fontSize: 19),
-                              ),
+                                Expanded(
+                                  child: TextButton(
+                                    onPressed: queue,
+                                    child: Text(
+                                      "${tr(context, 'Queue', 'صف پخش')} · ${tracks.length}",
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                            TextButton(
-                              onPressed: queue,
-                              child: Text(
-                                '${tr(context, 'Queue', 'صف پخش')} · ${tracks.length}',
-                              ),
-                            ),
-                          ],
-                        ),
-                        for (final t in next)
-                          ListTile(
-                            onTap: () => p.playTrack(t.id),
-                            leading: ClipRRect(
-                              borderRadius: BorderRadius.circular(13),
-                              child: _cover(t.artwork, 48),
-                            ),
-                            title: Text(
-                              t.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            subtitle: Text(
-                              t.artist,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            trailing: const Icon(LoomIcons.play_arrow_rounded),
                           ),
-                        TextButton.icon(
-                          onPressed: playlists,
-                          icon: const Icon(LoomIcons.playlist_play_rounded),
-                          label: Text(tr(context, 'Playlists', 'پلی‌لیست‌ها')),
-                        ),
-                        _PlaybackVolumeControl(playback: p),
-                      ],
+                          const Divider(height: 1, color: Colors.white12),
+                          Expanded(
+                            child: ListView.builder(
+                              key: ValueKey(p.sourceId),
+                              primary: false,
+                              padding: const EdgeInsets.only(bottom: 16),
+                              itemCount: count + 1,
+                              itemBuilder: (context, i) {
+                                if (i == count)
+                                  return _PlaybackVolumeControl(playback: p);
+                                final t = tracks[start + i];
+                                return TweenAnimationBuilder<double>(
+                                  key: ValueKey(t.id),
+                                  duration: _motionDuration(
+                                    context,
+                                    220 + math.min(i, 5) * 32,
+                                  ),
+                                  tween: Tween(begin: 0.0, end: 1.0),
+                                  curve: Curves.easeOutCubic,
+                                  builder: (context, v, child) =>
+                                      Transform.translate(
+                                        offset: Offset(0, 14 * (1 - v)),
+                                        child: child,
+                                      ),
+                                  child: ListTile(
+                                    onTap: () => p.playTrack(t.id),
+                                    leading: ClipRRect(
+                                      borderRadius: BorderRadius.circular(12),
+                                      child: _cover(t.artwork, 46),
+                                    ),
+                                    title: Text(
+                                      t.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    subtitle: Text(
+                                      t.artist,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.white60,
+                                      ),
+                                    ),
+                                    trailing: const Icon(
+                                      LoomIcons.play_arrow_rounded,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
                     );
-                    return SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(12, 6, 12, 24),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth: wide ? 980 : 480,
-                          ),
+                    final face = SingleChildScrollView(
+                      primary: false,
+                      child: detail,
+                    );
+                    return Center(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: wide ? 1040 : 500,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
                           child: wide
                               ? Row(
                                   children: [
-                                    Expanded(child: detail),
-                                    const SizedBox(width: 32),
+                                    Expanded(child: Center(child: face)),
+                                    const SizedBox(width: 24),
                                     Expanded(child: songs),
                                   ],
                                 )
-                              : Column(children: [detail, songs]),
+                              : Column(
+                                  children: [
+                                    SizedBox(
+                                      height: math.min(
+                                        bounds.maxHeight * .76,
+                                        size + (short ? 244 : 258),
+                                      ),
+                                      child: face,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Expanded(child: songs),
+                                  ],
+                                ),
                         ),
                       ),
                     );
@@ -462,7 +560,10 @@ class _Disc extends StatelessWidget {
                     ),
                     child: KeyedSubtree(
                       key: ValueKey((p.sourceId, p.artwork?.path)),
-                      child: _DiscPlayer._cover(p.artwork, size * .745),
+                      child: _SpinningCover(
+                        p.playing,
+                        _DiscPlayer._cover(p.artwork, size * .745),
+                      ),
                     ),
                   ),
                 ),
@@ -514,4 +615,53 @@ class _Disc extends StatelessWidget {
       ),
     );
   }
+}
+
+class _SpinningCover extends StatefulWidget {
+  const _SpinningCover(this.running, this.child);
+  final bool running;
+  final Widget child;
+  @override
+  State<_SpinningCover> createState() => _SpinningCoverState();
+}
+
+class _SpinningCoverState extends State<_SpinningCover>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController spin = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 32),
+  );
+  void sync() {
+    if (widget.running &&
+        _motionDuration(context, 1) != Duration.zero &&
+        TickerMode.of(context)) {
+      if (!spin.isAnimating) spin.repeat();
+    } else {
+      spin.stop();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    sync();
+  }
+
+  @override
+  void didUpdateWidget(_SpinningCover oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    sync();
+  }
+
+  @override
+  void dispose() {
+    spin.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => RotationTransition(
+    turns: spin,
+    child: RepaintBoundary(child: widget.child),
+  );
 }

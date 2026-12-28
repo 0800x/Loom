@@ -1,3 +1,4 @@
+import { FormatInput, LinkifiedText } from './Format';
 import { GroupQueue } from './Player';
 import { MediaStudio } from './MediaStudio';
 import { Recorder } from './Recorder';
@@ -124,9 +125,7 @@ export function GroupChat({ session, id, query }: { query: string; session: Loom
                       <MediaAttachment message={m} session={session} />
                     </GroupQueue.Provider>
                   )}
-                  <div dir="auto" className="bubble-text">
-                    {m.content.text}
-                  </div>
+                  <LinkifiedText text={m.content.text} />
                   <time className="message-meta">
                     {new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </time>
@@ -191,7 +190,8 @@ export function GroupChat({ session, id, query }: { query: string; session: Loom
                 }}
               />
             </label>
-            <textarea
+            <FormatInput
+              write={write}
               rows={1}
               dir="auto"
               value={text}

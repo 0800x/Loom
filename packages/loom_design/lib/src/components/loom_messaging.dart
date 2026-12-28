@@ -1,3 +1,4 @@
+import 'loom_format.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -1243,6 +1244,13 @@ class _LinkedMessageText extends StatefulWidget {
 }
 
 class _LinkedMessageTextState extends State<_LinkedMessageText> {
+  final _shown = <int>{};
+  @override
+  void didUpdateWidget(_LinkedMessageText oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.text != oldWidget.text) _shown.clear();
+  }
+
   static final _strong = RegExp(r'[A-Za-zÀ-ɏͰ-ԯא-תء-يٱ-ۓەۺ-ۼ]');
   final _recognizers = <TapGestureRecognizer>[];
   void _clear() {
@@ -1262,57 +1270,119 @@ class _LinkedMessageTextState extends State<_LinkedMessageText> {
   Widget build(BuildContext context) {
     _clear();
     final spans = <InlineSpan>[];
-    var offset = 0;
-    for (final link in loomDetectLinks(widget.text)) {
-      spans.add(TextSpan(text: widget.text.substring(offset, link.start)));
-      final r = TapGestureRecognizer()
-        ..onTap = () => widget.onLinkTap?.call(link.uri);
-      _recognizers.add(r);
+    void add(String text, {TextStyle? style, Uri? url, VoidCallback? tap}) {
+      TapGestureRecognizer? r;
+      if (tap != null || (url != null && widget.onLinkTap != null)) {
+        r = TapGestureRecognizer()
+          ..onTap = tap ?? () => widget.onLinkTap?.call(url!);
+        _recognizers.add(r);
+      }
       spans.add(
         TextSpan(
-          text: widget.text.substring(link.start, link.end),
-          style: TextStyle(
-            color: widget.linkColor,
-            decoration: TextDecoration.underline,
-          ),
-          recognizer: widget.onLinkTap == null ? null : r,
+          text: text,
+          style: url == null
+              ? style
+              : TextStyle(
+                  color: widget.linkColor,
+                  decoration: TextDecoration.underline,
+                ),
+          recognizer: r,
         ),
       );
-      offset = link.end;
     }
-    spans.add(TextSpan(text: widget.text.substring(offset)));
+
+    void plain(String text) {
+      var start = 0;
+      for (final link in loomDetectLinks(text)) {
+        add(text.substring(start, link.start));
+        add(text.substring(link.start, link.end), url: link.uri);
+        start = link.end;
+      }
+      add(text.substring(start));
+    }
+
+    var offset = 0;
+    for (final m in loomMarks.allMatches(widget.text)) {
+      plain(widget.text.substring(offset, m.start));
+      offset = m.end;
+      final mark = m[1];
+      if (mark == null) {
+        final uri = Uri.tryParse(m[4]!);
+        if (uri != null && uri.host.isNotEmpty && uri.userInfo.isEmpty) {
+          add(m[3]!, url: uri);
+        } else {
+          add(m[0]!);
+        }
+        continue;
+      }
+      if (mark == '||' && !_shown.contains(m.start)) {
+        add(
+          '••••••',
+          style: TextStyle(
+            backgroundColor: widget.linkColor.withValues(alpha: .28),
+          ),
+          tap: () => setState(() => _shown.add(m.start)),
+        );
+        continue;
+      }
+      final style = switch (mark) {
+        '**' => const TextStyle(fontWeight: FontWeight.bold),
+        '__' => const TextStyle(fontStyle: FontStyle.italic),
+        '++' => const TextStyle(decoration: TextDecoration.underline),
+        '~~' => const TextStyle(decoration: TextDecoration.lineThrough),
+        '>>' => TextStyle(color: widget.linkColor, fontStyle: FontStyle.italic),
+        '``' || '^^' => TextStyle(
+          fontFamily: 'monospace',
+          backgroundColor: widget.linkColor.withValues(alpha: .13),
+        ),
+        _ => null,
+      };
+      add(
+        mark == '>>'
+            ? '┃ ${m[2]}'
+            : mark == '^^'
+            ? '\n${m[2]}\n'
+            : m[2]!,
+        style: style,
+      );
+    }
+    plain(widget.text.substring(offset));
     final span = TextSpan(style: widget.style, children: spans);
     // Resolve the first strong character independently of the app language.
     final first = _strong.firstMatch(widget.text)?.group(0);
     final direction = first == null
         ? Directionality.of(context)
         : first.codeUnitAt(0) >= 0x0590
-            ? TextDirection.rtl
-            : TextDirection.ltr;
+        ? TextDirection.rtl
+        : TextDirection.ltr;
     // Keep link recognizers and the system mouse selection menu together.
     if (widget.mouseSelection && _recognizers.isNotEmpty) {
       return SelectionArea(child: Text.rich(span, textDirection: direction));
     }
     final quote = widget.onQuoteSelection;
     if (quote != null) {
-      return SelectableText(widget.text,
-          style: widget.style,
-          textDirection: direction, contextMenuBuilder: (context, editable) {
-        final value = editable.textEditingValue;
-        final range = value.selection;
-        return AdaptiveTextSelectionToolbar.buttonItems(
+      return SelectableText.rich(
+        span,
+        textDirection: direction,
+        contextMenuBuilder: (context, editable) {
+          final value = editable.textEditingValue;
+          final range = value.selection;
+          return AdaptiveTextSelectionToolbar.buttonItems(
             anchors: editable.contextMenuAnchors,
             buttonItems: [
               ...editable.contextMenuButtonItems,
               if (range.isValid && !range.isCollapsed)
                 ContextMenuButtonItem(
-                    label: widget.quoteLabel,
-                    onPressed: () {
-                      editable.hideToolbar();
-                      quote(range.textInside(value.text));
-                    }),
-            ]);
-      });
+                  label: widget.quoteLabel,
+                  onPressed: () {
+                    editable.hideToolbar();
+                    quote(range.textInside(value.text));
+                  },
+                ),
+            ],
+          );
+        },
+      );
     }
     return widget.selectable
         ? SelectableText.rich(span, textDirection: direction)

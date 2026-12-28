@@ -1,3 +1,4 @@
+import 'loom_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -253,6 +254,8 @@ class _LoomGlassComposerState extends State<LoomGlassComposer> {
                           widget.onSend != null,
                       onSend: _submit,
                       child: TextField(
+                        contextMenuBuilder: (context, editable) =>
+                            loomFormatMenu(context, editable, _controller),
                         textDirection: _writingDirection,
                         contentInsertionConfiguration:
                             widget.onContentInserted == null

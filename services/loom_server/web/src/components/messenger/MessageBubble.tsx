@@ -1,3 +1,4 @@
+import {LinkifiedText} from './Format';
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import type { LoomSession, VisibleMessage } from '../../lib/loom/session';
@@ -6,23 +7,6 @@ import { Icon } from '../ui/Icon';
 import { MediaAttachment, LocationAttachment } from './MediaAttachment';
 
 const QUICK_EMOJI = ['😱', '❤️', '👍', '👎', '🔥', '🥰', '👏'];
-
-function LinkifiedText({ text }: { text: string }) {
-  const parts = text.split(/(https?:\/\/[^\s<>]+)/gi);
-  return (
-    <div dir="auto" className="bubble-text">
-      {parts.map((part, index) =>
-        /^https?:\/\//i.test(part) ? (
-          <a key={index} href={part} target="_blank" rel="noopener noreferrer">
-            {part}
-          </a>
-        ) : (
-          <span key={index}>{part}</span>
-        ),
-      )}
-    </div>
-  );
-}
 
 export function DeliveryTick({ delivery }: { delivery: VisibleMessage['delivery'] }) {
   if (delivery === 'queued' || delivery === 'sending')
