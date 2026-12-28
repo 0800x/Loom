@@ -1,13 +1,13 @@
 # ارتقای سرور لینوکسی لوم
 
-برای اینکه مدیر گروه بتواند اجازهٔ شروع تماس را به اعضا بدهد، نود را به‌روز کنید. اگر سرویس تماس فعال نیست، پس از ارتقا در مدیر سرور از بخش **Calls → Set up group calls** آن را [راه‌اندازی کنید](../docs/group-calls.md). این راهنما برای نصب موجود و سالم در `/opt/loom-node` با Docker Compose v2 است. نسخهٔ نود 0.10.24 و نسخهٔ مدیر 0.8.20 است. سرور ویندوز مسیر دیگری دارد.
+برای اینکه مدیر گروه بتواند اجازهٔ شروع تماس را به اعضا بدهد، نود را به‌روز کنید. اگر سرویس تماس فعال نیست، پس از ارتقا در مدیر سرور از بخش **Calls → Set up group calls** آن را [راه‌اندازی کنید](../docs/group-calls.md). این راهنما برای نصب موجود و سالم در `/opt/loom-node` با Docker Compose v2 است. نسخهٔ نود 0.10.25 و نسخهٔ مدیر 0.8.20 است. سرور ویندوز مسیر دیگری دارد.
 
 ## ارتقای خودکار با یک دستور
 
 برای نود سالم Docker در مسیر استاندارد، پس از پشتیبان‌گیری و بستن مدیر اجرا کنید. سرویس برای مدت کوتاهی ری‌استارت می‌شود.
 
 ```bash
-sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/preview-0.8.0-db9df85e503d/easy.sh -o "$f"; echo "6024ced50a413fdd3cbe904d5434fc28b7b5254d22220e78874403f0b6ce10db  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
+sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/preview-0.8.1-620e4a6741db/easy.sh -o "$f"; echo "23c616c61040f15198d837dcb8d60a8031d2df922c8a5f3e11fb8c79bea97c9f  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
 ```
 
 ## قبل از شروع
@@ -25,19 +25,19 @@ sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --retry 3 --proto "=https" --proto
   set -euo pipefail
   umask 077
   case "$(uname -m)" in
-    x86_64) arch=amd64; pin=e77466128c954415e9fd242798be87832268396374ca72bad354e97c5711c9af ;;
-    aarch64) arch=arm64; pin=df9ae538f78911dee7d1745466274db0c385af6281259bd1d07f53efd825fe15 ;;
+    x86_64) arch=amd64; pin=d4a6a23f137600b85cc7e7c38594e9e2f44bc1470fb6bf5dc5000bff56baa245 ;;
+    aarch64) arch=arm64; pin=b118b0acbee96d64253eaa7d3807300a124662ecbf363390d412b97f18342fef ;;
     *) echo "Unsupported CPU" >&2; exit 1 ;;
   esac
-  work=$(mktemp -d /root/loom-0.8.0.XXXXXXXX)
+  work=$(mktemp -d /root/loom-0.8.1.XXXXXXXX)
   cd "$work"
-  zip="Loom-Node-0.10.24-Manager-0.8.20-linux-${arch}.zip"
-  curl -fL --retry 2 -o "$zip" "https://github.com/0800x/Loom/releases/download/preview-0.8.0-db9df85e503d/$zip"
+  zip="Loom-Node-0.10.25-Manager-0.8.20-linux-${arch}.zip"
+  curl -fL --retry 2 -o "$zip" "https://github.com/0800x/Loom/releases/download/preview-0.8.1-620e4a6741db/$zip"
   printf '%s  %s\n' "$pin" "$zip" | sha256sum -c -
   unzip -q "$zip" -d package
   cd package
   test "$(cat revision.txt)" = db9df85e503dde58c52718379d344d01ba087722
-  test "$(cat version.txt)" = 0.8.0
+  test "$(cat version.txt)" = 0.8.1
   bash node-candidate.sh --check
   printf 'cd %q\n' "$PWD"
 )
@@ -64,7 +64,7 @@ loom update --check
 - اگر خطای وجود بکاپ همان نسخه را دیدید، پوشهٔ بکاپ را پاک نکنید. وضعیت نسخهٔ فعلی و نصب قبلی را بررسی کنید.
 - برای بازگشت پس از نصب، در همان پوشهٔ بستهٔ تأییدشده `bash node-candidate.sh --rollback` را اجرا کنید. بازگشت تنظیمات و ایمیج، دیتابیس را بازیابی نمی‌کند.
 
-[راهنمای انگلیسی](node-upgrade.md) · [هش فایل‌ها](0.8.0-SHA256SUMS.txt)
+[راهنمای انگلیسی](node-upgrade.md) · [هش فایل‌ها](0.8.1-SHA256SUMS.txt)
 
 ## آپدیت خودکار لینوکس
 

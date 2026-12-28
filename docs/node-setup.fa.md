@@ -351,7 +351,7 @@ sudo "$manager" --home /opt/loom-node
 
 ## نصب آفلاین نود مستقل
 
-[ویندوز x64](https://github.com/0800x/Loom/releases/download/preview-0.8.0-db9df85e503d/Loom-0.8.0-node-windows-x64-setup.exe) · [لینوکس amd64](https://github.com/0800x/Loom/releases/download/preview-0.8.0-db9df85e503d/Loom-0.8.0-node-linux-amd64-offline.zip) · [لینوکس arm64](https://github.com/0800x/Loom/releases/download/preview-0.8.0-db9df85e503d/Loom-0.8.0-node-linux-arm64-offline.zip)
+[ویندوز x64](https://github.com/0800x/Loom/releases/download/preview-0.8.1-620e4a6741db/Loom-0.8.1-node-windows-x64-setup.exe) · [لینوکس amd64](https://github.com/0800x/Loom/releases/download/preview-0.8.1-620e4a6741db/Loom-0.8.1-node-linux-amd64-offline.zip) · [لینوکس arm64](https://github.com/0800x/Loom/releases/download/preview-0.8.1-620e4a6741db/Loom-0.8.1-node-linux-arm64-offline.zip)
 
 در ویندوز نصب‌کننده را اجرا کنید. در لینوکس با glibc جدید، فایل ZIP را استخراج کنید و با کاربر عادی `bash setup.sh` را اجرا کنید. ترمینال باید باز بماند. این نود با SQLite و بدون دانلود یا داکر اجرا می‌شود. LiveKit داخل بسته نیست و برای ارتقای نصب داکر باید از راهنمای ارتقا استفاده کنید.
 

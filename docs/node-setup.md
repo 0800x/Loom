@@ -186,7 +186,7 @@ must also stage every required image and package separately.
 
 ## Offline standalone node
 
-[Windows x64](https://github.com/0800x/Loom/releases/download/preview-0.8.0-db9df85e503d/Loom-0.8.0-node-windows-x64-setup.exe) · [Linux amd64](https://github.com/0800x/Loom/releases/download/preview-0.8.0-db9df85e503d/Loom-0.8.0-node-linux-amd64-offline.zip) · [Linux arm64](https://github.com/0800x/Loom/releases/download/preview-0.8.0-db9df85e503d/Loom-0.8.0-node-linux-arm64-offline.zip)
+[Windows x64](https://github.com/0800x/Loom/releases/download/preview-0.8.1-620e4a6741db/Loom-0.8.1-node-windows-x64-setup.exe) · [Linux amd64](https://github.com/0800x/Loom/releases/download/preview-0.8.1-620e4a6741db/Loom-0.8.1-node-linux-amd64-offline.zip) · [Linux arm64](https://github.com/0800x/Loom/releases/download/preview-0.8.1-620e4a6741db/Loom-0.8.1-node-linux-arm64-offline.zip)
 
 Run the Windows installer or extract the Linux ZIP on a recent glibc system and run `bash setup.sh` as a regular user. Keep the process running. This SQLite node works without Docker or online downloads. It does not include LiveKit or upgrade a Docker installation.
 
