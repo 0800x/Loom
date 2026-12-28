@@ -48,11 +48,11 @@ jobs:
           - runner: windows-2022
             platform: windows
             arch: x64
-          - runner: macos-15-intel
+          - runner: macos-15
             platform: macos
             arch: x64
-          # Cross-compile with explicit Rust and Xcode targets on the available Intel host.
-          - runner: macos-15-intel
+          # Use the Apple silicon pool for both explicit Rust and Xcode targets.
+          - runner: macos-15
             platform: macos
             arch: arm64
     runs-on: ${{ matrix.runner }}

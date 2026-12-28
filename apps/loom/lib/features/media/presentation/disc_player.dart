@@ -48,18 +48,19 @@ class _DiscPlayer extends StatelessWidget {
                   builder: (context, bounds) {
                     final wide =
                         bounds.maxWidth >= 740 ||
-                        (bounds.maxWidth >= 600 && bounds.maxHeight < 490);
+                        (bounds.maxWidth >= 520 && bounds.maxHeight < 490);
                     final short = bounds.maxHeight < 620;
                     final size = math.min(
                       bounds.maxWidth * (wide ? .35 : .72),
-                      ((bounds.maxHeight - (wide ? 264 : 355)) * .90)
-                          .clamp(94.0, 348.0)
+                      (bounds.maxHeight - (wide ? 252 : 428))
+                          .clamp(68.0, 348.0)
                           .toDouble(),
                     );
                     final tracks = p.queue;
                     final start =
                         tracks.indexWhere((v) => v.id == p.sourceId) + 1;
                     final count = tracks.length - start;
+                    final showDisc = bounds.maxHeight >= (wide ? 315 : 448);
                     final detail = Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -72,16 +73,31 @@ class _DiscPlayer extends StatelessWidget {
                               ),
                               onPressed: () => Navigator.maybePop(context),
                             ),
-                            const Spacer(),
-                            ...[
-                              Text(
+                            Expanded(
+                              child: Text(
                                 tr(context, 'Music player', 'پخش موسیقی'),
+                                maxLines: 1,
+                                textAlign: TextAlign.center,
+                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
-                              const Spacer(),
-                            ],
+                            ),
+                            IconButton(
+                              tooltip: tr(context, 'Volume', 'صدا'),
+                              icon: const Icon(LoomIcons.volume_up_rounded),
+                              onPressed: () => showModalBottomSheet<void>(
+                                context: context,
+                                useSafeArea: true,
+                                builder: (context) => SafeArea(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(18),
+                                    child: _PlaybackVolumeControl(playback: p),
+                                  ),
+                                ),
+                              ),
+                            ),
                             PopupMenuButton<String>(
                               icon: const Icon(LoomIcons.more_vert_rounded),
                               onSelected: (v) {
@@ -186,7 +202,7 @@ class _DiscPlayer extends StatelessWidget {
                             ],
                           ),
                         ),
-                        _Disc(playback: p, size: size),
+                        if (showDisc) _Disc(playback: p, size: size),
                         if (p.error != null)
                           Text(
                             tr(
@@ -323,11 +339,12 @@ class _DiscPlayer extends StatelessWidget {
                         ),
                       ],
                     );
-                    final songs = DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: .06),
+                    final songs = Material(
+                      color: Colors.white.withValues(alpha: .06),
+                      clipBehavior: Clip.antiAlias,
+                      shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(26),
-                        border: Border.all(color: Colors.white12),
+                        side: const BorderSide(color: Colors.white12),
                       ),
                       child: Column(
                         children: [
@@ -367,10 +384,23 @@ class _DiscPlayer extends StatelessWidget {
                               key: ValueKey(p.sourceId),
                               primary: false,
                               padding: const EdgeInsets.only(bottom: 16),
-                              itemCount: count + 1,
+                              itemCount: math.max(count, 1),
                               itemBuilder: (context, i) {
-                                if (i == count) {
-                                  return _PlaybackVolumeControl(playback: p);
+                                if (count == 0) {
+                                  return Padding(
+                                    padding: const EdgeInsets.all(16),
+                                    child: Text(
+                                      tr(
+                                        context,
+                                        'End of queue',
+                                        'پایان صف پخش',
+                                      ),
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        color: Colors.white60,
+                                      ),
+                                    ),
+                                  );
                                 }
                                 final t = tracks[start + i];
                                 return TweenAnimationBuilder<double>(
@@ -439,8 +469,12 @@ class _DiscPlayer extends StatelessWidget {
                                   children: [
                                     SizedBox(
                                       height: math.min(
-                                        bounds.maxHeight * .76,
-                                        size + (short ? 244 : 258),
+                                        math.max(
+                                          bounds.maxHeight - 170,
+                                          bounds.maxHeight * .58,
+                                        ),
+                                        (showDisc ? size : 0.0) +
+                                            (short ? 244 : 258),
                                       ),
                                       child: face,
                                     ),
