@@ -1,3 +1,4 @@
+import '../../onboarding/presentation/loom_envelope.dart';
 import 'dart:math' as math;
 import '../../messaging/application/loom_traffic.dart';
 import 'dart:async';
@@ -613,83 +614,53 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
   List<Widget> _about(BuildContext context) {
     final p = context.loom;
     return [
-      // ── Brand hero ──────────────────────────────────────────────────────
-      LoomSettingsCard(
+      Container(
+        padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(28),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              const Color(0xff00b4cb).withValues(alpha: .17),
+              p.surfaceElevated,
+            ],
+          ),
+        ),
         child: Column(
           children: [
-            const SizedBox(height: LoomSpacing.sm),
-            const LoomBrandMark(size: 76),
-            const SizedBox(height: LoomSpacing.md),
+            const LoomEnvelope(size: 84),
+            const SizedBox(height: 14),
             Text(
-              tr(context, 'Loom', 'لوم'),
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                letterSpacing: -.3,
+              'Loom',
+              style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+                letterSpacing: -1,
               ),
             ),
-            const SizedBox(height: LoomSpacing.sm),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: p.primary.withValues(alpha: .12),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: p.primary.withValues(alpha: .25)),
-                  ),
-                  child: Text(
-                    'v$loomReleaseVersion',
-                    textDirection: TextDirection.ltr,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: p.primary,
-                    ),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: p.warning.withValues(alpha: .10),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: p.warning.withValues(alpha: .25)),
-                  ),
-                  child: Text(
-                    tr(context, loomReleaseChannel, 'آلفا'),
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: p.warning,
-                    ),
-                  ),
-                ),
-              ],
+            const SizedBox(height: 4),
+            Text(
+              'v$loomReleaseVersion   ·   ${loomReleaseChannel.toUpperCase()}',
+              textDirection: TextDirection.ltr,
+              style: TextStyle(
+                color: p.textSecondary,
+                fontWeight: FontWeight.w600,
+              ),
             ),
-            const SizedBox(height: LoomSpacing.md),
+            const SizedBox(height: 16),
             Text(
               tr(
                 context,
-                'Private, resilient communication you can host yourself.',
-                'ارتباط خصوصی و مقاوم که خودتان می‌توانید میزبانی کنید.',
+                'Private messaging on your own server.',
+                'پیام‌رسان خصوصی روی سرور خودت.',
               ),
               textAlign: TextAlign.center,
-              style: TextStyle(color: p.textSecondary, fontSize: 13.5),
             ),
-            const SizedBox(height: LoomSpacing.sm),
           ],
         ),
       ),
-      const SizedBox(height: LoomSpacing.lg),
-
+      const SizedBox(height: 20),
+      _SectionTitle(tr(context, 'Updates', 'به‌روزرسانی')),
       const _ReleaseControls(),
       const SizedBox(height: 12),
       LoomSettingsGroup(
@@ -734,82 +705,57 @@ class _LoomSettingsDetailScreenState extends State<LoomSettingsDetailScreen> {
         ],
       ),
 
-      // ── Highlights ─────────────────────────────────────────────────────
-      _SectionTitle(tr(context, 'Why Loom', 'چرا لوم')),
-      _StatusRow(
-        icon: LoomIcons.https_rounded,
-        title: tr(context, 'End-to-end encryption', 'رمزنگاری سرتاسری'),
-        value: tr(
-          context,
-          'Messages and calls, before they leave your device',
-          'پیام‌ها و تماس‌ها، پیش از خروج از دستگاه',
-        ),
-      ),
-      _StatusRow(
-        icon: LoomIcons.dns_outlined,
-        title: tr(context, 'Your own server', 'سرور خودتان'),
-        value: tr(
-          context,
-          'Community nodes, or host one yourself',
-          'نودهای اجتماعی، یا خودتان یکی میزبانی کنید',
-        ),
-      ),
-      _StatusRow(
-        icon: LoomIcons.near_me_outlined,
-        title: tr(context, 'Works off-grid', 'بدون اینترنت هم کار می‌کند'),
-        value: tr(
-          context,
-          'Nearby delivery over Bluetooth and Wi-Fi',
-          'تحویل نزدیک از طریق بلوتوث و وای‌فای',
-        ),
-      ),
-      _StatusRow(
-        icon: LoomIcons.shield_outlined,
-        title: tr(context, 'No ads, no tracking', 'بدون تبلیغ، بدون ردیابی'),
-        value: tr(
-          context,
-          'Free software under GPLv3',
-          'نرم‌افزار آزاد با مجوز GPLv3',
-        ),
-      ),
-      const SizedBox(height: LoomSpacing.lg),
-
+      const SizedBox(height: 16),
       // ── Links ──────────────────────────────────────────────────────────
-      _SectionTitle(tr(context, 'Links', 'پیوندها')),
-      LoomSettingsRow(
-        icon: LoomIcons.http_rounded,
-        title: tr(context, 'Source code', 'کد منبع'),
-        subtitle: 'github.com/0800x/Loom',
-        showDivider: true,
-        onTap: () => unawaited(
-          _launchExternal(context, 'https://github.com/0800x/Loom'),
-        ),
+      _SectionTitle(tr(context, 'Project', 'پروژه')),
+      LoomSettingsGroup(
+        children: [
+          LoomSettingsRow(
+            icon: LoomIcons.open_in_new,
+            title: tr(context, 'Release notes', 'تغییرات نسخه‌ها'),
+            onTap: () => unawaited(
+              _launchExternal(
+                context,
+                'https://github.com/0800x/Loom/releases',
+              ),
+            ),
+          ),
+          LoomSettingsRow(
+            icon: LoomIcons.http_rounded,
+            title: tr(context, 'Source code', 'کد منبع'),
+            subtitle: 'github.com/0800x/Loom',
+            showDivider: true,
+            onTap: () => unawaited(
+              _launchExternal(context, 'https://github.com/0800x/Loom'),
+            ),
+          ),
+          LoomSettingsRow(
+            icon: LoomIcons.send_rounded,
+            title: tr(context, 'Telegram channel', 'کانال تلگرام'),
+            subtitle: 't.me/LoomMessanger',
+            showDivider: true,
+            onTap: () => unawaited(
+              _launchExternal(context, 'https://t.me/LoomMessanger'),
+            ),
+          ),
+          LoomSettingsRow(
+            icon: LoomIcons.open_in_new,
+            title: tr(context, 'Licenses and attribution', 'مجوزها و انتساب'),
+            subtitle: tr(
+              context,
+              'Third-party components and licenses',
+              'اجزای شخص ثالث و مجوزها',
+            ),
+            showDivider: false,
+            onTap: () => showLicensePage(
+              context: context,
+              applicationName: tr(context, 'Loom', 'لوم'),
+              applicationVersion: loomReleaseVersion,
+            ),
+          ),
+          const SizedBox(height: LoomSpacing.lg),
+        ],
       ),
-      LoomSettingsRow(
-        icon: LoomIcons.send_rounded,
-        title: tr(context, 'Telegram channel', 'کانال تلگرام'),
-        subtitle: 't.me/LoomMessanger',
-        showDivider: true,
-        onTap: () =>
-            unawaited(_launchExternal(context, 'https://t.me/LoomMessanger')),
-      ),
-      LoomSettingsRow(
-        icon: LoomIcons.open_in_new,
-        title: tr(context, 'Licenses and attribution', 'مجوزها و انتساب'),
-        subtitle: tr(
-          context,
-          'Third-party components and licenses',
-          'اجزای شخص ثالث و مجوزها',
-        ),
-        showDivider: false,
-        onTap: () => showLicensePage(
-          context: context,
-          applicationName: tr(context, 'Loom', 'لوم'),
-          applicationVersion: loomReleaseVersion,
-        ),
-      ),
-      const SizedBox(height: LoomSpacing.lg),
-
       // ── Installed build ────────────────────────────────────────────────
       _SectionTitle(tr(context, 'Installed build', 'بیلد نصب‌شده')),
       LoomSettingsCard(
@@ -1650,6 +1596,95 @@ class _ReleaseControlsState extends State<_ReleaseControls> {
   bool busy = false;
   String? available;
   double? progress;
+  String phase = 'idle';
+  Timer? poll;
+  @override
+  void dispose() {
+    poll?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _status() async {
+    if (!Platform.isAndroid || !mounted) return;
+    try {
+      final data = await channel.invokeMapMethod<String, dynamic>(
+        'updateStatus',
+      );
+      if (!mounted || data == null) return;
+      final state = data['phase'] as String;
+      final percent = data['percent'] as int;
+      final active = const [
+        'downloading',
+        'paused',
+        'verifying',
+      ].contains(state);
+      setState(() {
+        phase = state;
+        busy = active;
+        progress = state == 'downloading' && percent >= 0
+            ? percent / 100
+            : null;
+      });
+      poll?.cancel();
+      if (active || state == 'permission')
+        poll = Timer(const Duration(milliseconds: 700), _status);
+    } on PlatformException {
+      if (mounted)
+        setState(() {
+          busy = false;
+          phase = 'downloadFailed';
+        });
+    }
+  }
+
+  String _label(BuildContext context) => switch (phase) {
+    'downloading' => tr(context, 'Downloading', 'در حال دانلود'),
+    'paused' => tr(
+      context,
+      'Waiting for Android to resume the download',
+      'منتظر ادامهٔ دانلود توسط اندروید',
+    ),
+    'verifying' => tr(
+      context,
+      'Checking file and package ID…',
+      'در حال بررسی فایل و شناسهٔ برنامه…',
+    ),
+    'permission' => tr(
+      context,
+      'Allow installs from Loom, then return here.',
+      'اجازهٔ نصب از لوم را بده و به برنامه برگرد.',
+    ),
+    'opened' => tr(
+      context,
+      'Installer opened. Tap the update again to retry.',
+      'نصب‌کننده باز شد. برای تلاش دوباره روی نسخه بزن.',
+    ),
+    'checksum' => tr(
+      context,
+      'Checksum mismatch. Download again.',
+      'هش فایل تطابق ندارد. دوباره دانلود کن.',
+    ),
+    'package' => tr(
+      context,
+      'Invalid Loom package. Installation blocked.',
+      'بستهٔ لوم معتبر نیست. نصب متوقف شد.',
+    ),
+    'readFailed' => tr(
+      context,
+      'Could not read the APK. Check free space.',
+      'خواندن فایل ممکن نشد. فضای خالی را بررسی کن.',
+    ),
+    'installerFailed' => tr(
+      context,
+      'Android could not open the installer. Tap to retry.',
+      'اندروید نصب‌کننده را باز نکرد. دوباره روی نسخه بزن.',
+    ),
+    _ => tr(
+      context,
+      'Download failed. Check your connection and retry.',
+      'دانلود ناموفق بود. اتصال را بررسی کن و دوباره بزن.',
+    ),
+  };
   @override
   void initState() {
     super.initState();
@@ -1662,6 +1697,7 @@ class _ReleaseControlsState extends State<_ReleaseControls> {
           ? await channel.invokeMethod<bool>('enabled')
           : await LoomDesktopUpdates.enabled();
       if (mounted) setState(() => enabled = value);
+      if (Platform.isAndroid && mounted && !busy) await _status();
     } catch (_) {}
   }
 
@@ -1729,7 +1765,31 @@ class _ReleaseControlsState extends State<_ReleaseControls> {
                 ),
         ),
       ),
-      if (busy) LinearProgressIndicator(value: progress),
+      if (phase != 'idle' || busy)
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (phase != 'idle')
+                Text(
+                  [
+                    _label(context),
+                    if (progress != null) '${(progress! * 100).round()}%',
+                  ].join('  ·  '),
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              if (busy) ...[
+                const SizedBox(height: 8),
+                LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 6,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ],
+            ],
+          ),
+        ),
       LoomSettingsRow(
         icon: LoomIcons.refresh_rounded,
         title: tr(context, 'Check for updates', 'بررسی نسخه جدید'),
@@ -1752,6 +1812,7 @@ class _ReleaseControlsState extends State<_ReleaseControls> {
               ? null
               : () async {
                   setState(() => busy = true);
+                  poll?.cancel();
                   var done = false;
                   try {
                     done = Platform.isAndroid
@@ -1768,7 +1829,12 @@ class _ReleaseControlsState extends State<_ReleaseControls> {
                           );
                   } catch (_) {}
                   if (!mounted || !context.mounted) return;
+                  if (Platform.isAndroid && done) {
+                    await _status();
+                    return;
+                  }
                   setState(() {
+                    phase = done ? 'idle' : 'downloadFailed';
                     busy = false;
                     progress = null;
                   });
@@ -1778,12 +1844,6 @@ class _ReleaseControlsState extends State<_ReleaseControls> {
                             context,
                             'Download failed. Check your connection and free space.',
                             'دانلود ناموفق بود. اتصال و فضای خالی را بررسی کنید.',
-                          )
-                        : Platform.isAndroid
-                        ? tr(
-                            context,
-                            'After verification, approve installation in Android.',
-                            'پس از بررسی فایل، نصب را در اندروید تأیید کنید.',
                           )
                         : tr(
                             context,

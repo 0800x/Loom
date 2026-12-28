@@ -4,12 +4,20 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
+import 'package:logging/logging.dart' as logging;
 import 'package:livekit_client/livekit_client.dart' as lk;
 
 import 'group_call_models.dart';
 import 'group_call_subscription.dart';
 
 import 'package:flutter/services.dart';
+
+// LiveKit 2.13 sets the level of a child logger. Without hierarchical
+// logging, package:logging throws UnsupportedError before signaling starts.
+void configureGroupMediaLogging() {
+  logging.hierarchicalLoggingEnabled = true;
+  lk.disableLogging();
+}
 
 abstract class LoomGroupCallMedia extends ChangeNotifier {
   bool get connected;
@@ -127,10 +135,10 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
     if (_closed || _room != null || key.length != 32 || kIsWeb) {
       throw StateError('Encrypted media unavailable');
     }
-    lk.disableLogging();
     final generation = _generation;
     var stage = 'Encrypted media unavailable';
     try {
+      configureGroupMediaLogging();
       final keys = await lk.BaseKeyProvider.create(
         sharedKey: true,
         keyRingSize: 1,

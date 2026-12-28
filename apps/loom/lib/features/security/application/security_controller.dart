@@ -20,6 +20,7 @@ class LoomSecurityController extends ChangeNotifier {
   final LoomDeviceSecurityCore _deviceCore;
   final LoomVerificationService _verification;
 
+  bool _disposed = false;
   bool loading = false;
   String? error;
   LoomIdentityPublic? identity;
@@ -31,12 +32,23 @@ class LoomSecurityController extends ChangeNotifier {
   List<LoomSecurityEvent> recentEvents = const <LoomSecurityEvent>[];
   LoomSecurityStore? _store;
 
-  Future<void> load({String? deviceId}) async {
+  Future<void> load({
+    String? deviceId,
+    LoomIdentityPublic? sessionIdentity,
+  }) async {
+    if (_disposed || loading) return;
+    localTrust = null;
+    localDevice = null;
+    fingerprintValid = null;
+    selfSignatureValid = null;
+    identityBindingValid = null;
+    recentEvents = const [];
+    identity = null;
     loading = true;
     error = null;
     notifyListeners();
     try {
-      identity = await _identityCore.readIdentity();
+      identity = sessionIdentity ?? await _identityCore.readIdentity();
       final currentIdentity = identity;
       if (currentIdentity == null) {
         localDevice = null;
@@ -45,16 +57,20 @@ class LoomSecurityController extends ChangeNotifier {
         return;
       }
       final directory = await LoomAccountWorkspace.active();
+      if (_disposed) return;
       _store ??= LoomSecurityStore.openFile(
         '${directory.path}${Platform.pathSeparator}loom_security.sqlite3',
       );
       if (deviceId != null && deviceId.trim().isNotEmpty) {
-        final bundle = await _deviceCore.createOrLoadDevice(
-          identity: currentIdentity,
+        final bundle = await _deviceCore.readDevice(
+          identityId: currentIdentity.identityId,
           deviceId: deviceId,
-          deviceName: 'Loom ${Platform.operatingSystem}',
-          identitySigner: _identityCore,
         );
+        if (bundle == null ||
+            bundle.identityId != currentIdentity.identityId ||
+            bundle.deviceId != deviceId) {
+          throw StateError('Local device unavailable');
+        }
         localDevice = bundle;
         fingerprintValid = await _verification.verifyFingerprint(bundle);
         selfSignatureValid = await _verification.verifyDeviceSelfSignature(
@@ -71,6 +87,7 @@ class LoomSecurityController extends ChangeNotifier {
             'Local device key bundle failed cryptographic validation',
           );
         }
+        if (_disposed) return;
         localTrust = _store!.observeDevice(
           bundle,
           observedAt: DateTime.now().toUtc(),
@@ -97,12 +114,13 @@ class LoomSecurityController extends ChangeNotifier {
       error = exception.toString();
     } finally {
       loading = false;
-      notifyListeners();
+      if (!_disposed) notifyListeners();
     }
   }
 
   @override
   void dispose() {
+    _disposed = true;
     _store?.close();
     super.dispose();
   }

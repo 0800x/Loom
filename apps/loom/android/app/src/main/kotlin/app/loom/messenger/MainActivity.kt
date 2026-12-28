@@ -111,6 +111,7 @@ class MainActivity : AudioServiceActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "loom/releases").setMethodCallHandler { call, result ->
             val app = applicationContext
             when (call.method) {
+                "updateStatus" -> result.success(updates.status())
                 "download" -> {
                     val ok = runCatching { LoomReleaseJob.download(app, call.arguments as String) }.getOrDefault(false)
                     if (ok) updates.watch(true)

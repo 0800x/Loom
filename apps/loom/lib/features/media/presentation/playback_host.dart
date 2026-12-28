@@ -1352,8 +1352,13 @@ class _PlaybackDetails extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    context.loom.background.withValues(alpha: .58),
-                    context.loom.background.withValues(alpha: .98),
+                    context.loom.background.withValues(alpha: .70),
+                    Color.alphaBlend(
+                      const Color(0xffa660d6).withValues(alpha: .24),
+                      context.loom.background.withValues(alpha: .58),
+                    ),
+                    context.loom.background,
+                    context.loom.background,
                   ],
                 ),
               ),
@@ -1395,46 +1400,51 @@ class _PlaybackDetails extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: 8),
-                          _Cover(
-                            file: p.artwork,
+                          const SizedBox(height: 16),
+                          AnimatedSwitcher(
+                            duration: _motionDuration(context, 240),
+                            child: Column(
+                              key: ValueKey(p.sourceId),
+                              children: [
+                                Text(
+                                  p.title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineSmall
+                                      ?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                        letterSpacing: -.4,
+                                      ),
+                                ),
+                                if (p.subtitle.isNotEmpty) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    p.subtitle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: context.loom.textSecondary,
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          _OrbitArtwork(
+                            playback: p,
                             size: math.min(
-                              bounds.maxWidth * .72,
+                              bounds.maxWidth * .71,
                               (bounds.maxHeight * .36)
-                                  .clamp(120.0, 340.0)
+                                  .clamp(128.0, 356.0)
                                   .toDouble(),
                             ),
-                            playing: p.playing,
                           ),
-                          const SizedBox(height: 26),
-                          AnimatedSwitcher(
-                            duration: _motionDuration(context, 220),
-                            child: Text(
-                              p.title,
-                              key: ValueKey(p.title),
-                              textAlign: TextAlign.center,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w700,
-                                height: 1.25,
-                                letterSpacing: -.2,
-                              ),
-                            ),
-                          ),
-                          if (p.subtitle.isNotEmpty) ...[
-                            const SizedBox(height: 5),
-                            Text(
-                              p.subtitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: context.loom.textSecondary,
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
+                          const SizedBox(height: 6),
                           if (p.error != null) ...[
                             const SizedBox(height: 10),
                             Row(
@@ -1463,9 +1473,7 @@ class _PlaybackDetails extends StatelessWidget {
                             ),
                           ],
                           const SizedBox(height: 22),
-                          LoomGlassSurface(
-                            radius: 28,
-                            liveBackdrop: false,
+                          Padding(
                             padding: const EdgeInsets.fromLTRB(10, 12, 10, 6),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
@@ -1633,33 +1641,40 @@ class _PlaybackDetails extends StatelessWidget {
                           ),
                           const SizedBox(height: 8),
                           if (p.music)
-                            // Wrap: the two chips exceed 320px side by side.
-                            Wrap(
-                              alignment: WrapAlignment.center,
-                              spacing: 8,
-                              children: [
-                                TextButton.icon(
-                                  onPressed: () => _queue(context, p),
-                                  icon: const Icon(
-                                    LoomIcons.queue_music_rounded,
-                                    size: 18,
+                            LoomGlassSurface(
+                              radius: 32,
+                              liveBackdrop: false,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 2,
+                              ),
+                              child: Wrap(
+                                alignment: WrapAlignment.center,
+                                spacing: 8,
+                                children: [
+                                  TextButton.icon(
+                                    onPressed: () => _queue(context, p),
+                                    icon: const Icon(
+                                      LoomIcons.queue_music_rounded,
+                                      size: 18,
+                                    ),
+                                    label: Text(
+                                      '${tr(context, 'Queue', 'صف پخش')} · ${p.queue.length}',
+                                    ),
                                   ),
-                                  label: Text(
-                                    '${tr(context, 'Queue', 'صف پخش')} · ${p.queue.length}',
+                                  TextButton.icon(
+                                    onPressed: () =>
+                                        _queue(context, p, playlists: true),
+                                    icon: const Icon(
+                                      LoomIcons.playlist_play_rounded,
+                                      size: 18,
+                                    ),
+                                    label: Text(
+                                      tr(context, 'Playlists', 'پلی‌لیست‌ها'),
+                                    ),
                                   ),
-                                ),
-                                TextButton.icon(
-                                  onPressed: () =>
-                                      _queue(context, p, playlists: true),
-                                  icon: const Icon(
-                                    LoomIcons.playlist_play_rounded,
-                                    size: 18,
-                                  ),
-                                  label: Text(
-                                    tr(context, 'Playlists', 'پلی‌لیست‌ها'),
-                                  ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                         ],
                       ),
@@ -1740,4 +1755,121 @@ class _LoomPlaybackProgressBuilderState
 
   @override
   Widget build(BuildContext context) => widget.builder(context);
+}
+
+class _OrbitArtwork extends StatelessWidget {
+  const _OrbitArtwork({required this.playback, required this.size});
+  final LoomPlaybackController playback;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = playback;
+    final tracks = p.queue;
+    final index = tracks.indexWhere((track) => track.id == p.sourceId);
+    final ink = Theme.of(context).colorScheme.onSurface;
+    Widget art(File? file, double diameter) => ClipOval(
+      child: SizedBox.square(
+        dimension: diameter,
+        child: ColoredBox(
+          color: context.loom.surfaceElevated,
+          child: file == null
+              ? Icon(LoomIcons.music_note_rounded, size: diameter * .4)
+              : Image.file(
+                  file,
+                  fit: BoxFit.cover,
+                  cacheWidth:
+                      (diameter * MediaQuery.devicePixelRatioOf(context))
+                          .ceil(),
+                  errorBuilder: (_, _, _) =>
+                      Icon(LoomIcons.music_note_rounded, size: diameter * .4),
+                ),
+        ),
+      ),
+    );
+    return SizedBox(
+      height: size,
+      width: double.infinity,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          for (final scale in [1.0, .84, .69])
+            Container(
+              width: size * scale,
+              height: size * scale,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: ink.withValues(alpha: .20)),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    ink.withValues(alpha: .13),
+                    ink.withValues(alpha: .015),
+                  ],
+                ),
+              ),
+            ),
+          RepaintBoundary(
+            child: SizedBox.square(
+              dimension: size - 3,
+              child: ValueListenableBuilder<Duration>(
+                valueListenable: p.timeline,
+                builder: (context, time, _) => CircularProgressIndicator(
+                  value: p.duration.inMilliseconds <= 0
+                      ? 0.0
+                      : (time.inMilliseconds / p.duration.inMilliseconds)
+                            .clamp(0.0, 1.0)
+                            .toDouble(),
+                  strokeWidth: 2.5,
+                  strokeCap: StrokeCap.round,
+                  color: ink.withValues(alpha: .9),
+                ),
+              ),
+            ),
+          ),
+          AnimatedScale(
+            scale: p.playing ? 1 : .92,
+            duration: _motionDuration(context, 280),
+            curve: Curves.easeOutCubic,
+            child: AnimatedSwitcher(
+              duration: _motionDuration(context, 240),
+              child: KeyedSubtree(
+                key: ValueKey((p.sourceId, p.artwork?.path)),
+                child: art(p.artwork, size * .64),
+              ),
+            ),
+          ),
+          if (p.music && index >= 0)
+            for (final delta in [-1, 1])
+              if (index + delta >= 0 && index + delta < tracks.length)
+                Align(
+                  alignment: delta < 0
+                      ? Alignment.centerLeft
+                      : Alignment.centerRight,
+                  child: Tooltip(
+                    message: tracks[index + delta].title,
+                    child: Semantics(
+                      button: true,
+                      child: GestureDetector(
+                        onTap: () => p.playTrack(tracks[index + delta].id),
+                        child: Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: ink.withValues(alpha: .22),
+                          ),
+                          child: art(
+                            tracks[index + delta].artwork,
+                            math.max(44.0, size * .23),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+        ],
+      ),
+    );
+  }
 }

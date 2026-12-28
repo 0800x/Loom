@@ -103,7 +103,7 @@ class LoomReleaseJob : JobService() {
                 .setMimeType("application/vnd.android.package-archive")
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
                 .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, "update-$digest.apk"))
-            prefs.edit().putLong("pending",id).putString("expected",digest).remove("asked").apply()
+            prefs.edit().putString("targetVersion",version).remove("opened").putLong("pending",id).putString("expected",digest).remove("asked").apply()
             return true
         }
 

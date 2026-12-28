@@ -1,18 +1,18 @@
 {
   "name": "Loom",
-  "version": "0.7.7",
+  "version": "0.7.8",
   "channel": "beta",
   "releaseBranch": "main",
   "published": false,
-  "androidBuild": 64,
+  "androidBuild": 65,
   "components": {
-    "client": "0.7.7+64",
+    "client": "0.7.8+65",
     "node": "0.10.22",
     "terminalManager": "0.8.19",
-    "nodeUi": "0.7.7+8"
+    "nodeUi": "0.7.8+9"
   },
   "compatibilityEpoch": 1,
   "acceptsEarlierNamespace": false,
   "protocolNamespace": "Loom",
-  "previousClient": "0.7.6+63"
+  "previousClient": "0.7.7+64"
 }

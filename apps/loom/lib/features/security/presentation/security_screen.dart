@@ -46,7 +46,12 @@ class _SecurityScreenState extends State<SecurityScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final onboarding = LoomOnboardingScope.of(context);
-      controller.load(deviceId: onboarding.receipt?.deviceId);
+      unawaited(
+        controller.load(
+          deviceId: onboarding.receipt?.deviceId,
+          sessionIdentity: onboarding.committedIdentity,
+        ),
+      );
     });
   }
 
@@ -283,6 +288,122 @@ class _SecurityScreenState extends State<SecurityScreen> {
             : ListView(
                 padding: const EdgeInsets.all(LoomSpacing.md),
                 children: <Widget>[
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: palette.primary.withValues(alpha: .09),
+                      borderRadius: BorderRadius.circular(26),
+                    ),
+                    child: Column(
+                      children: [
+                        Icon(
+                          LoomIcons.fingerprint_rounded,
+                          size: 54,
+                          color: palette.primaryStrong,
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          tr(context, 'Trust state', 'وضعیت اعتماد'),
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(switch (controller.localTrust?.name) {
+                          'verified' => tr(
+                            context,
+                            'Verified device',
+                            'دستگاه تأییدشده',
+                          ),
+                          'unknown' => tr(
+                            context,
+                            'Keys are valid. This device has not been independently verified.',
+                            'کلیدها معتبرند. این دستگاه هنوز جداگانه تأیید نشده.',
+                          ),
+                          'changed' => tr(
+                            context,
+                            'Device key changed. Compare fingerprints again.',
+                            'کلید دستگاه تغییر کرده. اثر انگشت‌ها را دوباره مقایسه کن.',
+                          ),
+                          'revoked' => tr(
+                            context,
+                            'Device access revoked',
+                            'دسترسی دستگاه لغو شده',
+                          ),
+                          _ =>
+                            controller.error != null
+                                ? tr(
+                                    context,
+                                    'Could not verify local device keys.',
+                                    'بررسی کلیدهای محلی دستگاه ممکن نشد.',
+                                  )
+                                : tr(
+                                    context,
+                                    'No local device session is available.',
+                                    'نشست محلی دستگاه در دسترس نیست.',
+                                  ),
+                        }, textAlign: TextAlign.center),
+                        TextButton.icon(
+                          icon: const Icon(LoomIcons.refresh_rounded, size: 18),
+                          label: Text(
+                            tr(context, 'Check again', 'بررسی دوباره'),
+                          ),
+                          onPressed: () {
+                            final account = LoomOnboardingScope.of(context);
+                            unawaited(
+                              controller.load(
+                                deviceId: account.receipt?.deviceId,
+                                sessionIdentity: account.committedIdentity,
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  _SecurityValue(
+                    label: tr(
+                      context,
+                      'Device fingerprint',
+                      'اثر انگشت دستگاه',
+                    ),
+                    value: controller.localDevice?.fingerprint,
+                  ),
+                  _SecurityValue(
+                    label: tr(
+                      context,
+                      'Identity fingerprint',
+                      'اثر انگشت هویت',
+                    ),
+                    value: controller.identity?.fingerprint,
+                  ),
+                  const SizedBox(height: 12),
+                  LoomSettingsCard(
+                    child: Column(
+                      children: [
+                        _StatusRow(
+                          label: tr(
+                            context,
+                            'Fingerprint integrity',
+                            'یکپارچگی اثر انگشت',
+                          ),
+                          valid: controller.fingerprintValid,
+                        ),
+                        _StatusRow(
+                          label: tr(
+                            context,
+                            'Device signature',
+                            'امضای دستگاه',
+                          ),
+                          valid: controller.selfSignatureValid,
+                        ),
+                        _StatusRow(
+                          label: tr(context, 'Identity binding', 'پیوند هویت'),
+                          valid: controller.identityBindingValid,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
                   LoomSettingsGroup(
                     children: [
                       Padding(
@@ -344,76 +465,6 @@ class _SecurityScreenState extends State<SecurityScreen> {
                   const SizedBox(height: 16),
                   if (LoomOnboardingScope.of(context).committedIdentity != null)
                     _recoveryBackupSection(context),
-                  if (controller.error != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: LoomSpacing.md),
-                      child: Text(
-                        controller.error!,
-                        style: TextStyle(color: palette.critical),
-                      ),
-                    ),
-                  Text(
-                    tr(context, 'Cryptographic identity', 'هویت رمزنگاری‌شده'),
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: LoomSpacing.xs),
-                  _SecurityValue(
-                    label: tr(
-                      context,
-                      'Identity fingerprint',
-                      'اثر انگشت هویت',
-                    ),
-                    value:
-                        controller.identity?.fingerprint ??
-                        tr(
-                          context,
-                          'No local identity',
-                          'هویت محلی وجود ندارد',
-                        ),
-                    ltr: true,
-                  ),
-                  const SizedBox(height: LoomSpacing.lg),
-                  Text(
-                    tr(context, 'This device', 'این دستگاه'),
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: LoomSpacing.xs),
-                  _SecurityValue(
-                    label: tr(
-                      context,
-                      'Device fingerprint',
-                      'اثر انگشت دستگاه',
-                    ),
-                    value:
-                        controller.localDevice?.fingerprint ??
-                        tr(
-                          context,
-                          'Device session unavailable',
-                          'نشست دستگاه در دسترس نیست',
-                        ),
-                    ltr: true,
-                  ),
-                  _StatusRow(
-                    label: tr(
-                      context,
-                      'Fingerprint integrity',
-                      'یکپارچگی اثر انگشت',
-                    ),
-                    valid: controller.fingerprintValid,
-                  ),
-                  _StatusRow(
-                    label: tr(context, 'Device signature', 'امضای دستگاه'),
-                    valid: controller.selfSignatureValid,
-                  ),
-                  _StatusRow(
-                    label: tr(context, 'Identity binding', 'پیوند هویت'),
-                    valid: controller.identityBindingValid,
-                  ),
-                  _SecurityValue(
-                    label: tr(context, 'Trust state', 'وضعیت اعتماد'),
-                    value: controller.localTrust?.name ?? '—',
-                  ),
-                  const SizedBox(height: LoomSpacing.lg),
                   Text(
                     tr(context, 'Security events', 'رویدادهای امنیتی'),
                     style: Theme.of(context).textTheme.titleMedium,
@@ -505,34 +556,64 @@ class _StatusRow extends StatelessWidget {
 }
 
 class _SecurityValue extends StatelessWidget {
-  const _SecurityValue({
-    required this.label,
-    required this.value,
-    this.ltr = false,
-  });
+  const _SecurityValue({required this.label, required this.value});
   final String label;
-  final String value;
-  final bool ltr;
-
+  final String? value;
   @override
   Widget build(BuildContext context) {
-    final valueText = SelectableText(value, textAlign: TextAlign.end);
+    final fingerprint = value;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: LoomSpacing.xs),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Expanded(child: Text(label)),
-          const SizedBox(width: LoomSpacing.md),
-          Flexible(
-            child: ltr
-                ? Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: valueText,
-                  )
-                : valueText,
-          ),
-        ],
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: LoomSettingsCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                if (fingerprint != null)
+                  IconButton(
+                    icon: const Icon(LoomIcons.copy_outlined),
+                    tooltip: MaterialLocalizations.of(context).copyButtonLabel,
+                    onPressed: () async {
+                      await Clipboard.setData(ClipboardData(text: fingerprint));
+                      if (context.mounted)
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              tr(
+                                context,
+                                'Fingerprint copied',
+                                'اثر انگشت کپی شد',
+                              ),
+                            ),
+                          ),
+                        );
+                    },
+                  ),
+              ],
+            ),
+            if (fingerprint != null)
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: SelectableText(
+                  fingerprint,
+                  style: const TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 15,
+                    height: 1.55,
+                  ),
+                ),
+              )
+            else
+              Text(tr(context, 'Unavailable', 'در دسترس نیست')),
+          ],
+        ),
       ),
     );
   }
