@@ -1,20 +1,20 @@
 # ارتقای سرور لینوکسی لوم
 
-برای اینکه مدیر گروه بتواند اجازهٔ شروع تماس را به اعضا بدهد، نود را به‌روز کنید. اگر سرویس تماس فعال نیست، پس از ارتقا در مدیر سرور از بخش **Calls → Set up group calls** آن را [راه‌اندازی کنید](../docs/group-calls.md). این راهنما برای نصب موجود و سالم در `/opt/loom-node` با Docker Compose v2 است. نسخهٔ نود 0.10.21 و نسخهٔ مدیر 0.8.18 است. سرور ویندوز مسیر دیگری دارد.
+برای اینکه مدیر گروه بتواند اجازهٔ شروع تماس را به اعضا بدهد، نود را به‌روز کنید. اگر سرویس تماس فعال نیست، پس از ارتقا در مدیر سرور از بخش **Calls → Set up group calls** آن را [راه‌اندازی کنید](../docs/group-calls.md). این راهنما برای نصب موجود و سالم در `/opt/loom-node` با Docker Compose v2 است. نسخهٔ نود 0.10.22 و نسخهٔ مدیر 0.8.19 است. سرور ویندوز مسیر دیگری دارد.
 
 ## ارتقای خودکار با یک دستور
 
 برای نود سالم Docker در مسیر استاندارد، پس از پشتیبان‌گیری و بستن مدیر اجرا کنید. سرویس برای مدت کوتاهی ری‌استارت می‌شود.
 
 ```bash
-sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/preview-0.7.5-a685a718e15e/easy.sh -o "$f"; echo "4a8415161e5012d032c674a361108884528a52d046da4479ecee49235831d7d4  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
+sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/preview-0.7.6-3f9ea53cc514/easy.sh -o "$f"; echo "581f036fede7df57df12c5627872aa94fe5bc6a0277db86763bd02758e42cb39  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
 ```
 
 ## قبل از شروع
 
 اگر قبلاً دریافت نسخه‌های آزمایشی را فعال کرده‌اید، ابتدا فقط `sudo loom update --check` را اجرا کنید. در صورت نمایش بستهٔ جدید، بعد از پشتیبان‌گیری و در زمان مناسب با `sudo loom update` نصب کنید. اگر پیغام نبود نسخهٔ جدید را گرفتید، همان بسته را دستی نصب نکنید.
 
-در نسخه‌های قدیمی مدیر، دستور آپدیت وجود ندارد. خطای `invalid publisher metadata` یعنی کانال انتشار نتوانسته اطلاعات ناشر را تأیید کند. در مدیر 0.8.18 در صورت فعال بودن دریافت بتا، وضعیت همین کانال در داشبورد نمایش داده می‌شود.
+در نسخه‌های قدیمی مدیر، دستور آپدیت وجود ندارد. خطای `invalid publisher metadata` یعنی کانال انتشار نتوانسته اطلاعات ناشر را تأیید کند. در مدیر 0.8.19 در صورت فعال بودن دریافت بتا، وضعیت همین کانال در داشبورد نمایش داده می‌شود.
 
 ## دریافت و بررسی بستهٔ بتا
 
@@ -25,19 +25,19 @@ sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --retry 3 --proto "=https" --proto
   set -euo pipefail
   umask 077
   case "$(uname -m)" in
-    x86_64) arch=amd64; pin=9b5ef2436093ab8900b947bd7a197f65a8ab3ab7838a0a7552e0f6ca533a24a5 ;;
-    aarch64) arch=arm64; pin=724e6a7a7aa4be7c4aee1280bf303d323a5e8c85220bd32271db6da95afc69f2 ;;
+    x86_64) arch=amd64; pin=eeb37b70f81f954919e6d5627c84a4e7dc847adde9d55a73c06c889fd0a4cf74 ;;
+    aarch64) arch=arm64; pin=e9a15854fbaf6e6c4ff0d8163ee9a78644dd03107363c8f54873f8d3877fc8fb ;;
     *) echo "Unsupported CPU" >&2; exit 1 ;;
   esac
-  work=$(mktemp -d /root/loom-0.7.5.XXXXXXXX)
+  work=$(mktemp -d /root/loom-0.7.6.XXXXXXXX)
   cd "$work"
-  zip="Loom-Node-0.10.21-Manager-0.8.18-linux-${arch}.zip"
-  curl -fL --retry 2 -o "$zip" "https://github.com/0800x/Loom/releases/download/preview-0.7.5-a685a718e15e/$zip"
+  zip="Loom-Node-0.10.22-Manager-0.8.19-linux-${arch}.zip"
+  curl -fL --retry 2 -o "$zip" "https://github.com/0800x/Loom/releases/download/preview-0.7.6-3f9ea53cc514/$zip"
   printf '%s  %s\n' "$pin" "$zip" | sha256sum -c -
   unzip -q "$zip" -d package
   cd package
-  test "$(cat revision.txt)" = a685a718e15e286ab3e5061e564efb7bafbe3a8e
-  test "$(cat version.txt)" = 0.7.5
+  test "$(cat revision.txt)" = 3f9ea53cc514c8b50e294cf4cd4efc5cdc885472
+  test "$(cat version.txt)" = 0.7.6
   bash node-candidate.sh --check
   printf 'cd %q\n' "$PWD"
 )
@@ -64,7 +64,7 @@ loom update --check
 - اگر خطای وجود بکاپ همان نسخه را دیدید، پوشهٔ بکاپ را پاک نکنید. وضعیت نسخهٔ فعلی و نصب قبلی را بررسی کنید.
 - برای بازگشت پس از نصب، در همان پوشهٔ بستهٔ تأییدشده `bash node-candidate.sh --rollback` را اجرا کنید. بازگشت تنظیمات و ایمیج، دیتابیس را بازیابی نمی‌کند.
 
-[راهنمای انگلیسی](node-upgrade.md) · [هش فایل‌ها](0.7.5-SHA256SUMS.txt)
+[راهنمای انگلیسی](node-upgrade.md) · [هش فایل‌ها](0.7.6-SHA256SUMS.txt)
 
 ## آپدیت خودکار لینوکس
 

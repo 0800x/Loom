@@ -1,6 +1,6 @@
-# Loom 0.7.5 — Beta
+# Loom 0.7.6 — Beta
 
-Loom 0.7.5 is the current repository beta snapshot. Public preview artifacts
+Loom 0.7.6 is the current repository beta snapshot. Public preview artifacts
 are published only after the required GitHub Actions validation and build jobs
 succeed. Check [GitHub Releases](https://github.com/0800x/Loom/releases) for
 the exact commit and available downloads, and [Actions](https://github.com/0800x/Loom/actions/workflows/android.yml)
@@ -8,18 +8,18 @@ for build status.
 
 | Component | Version |
 | --- | --- |
-| Messenger | 0.7.5+62 |
-| Node runtime | 0.10.21 |
-| Terminal Manager | 0.8.18 |
-| Desktop Node UI | 0.7.5+6 |
+| Messenger | 0.7.6+63 |
+| Node runtime | 0.10.22 |
+| Terminal Manager | 0.8.19 |
+| Desktop Node UI | 0.7.6+7 |
 
-The app version is `0.7.5` (build 62). Node runtime, Terminal Manager and
+The app version is `0.7.6` (build 63). Node runtime, Terminal Manager and
 Desktop Node UI retain independent component versions. Artifact filenames and
 manifests include the product version, platform, architecture and signing mode.
 
 ## What's included
 
-See [the 0.7.5 release notes](DRAFT.md) for gallery editing, call failover and scheduled updates. The signed Android workflow produces three ABI-specific APKs plus SHA256SUMS. The packaging workflow builds desktop clients and Node bundles on version changes or manual dispatch. The separate preview workflow checks the three main runs in [preview.json](preview.json) before publishing a GitHub prerelease.
+See [the 0.7.6 release notes](DRAFT.md) for offline setup, conference routing, Android updates and usage charts. The signed Android workflow produces three ABI-specific APKs plus SHA256SUMS. The packaging workflow builds desktop clients and Node bundles on version changes or manual dispatch. The separate preview workflow checks the three main runs in [preview.json](preview.json) before publishing a GitHub prerelease.
 
 ## Compatibility and release status
 

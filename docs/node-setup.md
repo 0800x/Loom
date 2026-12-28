@@ -183,3 +183,11 @@ For manual update recovery and prepared transfers, see
 [updates and offline transfer](loom-node-update-and-offline.md). A source
 bundle is not a complete offline fresh-install bundle; offline deployments
 must also stage every required image and package separately.
+
+## Offline standalone node
+
+[Windows x64](https://github.com/0800x/Loom/releases/download/preview-0.7.6-3f9ea53cc514/Loom-0.7.6-node-windows-x64-setup.exe) · [Linux amd64](https://github.com/0800x/Loom/releases/download/preview-0.7.6-3f9ea53cc514/Loom-0.7.6-node-linux-amd64-offline.zip) · [Linux arm64](https://github.com/0800x/Loom/releases/download/preview-0.7.6-3f9ea53cc514/Loom-0.7.6-node-linux-arm64-offline.zip)
+
+Run the Windows installer or extract the Linux ZIP on a recent glibc system and run `bash setup.sh` as a regular user. Keep the process running. This SQLite node works without Docker or online downloads. It does not include LiveKit or upgrade a Docker installation.
+
+Choose your LAN address on first launch. To include a hostname, enter e.g. `192.168.1.20 loom.home.arpa` and point local DNS to that IP. The server generates a one-year certificate. Use a trusted USB drive to transfer only `Loom-public.pem` from Share. Never share `private.pem`. Select **Import local HTTPS certificate** in Loom and compare the entire SHA-256 fingerprint with the server console before accepting. Use the same HTTPS host and port (default 7483).

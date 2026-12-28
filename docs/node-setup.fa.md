@@ -348,3 +348,11 @@ sudo "$manager" --home /opt/loom-node
 ```
 
 اگر نسخهٔ در حال اجرا با کانال یکی است، به نصب مجدد نیازی نیست. ریلیزهای کلاینت و کامیت‌های جدید main لزوماً تصویر جدید نود ندارند. بررسی کانال به دسترسی HTTPS به API گیت‌هاب و فایل‌های ریلیز نیاز دارد.
+
+## نصب آفلاین نود مستقل
+
+[ویندوز x64](https://github.com/0800x/Loom/releases/download/preview-0.7.6-3f9ea53cc514/Loom-0.7.6-node-windows-x64-setup.exe) · [لینوکس amd64](https://github.com/0800x/Loom/releases/download/preview-0.7.6-3f9ea53cc514/Loom-0.7.6-node-linux-amd64-offline.zip) · [لینوکس arm64](https://github.com/0800x/Loom/releases/download/preview-0.7.6-3f9ea53cc514/Loom-0.7.6-node-linux-arm64-offline.zip)
+
+در ویندوز نصب‌کننده را اجرا کنید. در لینوکس با glibc جدید، فایل ZIP را استخراج کنید و با کاربر عادی `bash setup.sh` را اجرا کنید. ترمینال باید باز بماند. این نود با SQLite و بدون دانلود یا داکر اجرا می‌شود. LiveKit داخل بسته نیست و برای ارتقای نصب داکر باید از راهنمای ارتقا استفاده کنید.
+
+در اجرای اول IP شبکهٔ داخلی را انتخاب کنید. برای افزودن نام، مثلاً `192.168.1.20 loom.home.arpa` را وارد کنید و DNS محلی را به همان IP وصل کنید. سرور گواهی یک‌ساله می‌سازد. فقط `Loom-public.pem` را از Share با فلش مطمئن منتقل کنید. هرگز `private.pem` را نفرستید. در لوم گزینهٔ **Import local HTTPS certificate** را بزنید و پیش از تأیید، کل اثر انگشت SHA-256 را با کنسول سرور تطبیق دهید. آدرس HTTPS و پورت باید با آدرس ثبت‌شده یکی باشد. پورت پیش‌فرض ۷۴۸۳ است.
