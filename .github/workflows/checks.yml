@@ -19,6 +19,9 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24.15.0'
+      - name: Install Node dependencies for browser integration tests
+        working-directory: services/loom_server
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Check and build the embedded browser client
         working-directory: services/loom_server/web
         run: |

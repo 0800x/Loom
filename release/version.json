@@ -4,6 +4,7 @@
   "channel": "beta",
   "releaseBranch": "main",
   "published": false,
+  "androidBuild": 66,
   "components": {
     "client": "0.7.9+66",
     "node": "0.10.23",
@@ -13,6 +14,5 @@
   "compatibilityEpoch": 1,
   "acceptsEarlierNamespace": false,
   "protocolNamespace": "Loom",
-  "androidBuild": 66,
   "previousClient": "0.7.8+65"
 }
