@@ -15,7 +15,7 @@ export function applyTheme(mode: ThemeMode): void {
   document.body.classList.toggle('theme-dark', mode === 'dark');
   document.documentElement.dataset.theme = mode;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', mode === 'dark' ? '#212121' : '#3390EC');
+  if (meta) meta.setAttribute('content', mode === 'dark' ? '#212121' : '#3291EC');
 }
 
 export function getReduceMotion(): boolean {

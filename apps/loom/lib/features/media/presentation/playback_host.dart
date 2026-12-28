@@ -1298,8 +1298,12 @@ class _PlaybackDetails extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = LoomPlaybackController.instance;
     if (p.music) {
-      return _DiscPlayer(p, () => _queue(context,p),
-        () => _queue(context,p,playlists:true), () => _save(context,p));
+      return _DiscPlayer(
+        p,
+        () => _queue(context, p),
+        () => _queue(context, p, playlists: true),
+        () => _save(context, p),
+      );
     }
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
       return _DesktopMusicPlayer(

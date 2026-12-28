@@ -24,6 +24,9 @@ Docker and packaging boundaries.
 Prerequisite: Node `>=22.16.0` (Loom Node requirement; built and tested on Node 24.15.0).
 
 ```bash
+# From the repository root with Rust stable and rustup installed.
+bash scripts/web-mls.sh
+
 # 1. Start a local Loom Node on 127.0.0.1:7483 (config path in LOOM_CONFIG)
 cd services/loom_server
 npm install --ignore-scripts
@@ -82,7 +85,7 @@ python3 scripts/verify-cross-language.py
   single-use** ticket via signed `POST /api/v1/realtime/tickets` and connects to
   `/realtime/v1?stream=messages&ticket=...` (origin-checked on upgrade). Frames trigger
   debounced authoritative `/api/v1/sync` catch-up.
-- Private keys are stored base64-encoded in IndexedDB **only** when "Remember keys on
-  this browser" is checked; otherwise kept in memory for the tab lifetime. Decrypted
+- Device credentials are stored in IndexedDB **only** when "Remember keys on
+  this browser" is checked; otherwise kept in memory for the tab lifetime. Settings → Security & data can encrypt saved credentials with a local passcode. This does not hide contact metadata or replace browser origin trust. Decrypted
   message plaintext is never written to IndexedDB (only raw server ciphertext events
-  and the encrypted outbox are persisted).
+  the encrypted MLS journal and the encrypted outbox are persisted).

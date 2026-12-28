@@ -4,13 +4,13 @@
   "channel": "beta",
   "releaseBranch": "main",
   "published": false,
-  "androidBuild": 67,
   "components": {
     "client": "0.8.0+67",
     "node": "0.10.24",
     "terminalManager": "0.8.20",
     "nodeUi": "0.8.0+11"
   },
+  "androidBuild": 67,
   "compatibilityEpoch": 1,
   "acceptsEarlierNamespace": false,
   "protocolNamespace": "Loom",

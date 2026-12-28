@@ -63,13 +63,22 @@ class _DiscPlayer extends StatelessWidget {
                         Row(
                           children: [
                             IconButton(
-                              tooltip: tr(context, 'Minimize', 'کوچک کردن'),
+                              tooltip: tr(context, 'Close', 'بستن'),
                               icon: const Icon(
                                 LoomIcons.keyboard_arrow_down_rounded,
                               ),
                               onPressed: () => Navigator.maybePop(context),
                             ),
                             const Spacer(),
+                            if (wide) ...[
+                              Text(
+                                tr(context, 'Music player', 'پخش موسیقی'),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const Spacer(),
+                            ],
                             PopupMenuButton<String>(
                               icon: const Icon(LoomIcons.more_vert_rounded),
                               onSelected: (v) {
@@ -392,6 +401,18 @@ class _Disc extends StatelessWidget {
 
     return Semantics(
       label: tr(context, 'Track position', 'موقعیت پخش'),
+      excludeSemantics: true,
+      value: mediaTime(p.position),
+      increasedValue: mediaTime(
+        Duration(
+          seconds: (p.position.inSeconds + 10)
+              .clamp(0, p.duration.inSeconds)
+              .toInt(),
+        ),
+      ),
+      decreasedValue: mediaTime(
+        Duration(seconds: math.max(0, p.position.inSeconds - 10)),
+      ),
       onIncrease: () => p.seek(p.position + const Duration(seconds: 10)),
       onDecrease: () => p.seek(p.position - const Duration(seconds: 10)),
       child: GestureDetector(

@@ -1,3 +1,4 @@
+import { LoomApiError } from './api';
 import { ed25519 } from '@noble/curves/ed25519';
 import { fromBase64 as un64, toBase64 as b64, utf8, fromUtf8, randomBytes, toHex } from './encoding';
 import { sha256Hex, type MessageContentDocument } from './crypto';
@@ -162,7 +163,15 @@ class MLS {
   async flush() {
     const p = this.j.pending;
     if (!p) return;
-    const r = await this.post(p.path, p.body);
+    const r = await this.post(p.path, p.body).catch(async (error) => {
+      // A rejected operation must not block other groups. Never rewind MLS
+      // sender state. Retain the same operation for uncertain network outcomes.
+      if (error instanceof LoomApiError && [400, 403, 404, 409, 410, 413, 422].includes(error.status)) {
+        delete this.j.pending;
+        await this.save();
+      }
+      throw error;
+    });
     if (p.doc) {
       check(r.groupId === p.id && r.operationId === p.body.operationId && Number.isSafeInteger(r.sequence));
       this.j.echo[r.operationId] = { doc: p.doc, seq: r.sequence, ciphertext: p.body.ciphertext };
