@@ -1,0 +1,172 @@
+import type { DeviceBundle } from './crypto';
+
+export interface StoredVault {
+  accountId: string;
+  deviceId: string;
+  username: string;
+  address: string;
+  homeNode: string;
+  identityId: string;
+  identityEntropy: string; // standard base64 (origin-local IndexedDB vault)
+  signingSeed: string;
+  agreementSecret: string;
+  bundle: DeviceBundle;
+  accessToken: string;
+  refreshToken: string;
+  accessTokenExpiresAtMs: number;
+  historicalDevices?: Record<string, string>; // sourceDeviceId -> base64 agreement secret
+}
+
+export interface StoredSyncEvent {
+  accountId: string;
+  order: number; // account-scoped sync event order
+  eventId: string;
+  kind: string;
+  payload: Record<string, unknown>;
+}
+
+export interface OutboxItem {
+  conversationId: string;
+  clientId: string;
+  type: string;
+  ciphertext: string;
+  protocolVersion: string;
+  replyToMessageId: string | null;
+  metadata?: Record<string, unknown>;
+  queuedAt: number;
+  attempts: number;
+  lastError?: string;
+  permanentError?: boolean;
+}
+
+export interface StoredContact {
+  address: string;
+  displayName: string;
+  identityId: string;
+  publicKey: string;
+  fingerprint: string;
+  addedAt: number;
+}
+
+export interface LoomBrowserStore {
+  getVault(): Promise<StoredVault | null>;
+  setVault(vault: StoredVault): Promise<void>;
+  clearVault(): Promise<void>;
+  putEvents(accountId: string, events: StoredSyncEvent[]): Promise<void>;
+  getEvents(accountId: string): Promise<StoredSyncEvent[]>;
+  clearEvents(accountId: string): Promise<void>;
+  kvGet<T>(key: string): Promise<T | null>;
+  kvSet(key: string, value: unknown): Promise<void>;
+  kvDelete(key: string): Promise<void>;
+  close(): Promise<void>;
+}
+
+const DB_NAME = 'loom-web-client-v1';
+
+export class IndexedDbStore implements LoomBrowserStore {
+  private readonly dbPromise: Promise<IDBDatabase>;
+
+  constructor(dbName = DB_NAME) {
+    this.dbPromise = new Promise((resolve, reject) => {
+      const req = indexedDB.open(dbName, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains('vault')) db.createObjectStore('vault', { keyPath: 'accountId' });
+        if (!db.objectStoreNames.contains('events')) db.createObjectStore('events', { keyPath: ['accountId', 'order'] });
+        if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv', { keyPath: 'key' });
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error ?? new Error('IndexedDB open failed'));
+    });
+  }
+
+  async getVault(): Promise<StoredVault | null> {
+    const db = await this.dbPromise;
+    const all = await requestToPromise(db.transaction('vault', 'readonly').objectStore('vault').getAll()) as StoredVault[];
+    return all[0] ?? null;
+  }
+  async setVault(vault: StoredVault): Promise<void> {
+    const db = await this.dbPromise;
+    await requestToPromise(db.transaction('vault', 'readwrite').objectStore('vault').put(vault));
+  }
+  async clearVault(): Promise<void> {
+    const db = await this.dbPromise;
+    await requestToPromise(db.transaction('vault', 'readwrite').objectStore('vault').clear());
+  }
+  async putEvents(accountId: string, events: StoredSyncEvent[]): Promise<void> {
+    if (!events.length) return;
+    const db = await this.dbPromise;
+    const tx = db.transaction('events', 'readwrite');
+    const store = tx.objectStore('events');
+    for (const event of events) store.put(event);
+    await transactionDone(tx);
+  }
+  async getEvents(accountId: string): Promise<StoredSyncEvent[]> {
+    const db = await this.dbPromise;
+    const range = IDBKeyRange.bound([accountId, -1], [accountId, Number.MAX_SAFE_INTEGER]);
+    const items = await requestToPromise(db.transaction('events', 'readonly').objectStore('events').getAll(range)) as StoredSyncEvent[];
+    return items.sort((a, b) => a.order - b.order);
+  }
+  async clearEvents(accountId: string): Promise<void> {
+    const db = await this.dbPromise;
+    const range = IDBKeyRange.bound([accountId, -1], [accountId, Number.MAX_SAFE_INTEGER]);
+    await requestToPromise(db.transaction('events', 'readwrite').objectStore('events').delete(range));
+  }
+  async kvGet<T>(key: string): Promise<T | null> {
+    const db = await this.dbPromise;
+    const row = await requestToPromise(db.transaction('kv', 'readonly').objectStore('kv').get(key)) as { key: string; value: unknown } | undefined;
+    return (row?.value as T) ?? null;
+  }
+  async kvSet(key: string, value: unknown): Promise<void> {
+    const db = await this.dbPromise;
+    await requestToPromise(db.transaction('kv', 'readwrite').objectStore('kv').put({ key, value }));
+  }
+  async kvDelete(key: string): Promise<void> {
+    const db = await this.dbPromise;
+    await requestToPromise(db.transaction('kv', 'readwrite').objectStore('kv').delete(key));
+  }
+  async close(): Promise<void> {
+    (await this.dbPromise).close();
+  }
+}
+
+export class MemoryStore implements LoomBrowserStore {
+  private vault: StoredVault | null = null;
+  private readonly events = new Map<string, StoredSyncEvent>();
+  private readonly kv = new Map<string, unknown>();
+  async getVault() { return this.vault ? structuredClone(this.vault) : null; }
+  async setVault(vault: StoredVault) { this.vault = structuredClone(vault); }
+  async clearVault() { this.vault = null; }
+  async putEvents(accountId: string, events: StoredSyncEvent[]) {
+    for (const e of events) this.events.set(`${accountId}:${e.order}`, structuredClone(e));
+  }
+  async getEvents(accountId: string) {
+    return [...this.events.values()].filter((e) => e.accountId === accountId).map((e) => structuredClone(e)).sort((a, b) => a.order - b.order);
+  }
+  async clearEvents(accountId: string) {
+    for (const [key, e] of this.events) if (e.accountId === accountId) this.events.delete(key);
+  }
+  async kvGet<T>(key: string): Promise<T | null> { return this.kv.has(key) ? structuredClone(this.kv.get(key) as T) : null; }
+  async kvSet(key: string, value: unknown) { this.kv.set(key, structuredClone(value)); }
+  async kvDelete(key: string) { this.kv.delete(key); }
+  async close() { /* nothing */ }
+}
+
+export function createBrowserStore(): LoomBrowserStore {
+  return typeof indexedDB !== 'undefined' ? new IndexedDbStore() : new MemoryStore();
+}
+
+function requestToPromise<T>(req: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error ?? new Error('IndexedDB request failed'));
+  });
+}
+
+function transactionDone(tx: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error ?? new Error('IndexedDB transaction failed'));
+    tx.onabort = () => reject(tx.error ?? new Error('IndexedDB transaction aborted'));
+  });
+}

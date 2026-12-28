@@ -1594,6 +1594,21 @@ class LoomGroupCallSurface extends StatelessWidget {
                         onPressed: onLeave,
                         icon: LoomIcons.call_end_rounded,
                       ),
+                      if (admin)
+                        LoomCallControl(
+                          key: const ValueKey('group-call-end'),
+                          label: tr(context, 'End', 'پایان'),
+                          tooltip: tr(
+                            context,
+                            'End call for everyone',
+                            'پایان تماس برای همه',
+                          ),
+                          destructive: true,
+                          onPressed: ready
+                              ? () => onControl('end', null)
+                              : null,
+                          icon: LoomIcons.stop_circle_outlined,
+                        ),
                     ];
                     final columns =
                         (box.maxWidth / controls.length < 62 ||

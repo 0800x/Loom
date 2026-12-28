@@ -1,0 +1,212 @@
+import { useEffect, useState } from 'react';
+import type { LoomSession, VisibleMessage } from '../../lib/loom/session';
+import { decryptMediaBytes } from '../../lib/loom/crypto';
+import { formatBytes } from '../../lib/clipboard';
+import { Icon } from '../ui/Icon';
+import { Modal } from '../ui/Modal';
+
+const urlCache = new Map<string, string>();
+const inflight = new Map<string, Promise<string>>();
+const MAX_CACHE = 64;
+
+function safeFilename(raw: unknown, fallback: string): string {
+  if (typeof raw !== 'string' || !raw.trim()) return fallback;
+  return raw.replace(/[\\/<>:"|?*\u0000-\u001f]/g, '_').trim().slice(0, 140) || fallback;
+}
+
+function mimeFor(media: Record<string, unknown>, name: string): string {
+  if (typeof media.mime === 'string' && /^image\/(jpeg|png|webp|gif)$/.test(media.mime)) return media.mime;
+  const ext = name.split('.').pop()?.toLowerCase();
+  const map: Record<string, string> = {
+    jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp',
+    mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime',
+    mp3: 'audio/mpeg', ogg: 'audio/ogg', opus: 'audio/ogg', wav: 'audio/wav', m4a: 'audio/mp4',
+    pdf: 'application/pdf', txt: 'text/plain', zip: 'application/zip', json: 'application/json',
+  };
+  return (ext && map[ext]) || (media.kind === 'image' ? 'image/jpeg' : media.kind === 'video' ? 'video/mp4' : media.kind === 'audio' ? 'audio/ogg' : 'application/octet-stream');
+}
+
+/** Extract only a valid capability ID; fetching itself always goes to the current Loom origin. */
+export function attachmentIdFromMedia(media: Record<string, unknown>): string | null {
+  if (typeof media.url !== 'string') return null;
+  try {
+    const u = new URL(media.url, window.location.origin);
+    const match = /^\/api\/v1\/attachments\/(att_[a-f0-9]{64})$/.exec(u.pathname);
+    return match ? match[1] : null;
+  } catch {
+    return null;
+  }
+}
+
+function getBlobUrl(id: string, media: Record<string, unknown>, session: LoomSession, name: string): Promise<string> {
+  const key = String(media.key ?? '');
+  const expected = Number(media.bytes ?? 0);
+  const cacheKey = `${id}:${key}`;
+  const cached = urlCache.get(cacheKey);
+  if (cached) return Promise.resolve(cached);
+  const existing = inflight.get(cacheKey);
+  if (existing) return existing;
+
+  const task = (async () => {
+    const encrypted = await session.api.downloadAttachment(id);
+    const clear = await decryptMediaBytes(encrypted, key, expected);
+    const blob = new Blob([clear], { type: mimeFor(media, name) });
+    const objectUrl = URL.createObjectURL(blob);
+    urlCache.set(cacheKey, objectUrl);
+    if (urlCache.size > MAX_CACHE) {
+      const oldestKey = urlCache.keys().next().value as string | undefined;
+      if (oldestKey) {
+        URL.revokeObjectURL(urlCache.get(oldestKey)!);
+        urlCache.delete(oldestKey);
+      }
+    }
+    return objectUrl;
+  })();
+  inflight.set(cacheKey, task);
+  task.finally(() => { if (inflight.get(cacheKey) === task) inflight.delete(cacheKey); }).catch(() => {});
+  return task;
+}
+
+async function downloadMedia(id: string, media: Record<string, unknown>, session: LoomSession, name: string) {
+  const encrypted = await session.api.downloadAttachment(id);
+  const clear = await decryptMediaBytes(encrypted, String(media.key ?? ''), Number(media.bytes ?? 0));
+  const blob = new Blob([clear], { type: mimeFor(media, name) });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = name;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+export function MediaAttachment({ message, session }: { message: VisibleMessage; session: LoomSession }) {
+  const media = message.content.attachment;
+  const [url, setUrl] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [lightbox, setLightbox] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [retryKey, setRetryKey] = useState(0);
+
+  if (!media) return null;
+  const id = attachmentIdFromMedia(media);
+  const kind = String(media.kind ?? 'file');
+  const name = safeFilename(media.name, kind === 'image' ? `photo-${id?.slice(4, 10)}.jpg` : kind === 'video' ? `video-${id?.slice(4, 10)}.mp4` : 'loom-file');
+  const bytes = Number(media.bytes ?? 0);
+  const autoLoad = kind === 'image' && Boolean(id) && message.readable;
+
+  useEffect(() => {
+    if (!autoLoad || !id) return;
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    getBlobUrl(id, media, session, name)
+      .then((objectUrl) => { if (!cancelled) setUrl(objectUrl); })
+      .catch((err) => { if (!cancelled) setError(err instanceof Error ? err.message : String(err)); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [autoLoad, id, retryKey, session]);
+
+  if (!message.readable || !id) {
+    return <div className="media-error"><Icon name="lock" size={16} /> Encrypted attachment unavailable</div>;
+  }
+
+  async function handleDownload() {
+    setDownloading(true);
+    setError(null);
+    try { await downloadMedia(id!, media!, session, name); }
+    catch (err) { setError(err instanceof Error ? err.message : String(err)); }
+    finally { setDownloading(false); }
+  }
+
+  if (kind === 'image') {
+    const width = Number(media.width ?? 0) || undefined;
+    const height = Number(media.height ?? 0) || undefined;
+    return (
+      <div className="media-block">
+        {url ? (
+          <img className="media-image" src={url} alt={name} width={width} height={height} onClick={() => setLightbox(true)} />
+        ) : (
+          <div className="image-placeholder" onClick={error ? () => setRetryKey((k) => k + 1) : undefined} style={error ? { cursor: 'pointer' } : undefined}>
+            {error ? <><Icon name="warning" size={18} /> Load failed — retry</> : loading ? <><span className="spinner spinner-dark" /> Decrypting photo…</> : <><Icon name="lock" size={16} /> Encrypted photo</>}
+          </div>
+        )}
+        {lightbox && url && (
+          <Modal title={name} subtitle={`Encrypted with Loom media envelope (${formatBytes(bytes)})`} onClose={() => setLightbox(false)} width="min(56rem, 94vw)" footer={
+            <>
+              <button type="button" className="btn btn-secondary" disabled={downloading} onClick={() => void handleDownload()}><Icon name="download" size={17} /> Download original</button>
+              <button type="button" className="btn btn-primary" onClick={() => setLightbox(false)}>Close</button>
+            </>
+          }>
+            <div className="lightbox-body"><img src={url} alt={name} /></div>
+          </Modal>
+        )}
+      </div>
+    );
+  }
+
+  if (kind === 'video') {
+    return (
+      <div className="media-block">
+        {url ? <video className="media-image" src={url} controls autoPlay playsInline /> : (
+          <button type="button" className="image-placeholder" style={{ border: 0 }} onClick={async () => {
+            setLoading(true); setError(null);
+            try { setUrl(await getBlobUrl(id, media, session, name)); } catch (err) { setError(err instanceof Error ? err.message : String(err)); }
+            finally { setLoading(false); }
+          }}>
+            {error ? <><Icon name="warning" size={18} /> Retry video</> : loading ? <span className="spinner spinner-dark" /> : <><Icon name="play" size={26} /> Load video · {formatBytes(bytes)}</>}
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  if (kind === 'audio') {
+    return (
+      <div className="media-block">
+        {url ? <audio src={url} controls autoPlay style={{ width: '18rem', maxWidth: '100%' }} /> : (
+          <button type="button" className="file-card" style={{ border: 0, background: 'transparent', textAlign: 'left', color: 'inherit' }} onClick={async () => {
+            setLoading(true); setError(null);
+            try { setUrl(await getBlobUrl(id, media, session, name)); } catch (err) { setError(err instanceof Error ? err.message : String(err)); }
+            finally { setLoading(false); }
+          }}>
+            <span className="file-ext-badge">{loading ? '…' : <Icon name="play" size={22} />}</span>
+            <span className="file-details">
+              <span className="file-name">{media.music ? name : 'Voice message / audio'}</span>
+              <span className="file-size" style={{ display: 'block' }}>{formatBytes(bytes)} · click to decrypt & play</span>
+            </span>
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  const ext = (name.split('.').pop() || 'FILE').slice(0, 4).toUpperCase();
+  return (
+    <div className="media-block">
+      <button type="button" className="file-card" style={{ border: 0, background: 'transparent', textAlign: 'left', color: 'inherit' }} disabled={downloading} onClick={() => void handleDownload()}>
+        <span className="file-ext-badge">{downloading ? '…' : ext}</span>
+        <span className="file-details">
+          <span className="file-name">{name}</span>
+          <span className="file-size" style={{ display: 'block' }}>{formatBytes(bytes)} · click to decrypt & download</span>
+        </span>
+        <Icon name="download" size={19} />
+      </button>
+      {error && <div className="media-error"><Icon name="warning" size={15} /> {error}</div>}
+    </div>
+  );
+}
+
+export function LocationAttachment({ message }: { message: VisibleMessage }) {
+  const point = message.content.location;
+  if (!point) return null;
+  const url = `https://www.openstreetmap.org/?mlat=${encodeURIComponent(String(point.lat))}&mlon=${encodeURIComponent(String(point.lon))}#map=15/${point.lat}/${point.lon}`;
+  return (
+    <a className="location-card" href={url} target="_blank" rel="noopener noreferrer">
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 500 }}><Icon name="location" size={20} /> Shared location</div>
+      <div style={{ fontSize: '0.78rem', color: 'var(--color-text-secondary)', marginTop: '0.2rem' }}>{point.lat.toFixed(5)}, {point.lon.toFixed(5)} · Open in OpenStreetMap ↗</div>
+    </a>
+  );
+}

@@ -89,3 +89,7 @@ native/**/target/
 /dist/
 **/__pycache__/
 *.pyc
+
+# Loom Web client local build and browser test output
+services/loom_server/web/dist/
+services/loom_server/web/playwright-report/

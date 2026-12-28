@@ -24,6 +24,10 @@ export interface LoomNodeConfig {
   maxRequestBytes: number;
   publicResourceMetrics?: boolean;
   showProjectSupport?: boolean;
+  /** Opt-in Telegram Web-derived browser client served from `/web/`. */
+  webEnabled?: boolean;
+  /** Optional override for a prebuilt Loom Web `dist/` directory. */
+  webDistDir?: string;
   lanDiscoveryEnabled?: boolean;
   lanAdvertiseEndpoint?: string;
   databaseUrl?: string;
@@ -118,6 +122,8 @@ export function createDefaultConfig(): LoomNodeConfig {
     operatorName: process.env.LOOM_OPERATOR_NAME ?? 'Private operator',
     adminToken: process.env.LOOM_ADMIN_TOKEN ?? randomBytes(32).toString('base64url'),
     publicResourceMetrics: process.env.LOOM_PUBLIC_RESOURCE_METRICS === 'true',
+    webEnabled: process.env.LOOM_WEB_ENABLED === 'true',
+    webDistDir: process.env.LOOM_WEB_DIST_DIR?.trim() || undefined,
     maxAttachmentBytes: Number(process.env.LOOM_MAX_ATTACHMENT_BYTES ?? 100 * 1024 * 1024),
     maxRequestBytes: Number(process.env.LOOM_MAX_REQUEST_BYTES ?? 1024 * 1024),
     lanDiscoveryEnabled: process.env.LOOM_LAN_DISCOVERY === 'true',
@@ -197,6 +203,8 @@ export function validateConfig(config: LoomNodeConfig): void {
   if (config.rtcTurnSharedSecret?.includes('\n') || config.rtcTurnSharedSecret?.includes('\r')) {
     throw new Error('Invalid TURN shared secret');
   }
+  if(config.webEnabled !== undefined && typeof config.webEnabled !== 'boolean') throw new Error('Invalid web client enable flag');
+  if(config.webDistDir !== undefined && (typeof config.webDistDir !== 'string' || !config.webDistDir.trim() || config.webDistDir.includes('\0'))) throw new Error('Invalid web client dist directory');
   if(config.groupCalls&&typeof config.groupCalls.enabled!=='boolean')throw new Error('Invalid group call enable flag');
   if(config.groupCalls?.enabled){
     const g=config.groupCalls,u=new URL(g.apiUrl);
@@ -219,6 +227,9 @@ export function loadOrCreateConfig(path = configPathFromEnv()): { config: LoomNo
     if (process.env.LOOM_MAX_ATTACHMENT_BYTES !== undefined) parsed.maxAttachmentBytes = Number(process.env.LOOM_MAX_ATTACHMENT_BYTES);
     if (process.env.LOOM_MAX_REQUEST_BYTES !== undefined) parsed.maxRequestBytes = Number(process.env.LOOM_MAX_REQUEST_BYTES);
     if (process.env.LOOM_PUBLIC_RESOURCE_METRICS !== undefined) parsed.publicResourceMetrics = process.env.LOOM_PUBLIC_RESOURCE_METRICS === 'true';
+    if (process.env.LOOM_SHOW_PROJECT_SUPPORT !== undefined) parsed.showProjectSupport = process.env.LOOM_SHOW_PROJECT_SUPPORT === 'true';
+    if (process.env.LOOM_WEB_ENABLED !== undefined) parsed.webEnabled = process.env.LOOM_WEB_ENABLED === 'true';
+    if (process.env.LOOM_WEB_DIST_DIR !== undefined) parsed.webDistDir = process.env.LOOM_WEB_DIST_DIR.trim() || undefined;
     if(process.env.LOOM_GROUP_CALLS_ENABLED!==undefined)parsed.groupCalls=groupCallEnvironment();
     for (const [env,field] of [['LOOM_CALLS_ENABLED','callsEnabled'],['LOOM_VOICE_CALLS_ENABLED','voiceCallsEnabled'],['LOOM_VIDEO_CALLS_ENABLED','videoCallsEnabled']] as const) {
       if(process.env[env]!==undefined)parsed[field]=process.env[env]==='true';

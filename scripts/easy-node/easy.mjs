@@ -20,7 +20,7 @@ const tlsPath=join(root,'tls');
 const settings=join(root,'address.txt');
 const cli=createInterface({input:process.stdin,output:process.stdout});
 const privateIP=ip=>/^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(ip);
-const candidates=Object.values(networkInterfaces()).flat().filter(a=>a.family==='IPv4'&&privateIP(a.address)).map(a=>a.address);
+const candidates=test?[]:Object.values(networkInterfaces()).flat().filter(a=>a.family==='IPv4'&&privateIP(a.address)).map(a=>a.address);
 const file=name=>readFileSync(join(tlsPath,name));
 const windowed=win && process.argv[2]==='--window';
 const ask=async (label,mode='input')=>{
@@ -67,12 +67,22 @@ async function run(){
  const port=test?17483:7483;
  const domain=(dns||host)+':'+port;
  const data=resolve(root,'data');
+ const webFile=join(root,'web-enabled.txt');
+ const supportFile=join(root,'project-support.txt');
+ const showProjectSupport=existsSync(supportFile)?readFileSync(supportFile,'utf8').trim()==='true':process.env.LOOM_SHOW_PROJECT_SUPPORT==='true';
+ const saveWeb=enabled=>{
+   writeFileSync(webFile+'.tmp',enabled?'true\n':'false\n',{mode:0o600});
+   renameSync(webFile+'.tmp',webFile);
+ };
+ const option=process.argv[2];
+ if(option==='--web-on'||option==='--web-off')saveWeb(option==='--web-on');
+ const webEnabled=test||(existsSync(webFile)?readFileSync(webFile,'utf8').trim()==='true':process.env.LOOM_WEB_ENABLED==='true');
  // Do not pick up a production store or secrets from the parent terminal.
  for(const k of Object.keys(process.env))if(k.startsWith('LOOM_'))delete process.env[k];
  const limitFile=join(root,'upload-mib.txt');
  const limit=existsSync(limitFile)?Number(readFileSync(limitFile,'utf8').trim()):100;
  if(!Number.isInteger(limit)||limit<1||limit>2048)throw Error('Set upload-mib.txt to 1 through 2048');
- const config={...createDefaultConfig(),maxAttachmentBytes:limit*1048576,publicDomain:domain,publicBaseUrl:'https://'+domain,listenHost:host,listenPort:port,dataDirectory:data,attachmentsDirectory:join(data,'attachments')};
+ const config={...createDefaultConfig(),showProjectSupport,webEnabled,maxAttachmentBytes:limit*1048576,publicDomain:domain,publicBaseUrl:'https://'+domain,listenHost:host,listenPort:port,dataDirectory:data,attachmentsDirectory:join(data,'attachments')};
  validateConfig(config);
  mkdirSync(data,{recursive:true,mode:0o700});
  const approvals=RegistrationApprovalStore.sqliteStore(data);
@@ -85,8 +95,12 @@ async function run(){
  writeFileSync(copy,cert,{mode:0o600,flag:'wx'});renameSync(copy,share);
  if(dns)console.log('  Local DNS must map '+dns+' to '+host+' on client devices.');
  const info=()=>console.log('\n  Online   '+config.publicBaseUrl+'\n  Data     '+root+'\n  Share    '+share+'\n  SHA256   '+leaf.fingerprint256+'\n  Expires  '+leaf.validTo+'\n\n  Import ONLY Loom-public.pem in Loom. Verify the fingerprint separately.');
- info();
+ const webInfo=()=>console.log('  Loom Web   '+(config.webEnabled?config.publicBaseUrl+'/web/':'Off')+'    [W] Change');
+ info();webInfo();
  if(test){
+  await new Promise((ok,fail)=>get('https://'+host+':'+port+'/web/',{ca:cert,timeout:5000,servername:dns||undefined},r=>{
+   let text='';r.on('data',d=>text+=d);r.on('end',()=>r.statusCode===200&&text.includes('/web/assets/')?ok():fail(Error('Web bundle missing')));
+  }).on('timeout',()=>fail(Error('Web timeout'))).on('error',fail));
   if((await node.federationRouting.listUsers()).length!==0)throw Error("Non-empty test store");
   await new Promise((ok,fail)=>get('https://'+host+':'+port+'/healthz',{ca:cert,timeout:5000,servername:dns||undefined},r=>{
    let text='';r.on('data',d=>text+=d);r.on('end',()=>r.statusCode===200&&text.trim()==='ok'?ok():fail(Error('Health check failed')));
@@ -100,10 +114,31 @@ async function run(){
  process.on('SIGTERM',()=>void close());
  console.log('\n  P  Pending    U  Users and uploads    L  Limit    I  Info    Q  Stop\n');
  for(;;){
-  const cmd=(await ask(windowed?'Choose an action above.':'[I] Overview   [P] Requests   [U] Users   [L] Limit   [Q] Stop  > ','menu')).toLowerCase();
+  const cmd=(await ask(windowed?'Choose an action above.':'[I] Overview   [P] Requests   [U] Users   [L] Limit   [W] Web   [D] Donations   [Q] Stop  > ','menu')).toLowerCase();
   if(!cmd)continue;
   if(cmd==='q'){await close();return;}
-  if(cmd==='i'){info();continue;}
+  if(cmd==='i'){info();webInfo();continue;}
+  if(cmd==='d'){
+   const answer=(await ask('Show project donations on the landing page? Type ON or OFF: ')).toLowerCase();
+   if(answer==='on'||answer==='off'){
+    writeFileSync(supportFile+'.tmp',answer==='on'?'true\n':'false\n',{mode:0o600});
+    renameSync(supportFile+'.tmp',supportFile);
+    config.showProjectSupport=answer==='on';
+    console.log('Project donations: '+answer);
+   }
+   continue;
+  }
+  if(cmd==='w'){
+   webInfo();
+   const answer=(await ask('Serve Loom Web on this node? Type ON or OFF, Enter to cancel: ')).toLowerCase();
+   if(answer==='on'||answer==='off'){
+    saveWeb(answer==='on');
+    config.webEnabled=answer==='on';
+    webInfo();
+    if(!config.webEnabled)console.log('Existing browser sessions remain signed in. Revoke devices separately.');
+   }
+   continue;
+  }
   if(cmd==='u'){
    const users=await node.federationRouting.listUsers(500);
    console.table(users.map(u=>({user:'@'+u.username,devices:u.deviceCount,files:u.uploadedFiles,uploadedMiB:(u.uploadedBytes/1048576).toFixed(2)})));

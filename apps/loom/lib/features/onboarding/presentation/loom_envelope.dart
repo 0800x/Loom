@@ -3,14 +3,22 @@ import 'package:loom_design/loom_design.dart';
 
 /// The launcher paths are traced once, without an idle ticker.
 class LoomEnvelope extends StatelessWidget {
-  const LoomEnvelope({required this.size, super.key});
+  const LoomEnvelope({required this.size, this.bare = false, super.key});
   final double size;
+  final bool bare;
 
   @override
   Widget build(BuildContext context) {
     final still =
         MediaQuery.disableAnimationsOf(context) ||
         LoomAccessibility.fromContext(context).reduceMotion;
+    if (still && bare) {
+      return CustomPaint(
+        key: const ValueKey('loom-still-mark'),
+        size: Size.square(size),
+        painter: const _EnvelopePainter(1, true),
+      );
+    }
     if (still) return LoomBrandMark(size: size, glow: false);
     return ExcludeSemantics(
       child: RepaintBoundary(
@@ -19,7 +27,7 @@ class LoomEnvelope extends StatelessWidget {
           duration: const Duration(milliseconds: 860),
           builder: (context, progress, _) => CustomPaint(
             size: Size.square(size),
-            painter: _EnvelopePainter(progress),
+            painter: _EnvelopePainter(progress, bare),
           ),
         ),
       ),
@@ -28,7 +36,8 @@ class LoomEnvelope extends StatelessWidget {
 }
 
 class _EnvelopePainter extends CustomPainter {
-  const _EnvelopePainter(this.t);
+  const _EnvelopePainter(this.t, this.bare);
+  final bool bare;
   final double t;
 
   static final _body =
@@ -58,15 +67,20 @@ class _EnvelopePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.scale(size.width / 100);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        const Rect.fromLTWH(0, 0, 100, 100),
-        const Radius.circular(28),
-      ),
-      Paint()..color = const Color(0xff00b4cb),
-    );
+    if (bare) {
+      canvas.translate(-15, -15);
+      canvas.scale(1.3);
+    } else {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTWH(0, 0, 100, 100),
+          const Radius.circular(28),
+        ),
+        Paint()..color = const Color(0xff00b4cb),
+      );
+    }
     final ink = Paint()
-      ..color = Colors.white
+      ..color = bare ? const Color(0xff00a8bf) : Colors.white
       ..style = PaintingStyle.stroke
       ..strokeWidth = 6
       ..strokeJoin = StrokeJoin.round;
@@ -92,5 +106,6 @@ class _EnvelopePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_EnvelopePainter oldDelegate) => oldDelegate.t != t;
+  bool shouldRepaint(_EnvelopePainter oldDelegate) =>
+      oldDelegate.t != t || oldDelegate.bare != bare;
 }

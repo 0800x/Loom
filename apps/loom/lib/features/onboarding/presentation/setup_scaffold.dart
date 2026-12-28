@@ -2,6 +2,7 @@ import 'package:loom_design/loom_design.dart';
 import 'package:flutter/material.dart';
 
 import '../../../app/loom_strings.dart';
+import 'loom_envelope.dart';
 
 /// Shared, scrollable setup chrome; forms remain reachable with a keyboard or
 /// large text, and navigation is locked only while credentials are committed.
@@ -204,7 +205,7 @@ class LoomSetupHeader extends StatelessWidget {
               ),
               const SizedBox(width: 12),
             ],
-            const LoomBrandMark(size: 32, glow: false),
+            const LoomEnvelope(size: 36, bare: true),
             const SizedBox(width: 8),
             Expanded(
               child: Text(

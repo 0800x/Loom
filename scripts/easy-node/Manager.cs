@@ -35,9 +35,9 @@ class Manager : Form {
         var bar=new FlowLayoutPanel {Dock=DockStyle.Fill, AutoScroll=true, WrapContents=false};
         grid.Controls.Add(bar);
         start.Text="Start"; start.Click+=(s,e)=>Launch(); start.Height=35; bar.Controls.Add(start);
-        foreach(string item in new[]{"i:Overview","p:Requests","u:Users","l:Upload limit","q:Stop"}) {
+        foreach(string item in new[]{"i:Overview","p:Requests","u:Users","w:Loom Web","d:Donations","l:Upload limit","q:Stop"}) {
             string cmd=item.Substring(0,1);
-            var b=new Button{Text=item.Substring(2),Width=106,Height=35,FlatStyle=FlatStyle.Flat,ForeColor=cmd=="q"?Color.Firebrick:state.ForeColor};
+            var b=new Button{Text=item.Substring(2),Width=88,Height=35,FlatStyle=FlatStyle.Flat,ForeColor=cmd=="q"?Color.Firebrick:state.ForeColor};
             b.Click+=(s,e)=>Send(cmd);actions.Add(b);bar.Controls.Add(b);
         }
         log.Multiline=true;log.ReadOnly=true;log.ScrollBars=ScrollBars.Both;log.WordWrap=false;

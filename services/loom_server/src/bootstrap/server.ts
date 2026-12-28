@@ -43,6 +43,8 @@ import { buildRtcConfiguration, rtcReady } from '../calls/rtc_config.ts';
 import { DisabledLoomCallPushGateway } from '../calls/call_push_gateway.ts';
 import { LoomFederatedCallGateway, type FederatedCallSignal } from '../calls/federated_call_signal.ts';
 import { LoomCallRealtimeService } from '../calls/call_realtime_service.ts';
+import { LoomRealtimeTicketStore, sameOriginUpgrade } from '../web/realtime_tickets.ts';
+import { serveWebClient } from '../web/static.ts';
 
 function safeEqualUtf8(a: string, b: string): boolean {
   const aa = Buffer.from(a);
@@ -101,6 +103,7 @@ function publicServerInfo(config: LoomNodeConfig, identity: LoomNodeIdentity): R
       ifValue(calling, 'webrtc-dtls-srtp'),
       ifValue(calling, 'rtc-short-lived-turn'),
       ifValue(calling && config.federationMode !== 'disabled', 'federated-call-signaling'),
+      ifValue(config.webEnabled === true, 'loom-web-client'),
     ].filter(Boolean),
   };
 }
@@ -180,6 +183,7 @@ export class LoomNodeServer {
   private readonly deviceBundles: DeviceBundleStore;
   private readonly deviceRequests: DeviceRequestVerifier;
   private readonly deviceLinks = new DeviceLinkStore();
+  private readonly webTickets = new LoomRealtimeTicketStore();
   private readonly attachments: FilesystemAttachmentStore | S3AttachmentStore;
   private readonly approvalStore: RegistrationApprovalStore;
   private readonly federationPeers: FederationPeerStore;
@@ -335,7 +339,18 @@ export class LoomNodeServer {
     }
     try {
       this.limiter.consume("upgrade:ip", this.clientAddresses.address(request), 30);
-      const session = await this.authenticated(request);
+      const ticket = url.searchParams.get('ticket');
+      let session: SessionInfo | null;
+      if (ticket) {
+        // Browser WebSocket path: tickets are minted by an already signed POST
+        // and bound to the account-message stream, single use and short lived.
+        if (!this.config.webEnabled || !accountStream || !sameOriginUpgrade(request.headers.origin, request.headers.host, this.config.publicBaseUrl)) {
+          throw new Error('invalid_realtime_ticket');
+        }
+        session = this.webTickets.consume(ticket);
+      } else {
+        session = await this.authenticated(request);
+      }
       if (!session) {
         socket.write('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');
         socket.destroy();
@@ -546,6 +561,9 @@ export class LoomNodeServer {
           },
         });
       }
+      if (url.pathname === '/web' || url.pathname.startsWith('/web/')) {
+        if (await serveWebClient(request, response, url, this.config)) return;
+      }
       if (method === 'GET' && url.pathname === '/.well-known/loom/server') return json(response, 200, wellKnownServer(this.config, this.identity));
       if (method === 'GET' && url.pathname === '/api/v1/server/info') return json(response, 200, publicServerInfo(this.config, this.identity));
       if (method === 'POST' && url.pathname === '/api/v1/server/challenge') {
@@ -681,6 +699,15 @@ export class LoomNodeServer {
         if (!session) return json(response, 401, { error: 'unauthorized' });
         if (!this.config.callsEnabled) return json(response, 403, { error: 'calls_disabled' });
         return json(response, 200, { calls: await this.calls.pendingFor(session) });
+      }
+
+      if (method === 'POST' && url.pathname === '/api/v1/realtime/tickets') {
+        if (!this.config.webEnabled) return json(response, 404, { error: 'web_client_disabled' });
+        response.setHeader('cache-control','no-store');
+        const session = await this.authenticated(request);
+        if (!session) return json(response, 401, { error: 'unauthorized' });
+        await readJson(request, 4096);
+        return json(response, 201, this.webTickets.issue(session));
       }
 
       if (url.pathname === '/api/v1/profile' && (method === 'GET' || method === 'PUT')) {

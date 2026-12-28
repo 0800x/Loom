@@ -55,6 +55,10 @@ printf 'Previous code and manager saved in %s\n' "$backup"
 # Keep the existing .env, Compose file, proxies and all persistent volumes.
 if [[ -d "$installation/src" ]]; then mv "$installation/src" "$backup/previous-src"; fi
 cp -a "$server/src" "$installation/src"
+if [[ -d "$server/web" ]]; then
+  if [[ -d "$installation/web" ]]; then mv "$installation/web" "$backup/previous-web"; fi
+  (cd "$server" && tar --exclude='./web/node_modules' --exclude='./web/dist' -cf - web) | tar -xf - -C "$installation"
+fi
 install -m 0644 "$server/package.json" "$installation/package.json"
 install -m 0644 "$server/deploy/Dockerfile" "$installation/deploy/Dockerfile"
 compose() { docker compose --project-directory "$installation/deploy" --env-file "$installation/deploy/.env" -f "$installation/deploy/docker-compose.production.yml" "$@"; }

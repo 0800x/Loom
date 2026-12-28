@@ -13,6 +13,36 @@
     ]
   },
   {
+    "ecosystem": "asset",
+    "name": "roboto-font",
+    "version": "bundled with telegram-tt 13.0.8",
+    "declaredLicense": "Apache-2.0",
+    "source": "https://github.com/googlefonts/roboto",
+    "texts": [
+      {
+        "file": "third_party/licenses/cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "asset",
+    "name": "telegram-tt-ui-assets",
+    "version": "205684bc643666f9b8897a705d88a4b00aa69532",
+    "declaredLicense": "GPL-3.0-or-later",
+    "source": "https://github.com/Ajaxy/telegram-tt",
+    "texts": [
+      {
+        "file": "third_party/licenses/e1c0ad728983d8a57335e52cf1064f1affd1d454173d8cebd3ed8b4a72b48704.txt",
+        "upstreamName": "LICENSE"
+      },
+      {
+        "file": "third_party/licenses/bbe792fcfd4fe05485b79474655fa65246ca219da6b0cd40553184eb53618d5f.txt",
+        "upstreamName": "NOTICE"
+      }
+    ]
+  },
+  {
     "ecosystem": "cargo",
     "name": "aead",
     "version": "0.5.2",
@@ -4561,6 +4591,253 @@
   },
   {
     "ecosystem": "npm",
+    "name": "@babel/code-frame",
+    "version": "7.29.20",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@babel/code-frame/v/7.29.20",
+    "texts": [
+      {
+        "file": "third_party/licenses/117da2af0d4ce0fe1c8e19b5cff9dcd806adf973d328d27b11d4448c4ff24f76.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@babel/compat-data",
+    "version": "7.29.17",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@babel/compat-data/v/7.29.17",
+    "texts": [
+      {
+        "file": "third_party/licenses/117da2af0d4ce0fe1c8e19b5cff9dcd806adf973d328d27b11d4448c4ff24f76.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@babel/core",
+    "version": "7.29.21",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@babel/core/v/7.29.21",
+    "texts": [
+      {
+        "file": "third_party/licenses/117da2af0d4ce0fe1c8e19b5cff9dcd806adf973d328d27b11d4448c4ff24f76.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@babel/generator",
+    "version": "7.29.21",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@babel/generator/v/7.29.21",
+    "texts": [
+      {
+        "file": "third_party/licenses/117da2af0d4ce0fe1c8e19b5cff9dcd806adf973d328d27b11d4448c4ff24f76.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@babel/helper-compilation-targets",
+    "version": "7.29.17",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@babel/helper-compilation-targets/v/7.29.17",
+    "texts": [
+      {
+        "file": "third_party/licenses/117da2af0d4ce0fe1c8e19b5cff9dcd806adf973d328d27b11d4448c4ff24f76.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@babel/helper-globals",
+    "version": "7.29.17",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@babel/helper-globals/v/7.29.17",
+    "texts": [
+      {
+        "file": "third_party/licenses/117da2af0d4ce0fe1c8e19b5cff9dcd806adf973d328d27b11d4448c4ff24f76.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@babel/helper-module-imports",
+    "version": "7.29.17",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@babel/helper-module-imports/v/7.29.17",
+    "texts": [
+      {
+        "file": "third_party/licenses/117da2af0d4ce0fe1c8e19b5cff9dcd806adf973d328d27b11d4448c4ff24f76.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@babel/helper-module-transforms",
+    "version": "7.29.20",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@babel/helper-module-transforms/v/7.29.20",
+    "texts": [
+      {
+        "file": "third_party/licenses/117da2af0d4ce0fe1c8e19b5cff9dcd806adf973d328d27b11d4448c4ff24f76.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@babel/helper-plugin-utils",
+    "version": "7.29.17",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@babel/helper-plugin-utils/v/7.29.17",
+    "texts": [
+      {
+        "file": "third_party/licenses/117da2af0d4ce0fe1c8e19b5cff9dcd806adf973d328d27b11d4448c4ff24f76.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@babel/helper-string-parser",
+    "version": "7.29.20",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@babel/helper-string-parser/v/7.29.20",
+    "texts": [
+      {
+        "file": "third_party/licenses/117da2af0d4ce0fe1c8e19b5cff9dcd806adf973d328d27b11d4448c4ff24f76.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@babel/helper-validator-identifier",
+    "version": "7.29.20",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@babel/helper-validator-identifier/v/7.29.20",
+    "texts": [
+      {
+        "file": "third_party/licenses/117da2af0d4ce0fe1c8e19b5cff9dcd806adf973d328d27b11d4448c4ff24f76.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@babel/helper-validator-option",
+    "version": "7.29.17",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@babel/helper-validator-option/v/7.29.17",
+    "texts": [
+      {
+        "file": "third_party/licenses/117da2af0d4ce0fe1c8e19b5cff9dcd806adf973d328d27b11d4448c4ff24f76.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@babel/helpers",
+    "version": "7.29.20",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@babel/helpers/v/7.29.20",
+    "texts": [
+      {
+        "file": "third_party/licenses/4be9d87b56a306293223b490c0d0b245e9e94f39884147bf051a6c7b825aeb30.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@babel/parser",
+    "version": "7.29.21",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@babel/parser/v/7.29.21",
+    "texts": [
+      {
+        "file": "third_party/licenses/2e97627cb278aa7556fb9e8817368302301a595b6c7582512b8d74c57b773652.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@babel/plugin-transform-react-jsx-self",
+    "version": "7.29.7",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@babel/plugin-transform-react-jsx-self/v/7.29.7",
+    "texts": [
+      {
+        "file": "third_party/licenses/117da2af0d4ce0fe1c8e19b5cff9dcd806adf973d328d27b11d4448c4ff24f76.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@babel/plugin-transform-react-jsx-source",
+    "version": "7.29.7",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@babel/plugin-transform-react-jsx-source/v/7.29.7",
+    "texts": [
+      {
+        "file": "third_party/licenses/117da2af0d4ce0fe1c8e19b5cff9dcd806adf973d328d27b11d4448c4ff24f76.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@babel/template",
+    "version": "7.29.17",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@babel/template/v/7.29.17",
+    "texts": [
+      {
+        "file": "third_party/licenses/117da2af0d4ce0fe1c8e19b5cff9dcd806adf973d328d27b11d4448c4ff24f76.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@babel/traverse",
+    "version": "7.29.20",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@babel/traverse/v/7.29.20",
+    "texts": [
+      {
+        "file": "third_party/licenses/117da2af0d4ce0fe1c8e19b5cff9dcd806adf973d328d27b11d4448c4ff24f76.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@babel/types",
+    "version": "7.29.20",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@babel/types/v/7.29.20",
+    "texts": [
+      {
+        "file": "third_party/licenses/117da2af0d4ce0fe1c8e19b5cff9dcd806adf973d328d27b11d4448c4ff24f76.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
     "name": "@bufbuild/protobuf",
     "version": "1.10.1",
     "declaredLicense": "(Apache-2.0 AND BSD-3-Clause)",
@@ -4575,6 +4852,413 @@
   },
   {
     "ecosystem": "npm",
+    "name": "@esbuild/aix-ppc64",
+    "version": "0.25.12",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@esbuild/aix-ppc64/v/0.25.12",
+    "texts": [
+      {
+        "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+        "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@esbuild/android-arm",
+    "version": "0.25.12",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@esbuild/android-arm/v/0.25.12",
+    "texts": [
+      {
+        "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+        "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@esbuild/android-arm64",
+    "version": "0.25.12",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@esbuild/android-arm64/v/0.25.12",
+    "texts": [
+      {
+        "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+        "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@esbuild/android-x64",
+    "version": "0.25.12",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@esbuild/android-x64/v/0.25.12",
+    "texts": [
+      {
+        "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+        "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@esbuild/darwin-arm64",
+    "version": "0.25.12",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@esbuild/darwin-arm64/v/0.25.12",
+    "texts": [
+      {
+        "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+        "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@esbuild/darwin-x64",
+    "version": "0.25.12",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@esbuild/darwin-x64/v/0.25.12",
+    "texts": [
+      {
+        "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+        "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@esbuild/freebsd-arm64",
+    "version": "0.25.12",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@esbuild/freebsd-arm64/v/0.25.12",
+    "texts": [
+      {
+        "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+        "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@esbuild/freebsd-x64",
+    "version": "0.25.12",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@esbuild/freebsd-x64/v/0.25.12",
+    "texts": [
+      {
+        "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+        "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@esbuild/linux-arm",
+    "version": "0.25.12",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@esbuild/linux-arm/v/0.25.12",
+    "texts": [
+      {
+        "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+        "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@esbuild/linux-arm64",
+    "version": "0.25.12",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@esbuild/linux-arm64/v/0.25.12",
+    "texts": [
+      {
+        "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+        "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@esbuild/linux-ia32",
+    "version": "0.25.12",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@esbuild/linux-ia32/v/0.25.12",
+    "texts": [
+      {
+        "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+        "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@esbuild/linux-loong64",
+    "version": "0.25.12",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@esbuild/linux-loong64/v/0.25.12",
+    "texts": [
+      {
+        "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+        "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@esbuild/linux-mips64el",
+    "version": "0.25.12",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@esbuild/linux-mips64el/v/0.25.12",
+    "texts": [
+      {
+        "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+        "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@esbuild/linux-ppc64",
+    "version": "0.25.12",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@esbuild/linux-ppc64/v/0.25.12",
+    "texts": [
+      {
+        "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+        "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@esbuild/linux-riscv64",
+    "version": "0.25.12",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@esbuild/linux-riscv64/v/0.25.12",
+    "texts": [
+      {
+        "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+        "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@esbuild/linux-s390x",
+    "version": "0.25.12",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@esbuild/linux-s390x/v/0.25.12",
+    "texts": [
+      {
+        "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+        "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@esbuild/linux-x64",
+    "version": "0.25.12",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@esbuild/linux-x64/v/0.25.12",
+    "texts": [
+      {
+        "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+        "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@esbuild/netbsd-arm64",
+    "version": "0.25.12",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@esbuild/netbsd-arm64/v/0.25.12",
+    "texts": [
+      {
+        "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+        "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@esbuild/netbsd-x64",
+    "version": "0.25.12",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@esbuild/netbsd-x64/v/0.25.12",
+    "texts": [
+      {
+        "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+        "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@esbuild/openbsd-arm64",
+    "version": "0.25.12",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@esbuild/openbsd-arm64/v/0.25.12",
+    "texts": [
+      {
+        "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+        "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@esbuild/openbsd-x64",
+    "version": "0.25.12",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@esbuild/openbsd-x64/v/0.25.12",
+    "texts": [
+      {
+        "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+        "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@esbuild/openharmony-arm64",
+    "version": "0.25.12",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@esbuild/openharmony-arm64/v/0.25.12",
+    "texts": [
+      {
+        "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+        "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@esbuild/sunos-x64",
+    "version": "0.25.12",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@esbuild/sunos-x64/v/0.25.12",
+    "texts": [
+      {
+        "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+        "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@esbuild/win32-arm64",
+    "version": "0.25.12",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@esbuild/win32-arm64/v/0.25.12",
+    "texts": [
+      {
+        "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+        "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@esbuild/win32-ia32",
+    "version": "0.25.12",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@esbuild/win32-ia32/v/0.25.12",
+    "texts": [
+      {
+        "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+        "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@esbuild/win32-x64",
+    "version": "0.25.12",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@esbuild/win32-x64/v/0.25.12",
+    "texts": [
+      {
+        "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+        "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@jridgewell/gen-mapping",
+    "version": "0.3.13",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@jridgewell/gen-mapping/v/0.3.13",
+    "texts": [
+      {
+        "file": "third_party/licenses/769d154fbde32a915af110b1123650bc79f4cbe675acc66e005265bf069c6c6c.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@jridgewell/remapping",
+    "version": "2.3.5",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@jridgewell/remapping/v/2.3.5",
+    "texts": [
+      {
+        "file": "third_party/licenses/769d154fbde32a915af110b1123650bc79f4cbe675acc66e005265bf069c6c6c.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@jridgewell/resolve-uri",
+    "version": "3.1.3",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@jridgewell/resolve-uri/v/3.1.3",
+    "texts": [
+      {
+        "file": "third_party/licenses/b8778b155bfde5a28b023a558753c0fa058a52bb9de35c343c250be1bbcdedab.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@jridgewell/sourcemap-codec",
+    "version": "1.6.0",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@jridgewell/sourcemap-codec/v/1.6.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/769d154fbde32a915af110b1123650bc79f4cbe675acc66e005265bf069c6c6c.txt",
+        "upstreamName": "LICENSE"
+      },
+      {
+        "file": "third_party/licenses/50e5282b46bafe5e2c87a0f224a86876067694f0434c5b27c0ea2d5bbceba5d7.txt",
+        "upstreamName": "README.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@jridgewell/trace-mapping",
+    "version": "0.3.31",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@jridgewell/trace-mapping/v/0.3.31",
+    "texts": [
+      {
+        "file": "third_party/licenses/769d154fbde32a915af110b1123650bc79f4cbe675acc66e005265bf069c6c6c.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
     "name": "@livekit/protocol",
     "version": "1.51.0",
     "declaredLicense": "Apache-2.0",
@@ -4583,6 +5267,615 @@
       {
         "file": "third_party/licenses/cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt",
         "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@noble/curves",
+    "version": "1.8.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@noble/curves/v/1.8.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/4f221aee6e072336700c408c68ab3b96a3fc09f6aebe6f48f1bd99e5ef13faec.txt",
+        "upstreamName": "LICENSE"
+      },
+      {
+        "file": "third_party/licenses/914c54a150d321eb606c42d91f9a0d3ed43903b0daebd3dd15029ba4f3b66cbd.txt",
+        "upstreamName": "README.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@noble/hashes",
+    "version": "1.7.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@noble/hashes/v/1.7.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/4f221aee6e072336700c408c68ab3b96a3fc09f6aebe6f48f1bd99e5ef13faec.txt",
+        "upstreamName": "LICENSE"
+      },
+      {
+        "file": "third_party/licenses/71e3ee066ef5a1b5ab9281b293ec2c78f2fb1dfe52a98da24f4e4d4a7cc31364.txt",
+        "upstreamName": "README.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@parcel/watcher",
+    "version": "2.6.0",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@parcel/watcher/v/2.6.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/5cfba9d5711264d45a2431a53c79f597cef12720cc7c764db2602daa92d0bd2a.txt",
+        "upstreamName": "LICENSE"
+      },
+      {
+        "file": "third_party/licenses/3295df15a4adf12bff737a30337e9f964f1d1b260787141b45d6872798294a42.txt",
+        "upstreamName": "README.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@parcel/watcher-android-arm64",
+    "version": "2.6.0",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@parcel/watcher-android-arm64/v/2.6.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/5cfba9d5711264d45a2431a53c79f597cef12720cc7c764db2602daa92d0bd2a.txt",
+        "upstreamName": "@parcel/watcher@2.6.0/LICENSE (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@parcel/watcher-darwin-arm64",
+    "version": "2.6.0",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@parcel/watcher-darwin-arm64/v/2.6.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/5cfba9d5711264d45a2431a53c79f597cef12720cc7c764db2602daa92d0bd2a.txt",
+        "upstreamName": "@parcel/watcher@2.6.0/LICENSE (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@parcel/watcher-darwin-x64",
+    "version": "2.6.0",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@parcel/watcher-darwin-x64/v/2.6.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/5cfba9d5711264d45a2431a53c79f597cef12720cc7c764db2602daa92d0bd2a.txt",
+        "upstreamName": "@parcel/watcher@2.6.0/LICENSE (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@parcel/watcher-freebsd-x64",
+    "version": "2.6.0",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@parcel/watcher-freebsd-x64/v/2.6.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/5cfba9d5711264d45a2431a53c79f597cef12720cc7c764db2602daa92d0bd2a.txt",
+        "upstreamName": "@parcel/watcher@2.6.0/LICENSE (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@parcel/watcher-linux-arm-glibc",
+    "version": "2.6.0",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@parcel/watcher-linux-arm-glibc/v/2.6.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/5cfba9d5711264d45a2431a53c79f597cef12720cc7c764db2602daa92d0bd2a.txt",
+        "upstreamName": "@parcel/watcher@2.6.0/LICENSE (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@parcel/watcher-linux-arm-musl",
+    "version": "2.6.0",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@parcel/watcher-linux-arm-musl/v/2.6.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/5cfba9d5711264d45a2431a53c79f597cef12720cc7c764db2602daa92d0bd2a.txt",
+        "upstreamName": "@parcel/watcher@2.6.0/LICENSE (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@parcel/watcher-linux-arm64-glibc",
+    "version": "2.6.0",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@parcel/watcher-linux-arm64-glibc/v/2.6.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/5cfba9d5711264d45a2431a53c79f597cef12720cc7c764db2602daa92d0bd2a.txt",
+        "upstreamName": "@parcel/watcher@2.6.0/LICENSE (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@parcel/watcher-linux-arm64-musl",
+    "version": "2.6.0",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@parcel/watcher-linux-arm64-musl/v/2.6.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/5cfba9d5711264d45a2431a53c79f597cef12720cc7c764db2602daa92d0bd2a.txt",
+        "upstreamName": "@parcel/watcher@2.6.0/LICENSE (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@parcel/watcher-linux-x64-glibc",
+    "version": "2.6.0",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@parcel/watcher-linux-x64-glibc/v/2.6.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/5cfba9d5711264d45a2431a53c79f597cef12720cc7c764db2602daa92d0bd2a.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@parcel/watcher-linux-x64-musl",
+    "version": "2.6.0",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@parcel/watcher-linux-x64-musl/v/2.6.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/5cfba9d5711264d45a2431a53c79f597cef12720cc7c764db2602daa92d0bd2a.txt",
+        "upstreamName": "@parcel/watcher@2.6.0/LICENSE (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@parcel/watcher-win32-arm64",
+    "version": "2.6.0",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@parcel/watcher-win32-arm64/v/2.6.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/5cfba9d5711264d45a2431a53c79f597cef12720cc7c764db2602daa92d0bd2a.txt",
+        "upstreamName": "@parcel/watcher@2.6.0/LICENSE (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@parcel/watcher-win32-x64",
+    "version": "2.6.0",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@parcel/watcher-win32-x64/v/2.6.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/5cfba9d5711264d45a2431a53c79f597cef12720cc7c764db2602daa92d0bd2a.txt",
+        "upstreamName": "@parcel/watcher@2.6.0/LICENSE (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@playwright/test",
+    "version": "1.54.2",
+    "declaredLicense": "Apache-2.0",
+    "source": "https://www.npmjs.com/package/@playwright/test/v/1.54.2",
+    "texts": [
+      {
+        "file": "third_party/licenses/45873d00a0dd243596deb4aa23b2493b3d1f0671921bf2538ea431d7380220eb.txt",
+        "upstreamName": "LICENSE"
+      },
+      {
+        "file": "third_party/licenses/6d602191187b35b9b01d2cffa01c8469c2c8d9de8a96f1bf868e0f264f51c81d.txt",
+        "upstreamName": "NOTICE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@rolldown/pluginutils",
+    "version": "1.0.0-beta.11",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@rolldown/pluginutils/v/1.0.0-beta.11",
+    "texts": [
+      {
+        "file": "third_party/licenses/23ecfff35a5a2e80d92142f75228912c3b1abc4b5a8337a821ff4397e2f9f734.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@rollup/rollup-android-arm-eabi",
+    "version": "4.71.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@rollup/rollup-android-arm-eabi/v/4.71.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+        "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@rollup/rollup-android-arm64",
+    "version": "4.71.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@rollup/rollup-android-arm64/v/4.71.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+        "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@rollup/rollup-android-x64",
+    "version": "4.71.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@rollup/rollup-android-x64/v/4.71.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+        "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@rollup/rollup-darwin-arm64",
+    "version": "4.71.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@rollup/rollup-darwin-arm64/v/4.71.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+        "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@rollup/rollup-darwin-x64",
+    "version": "4.71.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@rollup/rollup-darwin-x64/v/4.71.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+        "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@rollup/rollup-freebsd-arm64",
+    "version": "4.71.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@rollup/rollup-freebsd-arm64/v/4.71.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+        "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@rollup/rollup-freebsd-x64",
+    "version": "4.71.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@rollup/rollup-freebsd-x64/v/4.71.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+        "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@rollup/rollup-linux-arm-gnueabihf",
+    "version": "4.71.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@rollup/rollup-linux-arm-gnueabihf/v/4.71.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+        "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@rollup/rollup-linux-arm-musleabihf",
+    "version": "4.71.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@rollup/rollup-linux-arm-musleabihf/v/4.71.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+        "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@rollup/rollup-linux-arm64-gnu",
+    "version": "4.71.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@rollup/rollup-linux-arm64-gnu/v/4.71.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+        "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@rollup/rollup-linux-arm64-musl",
+    "version": "4.71.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@rollup/rollup-linux-arm64-musl/v/4.71.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+        "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@rollup/rollup-linux-loong64-gnu",
+    "version": "4.71.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@rollup/rollup-linux-loong64-gnu/v/4.71.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+        "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@rollup/rollup-linux-loong64-musl",
+    "version": "4.71.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@rollup/rollup-linux-loong64-musl/v/4.71.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+        "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@rollup/rollup-linux-ppc64-gnu",
+    "version": "4.71.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@rollup/rollup-linux-ppc64-gnu/v/4.71.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+        "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@rollup/rollup-linux-ppc64-musl",
+    "version": "4.71.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@rollup/rollup-linux-ppc64-musl/v/4.71.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+        "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@rollup/rollup-linux-riscv64-gnu",
+    "version": "4.71.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@rollup/rollup-linux-riscv64-gnu/v/4.71.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+        "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@rollup/rollup-linux-riscv64-musl",
+    "version": "4.71.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@rollup/rollup-linux-riscv64-musl/v/4.71.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+        "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@rollup/rollup-linux-s390x-gnu",
+    "version": "4.71.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@rollup/rollup-linux-s390x-gnu/v/4.71.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+        "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@rollup/rollup-linux-x64-gnu",
+    "version": "4.71.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@rollup/rollup-linux-x64-gnu/v/4.71.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+        "upstreamName": "LICENSE.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@rollup/rollup-linux-x64-musl",
+    "version": "4.71.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@rollup/rollup-linux-x64-musl/v/4.71.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+        "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@rollup/rollup-openbsd-x64",
+    "version": "4.71.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@rollup/rollup-openbsd-x64/v/4.71.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+        "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@rollup/rollup-openharmony-arm64",
+    "version": "4.71.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@rollup/rollup-openharmony-arm64/v/4.71.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+        "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@rollup/rollup-win32-arm64-msvc",
+    "version": "4.71.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@rollup/rollup-win32-arm64-msvc/v/4.71.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+        "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@rollup/rollup-win32-ia32-msvc",
+    "version": "4.71.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@rollup/rollup-win32-ia32-msvc/v/4.71.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+        "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@rollup/rollup-win32-x64-gnu",
+    "version": "4.71.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@rollup/rollup-win32-x64-gnu/v/4.71.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+        "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@rollup/rollup-win32-x64-msvc",
+    "version": "4.71.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@rollup/rollup-win32-x64-msvc/v/4.71.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+        "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@scure/base",
+    "version": "1.2.6",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@scure/base/v/1.2.6",
+    "texts": [
+      {
+        "file": "third_party/licenses/3239e134eb6e6d64538ca76498c7fcb08a395249dd9d4af9927bf6d0169ee429.txt",
+        "upstreamName": "LICENSE"
+      },
+      {
+        "file": "third_party/licenses/2b400b3c8ec6b796ddddad1149bf5e66a0ea7760517a43a1ff71de36d1cc2b31.txt",
+        "upstreamName": "README.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@scure/bip39",
+    "version": "1.5.4",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@scure/bip39/v/1.5.4",
+    "texts": [
+      {
+        "file": "third_party/licenses/1565efd0ec4580bfaa96c7eeaaa9af3791baa1cc562c3bde62d0a055910b9ec7.txt",
+        "upstreamName": "LICENSE"
+      },
+      {
+        "file": "third_party/licenses/7d9a0436e42ddc115466bf0cc20c11a429966363078dc4b6ef7b5cad27671d49.txt",
+        "upstreamName": "README.md"
       }
     ]
   },
@@ -4666,6 +5959,266 @@
   },
   {
     "ecosystem": "npm",
+    "name": "@types/babel__core",
+    "version": "7.20.5",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@types/babel__core/v/7.20.5",
+    "texts": [
+      {
+        "file": "third_party/licenses/c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@types/babel__generator",
+    "version": "7.27.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@types/babel__generator/v/7.27.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@types/babel__template",
+    "version": "7.4.4",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@types/babel__template/v/7.4.4",
+    "texts": [
+      {
+        "file": "third_party/licenses/c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@types/babel__traverse",
+    "version": "7.28.0",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@types/babel__traverse/v/7.28.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@types/chai",
+    "version": "5.2.3",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@types/chai/v/5.2.3",
+    "texts": [
+      {
+        "file": "third_party/licenses/c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@types/deep-eql",
+    "version": "4.0.2",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@types/deep-eql/v/4.0.2",
+    "texts": [
+      {
+        "file": "third_party/licenses/c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@types/estree",
+    "version": "1.0.11",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@types/estree/v/1.0.11",
+    "texts": [
+      {
+        "file": "third_party/licenses/c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@types/node",
+    "version": "22.15.3",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@types/node/v/22.15.3",
+    "texts": [
+      {
+        "file": "third_party/licenses/c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@types/qrcode",
+    "version": "1.5.5",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@types/qrcode/v/1.5.5",
+    "texts": [
+      {
+        "file": "third_party/licenses/c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@types/react",
+    "version": "19.1.10",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@types/react/v/19.1.10",
+    "texts": [
+      {
+        "file": "third_party/licenses/c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@types/react-dom",
+    "version": "19.1.7",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@types/react-dom/v/19.1.7",
+    "texts": [
+      {
+        "file": "third_party/licenses/c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@vitejs/plugin-react",
+    "version": "4.5.2",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@vitejs/plugin-react/v/4.5.2",
+    "texts": [
+      {
+        "file": "third_party/licenses/29b68325fe026047d13e187b44c33b2acacf7dc647dec4583702e59f235e13b5.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@vitest/expect",
+    "version": "3.2.4",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@vitest/expect/v/3.2.4",
+    "texts": [
+      {
+        "file": "third_party/licenses/ddc110f3b89cc397cee99d3d64c4f746928b7a3bac02fed15101eb4d367079f6.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@vitest/mocker",
+    "version": "3.2.4",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@vitest/mocker/v/3.2.4",
+    "texts": [
+      {
+        "file": "third_party/licenses/ddc110f3b89cc397cee99d3d64c4f746928b7a3bac02fed15101eb4d367079f6.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@vitest/pretty-format",
+    "version": "3.2.4",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@vitest/pretty-format/v/3.2.4",
+    "texts": [
+      {
+        "file": "third_party/licenses/ddc110f3b89cc397cee99d3d64c4f746928b7a3bac02fed15101eb4d367079f6.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@vitest/pretty-format",
+    "version": "3.2.7",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@vitest/pretty-format/v/3.2.7",
+    "texts": [
+      {
+        "file": "third_party/licenses/ddc110f3b89cc397cee99d3d64c4f746928b7a3bac02fed15101eb4d367079f6.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@vitest/runner",
+    "version": "3.2.4",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@vitest/runner/v/3.2.4",
+    "texts": [
+      {
+        "file": "third_party/licenses/ddc110f3b89cc397cee99d3d64c4f746928b7a3bac02fed15101eb4d367079f6.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@vitest/snapshot",
+    "version": "3.2.4",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@vitest/snapshot/v/3.2.4",
+    "texts": [
+      {
+        "file": "third_party/licenses/ddc110f3b89cc397cee99d3d64c4f746928b7a3bac02fed15101eb4d367079f6.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@vitest/spy",
+    "version": "3.2.4",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@vitest/spy/v/3.2.4",
+    "texts": [
+      {
+        "file": "third_party/licenses/ddc110f3b89cc397cee99d3d64c4f746928b7a3bac02fed15101eb4d367079f6.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "@vitest/utils",
+    "version": "3.2.4",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/@vitest/utils/v/3.2.4",
+    "texts": [
+      {
+        "file": "third_party/licenses/ddc110f3b89cc397cee99d3d64c4f746928b7a3bac02fed15101eb4d367079f6.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
     "name": "@xterm/headless",
     "version": "6.0.0",
     "declaredLicense": "MIT",
@@ -4706,6 +6259,32 @@
   },
   {
     "ecosystem": "npm",
+    "name": "assertion-error",
+    "version": "2.0.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/assertion-error/v/2.0.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/2130216d5ab4c02134f8247f32999feda0abe1eaf028218baeac445c19ce4cea.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "baseline-browser-mapping",
+    "version": "2.11.46",
+    "declaredLicense": "Apache-2.0",
+    "source": "https://www.npmjs.com/package/baseline-browser-mapping/v/2.11.46",
+    "texts": [
+      {
+        "file": "third_party/licenses/c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4.txt",
+        "upstreamName": "LICENSE.txt"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
     "name": "bowser",
     "version": "2.14.1",
     "declaredLicense": "MIT",
@@ -4713,6 +6292,32 @@
     "texts": [
       {
         "file": "third_party/licenses/dfde54fedc270c2a305d9a9f993d93f706d34624455a2fd2d2a05ca34d8ae8c3.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "browserslist",
+    "version": "4.30.0",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/browserslist/v/4.30.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/21c2679a63d7699c0e644409e2f17d0adbc7a965003feb06b3ff4b833d21f722.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "cac",
+    "version": "6.7.14",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/cac/v/6.7.14",
+    "texts": [
+      {
+        "file": "third_party/licenses/709131d7af352b81204ada2a3d812e245a83576e327b364f92ba24c578ba9408.txt",
         "upstreamName": "LICENSE"
       }
     ]
@@ -4727,6 +6332,62 @@
       {
         "file": "third_party/licenses/48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0.txt",
         "upstreamName": "license"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "caniuse-lite",
+    "version": "1.0.30001835",
+    "declaredLicense": "CC-BY-4.0",
+    "source": "https://www.npmjs.com/package/caniuse-lite/v/1.0.30001835",
+    "texts": [
+      {
+        "file": "third_party/licenses/fd3a263fe19ed8faa9068b43abaebafc02c77897b0c6fc09abc04bb592e5f16e.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "chai",
+    "version": "5.3.3",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/chai/v/5.3.3",
+    "texts": [
+      {
+        "file": "third_party/licenses/b181da80336ff9dd1043fc8be1a764d7382363433319aa872e4d2cb5ce2a3066.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "check-error",
+    "version": "2.1.3",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/check-error/v/2.1.3",
+    "texts": [
+      {
+        "file": "third_party/licenses/e5aee0714b6ecc416454b968d1017570ef609f20d8722ab84b07acd550b78198.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "chokidar",
+    "version": "4.0.3",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/chokidar/v/4.0.3",
+    "texts": [
+      {
+        "file": "third_party/licenses/bdfd5e0edb6089e6586c8f15e6a86fab83ffbeeda3b3b7b33734ccb8c5906965.txt",
+        "upstreamName": "LICENSE"
+      },
+      {
+        "file": "third_party/licenses/99a385ae31bd74254aad39e5acf5a539e1d7dca3ade3b87ba397de90593c598e.txt",
+        "upstreamName": "README.md"
       }
     ]
   },
@@ -4771,6 +6432,49 @@
   },
   {
     "ecosystem": "npm",
+    "name": "convert-source-map",
+    "version": "2.0.0",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/convert-source-map/v/2.0.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/1fa6ee8bb95a81ae3d73a5bd074a3ac380ffec13697051063ca1a601921b91db.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "csstype",
+    "version": "3.2.4",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/csstype/v/3.2.4",
+    "texts": [
+      {
+        "file": "third_party/licenses/11d55bd4541c75ee7879547ac49089c489163dae49551389713c3d026cab383e.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "debug",
+    "version": "4.4.3",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/debug/v/4.4.3",
+    "texts": [
+      {
+        "file": "third_party/licenses/3a61c6c96caf5c1d9b623fb9b04c822b783dfcb78aa7e49c76a3f643e6ed7f95.txt",
+        "upstreamName": "LICENSE"
+      },
+      {
+        "file": "third_party/licenses/486cb669048bd5014adf9ea117e27a45c4e61b0e668f464c724273beb8170797.txt",
+        "upstreamName": "README.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
     "name": "decamelize",
     "version": "1.2.0",
     "declaredLicense": "MIT",
@@ -4779,6 +6483,32 @@
       {
         "file": "third_party/licenses/6fb9754611c20f6649f68805e8c990e83261f29316e29de9e6cedae607b8634c.txt",
         "upstreamName": "license"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "deep-eql",
+    "version": "5.0.2",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/deep-eql/v/5.0.2",
+    "texts": [
+      {
+        "file": "third_party/licenses/e5aee0714b6ecc416454b968d1017570ef609f20d8722ab84b07acd550b78198.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "detect-libc",
+    "version": "2.1.2",
+    "declaredLicense": "Apache-2.0",
+    "source": "https://www.npmjs.com/package/detect-libc/v/2.1.2",
+    "texts": [
+      {
+        "file": "third_party/licenses/b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1.txt",
+        "upstreamName": "LICENSE"
       }
     ]
   },
@@ -4797,6 +6527,23 @@
   },
   {
     "ecosystem": "npm",
+    "name": "electron-to-chromium",
+    "version": "1.5.515",
+    "declaredLicense": "ISC",
+    "source": "https://www.npmjs.com/package/electron-to-chromium/v/1.5.515",
+    "texts": [
+      {
+        "file": "third_party/licenses/25ba5c59dad3e0dd8f9540beaa0f0a86a10e3aec35af5fdc8e88c5f6a5c0d8c6.txt",
+        "upstreamName": "LICENSE"
+      },
+      {
+        "file": "third_party/licenses/feeb1f76eff5ad7da2567897a0f3227d1e775dd664316ee3fbda4e83ecebb5e1.txt",
+        "upstreamName": "README.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
     "name": "emoji-regex",
     "version": "8.0.0",
     "declaredLicense": "MIT",
@@ -4805,6 +6552,96 @@
       {
         "file": "third_party/licenses/483acb265f182907d1caf6cff9c16c96f31325ed23792832cc5d8b12d5f88c8a.txt",
         "upstreamName": "LICENSE-MIT.txt"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "es-module-lexer",
+    "version": "1.7.0",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/es-module-lexer/v/1.7.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/fecc38b5e10d889686b3862e7ade17e8b3e5c94b24b7256b05a354d8524b3274.txt",
+        "upstreamName": "LICENSE"
+      },
+      {
+        "file": "third_party/licenses/854ff7cd25a00194709f8a84e65498a971fc6fca451a1ee25238ca168c7b1dd1.txt",
+        "upstreamName": "README.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "esbuild",
+    "version": "0.25.12",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/esbuild/v/0.25.12",
+    "texts": [
+      {
+        "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+        "upstreamName": "LICENSE.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "escalade",
+    "version": "3.2.0",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/escalade/v/3.2.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/9a9edad7baae52622bddf3c15b2ef8a33d2c89f2d25408ad13e8a7481c6b0c97.txt",
+        "upstreamName": "license"
+      },
+      {
+        "file": "third_party/licenses/de88fe806fe66a944d49b4e86518d5cfee43565654faf76daa67716726359696.txt",
+        "upstreamName": "readme.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "estree-walker",
+    "version": "3.0.3",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/estree-walker/v/3.0.3",
+    "texts": [
+      {
+        "file": "third_party/licenses/8a6dcbabe7179f9c8489c08a7d874d0f1e093ae7449e03756ccf87cb9d0e296e.txt",
+        "upstreamName": "LICENSE"
+      },
+      {
+        "file": "third_party/licenses/182114d9ab2e497c9d147a0984f445ff1dc195691dc8d0cf562a631ad97ea0aa.txt",
+        "upstreamName": "README.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "expect-type",
+    "version": "1.4.0",
+    "declaredLicense": "Apache-2.0",
+    "source": "https://www.npmjs.com/package/expect-type/v/1.4.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/7c6cc83c84eaa249a85bf12fe3eedd831bb50c696e8890b5248223ae68c7b408.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "fdir",
+    "version": "6.5.0",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/fdir/v/6.5.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/9a39f2aadab11a3697edd668ff2d8ad885b649737b7ab4d3bf12b34e5ada0c86.txt",
+        "upstreamName": "LICENSE"
       }
     ]
   },
@@ -4823,6 +6660,45 @@
   },
   {
     "ecosystem": "npm",
+    "name": "fsevents",
+    "version": "2.3.2",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/fsevents/v/2.3.2",
+    "texts": [
+      {
+        "file": "third_party/licenses/2a8a5d6197bb97a018b8a190dd3ed853d750ca87c8e80c17aad41d6c6ff448e1.txt",
+        "upstreamName": "fsevents@2.3.2/LICENSE (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "fsevents",
+    "version": "2.3.3",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/fsevents/v/2.3.3",
+    "texts": [
+      {
+        "file": "third_party/licenses/2a8a5d6197bb97a018b8a190dd3ed853d750ca87c8e80c17aad41d6c6ff448e1.txt",
+        "upstreamName": "fsevents@2.3.3/LICENSE (identical MIT license for optional platform package)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "gensync",
+    "version": "1.0.0-beta.2",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/gensync/v/1.0.0-beta.2",
+    "texts": [
+      {
+        "file": "third_party/licenses/e3a956681ee067f971ac413994171b3d90ca801ec6324e76c9c55366cfe31cb0.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
     "name": "get-caller-file",
     "version": "2.0.5",
     "declaredLicense": "ISC",
@@ -4831,6 +6707,40 @@
       {
         "file": "third_party/licenses/902dbb4154679fb2b8d7c33878183f45b268d01eae5e5033dddaa8852d45f213.txt",
         "upstreamName": "LICENSE.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "immutable",
+    "version": "5.2.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/immutable/v/5.2.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/784fd7232e106901065a329b285ff9ba9ad98ff08ac1932b45b53a0b954974c5.txt",
+        "upstreamName": "LICENSE"
+      },
+      {
+        "file": "third_party/licenses/410136fce484c79df74350e9571f2e8eb6a2f68c5a9790dcd8ed7fc745abdb3f.txt",
+        "upstreamName": "README.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "is-extglob",
+    "version": "2.1.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/is-extglob/v/2.1.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/73b5283588baa142c5baaef5f56d3e8fdea7a30b214e8c5737e87640f882453a.txt",
+        "upstreamName": "LICENSE"
+      },
+      {
+        "file": "third_party/licenses/bb36a84b32da3f9cc24ba6e08713013e85afdc31f7d98ed051321356fe55d4f3.txt",
+        "upstreamName": "README.md"
       }
     ]
   },
@@ -4849,6 +6759,23 @@
   },
   {
     "ecosystem": "npm",
+    "name": "is-glob",
+    "version": "4.0.3",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/is-glob/v/4.0.3",
+    "texts": [
+      {
+        "file": "third_party/licenses/4cd903859549d4b20b571041f96dfae1136ed079c476126268f9d7cc1b611150.txt",
+        "upstreamName": "LICENSE"
+      },
+      {
+        "file": "third_party/licenses/e42512412a98a913be8db9d4a117737a49b649b6a20919a0711070803089206c.txt",
+        "upstreamName": "README.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
     "name": "jose",
     "version": "5.10.0",
     "declaredLicense": "MIT",
@@ -4857,6 +6784,83 @@
       {
         "file": "third_party/licenses/8078b0829d6c3e9ecde2f003e1966e4cad3efc6e7a640efbab0313cc166b1af1.txt",
         "upstreamName": "LICENSE.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "js-tokens",
+    "version": "4.0.0",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/js-tokens/v/4.0.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/2213d91c606205c71eb051a199478cdc2adde945893404d7f1421436dd6d5cc1.txt",
+        "upstreamName": "LICENSE"
+      },
+      {
+        "file": "third_party/licenses/21ef7d86f3372ba08c924f07b9611a9eca0101f80fc177abe9dbd3e507f2c388.txt",
+        "upstreamName": "README.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "js-tokens",
+    "version": "9.0.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/js-tokens/v/9.0.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/33038d552d766f4501d8da25b66053ed217c61274ffce1c6bee413bb037c259c.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "jsesc",
+    "version": "3.1.0",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/jsesc/v/3.1.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/483acb265f182907d1caf6cff9c16c96f31325ed23792832cc5d8b12d5f88c8a.txt",
+        "upstreamName": "LICENSE-MIT.txt"
+      },
+      {
+        "file": "third_party/licenses/e0411816f6d5f1fd3b8c5522e7929dcbb218407525d1e5ff89f87476e77329c4.txt",
+        "upstreamName": "README.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "json5",
+    "version": "2.2.3",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/json5/v/2.2.3",
+    "texts": [
+      {
+        "file": "third_party/licenses/53e59feb13058722d977c699eb0407c7bce2f93c949b681bbd2ff31698535927.txt",
+        "upstreamName": "LICENSE.md"
+      },
+      {
+        "file": "third_party/licenses/93c950af1dea94ecafb6bd78457e36582048e0380dba3861e94033a59eb0e2c2.txt",
+        "upstreamName": "README.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "jsqr",
+    "version": "1.4.0",
+    "declaredLicense": "Apache-2.0",
+    "source": "https://www.npmjs.com/package/jsqr/v/1.4.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08.txt",
+        "upstreamName": "LICENSE"
       }
     ]
   },
@@ -4883,6 +6887,105 @@
       {
         "file": "third_party/licenses/48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0.txt",
         "upstreamName": "license"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "loupe",
+    "version": "3.2.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/loupe/v/3.2.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/592141f7b861426ceeff937d85ad04ada5f66e386c5a8696ed1bd680f2cdb552.txt",
+        "upstreamName": "LICENSE"
+      },
+      {
+        "file": "third_party/licenses/7142bab7fbd910e37dc3d68935b2875771c4469ba3753187c343a433417fde30.txt",
+        "upstreamName": "README.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "lru-cache",
+    "version": "5.1.1",
+    "declaredLicense": "ISC",
+    "source": "https://www.npmjs.com/package/lru-cache/v/5.1.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "magic-string",
+    "version": "0.30.21",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/magic-string/v/0.30.21",
+    "texts": [
+      {
+        "file": "third_party/licenses/1cbe51b907662f6cb1492b16c359384a595180bf0e4d101603ed525e75c4e484.txt",
+        "upstreamName": "LICENSE"
+      },
+      {
+        "file": "third_party/licenses/b50a551dac4fc247382d78b52b8c78a797d914c51bee6df30de2621eac18847d.txt",
+        "upstreamName": "README.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "ms",
+    "version": "2.1.3",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/ms/v/2.1.3",
+    "texts": [
+      {
+        "file": "third_party/licenses/1662fae9b5314d11cf51284e2dcd1f006a354f7343f08712a730fcff9a359801.txt",
+        "upstreamName": "license.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "nanoid",
+    "version": "3.3.20",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/nanoid/v/3.3.20",
+    "texts": [
+      {
+        "file": "third_party/licenses/da4db1480d9beea3483a2eda5c53b22238d0827d57da162b48f122e04d2d9987.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "node-addon-api",
+    "version": "7.1.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/node-addon-api/v/7.1.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/89024017b88a9f2b763f79b941a4f2db3b4428edfcacdc0b23866b2da633ad0c.txt",
+        "upstreamName": "LICENSE.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "node-releases",
+    "version": "2.0.71",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/node-releases/v/2.0.71",
+    "texts": [
+      {
+        "file": "third_party/licenses/3706296ed611888111ceccc1dff4712844dea4bde0b185c82d718c3b69895abe.txt",
+        "upstreamName": "LICENSE"
       }
     ]
   },
@@ -4935,6 +7038,36 @@
       {
         "file": "third_party/licenses/48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0.txt",
         "upstreamName": "license"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "pathe",
+    "version": "2.0.3",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/pathe/v/2.0.3",
+    "texts": [
+      {
+        "file": "third_party/licenses/52e92576851154bad7737e90cc72818936f43665cb0e3f7428ed8edc8cc5709b.txt",
+        "upstreamName": "LICENSE"
+      },
+      {
+        "file": "third_party/licenses/47b7ea0d3dfaa71bf75fc69bd5239ffcbf4540249637db84cbec2285ceb2cf11.txt",
+        "upstreamName": "README.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "pathval",
+    "version": "2.0.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/pathval/v/2.0.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/5d45910e7ed82fecc3e29b40a5b3a17ceb609fda19f860aa2ec180d87f4f9d4a.txt",
+        "upstreamName": "LICENSE"
       }
     ]
   },
@@ -5046,6 +7179,70 @@
   },
   {
     "ecosystem": "npm",
+    "name": "picocolors",
+    "version": "1.1.1",
+    "declaredLicense": "ISC",
+    "source": "https://www.npmjs.com/package/picocolors/v/1.1.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/6582629e2979466878f6014313dcc2f3756c9616148682227ce3063dde310750.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "picomatch",
+    "version": "4.0.7",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/picomatch/v/4.0.7",
+    "texts": [
+      {
+        "file": "third_party/licenses/d0cd141b0c322fded5dfad1d4645bb2fedfc05b7321fe1009469638190d59ef9.txt",
+        "upstreamName": "LICENSE"
+      },
+      {
+        "file": "third_party/licenses/a69b87120fe2b9cb8f9057eaef6b9f9887f803e02185ca2f431e8162f6312220.txt",
+        "upstreamName": "README.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "playwright",
+    "version": "1.54.2",
+    "declaredLicense": "Apache-2.0",
+    "source": "https://www.npmjs.com/package/playwright/v/1.54.2",
+    "texts": [
+      {
+        "file": "third_party/licenses/45873d00a0dd243596deb4aa23b2493b3d1f0671921bf2538ea431d7380220eb.txt",
+        "upstreamName": "LICENSE"
+      },
+      {
+        "file": "third_party/licenses/6d602191187b35b9b01d2cffa01c8469c2c8d9de8a96f1bf868e0f264f51c81d.txt",
+        "upstreamName": "NOTICE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "playwright-core",
+    "version": "1.54.2",
+    "declaredLicense": "Apache-2.0",
+    "source": "https://www.npmjs.com/package/playwright-core/v/1.54.2",
+    "texts": [
+      {
+        "file": "third_party/licenses/45873d00a0dd243596deb4aa23b2493b3d1f0671921bf2538ea431d7380220eb.txt",
+        "upstreamName": "LICENSE"
+      },
+      {
+        "file": "third_party/licenses/6d602191187b35b9b01d2cffa01c8469c2c8d9de8a96f1bf868e0f264f51c81d.txt",
+        "upstreamName": "NOTICE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
     "name": "pngjs",
     "version": "5.0.0",
     "declaredLicense": "MIT",
@@ -5053,6 +7250,19 @@
     "texts": [
       {
         "file": "third_party/licenses/176b07a18c0bb3836aaeb61088fd0bf11a38f66e6f15e3fbda85faa225250d6e.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "postcss",
+    "version": "8.5.35",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/postcss/v/8.5.35",
+    "texts": [
+      {
+        "file": "third_party/licenses/5be1f3465bba68a626777f984878814aaf35e7ef8e9fd314d469bcf887050fb8.txt",
         "upstreamName": "LICENSE"
       }
     ]
@@ -5124,6 +7334,62 @@
   },
   {
     "ecosystem": "npm",
+    "name": "react",
+    "version": "19.1.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/react/v/19.1.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "react-dom",
+    "version": "19.1.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/react-dom/v/19.1.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "react-refresh",
+    "version": "0.17.0",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/react-refresh/v/0.17.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "readdirp",
+    "version": "4.1.2",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/readdirp/v/4.1.2",
+    "texts": [
+      {
+        "file": "third_party/licenses/dffec71d93f273d2af7b54c6c7e7e70b3289c632ec0d7253210ec21ac336d5ac.txt",
+        "upstreamName": "LICENSE"
+      },
+      {
+        "file": "third_party/licenses/7ddfe4388aee089ba4bdea5fc67d2e07fad03fc9cbfe0cdcc57ca976fb7e798b.txt",
+        "upstreamName": "README.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
     "name": "require-directory",
     "version": "2.1.1",
     "declaredLicense": "MIT",
@@ -5150,6 +7416,62 @@
   },
   {
     "ecosystem": "npm",
+    "name": "rollup",
+    "version": "4.71.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/rollup/v/4.71.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+        "upstreamName": "LICENSE.md"
+      },
+      {
+        "file": "third_party/licenses/509a34b064a1698f3f1ac659b9630ed9663059ddb6c4d5d033449b0fb2540da9.txt",
+        "upstreamName": "README.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "sass",
+    "version": "1.89.2",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/sass/v/1.89.2",
+    "texts": [
+      {
+        "file": "third_party/licenses/440d67987b4f54e1d08bcab03e3098671b341aa2cac715c8984a4bccd13f4507.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "scheduler",
+    "version": "0.26.0",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/scheduler/v/0.26.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "semver",
+    "version": "6.3.2",
+    "declaredLicense": "ISC",
+    "source": "https://www.npmjs.com/package/semver/v/6.3.2",
+    "texts": [
+      {
+        "file": "third_party/licenses/4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
     "name": "set-blocking",
     "version": "2.0.0",
     "declaredLicense": "ISC",
@@ -5163,6 +7485,36 @@
   },
   {
     "ecosystem": "npm",
+    "name": "siginfo",
+    "version": "2.0.0",
+    "declaredLicense": "ISC",
+    "source": "https://www.npmjs.com/package/siginfo/v/2.0.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/3bdddf0b9b08aaa2fe4365b803fc958ed32c0597ca0bd727be8d9fcb8b248d18.txt",
+        "upstreamName": "LICENSE"
+      },
+      {
+        "file": "third_party/licenses/81f59874faa10713cb070c30f67382a025b1f6836f0a982ee590fa7fe67d5d16.txt",
+        "upstreamName": "README.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "source-map-js",
+    "version": "1.3.0",
+    "declaredLicense": "BSD-3-Clause",
+    "source": "https://www.npmjs.com/package/source-map-js/v/1.3.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/6cb0631f71c7749763fd3dd1d5bee52dd1070ec17f2edc1710079ad070bd2fbd.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
     "name": "split2",
     "version": "4.2.0",
     "declaredLicense": "ISC",
@@ -5171,6 +7523,36 @@
       {
         "file": "third_party/licenses/c372ef2fa1dfcb124ed807609751e75e3a009f108c5724916b489288fcb88a0c.txt",
         "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "stackback",
+    "version": "0.0.2",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/stackback/v/0.0.2",
+    "texts": [
+      {
+        "file": "third_party/licenses/8597fe11594a0529c6e1b632674023bb95e617d65fac85bccb04c3042e84be51.txt",
+        "upstreamName": "stackback@0.0.2 canonical MIT license text (copyright holder and license from package.json; upstream tarball omits LICENSE file)"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "std-env",
+    "version": "3.10.0",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/std-env/v/3.10.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/a6f36438e46fb911859f3b9c4cad045ba64e1af3d8f4512c60258fa2d7552d28.txt",
+        "upstreamName": "LICENCE"
+      },
+      {
+        "file": "third_party/licenses/25ccde6e0d0081b959637057660839dd52b97a523d0e882825efe7ccd6b72c83.txt",
+        "upstreamName": "README.md"
       }
     ]
   },
@@ -5202,6 +7584,101 @@
   },
   {
     "ecosystem": "npm",
+    "name": "strip-literal",
+    "version": "3.1.0",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/strip-literal/v/3.1.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/af32efdd008a371c77b13eef5010c81d6c5c2f67c054b6bb74317e13ac38c171.txt",
+        "upstreamName": "LICENSE"
+      },
+      {
+        "file": "third_party/licenses/6a93ec69ff0dae1ec992625c684d23cad0c6f53a8de15aaf42444d73aea51297.txt",
+        "upstreamName": "README.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "tinybench",
+    "version": "2.9.0",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/tinybench/v/2.9.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/cebc084d54e6dd99e53292ddb4bc1cdb63d9bfcd9ce438fe3aa6eb106d79e2ea.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "tinyexec",
+    "version": "0.3.2",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/tinyexec/v/0.3.2",
+    "texts": [
+      {
+        "file": "third_party/licenses/f95f668fe64081ddb4153b322e34fdd719b991285ed08177d5ad7133b7988d92.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "tinyglobby",
+    "version": "0.2.17",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/tinyglobby/v/0.2.17",
+    "texts": [
+      {
+        "file": "third_party/licenses/22c68811e174cbbfb3813d4135918df4f540959c14d872e601d9abe83d3cde8f.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "tinypool",
+    "version": "1.1.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/tinypool/v/1.1.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/0d506ca1b2adc4ee63a9e2384a85d6cf9f014b4cf3d00c162cd60216450324fa.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "tinyrainbow",
+    "version": "2.0.0",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/tinyrainbow/v/2.0.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/cebc084d54e6dd99e53292ddb4bc1cdb63d9bfcd9ce438fe3aa6eb106d79e2ea.txt",
+        "upstreamName": "LICENCE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "tinyspy",
+    "version": "4.0.6",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/tinyspy/v/4.0.6",
+    "texts": [
+      {
+        "file": "third_party/licenses/cebc084d54e6dd99e53292ddb4bc1cdb63d9bfcd9ce438fe3aa6eb106d79e2ea.txt",
+        "upstreamName": "LICENCE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
     "name": "tslib",
     "version": "2.8.1",
     "declaredLicense": "0BSD",
@@ -5215,6 +7692,88 @@
   },
   {
     "ecosystem": "npm",
+    "name": "typescript",
+    "version": "5.9.2",
+    "declaredLicense": "Apache-2.0",
+    "source": "https://www.npmjs.com/package/typescript/v/5.9.2",
+    "texts": [
+      {
+        "file": "third_party/licenses/a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47.txt",
+        "upstreamName": "LICENSE.txt"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "undici-types",
+    "version": "6.21.0",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/undici-types/v/6.21.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/a6db8096b2707bc0102d256917d4d33f298ba36d8c3f25de067a2b5bb379db27.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "update-browserslist-db",
+    "version": "1.4.1",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/update-browserslist-db/v/1.4.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/9877e90da14aa8c931a1f9d07cc2a20ce119106e5dab1ebb41af865266d0cd2a.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "vite",
+    "version": "6.3.5",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/vite/v/6.3.5",
+    "texts": [
+      {
+        "file": "third_party/licenses/c6bfec08b0e78a198c5ec0c579e699d2843fd1bf81243f648620731d03f43593.txt",
+        "upstreamName": "LICENSE.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "vite-node",
+    "version": "3.2.4",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/vite-node/v/3.2.4",
+    "texts": [
+      {
+        "file": "third_party/licenses/ddc110f3b89cc397cee99d3d64c4f746928b7a3bac02fed15101eb4d367079f6.txt",
+        "upstreamName": "LICENSE"
+      },
+      {
+        "file": "third_party/licenses/8fb89be32445ec97b3fa65968e2142f52c1e4a664ba65794cfc6546621e5630c.txt",
+        "upstreamName": "README.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "vitest",
+    "version": "3.2.4",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/vitest/v/3.2.4",
+    "texts": [
+      {
+        "file": "third_party/licenses/6b861d7554fbc8488a08ee59e613bd488785a2e27bd87b80142e5125abec6f4c.txt",
+        "upstreamName": "LICENSE.md"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
     "name": "which-module",
     "version": "2.0.1",
     "declaredLicense": "ISC",
@@ -5223,6 +7782,23 @@
       {
         "file": "third_party/licenses/852bf81203aa93aa89afc9f881ebb035322dc7334aaceff435c557634c94a815.txt",
         "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "why-is-node-running",
+    "version": "2.3.0",
+    "declaredLicense": "MIT",
+    "source": "https://www.npmjs.com/package/why-is-node-running/v/2.3.0",
+    "texts": [
+      {
+        "file": "third_party/licenses/6a134e51aa31496c15a741592fc5d782b2dbf8d8b6b8524e15c8520ae0cd6374.txt",
+        "upstreamName": "LICENSE"
+      },
+      {
+        "file": "third_party/licenses/e15b20a00b534d6327ca422c4f5fe9d42da0097d46e36d4e5cb1cff2a24835ea.txt",
+        "upstreamName": "README.md"
       }
     ]
   },
@@ -5274,6 +7850,19 @@
     "texts": [
       {
         "file": "third_party/licenses/2034cce3b6fafcddd642c4175e01d3ddfc332a53b9f20fdc46b1466dc89ac469.txt",
+        "upstreamName": "LICENSE"
+      }
+    ]
+  },
+  {
+    "ecosystem": "npm",
+    "name": "yallist",
+    "version": "3.1.1",
+    "declaredLicense": "ISC",
+    "source": "https://www.npmjs.com/package/yallist/v/3.1.1",
+    "texts": [
+      {
+        "file": "third_party/licenses/4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b.txt",
         "upstreamName": "LICENSE"
       }
     ]

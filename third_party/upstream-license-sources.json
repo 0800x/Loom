@@ -671,5 +671,395 @@
       "upstreamName": "LICENSE",
       "url": "https://raw.githubusercontent.com/aws/aws-sdk-js-v3/3e350b59848e2bffcfe4d34a628e7adc136a6a55/LICENSE"
     }
+  ],
+  "stackback@0.0.2": [
+    {
+      "file": "third_party/licenses/8597fe11594a0529c6e1b632674023bb95e617d65fac85bccb04c3042e84be51.txt",
+      "upstreamName": "stackback@0.0.2 canonical MIT license text (copyright holder and license from package.json; upstream tarball omits LICENSE file)"
+    }
+  ],
+  "@esbuild/aix-ppc64@0.25.12": [
+    {
+      "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@esbuild/android-arm@0.25.12": [
+    {
+      "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@esbuild/android-arm64@0.25.12": [
+    {
+      "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@esbuild/android-x64@0.25.12": [
+    {
+      "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@esbuild/darwin-arm64@0.25.12": [
+    {
+      "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@esbuild/darwin-x64@0.25.12": [
+    {
+      "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@esbuild/freebsd-arm64@0.25.12": [
+    {
+      "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@esbuild/freebsd-x64@0.25.12": [
+    {
+      "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@esbuild/linux-arm@0.25.12": [
+    {
+      "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@esbuild/linux-arm64@0.25.12": [
+    {
+      "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@esbuild/linux-ia32@0.25.12": [
+    {
+      "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@esbuild/linux-loong64@0.25.12": [
+    {
+      "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@esbuild/linux-mips64el@0.25.12": [
+    {
+      "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@esbuild/linux-ppc64@0.25.12": [
+    {
+      "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@esbuild/linux-riscv64@0.25.12": [
+    {
+      "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@esbuild/linux-s390x@0.25.12": [
+    {
+      "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@esbuild/linux-x64@0.25.12": [
+    {
+      "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@esbuild/netbsd-arm64@0.25.12": [
+    {
+      "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@esbuild/netbsd-x64@0.25.12": [
+    {
+      "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@esbuild/openbsd-arm64@0.25.12": [
+    {
+      "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@esbuild/openbsd-x64@0.25.12": [
+    {
+      "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@esbuild/openharmony-arm64@0.25.12": [
+    {
+      "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@esbuild/sunos-x64@0.25.12": [
+    {
+      "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@esbuild/win32-arm64@0.25.12": [
+    {
+      "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@esbuild/win32-ia32@0.25.12": [
+    {
+      "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@esbuild/win32-x64@0.25.12": [
+    {
+      "file": "third_party/licenses/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "upstreamName": "esbuild@0.25.12/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@parcel/watcher-android-arm64@2.6.0": [
+    {
+      "file": "third_party/licenses/5cfba9d5711264d45a2431a53c79f597cef12720cc7c764db2602daa92d0bd2a.txt",
+      "upstreamName": "@parcel/watcher@2.6.0/LICENSE (identical MIT license for optional platform package)"
+    }
+  ],
+  "@parcel/watcher-darwin-arm64@2.6.0": [
+    {
+      "file": "third_party/licenses/5cfba9d5711264d45a2431a53c79f597cef12720cc7c764db2602daa92d0bd2a.txt",
+      "upstreamName": "@parcel/watcher@2.6.0/LICENSE (identical MIT license for optional platform package)"
+    }
+  ],
+  "@parcel/watcher-darwin-x64@2.6.0": [
+    {
+      "file": "third_party/licenses/5cfba9d5711264d45a2431a53c79f597cef12720cc7c764db2602daa92d0bd2a.txt",
+      "upstreamName": "@parcel/watcher@2.6.0/LICENSE (identical MIT license for optional platform package)"
+    }
+  ],
+  "@parcel/watcher-freebsd-x64@2.6.0": [
+    {
+      "file": "third_party/licenses/5cfba9d5711264d45a2431a53c79f597cef12720cc7c764db2602daa92d0bd2a.txt",
+      "upstreamName": "@parcel/watcher@2.6.0/LICENSE (identical MIT license for optional platform package)"
+    }
+  ],
+  "@parcel/watcher-linux-arm-glibc@2.6.0": [
+    {
+      "file": "third_party/licenses/5cfba9d5711264d45a2431a53c79f597cef12720cc7c764db2602daa92d0bd2a.txt",
+      "upstreamName": "@parcel/watcher@2.6.0/LICENSE (identical MIT license for optional platform package)"
+    }
+  ],
+  "@parcel/watcher-linux-arm-musl@2.6.0": [
+    {
+      "file": "third_party/licenses/5cfba9d5711264d45a2431a53c79f597cef12720cc7c764db2602daa92d0bd2a.txt",
+      "upstreamName": "@parcel/watcher@2.6.0/LICENSE (identical MIT license for optional platform package)"
+    }
+  ],
+  "@parcel/watcher-linux-arm64-glibc@2.6.0": [
+    {
+      "file": "third_party/licenses/5cfba9d5711264d45a2431a53c79f597cef12720cc7c764db2602daa92d0bd2a.txt",
+      "upstreamName": "@parcel/watcher@2.6.0/LICENSE (identical MIT license for optional platform package)"
+    }
+  ],
+  "@parcel/watcher-linux-arm64-musl@2.6.0": [
+    {
+      "file": "third_party/licenses/5cfba9d5711264d45a2431a53c79f597cef12720cc7c764db2602daa92d0bd2a.txt",
+      "upstreamName": "@parcel/watcher@2.6.0/LICENSE (identical MIT license for optional platform package)"
+    }
+  ],
+  "@parcel/watcher-linux-x64-musl@2.6.0": [
+    {
+      "file": "third_party/licenses/5cfba9d5711264d45a2431a53c79f597cef12720cc7c764db2602daa92d0bd2a.txt",
+      "upstreamName": "@parcel/watcher@2.6.0/LICENSE (identical MIT license for optional platform package)"
+    }
+  ],
+  "@parcel/watcher-win32-arm64@2.6.0": [
+    {
+      "file": "third_party/licenses/5cfba9d5711264d45a2431a53c79f597cef12720cc7c764db2602daa92d0bd2a.txt",
+      "upstreamName": "@parcel/watcher@2.6.0/LICENSE (identical MIT license for optional platform package)"
+    }
+  ],
+  "@parcel/watcher-win32-x64@2.6.0": [
+    {
+      "file": "third_party/licenses/5cfba9d5711264d45a2431a53c79f597cef12720cc7c764db2602daa92d0bd2a.txt",
+      "upstreamName": "@parcel/watcher@2.6.0/LICENSE (identical MIT license for optional platform package)"
+    }
+  ],
+  "@rollup/rollup-android-arm-eabi@4.71.1": [
+    {
+      "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+      "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@rollup/rollup-android-arm64@4.71.1": [
+    {
+      "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+      "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@rollup/rollup-android-x64@4.71.1": [
+    {
+      "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+      "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@rollup/rollup-darwin-arm64@4.71.1": [
+    {
+      "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+      "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@rollup/rollup-darwin-x64@4.71.1": [
+    {
+      "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+      "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@rollup/rollup-freebsd-arm64@4.71.1": [
+    {
+      "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+      "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@rollup/rollup-freebsd-x64@4.71.1": [
+    {
+      "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+      "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@rollup/rollup-linux-arm-gnueabihf@4.71.1": [
+    {
+      "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+      "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@rollup/rollup-linux-arm-musleabihf@4.71.1": [
+    {
+      "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+      "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@rollup/rollup-linux-arm64-gnu@4.71.1": [
+    {
+      "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+      "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@rollup/rollup-linux-arm64-musl@4.71.1": [
+    {
+      "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+      "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@rollup/rollup-linux-loong64-gnu@4.71.1": [
+    {
+      "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+      "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@rollup/rollup-linux-loong64-musl@4.71.1": [
+    {
+      "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+      "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@rollup/rollup-linux-ppc64-gnu@4.71.1": [
+    {
+      "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+      "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@rollup/rollup-linux-ppc64-musl@4.71.1": [
+    {
+      "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+      "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@rollup/rollup-linux-riscv64-gnu@4.71.1": [
+    {
+      "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+      "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@rollup/rollup-linux-riscv64-musl@4.71.1": [
+    {
+      "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+      "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@rollup/rollup-linux-s390x-gnu@4.71.1": [
+    {
+      "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+      "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@rollup/rollup-linux-x64-musl@4.71.1": [
+    {
+      "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+      "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@rollup/rollup-openbsd-x64@4.71.1": [
+    {
+      "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+      "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@rollup/rollup-openharmony-arm64@4.71.1": [
+    {
+      "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+      "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@rollup/rollup-win32-arm64-msvc@4.71.1": [
+    {
+      "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+      "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@rollup/rollup-win32-ia32-msvc@4.71.1": [
+    {
+      "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+      "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@rollup/rollup-win32-x64-gnu@4.71.1": [
+    {
+      "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+      "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "@rollup/rollup-win32-x64-msvc@4.71.1": [
+    {
+      "file": "third_party/licenses/63d64ad3bf0a31ef49103cfff03ad56d42793f00749bff5fd0cdea1c44d5dbb6.txt",
+      "upstreamName": "rollup@4.71.1/LICENSE.md (identical MIT license for optional platform package)"
+    }
+  ],
+  "fsevents@2.3.2": [
+    {
+      "file": "third_party/licenses/2a8a5d6197bb97a018b8a190dd3ed853d750ca87c8e80c17aad41d6c6ff448e1.txt",
+      "upstreamName": "fsevents@2.3.2/LICENSE (identical MIT license for optional platform package)"
+    }
+  ],
+  "fsevents@2.3.3": [
+    {
+      "file": "third_party/licenses/2a8a5d6197bb97a018b8a190dd3ed853d750ca87c8e80c17aad41d6c6ff448e1.txt",
+      "upstreamName": "fsevents@2.3.3/LICENSE (identical MIT license for optional platform package)"
+    }
   ]
 }

@@ -1,0 +1,14 @@
+{
+  "name": "Loom Messenger",
+  "short_name": "Loom",
+  "description": "Self-hosted end-to-end encrypted messaging on your Loom Node.",
+  "start_url": "/web/",
+  "scope": "/web/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#0B7D57",
+  "icons": [
+    { "src": "/web/brand/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/web/brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

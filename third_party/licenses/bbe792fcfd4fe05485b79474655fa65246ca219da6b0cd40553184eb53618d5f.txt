@@ -1,0 +1,26 @@
+Loom Web client UI/UX port — upstream attribution notice
+========================================================
+
+Portions of the Loom Web client user interface (visual design concepts, layout and
+motion geometry, Sass token conventions, the icon font glyph map and icons.woff2
+icon font, the chat wallpaper pattern SVG, and bundled Roboto font stylesheet/font
+files) are derived from Telegram Web (telegram-tt), specifically the Ajaxy fork:
+
+  Repository: https://github.com/Ajaxy/telegram-tt
+  Upstream commit: 205684bc643666f9b8897a705d88a4b00aa69532 (package version 13.0.8)
+  Upstream author: Alexander Zinchuk (alexander@zinchuk.com)
+  Upstream license (package.json): GPL-3.0-or-later
+  Full GPL v3 text: LICENSE in this directory (identical verbatim text to Loom's
+  root LICENSE file).
+
+Modified for Loom:
+  - All Telegram API credentials, MTProto/GramJS transport, Telegram server
+    endpoints, and Telegram branding were removed and are never used at runtime.
+  - Replaced with native Loom Node REST + device-proof signing, Loom-Direct-v1,
+    loom-self-message-v1 and loom.media.v1 encryption, and Loom realtime tickets.
+  - Palette and brand marks changed to Loom Messenger branding.
+
+No copyright is claimed by Loom contributors over the original upstream Telegram
+Web portions; those portions remain licensed under GPL-3.0-or-later by their
+original copyright holder(s). Original Loom-authored code in this repository
+remains licensed under GPL-3.0-only.

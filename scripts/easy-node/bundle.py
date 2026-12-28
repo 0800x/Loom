@@ -19,8 +19,13 @@ if win:
                     '/reference:System.Windows.Forms.dll', '/reference:System.Drawing.dll',
                     '/out:' + str(out / 'LoomManager.exe'), root / 'scripts/easy-node/Manager.cs'], check=True)
 shutil.copytree(src / 'src', out / 'src')
+web_dist = src / 'web' / 'dist'
+if not (web_dist / 'index.html').is_file():
+    raise RuntimeError('Build Loom Web before packaging the offline node')
+if web_dist.is_dir():
+    shutil.copytree(web_dist, out / 'web' / 'dist')
 for path in [src / 'package.json', src / 'package-lock.json', root / 'LICENSE',
-             root / 'COPYRIGHT', root / 'scripts/easy-node/easy.mjs']:
+             root / 'COPYRIGHT', root / 'THIRD_PARTY_NOTICES.md', root / 'scripts/easy-node/easy.mjs']:
     shutil.copy2(path, out)
 (out / '.loom-build-commit').write_text(os.environ['GITHUB_SHA'])
 shutil.copy2(node, out / node.name)

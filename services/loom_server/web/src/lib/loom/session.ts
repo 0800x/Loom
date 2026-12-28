@@ -1,0 +1,1327 @@
+import {
+  DIRECT_PROTOCOL, SELF_PROTOCOL, createDeviceBundle, createDeviceLinkIds,
+  createDeviceKeyMaterial, createNewIdentity, decodeMessageContent, decryptDirectEnvelope, decryptMediaBytes,
+  decryptSelfEnvelope, deriveIdentityFromEntropy, deviceLinkTokenHash, encodeMessageContent,
+  encryptDirectEnvelope, encryptMediaBytes, encryptSelfEnvelope, formatDeviceLinkQr, identityFromMnemonic,
+  inspectDirectEnvelope, mnemonicForEntropy, openDeviceLinkPackage, parseDeviceLinkQr, sealDeviceLinkPackage,
+  verifyDeviceBundle, type DeviceBundle, type DeviceKeyMaterial, type MessageContentDocument,
+} from './crypto';
+import {
+  LoomApi, LoomApiError, normalizeLoomAddress, type ConversationRecord, type ResolvedPeer, type ServerInfo, type SyncEventPayload, type UserProfile,
+} from './api';
+import {
+  createBrowserStore, type LoomBrowserStore, type OutboxItem, type StoredContact, type StoredSyncEvent, type StoredVault,
+} from './storage';
+import { fromBase64, randomBytes, toBase64, toBase64Url, utf8 } from './encoding';
+
+export interface ReactionSummary {
+  emoji: string;
+  count: number;
+  own: boolean;
+}
+
+export interface VisibleMessage {
+  id: string;
+  clientId: string;
+  conversationId: string;
+  senderAddress: string;
+  serverOrder: number;
+  sortTime: number;
+  createdAt: string;
+  type: string;
+  replyToMessageId: string | null;
+  content: MessageContentDocument;
+  readable: boolean;
+  outgoing: boolean;
+  delivery: 'queued' | 'sending' | 'sent' | 'delivered' | 'read' | 'failed';
+  reactions: ReactionSummary[];
+  ownReaction: string | null;
+  edited: boolean;
+  error?: string;
+  pending?: boolean;
+}
+
+export interface ChatListItem {
+  id: string;
+  kind: 'self' | 'direct' | 'group';
+  title: string;
+  peerAddress: string | null;
+  unreadCount: number;
+  isMuted: boolean;
+  isPinned: boolean;
+  updatedAt: number;
+  preview: string;
+  previewSender?: string;
+  outgoing: boolean;
+  lastDelivery?: VisibleMessage['delivery'];
+  online: boolean;
+  avatarColor: number;
+  avatarPng: string | null;
+}
+
+export interface GroupDetail {
+  id: string;
+  title: string;
+  epoch: number;
+  revision: number;
+  sequence: number;
+  members: Array<{ accountId: string; deviceId: string; identityId: string; role?: string }>;
+}
+
+export interface PresenceInfo { online: boolean; lastSeenAt: string | null }
+
+interface FoldState {
+  edits: Map<string, { text: string; senderAddress: string; order: number }>;
+  deletes: Map<string, { senderAddress: string; order: number }>;
+  reactions: Map<string, Map<string, { emoji: string; order: number }>>;
+  typing: Map<string, number>; // senderAddress -> last seen ms
+}
+
+interface BaseRecord {
+  message: VisibleMessage;
+}
+
+const EMPTY_FOLD = (): FoldState => ({ edits: new Map(), deletes: new Map(), reactions: new Map(), typing: new Map() });
+
+export function avatarPaletteIndex(seed: string): number {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) | 0;
+  return Math.abs(hash) % 8;
+}
+
+export function messagePreview(content: MessageContentDocument, readable = true): string {
+  if (!readable) return 'Encrypted message';
+  if (content.text.trim()) return content.text;
+  const media = content.attachment;
+  if (media) {
+    switch (media.kind) {
+      case 'image': return content.attachment?.sticker ? 'Sticker' : 'Photo';
+      case 'video': return media.loopVideo === true ? 'GIF' : 'Video';
+      case 'video_note': return 'Video message';
+      case 'audio': return media.music ? String(media.name || 'Audio') : 'Voice message';
+      case 'file': return String(media.name || 'File');
+      default: return 'Attachment';
+    }
+  }
+  if (content.location) return 'Location';
+  return content.control ? 'Message control' : '';
+}
+
+export class LoomSession {
+  readonly api = new LoomApi();
+  readonly store: LoomBrowserStore;
+
+  phase: 'loading' | 'auth' | 'approval_pending' | 'ready' = 'loading';
+  serverInfo: ServerInfo | null = null;
+  nodeVerified = false;
+  busy = false;
+  busyLabel = '';
+  error: string | null = null;
+  notice: string | null = null;
+  approvalRequest: { requestId: string; username: string; status: string; reason?: string } | null = null;
+
+  vault: StoredVault | null = null;
+  private rememberSession = true;
+  selfProfile: UserProfile | null = null;
+  conversations: ConversationRecord[] = [];
+  contacts: StoredContact[] = [];
+  activeConversationId: string | null = null;
+  presence: Record<string, PresenceInfo> = {};
+  groupDetails: Record<string, GroupDetail> = {};
+  syncStatus: 'idle' | 'syncing' | 'realtime' | 'reconnecting' | 'offline' = 'idle';
+  outboxCount = 0;
+
+  private baseMessages = new Map<string, Map<string, VisibleMessage>>();
+  private folds = new Map<string, FoldState>();
+  private outbox: OutboxItem[] = [];
+  private pendingContent = new Map<string, MessageContentDocument>();
+  private deliveryByClient = new Map<string, VisibleMessage['delivery']>();
+  private bundleCache = new Map<string, DeviceBundle>();
+  private ownDevicesCache: DeviceBundle[] | null = null;
+  private ownDevicesFetchedAt = 0;
+  private peerCache = new Map<string, { value: ResolvedPeer; expiresAt: number }>();
+  private peerNames = new Map<string, string>();
+  private pins: Record<string, { identityId: string; publicKey: string }> = {};
+
+  private cursor: string | null = null;
+  private lastEventOrder = 0;
+  private processedEventIds = new Set<string>();
+  private syncPromise: Promise<void> | null = null;
+  private syncAgain = false;
+  private outboxPromise: Promise<void> | null = null;
+  private ws: WebSocket | null = null;
+  private wsOpen = false;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private reconnectAttempt = 0;
+  private presenceTimer: ReturnType<typeof setInterval> | null = null;
+  private typingCleanupTimer: ReturnType<typeof setInterval> | null = null;
+  private lastTypingSent = new Map<string, number>();
+  private ackedClients = new Set<string>();
+  private closed = false;
+  private initStarted = false;
+  private listeners = new Set<() => void>();
+
+  constructor(store?: LoomBrowserStore) {
+    this.store = store ?? createBrowserStore();
+    this.api.auth = null;
+  }
+
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  emit(): void {
+    for (const listener of this.listeners) listener();
+  }
+
+  private setBusy(busy: boolean, label = ''): void {
+    this.busy = busy;
+    this.busyLabel = label;
+    this.emit();
+  }
+
+  setError(message: string | null): void {
+    this.error = message;
+    this.emit();
+  }
+
+  setNotice(message: string | null): void {
+    this.notice = message;
+    if (message) setTimeout(() => { if (this.notice === message) { this.notice = null; this.emit(); } }, 5000);
+    this.emit();
+  }
+
+  async init(): Promise<void> {
+    if (this.initStarted) return;
+    this.initStarted = true;
+    try {
+      const { info, nodeVerified } = await this.api.fetchServerInfo();
+      this.serverInfo = info;
+      this.nodeVerified = nodeVerified;
+      this.emit();
+    } catch (err) {
+      this.error = `Cannot reach Loom Node: ${errorText(err)}`;
+      this.phase = 'auth';
+      this.emit();
+      return;
+    }
+    const vault = await this.store.getVault();
+    if (!vault) {
+      this.phase = 'auth';
+      this.emit();
+      return;
+    }
+    try {
+      this.setBusy(true, 'Restoring encrypted session…');
+      await this.openVault(vault, true);
+    } catch (err) {
+      this.error = `Session could not be restored (${errorText(err)}). Sign in again.`;
+      this.phase = 'auth';
+      this.emit();
+    } finally {
+      this.setBusy(false);
+    }
+  }
+
+  private async refreshPublicServerInfo(): Promise<void> {
+    const { info, nodeVerified } = await this.api.fetchServerInfo();
+    this.serverInfo = info;
+    this.nodeVerified = nodeVerified;
+  }
+
+  private runtimeOrigin(): string {
+    if (typeof window !== 'undefined' && window.location?.origin) return window.location.origin;
+    return (this.serverInfo?.endpoint || this.api.baseUrl || 'http://localhost:7483').replace(/\/+$/, '');
+  }
+
+  private localDomain(): string {
+    return this.serverInfo?.domain || window.location.host;
+  }
+
+  async prepareRegistration(username: string, displayName: string, password: string) {
+    validateAccountFields(username, displayName, password);
+    return createNewIdentity();
+  }
+
+  async completeRegistration(input: {
+    username: string; displayName: string; password: string; deviceName?: string;
+    material: { entropy: Uint8Array<ArrayBuffer>; identity: { identityId: string; publicKey: string; fingerprint: string } };
+    mnemonic: string; remember: boolean;
+  }): Promise<void> {
+    if (!this.nodeVerified) throw new Error('Loom Node signature is not verified. Refusing to send credentials.');
+    this.setBusy(true, 'Registering Loom identity…');
+    try {
+      const username = input.username.trim().toLowerCase();
+      const deviceName = (input.deviceName?.trim() || defaultDeviceName()).slice(0, 100);
+      const result = await this.api.register({ username, displayName: input.displayName.trim(), password: input.password, deviceName, identity: input.material.identity });
+      if (result.requestId && !result.accessToken) {
+        // Approval policy: identity is NOT registered on the Node until operator approves.
+        this.approvalRequest = { requestId: String(result.requestId), username, status: 'pending' };
+        this.phase = 'approval_pending';
+        // Keep the derived identity only in module memory via closure callback in UI.
+        this.setBusy(false);
+        this.emit();
+        return;
+      }
+      const identity = deriveIdentityFromEntropy(input.material.entropy);
+      if (!result.accessToken || !result.refreshToken || !result.deviceId) throw new Error('Invalid registration response from Node');
+      await this.activateSession({
+        accountId: String(result.accountId), deviceId: String(result.deviceId), username,
+        address: String(result.address || `@${username}:${this.localDomain()}`), identityEntropy: identity.entropy,
+        accessToken: String(result.accessToken), refreshToken: String(result.refreshToken),
+        expiresInSeconds: Number(result.accessTokenExpiresInSeconds || 900), deviceName, remember: input.remember,
+      });
+    } finally {
+      this.setBusy(false);
+    }
+  }
+
+  async checkRegistrationStatus(): Promise<string> {
+    if (!this.approvalRequest) return 'unknown';
+    const status = await this.api.registrationStatus(this.approvalRequest.requestId);
+    this.approvalRequest = { ...this.approvalRequest, status: status.status, reason: status.reason };
+    this.emit();
+    return status.status;
+  }
+
+  backToAuth(message?: string): void {
+    this.stopRuntime();
+    this.phase = 'auth';
+    this.approvalRequest = null;
+    if (message !== undefined) this.error = message || null;
+    this.emit();
+  }
+
+  async loginWithRecovery(input: { username: string; password: string; mnemonic: string; remember: boolean }): Promise<void> {
+    if (!this.nodeVerified) throw new Error('Loom Node signature is not verified. Refusing to send credentials.');
+    const identity = identityFromMnemonic(input.mnemonic);
+    this.setBusy(true, 'Signing in and publishing device keys…');
+    try {
+      const deviceName = defaultDeviceName();
+      const login = await this.api.login({ username: input.username, password: input.password, deviceName });
+      if (login.identityId !== identity.identity.identityId) {
+        throw new Error('This recovery phrase belongs to a different Loom identity than this account. Nothing was overwritten.');
+      }
+      await this.activateSession({
+        accountId: login.accountId, deviceId: login.deviceId, username: login.username,
+        address: login.address, identityEntropy: identity.entropy, accessToken: login.accessToken,
+        refreshToken: login.refreshToken, expiresInSeconds: login.accessTokenExpiresInSeconds,
+        deviceName, remember: input.remember,
+      });
+    } finally {
+      this.setBusy(false);
+    }
+  }
+
+  async loginWithDeviceLink(input: { username: string; password: string; qrPayload: string; remember: boolean }): Promise<void> {
+    if (!this.nodeVerified) throw new Error('Loom Node signature is not verified. Refusing to send credentials.');
+    const qr = parseDeviceLinkQr(input.qrPayload);
+    const localDomain = this.localDomain().toLowerCase();
+    const endpointHost = this.serverInfo ? new URL(this.serverInfo.endpoint).host.toLowerCase() : window.location.host.toLowerCase();
+    if (qr.homeNode !== localDomain && qr.homeNode !== endpointHost) {
+      throw new Error(`This link QR belongs to ${qr.homeNode}, not this Home Node (${localDomain}).`);
+    }
+    this.setBusy(true, 'Linking this browser to your Loom identity…');
+    try {
+      const login = await this.api.login({ username: input.username, password: input.password, deviceName: defaultDeviceName() });
+      const redemption = await this.api.redeemDeviceLink(login.accessToken, qr.linkId, qr.token);
+      if (redemption.identityId !== login.identityId) throw new Error('Linked identity does not match the signed-in account');
+      const pkg = await openDeviceLinkPackage({
+        envelope: redemption.payload, linkId: qr.linkId, encryptionSecret: qr.encryptionSecret,
+        expectedIdentityId: login.identityId, sourceDeviceId: redemption.sourceDeviceId,
+      });
+      const identity = deriveIdentityFromEntropy(pkg.recoveryEntropy);
+      if (identity.identity.identityId !== login.identityId) throw new Error('Transferred recovery key does not match account identity');
+      await this.activateSession({
+        accountId: login.accountId, deviceId: login.deviceId, username: login.username,
+        address: login.address, identityEntropy: identity.entropy, accessToken: login.accessToken,
+        refreshToken: login.refreshToken, expiresInSeconds: login.accessTokenExpiresInSeconds,
+        deviceName: defaultDeviceName(), remember: input.remember,
+        historicalDevices: { [redemption.sourceDeviceId]: toBase64(pkg.sourceAgreementSecret) },
+      });
+      try { await this.api.completeDeviceLink(qr.linkId); } catch { /* link already active and usable */ }
+    } finally {
+      this.setBusy(false);
+    }
+  }
+
+  private async activateSession(input: {
+    accountId: string; deviceId: string; username: string; address: string; identityEntropy: Uint8Array;
+    accessToken: string; refreshToken: string; expiresInSeconds: number; deviceName: string; remember: boolean;
+    historicalDevices?: Record<string, string>;
+  }): Promise<void> {
+    const identity = deriveIdentityFromEntropy(input.identityEntropy);
+    const device = createDeviceKeyMaterial();
+    const bundle = createDeviceBundle({
+      identityEntropy: identity.entropy, identityId: identity.identity.identityId,
+      deviceId: input.deviceId, deviceName: input.deviceName, device,
+    });
+    await this.api.publishDeviceBundle(bundle, input.accessToken, input.deviceId, device.signingSeed);
+
+    const vault: StoredVault = {
+      accountId: input.accountId, deviceId: input.deviceId, username: input.username.toLowerCase(),
+      address: input.address, homeNode: this.localDomain(), identityId: identity.identity.identityId,
+      identityEntropy: toBase64(identity.entropy), signingSeed: toBase64(device.signingSeed),
+      agreementSecret: toBase64(device.agreementSecret), bundle,
+      accessToken: input.accessToken, refreshToken: input.refreshToken,
+      accessTokenExpiresAtMs: Date.now() + input.expiresInSeconds * 1000,
+      historicalDevices: input.historicalDevices,
+    };
+    this.rememberSession = input.remember;
+    await this.store.clearEvents(input.accountId).catch(() => {});
+    await this.store.kvDelete(`cursor:${input.accountId}`).catch(() => {});
+    if (input.remember) await this.store.setVault(vault);
+    else await this.store.clearVault();
+    await this.openVault(vault, input.remember, true);
+  }
+
+  private async openVault(vault: StoredVault, remember: boolean, resetRuntime = false): Promise<void> {
+    this.stopRuntime();
+    this.vault = vault;
+    this.rememberSession = remember;
+    this.closed = false;
+    const historical = Object.entries(vault.historicalDevices ?? {}).map(([deviceId, secret]) => ({ deviceId, agreementSecret: fromBase64(secret) }));
+    this.historicalKeys = historical;
+
+    this.api.setAuth({
+      accountId: vault.accountId, deviceId: vault.deviceId, accessToken: vault.accessToken, refreshToken: vault.refreshToken,
+      accessTokenExpiresAtMs: vault.accessTokenExpiresAtMs, signingSeed: fromBase64(vault.signingSeed),
+      onTokensUpdated: async (tokens) => {
+        if (this.vault) Object.assign(this.vault, tokens);
+        if (this.rememberSession && this.vault) await this.store.setVault(this.vault);
+      },
+    });
+
+    this.resetInMemoryState();
+    this.contacts = (await this.store.kvGet<StoredContact[]>(`contacts:${vault.accountId}`)) ?? [];
+    this.pins = (await this.store.kvGet<Record<string, { identityId: string; publicKey: string }>>(`pins:${vault.accountId}`)) ?? {};
+    const cachedBundles = (await this.store.kvGet<DeviceBundle[]>(`bundles:${vault.accountId}`)) ?? [];
+    for (const b of cachedBundles) this.bundleCache.set(b.deviceId, b);
+    this.outbox = (await this.store.kvGet<OutboxItem[]>(`outbox:${vault.accountId}`)) ?? [];
+    this.outboxCount = this.outbox.filter((item) => !item.permanentError).length;
+    const names = (await this.store.kvGet<Record<string, string>>(`names:${vault.accountId}`)) ?? {};
+    this.peerNames = new Map(Object.entries(names));
+    for (const contact of this.contacts) this.peerNames.set(contact.address.toLowerCase(), contact.displayName);
+    this.cursor = await this.store.kvGet<string>(`cursor:${vault.accountId}`);
+
+    this.phase = 'ready';
+    this.syncStatus = 'syncing';
+    this.emit();
+
+    // Rebuild plaintext views in memory from stored ciphertext events only.
+    const stored = await this.store.getEvents(vault.accountId);
+    for (const event of stored) await this.applyStoredEvent(event);
+    this.emit();
+
+    try { this.selfProfile = await this.api.getProfile(); } catch { this.selfProfile = null; }
+    await this.syncNow();
+    void this.loadOwnDevices(true);
+    await this.flushOutbox();
+    this.connectRealtime();
+    this.presenceTimer = setInterval(() => {
+      if (this.activeConversationId && (typeof document === 'undefined' || document.visibilityState !== 'hidden')) void this.refreshPresence(this.activeConversationId);
+    }, 30_000);
+    this.typingCleanupTimer = setInterval(() => {
+      const now = Date.now();
+      for (const [convId, fold] of this.folds) {
+        for (const [sender, at] of fold.typing) if (now - at > 6_000) fold.typing.delete(sender);
+      }
+      this.emit();
+    }, 3_000);
+  }
+
+  private historicalKeys: Array<{ deviceId: string; agreementSecret: Uint8Array }> = [];
+
+  private resetInMemoryState(): void {
+    this.baseMessages = new Map();
+    this.folds = new Map();
+    this.deliveryByClient.clear();
+    this.processedEventIds.clear();
+    this.lastEventOrder = 0;
+  }
+
+  private async persistVaultTokens(tokens: { accessToken: string; refreshToken: string; accessTokenExpiresAtMs: number }): Promise<void> {
+    if (!this.vault) return;
+    Object.assign(this.vault, tokens);
+    if (this.rememberSession) await this.store.setVault(this.vault);
+  }
+
+  async logout(wipeLocalData = true): Promise<void> {
+    const accountId = this.vault?.accountId;
+    this.stopRuntime();
+    this.api.setAuth(null);
+    this.vault = null;
+    this.selfProfile = null;
+    this.contacts = [];
+    this.conversations = [];
+    this.activeConversationId = null;
+    this.outbox = [];
+    this.outboxCount = 0;
+    this.resetInMemoryState();
+    if (wipeLocalData) {
+      await this.store.clearVault();
+      if (accountId) {
+        await this.store.clearEvents(accountId);
+        await this.store.kvDelete(`outbox:${accountId}`);
+        await this.store.kvDelete(`cursor:${accountId}`);
+      }
+    }
+    this.phase = 'auth';
+    await this.refreshPublicServerInfo().catch(() => {});
+    this.emit();
+  }
+
+  private stopRuntime(): void {
+    this.closed = true;
+    this.syncAgain = false;
+    if (this.ws) { try { this.ws.close(1000, 'session closed'); } catch { /* ignore */ } this.ws = null; }
+    this.wsOpen = false;
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    if (this.presenceTimer) clearInterval(this.presenceTimer);
+    if (this.typingCleanupTimer) clearInterval(this.typingCleanupTimer);
+    this.reconnectTimer = this.presenceTimer = this.typingCleanupTimer = null;
+  }
+
+  async resyncHistory(): Promise<void> {
+    if (!this.vault) return;
+    this.setBusy(true, 'Re-downloading and decrypting encrypted history…');
+    try {
+      this.baseMessages.clear();
+      this.folds.clear();
+      this.processedEventIds.clear();
+      this.deliveryByClient.clear();
+      this.lastEventOrder = 0;
+      this.cursor = null;
+      await this.store.clearEvents(this.vault.accountId);
+      await this.store.kvSet(`cursor:${this.vault.accountId}`, '');
+      await this.syncNow();
+      this.setNotice('History resynced from your Loom Node');
+    } finally {
+      this.setBusy(false);
+    }
+  }
+
+  async syncNow(): Promise<void> {
+    if (!this.vault || this.closed || this.phase !== 'ready') return;
+    if (this.syncPromise) {
+      this.syncAgain = true;
+      return this.syncPromise;
+    }
+    const promise = this.runSyncLoop();
+    this.syncPromise = promise;
+    try { await promise; } finally { if (this.syncPromise === promise) this.syncPromise = null; }
+  }
+
+  private async runSyncLoop(): Promise<void> {
+    this.syncStatus = 'syncing';
+    this.emit();
+    let pages = 0;
+    try {
+      do {
+        this.syncAgain = false;
+        let hasMore = false;
+        do {
+          const page = await this.api.sync(this.cursor, 200);
+          hasMore = page.hasMore;
+          const stored: StoredSyncEvent[] = page.events.map((ev) => ({
+            accountId: this.vault!.accountId, order: ev.order, eventId: ev.eventId, kind: ev.kind, payload: ev.payload,
+          }));
+          await this.store.putEvents(this.vault!.accountId, stored);
+          for (const item of stored) {
+            if (item.order <= this.lastEventOrder || this.processedEventIds.has(item.eventId)) continue;
+            await this.applyStoredEvent(item);
+          }
+          this.cursor = page.nextCursor || null;
+          if (this.vault) await this.store.kvSet(`cursor:${this.vault.accountId}`, this.cursor ?? '');
+          if (++pages > 100) break; // Bound single foreground pass; schedule another if still behind.
+        } while (hasMore && pages <= 100);
+        if (pages > 100) this.syncAgain = true;
+      } while (this.syncAgain && !this.closed);
+
+      const list = await this.api.listConversations();
+      this.conversations = list;
+      void this.resolveConversationNames();
+      this.scheduleOutboxFlush();
+      this.syncStatus = this.wsOpen ? 'realtime' : 'idle';
+      this.emit();
+      if (pages > 100) setTimeout(() => void this.syncNow(), 100);
+    } catch (err) {
+      this.syncStatus = this.wsOpen ? 'realtime' : 'offline';
+      if (err instanceof LoomApiError && err.status === 401) {
+        this.setError('Session expired and could not be refreshed. Your encrypted local cache is unchanged; please sign in again.');
+      }
+      this.emit();
+    }
+  }
+
+  private async applyStoredEvent(event: StoredSyncEvent): Promise<void> {
+    if (event.order <= this.lastEventOrder || this.processedEventIds.has(event.eventId)) return;
+    this.processedEventIds.add(event.eventId);
+    if (this.processedEventIds.size > 50_000) {
+      const first = this.processedEventIds.values().next().value as string | undefined;
+      if (first) this.processedEventIds.delete(first);
+    }
+    if (event.kind === 'message.created') await this.applyIncomingMessage(event.payload, event.order);
+    else if (event.kind === 'message.delivered' || event.kind === 'message.read') {
+      const clientId = String(event.payload.clientId ?? '');
+      const target = this.findMessageByClientId(String(event.payload.conversationId ?? ''), clientId);
+      if (target) {
+        const next = event.kind === 'message.read' ? 'read' : target.delivery === 'read' ? 'read' : 'delivered';
+        this.deliveryByClient.set(clientId, next);
+        target.delivery = next;
+      }
+    }
+    if (event.order > this.lastEventOrder) this.lastEventOrder = event.order;
+  }
+
+  private findMessageByClientId(conversationId: string, clientId: string): VisibleMessage | undefined {
+    if (conversationId) return this.baseMessages.get(conversationId)?.get(clientId);
+    for (const map of this.baseMessages.values()) { const found = map.get(clientId); if (found) return found; }
+    return undefined;
+  }
+
+  private conversationKind(conversationId: string, protocolVersion?: string): 'self' | 'direct' | 'group' {
+    if (protocolVersion === SELF_PROTOCOL) return 'self';
+    const found = this.conversations.find((c) => c.id === conversationId);
+    if (found?.kind === 'self' || found?.kind === 'group') return found.kind;
+    return 'direct';
+  }
+
+  private async applyIncomingMessage(payload: SyncEventPayload, eventOrder: number): Promise<void> {
+    const conversationId = String(payload.conversationId ?? '');
+    const clientId = String(payload.clientId ?? '');
+    const senderAddress = String(payload.senderAddress ?? '');
+    const id = String(payload.id ?? clientId);
+    if (!conversationId || !clientId || !payload.ciphertext || !payload.protocolVersion) return;
+
+    const own = this.vault != null && senderAddress.toLowerCase() === this.vault.address.toLowerCase();
+    this.foldFor(conversationId).typing.delete(senderAddress.toLowerCase());
+    const base: VisibleMessage = {
+      id, clientId, conversationId, senderAddress,
+      serverOrder: Number(payload.serverOrder ?? 0),
+      sortTime: Date.parse(String(payload.createdAt ?? '')) || eventOrder,
+      createdAt: String(payload.createdAt ?? new Date().toISOString()),
+      type: String(payload.type ?? 'text'), replyToMessageId: payload.replyToMessageId ?? null,
+      content: { text: '' }, rawText: '', readable: true, outgoing: own,
+      delivery: this.deliveryByClient.get(clientId) ?? (own ? 'sent' : 'delivered'),
+      reactions: [], ownReaction: null, edited: false,
+    } as VisibleMessage & { rawText: string };
+
+    try {
+      const kind = this.conversationKind(conversationId, payload.protocolVersion);
+      let plaintext: string;
+      if (kind === 'self' && payload.protocolVersion === SELF_PROTOCOL) {
+        plaintext = await decryptSelfEnvelope({
+          entropy: fromBase64(this.vault!.identityEntropy), identityId: this.vault!.identityId,
+          conversationId, envelope: payload.ciphertext,
+        });
+      } else if (payload.protocolVersion === DIRECT_PROTOCOL) {
+        const header = inspectDirectEnvelope(payload.ciphertext);
+        const senderBundle = await this.findSenderBundle(senderAddress, header.senderIdentityId, header.senderDeviceId);
+        if (!senderBundle) throw new Error('Sender device key unavailable');
+        const opened = await decryptDirectEnvelope({
+          envelope: payload.ciphertext, expectedSenderAddress: senderAddress, expectedReplyToMessageId: payload.replyToMessageId ?? null,
+          localIdentityId: this.vault!.identityId, localDeviceId: this.vault!.deviceId,
+          agreementSecret: fromBase64(this.vault!.agreementSecret), historicalDevices: this.historicalKeys,
+          senderSigningPublicKeyBase64: senderBundle.signingPublicKey,
+        });
+        plaintext = opened.text;
+      } else {
+        throw new Error('Unsupported protocol version');
+      }
+      base.content = decodeMessageContent(plaintext);
+      base.readable = true;
+    } catch (err) {
+      base.content = { text: 'Unable to decrypt on this device' };
+      base.readable = false;
+      base.error = errorText(err);
+    }
+
+    if (base.type === 'system' || base.content.control) {
+      const control = base.content.control;
+      if (control && base.readable) this.applyControl(conversationId, senderAddress, control, eventOrder);
+      return;
+    }
+    if (!this.baseMessages.has(conversationId)) this.baseMessages.set(conversationId, new Map());
+    this.baseMessages.get(conversationId)!.set(clientId, base);
+
+    if (!own) {
+      this.ackedClients.add(clientId);
+      if (!this.pendingAck) this.pendingAck = [];
+      this.pendingAck.push(clientId);
+      this.scheduleAckFlush();
+    }
+  }
+
+  private pendingAck: string[] | null = null;
+  private ackTimer: ReturnType<typeof setTimeout> | null = null;
+
+  private scheduleAckFlush(): void {
+    if (this.ackTimer) return;
+    this.ackTimer = setTimeout(() => {
+      this.ackTimer = null;
+      const ids = (this.pendingAck ?? []).splice(0, 50);
+      if (!ids.length) return;
+      this.api.acknowledgeReceived(ids).catch(() => {});
+      if ((this.pendingAck?.length ?? 0) > 0) this.scheduleAckFlush();
+    }, 400);
+  }
+
+  private applyControl(conversationId: string, senderAddress: string, control: Record<string, unknown>, order: number): void {
+    const op = control.op;
+    if (op === 'typing') {
+      this.foldFor(conversationId).typing.set(senderAddress.toLowerCase(), Date.now());
+      this.emit();
+      return;
+    }
+    const target = control.target;
+    if (typeof target !== 'string' || !target) return;
+    const fold = this.foldFor(conversationId);
+    if (op === 'react' && typeof control.emoji === 'string' && control.emoji.length <= 24 && !/[\s<>]/.test(control.emoji)) {
+      let map = fold.reactions.get(target);
+      if (!map) fold.reactions.set(target, map = new Map());
+      const prev = map.get(senderAddress.toLowerCase());
+      if (!prev || order >= prev.order) map.set(senderAddress.toLowerCase(), { emoji: control.emoji, order });
+    } else if (op === 'edit' && typeof control.text === 'string' && control.text.trim() && control.text.length <= 32_000) {
+      const prev = fold.edits.get(target);
+      if (!prev || order >= prev.order) fold.edits.set(target, { text: control.text.trim(), senderAddress: senderAddress.toLowerCase(), order });
+    } else if (op === 'delete') {
+      const prev = fold.deletes.get(target);
+      if (!prev || order >= prev.order) fold.deletes.set(target, { senderAddress: senderAddress.toLowerCase(), order });
+    }
+    this.emit();
+  }
+
+  private foldFor(conversationId: string): FoldState {
+    let fold = this.folds.get(conversationId);
+    if (!fold) this.folds.set(conversationId, fold = EMPTY_FOLD());
+    return fold;
+  }
+
+  private async findSenderBundle(senderAddress: string, senderIdentityId: string, senderDeviceId: string): Promise<DeviceBundle | null> {
+    if (senderIdentityId === this.vault?.identityId) {
+      const own = await this.loadOwnDevices(false);
+      const match = own.find((d) => d.deviceId === senderDeviceId);
+      if (match) return match;
+    }
+    const cached = this.bundleCache.get(senderDeviceId);
+    if (cached && cached.identityId === senderIdentityId) return cached;
+    try {
+      const peer = await this.resolvePeer(senderAddress, true);
+      return peer.devices.find((d) => d.deviceId === senderDeviceId) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  async loadOwnDevices(force = false): Promise<DeviceBundle[]> {
+    if (!this.vault) return [];
+    if (!force && this.ownDevicesCache && Date.now() - this.ownDevicesFetchedAt < 120_000) return this.ownDevicesCache;
+    const result = await this.api.listIdentityDevices(this.vault.identityId);
+    for (const bundle of result.devices) verifyDeviceBundle(bundle, this.vault.identityId, this.ownIdentityPublicKey());
+    this.ownDevicesCache = result.devices;
+    this.ownDevicesFetchedAt = Date.now();
+    for (const b of result.devices) this.bundleCache.set(b.deviceId, b);
+    await this.persistBundleCache();
+    return result.devices;
+  }
+
+  private ownIdentityPublicKey(): string {
+    // Bundle's identitySignature was verified against this identity at creation; public key derived from entropy.
+    return toBase64(deriveIdentityFromEntropy(fromBase64(this.vault!.identityEntropy)).publicKey);
+  }
+
+  async resolvePeer(addressInput: string, force = false): Promise<ResolvedPeer> {
+    const address = normalizeLoomAddress(addressInput, this.localDomain());
+    const key = address.toLowerCase();
+    const cached = this.peerCache.get(key);
+    if (!force && cached && cached.expiresAt > Date.now()) return cached.value;
+    const resolved = await this.api.resolveUser(address);
+    const pin = this.pins[key];
+    if (pin && (pin.identityId !== resolved.identityId || pin.publicKey !== resolved.identityPublicKey)) {
+      throw new Error(`Security warning: Loom identity key for ${resolved.address} changed. Sending is blocked until you verify this contact.`);
+    }
+    if (!pin) {
+      this.pins[key] = { identityId: resolved.identityId, publicKey: resolved.identityPublicKey };
+      if (this.vault) await this.store.kvSet(`pins:${this.vault.accountId}`, this.pins);
+    }
+    this.peerCache.set(key, { value: resolved, expiresAt: Date.now() + 120_000 });
+    this.peerNames.set(key, resolved.displayName);
+    if (this.vault) await this.store.kvSet(`names:${this.vault.accountId}`, Object.fromEntries(this.peerNames));
+    for (const b of resolved.devices) this.bundleCache.set(b.deviceId, b);
+    await this.persistBundleCache();
+    return resolved;
+  }
+
+  private async persistBundleCache(): Promise<void> {
+    if (!this.vault) return;
+    const all = [...this.bundleCache.values()].slice(-512);
+    await this.store.kvSet(`bundles:${this.vault.accountId}`, all);
+  }
+
+  private async resolveConversationNames(): Promise<void> {
+    const missing = this.conversations
+      .filter((c) => c.kind === 'direct' && c.peerAddress && !this.peerNames.has(c.peerAddress.toLowerCase()) && !this.contacts.some((ct) => ct.address.toLowerCase() === c.peerAddress!.toLowerCase()))
+      .slice(0, 12);
+    await Promise.all(missing.map(async (c) => {
+      try { await this.resolvePeer(c.peerAddress!); } catch { /* keep address label */ }
+    }));
+    if (missing.length) this.emit();
+  }
+
+  // --- Outbox, encryption and sending ---------------------------------------
+
+  private async buildEnvelope(conversationId: string, plaintext: string, replyToMessageId?: string | null): Promise<{ ciphertext: string; protocolVersion: string }> {
+    if (!this.vault) throw new Error('Not signed in');
+    const kind = this.conversationKind(conversationId);
+    if (kind === 'group') throw new Error('MLS group encryption is not yet available in Loom Web.');
+    if (kind === 'self') {
+      return { ciphertext: await encryptSelfEnvelope({ entropy: fromBase64(this.vault.identityEntropy), identityId: this.vault.identityId, conversationId, plaintext }), protocolVersion: SELF_PROTOCOL };
+    }
+    const conversation = this.conversations.find((c) => c.id === conversationId);
+    const peerAddress = conversation?.peerAddress ?? this.peerAddressForConversation(conversationId);
+    if (!peerAddress) throw new Error('Conversation peer address is unavailable');
+    const peer = await this.resolvePeer(peerAddress);
+    if (!peer.devices.length) throw new Error('Recipient has no active Loom devices');
+    const own = await this.loadOwnDevices(false);
+    const ciphertext = await encryptDirectEnvelope({
+      plaintext, senderAddress: this.vault.address, senderIdentityId: this.vault.identityId, senderDeviceId: this.vault.deviceId,
+      senderSigningSeed: fromBase64(this.vault.signingSeed), recipientDevices: [...peer.devices, ...own],
+      replyToMessageId: replyToMessageId ?? null,
+    });
+    return { ciphertext, protocolVersion: DIRECT_PROTOCOL };
+  }
+
+  private peerAddressForConversation(conversationId: string): string | null {
+    const base = this.baseMessages.get(conversationId);
+    if (base) {
+      for (const m of base.values()) {
+        if (m.senderAddress.toLowerCase() !== this.vault?.address.toLowerCase()) return m.senderAddress;
+      }
+    }
+    return null;
+  }
+
+  private async enqueue(conversationId: string, plaintext: string, type: 'text' | 'system', replyToMessageId: string | null, previewDoc: MessageContentDocument): Promise<string> {
+    if (!this.vault) throw new Error('Not signed in');
+    if (type !== 'system' && !plaintext.trim()) throw new Error('Message cannot be empty');
+    if (this.conversationKind(conversationId) === 'group') throw new Error('MLS group messaging is not yet supported in Loom Web.');
+    const clientId = `c-${Date.now()}-${toBase64Url(randomBytes(12))}`;
+    const { ciphertext, protocolVersion } = await this.buildEnvelope(conversationId, plaintext, replyToMessageId);
+    const item: OutboxItem = {
+      conversationId, clientId, type, ciphertext, protocolVersion, replyToMessageId,
+      metadata: {}, queuedAt: Date.now(), attempts: 0,
+    };
+    this.outbox.push(item);
+    this.pendingContent.set(clientId, previewDoc);
+    this.deliveryByClient.set(clientId, 'queued');
+    this.outboxCount = this.outbox.filter((entry) => !entry.permanentError).length;
+    await this.store.kvSet(`outbox:${this.vault.accountId}`, this.outbox);
+    this.emit();
+    void this.flushOutbox();
+    return clientId;
+  }
+
+  async sendText(conversationId: string, text: string, reply?: VisibleMessage | null): Promise<void> {
+    const trimmed = text.trim();
+    if (!trimmed || trimmed.length > 32_000) throw new Error('Message must be 1–32,000 characters');
+    const quote = reply ? { clientId: reply.clientId, text: messagePreview(reply.content, reply.readable).slice(0, 1024), sender: reply.senderAddress } : undefined;
+    const doc: MessageContentDocument = quote ? { text: trimmed, reply: quote } : { text: trimmed };
+    const plaintext = quote ? encodeMessageContent(doc) : trimmed;
+    const replyId = reply && !reply.id.startsWith('local:') ? reply.id : null;
+    await this.enqueue(conversationId, plaintext, 'text', replyId, doc);
+  }
+
+  async sendFile(conversationId: string, file: File, caption: string, reply?: VisibleMessage | null, onProgress?: (fraction: number) => void): Promise<void> {
+    if (!this.serverInfo) throw new Error('Server info unavailable');
+    const maxMedia = Math.min(128 * 1024 * 1024, this.serverInfo.limits.maxMediaBytes || 32 * 1024 * 1024);
+    if (file.size < 1 || file.size > maxMedia) throw new Error(`File size must be between 1 byte and ${(maxMedia / 1048576).toFixed(1)} MiB`);
+    const mime = file.type || '';
+    const kind = mime.startsWith('image/') ? 'image' : mime.startsWith('video/') ? 'video' : mime.startsWith('audio/') ? 'audio' : 'file';
+    const dimensions = kind === 'image' ? await imageDimensions(file).catch(() => ({})) : {};
+    const encrypted = await encryptMediaBytes(new Uint8Array(await file.arrayBuffer()));
+    const receipt = await this.api.uploadEncryptedAttachment({
+      encryptedBytes: encrypted.bytes, conversationId, contentType: mime || 'application/octet-stream', onProgress,
+    });
+    const media: Record<string, unknown> = {
+      kind,
+      url: `${this.runtimeOrigin()}/api/v1/attachments/${receipt.attachmentId}`,
+      key: encrypted.key,
+      bytes: file.size,
+      ...dimensions,
+      ...(kind === 'file' || kind === 'audio' ? { name: file.name.slice(0, 200) } : {}),
+      ...((kind === 'image' && ['image/gif', 'image/webp', 'image/png', 'image/jpeg'].includes(mime)) ? { mime } : {}),
+    };
+    const quote = reply ? { clientId: reply.clientId, text: messagePreview(reply.content, reply.readable).slice(0, 1024), sender: reply.senderAddress } : undefined;
+    const doc: MessageContentDocument = { text: caption.trim(), ...(quote ? { reply: quote } : {}), attachment: media };
+    await this.enqueue(conversationId, encodeMessageContent(doc), 'text', reply && !reply.id.startsWith('local:') ? reply.id : null, doc);
+  }
+
+  async sendLocation(conversationId: string, lat: number, lon: number): Promise<void> {
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) throw new Error('Invalid location coordinates');
+    const doc: MessageContentDocument = { text: '', location: { lat, lon } };
+    await this.enqueue(conversationId, encodeMessageContent(doc), 'text', null, doc);
+  }
+
+  async sendControl(conversationId: string, control: Record<string, unknown>): Promise<void> {
+    const doc: MessageContentDocument = { text: '', control };
+    await this.enqueue(conversationId, encodeMessageContent(doc), 'system', null, doc);
+  }
+
+  async reactToMessage(message: VisibleMessage, emoji: string): Promise<void> {
+    const current = message.ownReaction;
+    const next = current === emoji ? '' : emoji;
+    this.applyControlOptimistic(message.conversationId, controlReact(message.clientId, next));
+    await this.sendControl(message.conversationId, controlReact(message.clientId, next));
+  }
+
+  private applyControlOptimistic(conversationId: string, control: Record<string, unknown>): void {
+    if (this.vault) this.applyControl(conversationId, this.vault.address, control, Date.now());
+  }
+
+  async editMessage(message: VisibleMessage, newText: string): Promise<void> {
+    if (!message.outgoing) throw new Error('Only your own messages can be edited');
+    const text = newText.trim();
+    if (!text || text.length > 32_000) throw new Error('Edited text must be 1–32,000 characters');
+    this.applyControlOptimistic(message.conversationId, { op: 'edit', target: message.clientId, text });
+    await this.sendControl(message.conversationId, { op: 'edit', target: message.clientId, text });
+  }
+
+  async deleteMessage(message: VisibleMessage): Promise<void> {
+    if (!message.outgoing) throw new Error('Only your own messages can be deleted for everyone');
+    this.applyControlOptimistic(message.conversationId, { op: 'delete', target: message.clientId });
+    await this.sendControl(message.conversationId, { op: 'delete', target: message.clientId });
+  }
+
+  async sendTyping(conversationId: string): Promise<void> {
+    if (this.conversationKind(conversationId) !== 'direct') return;
+    const last = this.lastTypingSent.get(conversationId) ?? 0;
+    if (Date.now() - last < 3_500) return;
+    this.lastTypingSent.set(conversationId, Date.now());
+    try { await this.sendControl(conversationId, { op: 'typing' }); } catch { /* ephemeral */ }
+  }
+
+  async retryOutboxItem(clientId: string): Promise<void> {
+    const item = this.outbox.find((entry) => entry.clientId === clientId);
+    if (item) { item.permanentError = false; item.attempts = 0; item.lastError = undefined; await this.persistOutbox(); }
+    await this.flushOutbox();
+  }
+
+  async discardOutboxItem(clientId: string): Promise<void> {
+    this.outbox = this.outbox.filter((entry) => entry.clientId !== clientId);
+    await this.persistOutbox();
+    this.emit();
+  }
+
+  private scheduleOutboxFlush(): void {
+    if (this.outbox.some((item) => !item.permanentError)) void this.flushOutbox();
+  }
+
+  async flushOutbox(): Promise<void> {
+    if (this.outboxPromise) return this.outboxPromise;
+    const run = this.runOutboxLoop();
+    this.outboxPromise = run;
+    try { await run; } finally { if (this.outboxPromise === run) this.outboxPromise = null; }
+  }
+
+  private async runOutboxLoop(): Promise<void> {
+    for (let i = 0; i < this.outbox.length; i++) {
+      const item = this.outbox[i];
+      if (item.permanentError || !this.vault) continue;
+      item.attempts += 1;
+      this.deliveryByClient.set(item.clientId, 'sending');
+      this.emit();
+      try {
+        const receipt = await this.api.sendOpaqueMessage({
+          conversationId: item.conversationId, clientId: item.clientId, type: item.type,
+          ciphertext: item.ciphertext, protocolVersion: item.protocolVersion,
+          replyToMessageId: item.replyToMessageId, metadata: item.metadata ?? {},
+        });
+        this.deliveryByClient.set(item.clientId, 'sent');
+        this.outbox.splice(i, 1);
+        i -= 1;
+        await this.persistOutbox();
+        if (receipt.serverOrder) {
+          // Server emits message.created to the sender too; sync will attach full record.
+        }
+      } catch (err) {
+        item.lastError = errorText(err);
+        const status = err instanceof LoomApiError ? err.status : 0;
+        if (status >= 400 && status < 500 && status !== 429) item.permanentError = true;
+        this.deliveryByClient.set(item.clientId, item.permanentError ? 'failed' : 'queued');
+        await this.persistOutbox();
+        if (item.permanentError) continue;
+        break; // Preserve FIFO order while offline; reconnect/timer retries later.
+      }
+    }
+    this.outboxCount = this.outbox.filter((item) => !item.permanentError).length;
+    this.emit();
+    if (this.outbox.length) setTimeout(() => { void this.syncNow(); }, 600);
+  }
+
+  private async persistOutbox(): Promise<void> {
+    if (!this.vault) return;
+    this.outboxCount = this.outbox.filter((item) => !item.permanentError).length;
+    await this.store.kvSet(`outbox:${this.vault.accountId}`, this.outbox);
+  }
+
+  // --- Views and conversation actions ----------------------------------------
+
+  visibleMessages(conversationId: string | null): VisibleMessage[] {
+    if (!conversationId) return [];
+    const base = this.baseMessages.get(conversationId);
+    const fold = this.foldFor(conversationId);
+    const out: VisibleMessage[] = [];
+    if (base) {
+      for (const msg of base.values()) {
+        const del = fold.deletes.get(msg.clientId);
+        if (del && del.senderAddress.toLowerCase() === msg.senderAddress.toLowerCase()) continue;
+        const edit = fold.edits.get(msg.clientId);
+        let content = msg.content;
+        let edited = false;
+        if (edit && edit.senderAddress.toLowerCase() === msg.senderAddress.toLowerCase()) {
+          content = { ...content, text: edit.text };
+          edited = true;
+        }
+        const reactions: ReactionSummary[] = [];
+        const reactionMap = fold.reactions.get(msg.clientId);
+        if (reactionMap) {
+          const counts = new Map<string, { count: number; own: boolean }>();
+          for (const [reactor, entry] of reactionMap) {
+            if (!entry.emoji) continue;
+            const current = counts.get(entry.emoji) ?? { count: 0, own: false };
+            current.count += 1;
+            if (reactor.toLowerCase() === this.vault?.address.toLowerCase()) current.own = true;
+            counts.set(entry.emoji, current);
+          }
+          for (const [emoji, info] of counts) reactions.push({ emoji, ...info });
+        }
+        const ownReaction = reactionMap?.get(this.vault?.address.toLowerCase() ?? '')?.emoji || null;
+        out.push({ ...msg, content, reactions, ownReaction, edited, delivery: this.deliveryByClient.get(msg.clientId) ?? msg.delivery });
+      }
+    }
+    const knownIds = new Set(out.map((m) => m.clientId));
+    for (const item of this.outbox) {
+      if (item.conversationId !== conversationId || item.type === 'system' || knownIds.has(item.clientId)) continue;
+      out.push({
+        id: `local:${item.clientId}`, clientId: item.clientId, conversationId, senderAddress: this.vault?.address ?? '',
+        serverOrder: 0, sortTime: item.queuedAt, createdAt: new Date(item.queuedAt).toISOString(), type: 'text',
+        replyToMessageId: item.replyToMessageId, content: this.pendingContent.get(item.clientId) ?? { text: 'Queued encrypted message' },
+        readable: true, outgoing: true, delivery: this.deliveryByClient.get(item.clientId) ?? 'queued',
+        reactions: [], ownReaction: null, edited: false, pending: true, error: item.lastError,
+      });
+    }
+    out.sort((a, b) => (a.serverOrder || Number.MAX_SAFE_INTEGER) - (b.serverOrder || Number.MAX_SAFE_INTEGER) || a.sortTime - b.sortTime);
+    return out;
+  }
+
+  chatList(search = '', filter: 'all' | 'unread' = 'all'): ChatListItem[] {
+    const items: ChatListItem[] = [];
+    for (const conv of this.conversations) {
+      const kind: ChatListItem['kind'] = conv.kind === 'self' ? 'self' : conv.kind === 'group' ? 'group' : 'direct';
+      const peerKey = conv.peerAddress?.toLowerCase() ?? '';
+      const contact = this.contacts.find((c) => c.address.toLowerCase() === peerKey);
+      const title = kind === 'self' ? 'Saved Messages' : contact?.displayName || (kind === 'direct' ? this.peerNames.get(peerKey) : null) || conv.title || (kind === 'group' ? `Group ${conv.id.slice(0, 8)}` : conv.peerAddress || conv.id);
+      const visible = this.visibleMessages(conv.id);
+      const last = visible[visible.length - 1];
+      const fold = this.folds.get(conv.id);
+      let typingName = false;
+      if (fold) {
+        for (const at of fold.typing.values()) if (Date.now() - at < 6_000) typingName = true;
+      }
+      const preview = typingName ? 'typing…' : last ? messagePreview(last.content, last.readable) : kind === 'group' ? 'MLS encrypted group' : '';
+      const updatedAt = last ? last.sortTime : conv.updatedOrder ? conv.updatedOrder * 1000 : 0;
+      if (search.trim()) {
+        const q = search.trim().toLowerCase();
+        if (!title.toLowerCase().includes(q) && !preview.toLowerCase().includes(q) && !(conv.peerAddress ?? '').toLowerCase().includes(q)) continue;
+      }
+      if (filter === 'unread' && conv.unreadCount < 1) continue;
+      items.push({
+        id: conv.id, kind, title, peerAddress: conv.peerAddress, unreadCount: conv.unreadCount,
+        isMuted: conv.isMuted, isPinned: conv.isPinned, updatedAt,
+        preview, outgoing: last?.outgoing ?? false, lastDelivery: last?.delivery,
+        online: Boolean(peerKey && this.presenceForConversation(conv.id)?.online),
+        avatarColor: avatarPaletteIndex(kind === 'self' ? 'self' : peerKey || conv.id),
+        avatarPng: contact ? null : this.avatarPngForAddress(peerKey),
+      });
+    }
+    items.sort((a, b) => Number(b.isPinned) - Number(a.isPinned) || b.updatedAt - a.updatedAt);
+    return items;
+  }
+
+  private avatarPngForAddress(key: string): string | null {
+    return null; // Avatar blobs fetched lazily in peer panel; keep chat list allocation free.
+  }
+
+  private presenceByAddress = new Map<string, PresenceInfo>();
+  presenceForConversation(conversationId: string): PresenceInfo | null {
+    const conv = this.conversations.find((c) => c.id === conversationId);
+    if (!conv?.peerAddress) return null;
+    return this.presenceByAddress.get(conv.peerAddress.toLowerCase()) ?? null;
+  }
+
+  displayNameForAddress(address: string): string {
+    const key = address.toLowerCase();
+    if (key === this.vault?.address.toLowerCase()) return this.selfProfile?.displayName || this.vault?.address || address;
+    return this.contacts.find((c) => c.address.toLowerCase() === key)?.displayName || this.peerNames.get(key) || address;
+  }
+
+  peerFingerprintForConversation(conversationId: string): string | null {
+    const conv = this.conversations.find((c) => c.id === conversationId);
+    const key = conv?.peerAddress?.toLowerCase();
+    if (!key) return null;
+    return this.contacts.find((c) => c.address.toLowerCase() === key)?.fingerprint || null;
+  }
+
+  isTypingIn(conversationId: string): boolean {
+    const fold = this.folds.get(conversationId);
+    if (!fold) return false;
+    for (const at of fold.typing.values()) if (Date.now() - at < 6_000) return true;
+    return false;
+  }
+
+  async selectConversation(conversationId: string | null): Promise<void> {
+    this.activeConversationId = conversationId;
+    this.emit();
+    if (!conversationId) return;
+    const visible = this.visibleMessages(conversationId);
+    const maxOrder = visible.reduce((max, m) => Math.max(max, m.serverOrder), 0);
+    const conv = this.conversations.find((c) => c.id === conversationId);
+    if (conv && conv.kind !== 'group' && maxOrder > 0) {
+      try { await this.api.markRead(conversationId, maxOrder); conv.unreadCount = 0; } catch { /* sync later */ }
+    }
+    if (conv && conv.kind === 'group') {
+      if (!this.groupDetails[conv.id]) {
+        try { this.groupDetails[conv.id] = await this.api.getGroup(conv.id) as GroupDetail; } catch { /* keep header fallback */ }
+      }
+    }
+    await this.refreshPresence(conversationId);
+    this.emit();
+  }
+
+  async refreshPresence(conversationId: string): Promise<void> {
+    const conv = this.conversations.find((c) => c.id === conversationId);
+    if (!conv || conv.kind !== 'direct') return;
+    try {
+      const p = await this.api.getPresence(conversationId);
+      this.presence[conversationId] = { online: p.online, lastSeenAt: p.lastSeenAt };
+      if (conv.peerAddress) this.presenceByAddress.set(conv.peerAddress.toLowerCase(), this.presence[conversationId]);
+      this.emit();
+    } catch { /* offline */ }
+  }
+
+  async addContact(addressInput: string, openChat = true): Promise<StoredContact> {
+    if (!this.vault) throw new Error('Not signed in');
+    const address = normalizeLoomAddress(addressInput, this.localDomain());
+    const peer = await this.resolvePeer(address, true);
+    if (address.toLowerCase() === this.vault.address.toLowerCase()) throw new Error('Use Saved Messages for your own account');
+    const existing = this.contacts.find((c) => c.address.toLowerCase() === address.toLowerCase());
+    const contact: StoredContact = {
+      address: peer.address, displayName: peer.displayName || address, identityId: peer.identityId,
+      publicKey: peer.identityPublicKey, fingerprint: peer.identityFingerprint, addedAt: existing?.addedAt ?? Date.now(),
+    };
+    if (existing) this.contacts = this.contacts.map((c) => c.address.toLowerCase() === address.toLowerCase() ? contact : c);
+    else this.contacts = [...this.contacts, contact].sort((a, b) => a.displayName.localeCompare(b.displayName));
+    await this.store.kvSet(`contacts:${this.vault.accountId}`, this.contacts);
+    this.peerNames.set(address.toLowerCase(), contact.displayName);
+    await this.store.kvSet(`names:${this.vault.accountId}`, Object.fromEntries(this.peerNames));
+    if (openChat) await this.openChatWith(address);
+    this.emit();
+    return contact;
+  }
+
+  async removeContact(address: string): Promise<void> {
+    if (!this.vault) return;
+    this.contacts = this.contacts.filter((c) => c.address.toLowerCase() !== address.toLowerCase());
+    await this.store.kvSet(`contacts:${this.vault.accountId}`, this.contacts);
+    this.emit();
+  }
+
+  async openChatWith(addressInput: string): Promise<string> {
+    if (!this.vault) throw new Error('Not signed in');
+    const address = normalizeLoomAddress(addressInput, this.localDomain());
+    if (address.toLowerCase() === this.vault.address.toLowerCase()) {
+      const self = this.conversations.find((c) => c.kind === 'self');
+      if (self) { await this.selectConversation(self.id); return self.id; }
+    }
+    const existing = this.conversations.find((c) => c.kind === 'direct' && c.peerAddress?.toLowerCase() === address.toLowerCase());
+    if (existing) { await this.selectConversation(existing.id); return existing.id; }
+    const created = await this.api.createDirectConversation(address);
+    const conv: ConversationRecord = {
+      id: created.conversationId, kind: 'direct', title: null, peerAddress: created.peerAddress,
+      updatedOrder: 0, unreadCount: 0, isMuted: false, isPinned: false,
+    };
+    if (!this.conversations.some((c) => c.id === conv.id)) this.conversations.unshift(conv);
+    await this.selectConversation(conv.id);
+    return conv.id;
+  }
+
+  async openSavedMessages(): Promise<void> {
+    let self = this.conversations.find((c) => c.kind === 'self');
+    if (!self) {
+      const list = await this.api.listConversations();
+      this.conversations = list;
+      self = list.find((c) => c.kind === 'self');
+    }
+    if (self) await this.selectConversation(self.id);
+    else this.setNotice('Saved Messages conversation is not available on this server');
+  }
+
+  async updateDisplayName(displayName: string): Promise<void> {
+    const trimmed = displayName.trim();
+    if (!trimmed || trimmed.length > 80) throw new Error('Display name must be 1–80 characters');
+    const avatar = this.selfProfile?.avatar ?? { png: null, color: 0 };
+    this.selfProfile = await this.api.updateProfile({ displayName: trimmed, avatar });
+    this.setNotice('Profile updated on Loom Node');
+    this.emit();
+  }
+
+  async listDevices(): Promise<DeviceBundle[]> {
+    if (!this.vault) return [];
+    return (await this.api.listIdentityDevices(this.vault.identityId)).devices;
+  }
+
+  async revokeDevice(deviceId: string): Promise<void> {
+    if (deviceId === this.vault?.deviceId) throw new Error('Cannot revoke the current browser device from here. Use Log out instead.');
+    await this.api.revokeDevice(deviceId);
+    this.ownDevicesCache = null;
+    this.setNotice('Device access revoked on this Node');
+    this.emit();
+  }
+
+  async createLinkInvitation(): Promise<{ qrText: string; qrDataUrl: string; expiresAt: string }> {
+    if (!this.vault) throw new Error('Not signed in');
+    const ids = createDeviceLinkIds();
+    const payload = await sealDeviceLinkPackage({
+      linkId: ids.linkId, encryptionSecret: ids.encryptionSecret, identityId: this.vault.identityId, sourceDeviceId: this.vault.deviceId,
+      recoveryEntropy: fromBase64(this.vault.identityEntropy), sourceAgreementSecret: fromBase64(this.vault.agreementSecret),
+    });
+    const invitation = await this.api.createDeviceLinkInvitation({ linkId: ids.linkId, tokenHash: await deviceLinkTokenHash(ids.token), payload });
+    const qrText = formatDeviceLinkQr({ homeNode: this.localDomain(), linkId: ids.linkId, token: ids.token, encryptionSecret: ids.encryptionSecret });
+    const QRCode = (await import('qrcode')).default;
+    const qrDataUrl = await QRCode.toDataURL(qrText, { width: 280, margin: 2, color: { dark: '#101814', light: '#ffffff' } });
+    return { qrText, qrDataUrl, expiresAt: invitation.expiresAt };
+  }
+
+  recoveryWords(): string {
+    if (!this.vault) throw new Error('Not signed in');
+    return mnemonicForEntropy(fromBase64(this.vault.identityEntropy));
+  }
+
+  identityFingerprint(): string {
+    if (!this.vault) return '';
+    return deriveIdentityFromEntropy(fromBase64(this.vault.identityEntropy)).identity.fingerprint;
+  }
+
+  // --- Realtime ---------------------------------------------------------------
+
+  connectRealtime(): void {
+    if (!this.vault || this.closed) return;
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = null;
+    this.openSocket();
+  }
+
+  private async openSocket(): Promise<void> {
+    if (!this.vault || this.closed) return;
+    try {
+      const { ticket } = await this.api.mintRealtimeTicket();
+      if (this.closed || !this.vault) return;
+      const endpoint = this.runtimeOrigin();
+      const wsUrl = new URL('/realtime/v1', endpoint);
+      wsUrl.protocol = wsUrl.protocol === 'https:' ? 'wss:' : 'ws:';
+      wsUrl.searchParams.set('stream', 'messages');
+      wsUrl.searchParams.set('ticket', ticket);
+      const ws = new WebSocket(wsUrl.toString());
+      this.ws = ws;
+      this.syncStatus = 'reconnecting';
+      this.emit();
+      ws.onopen = () => {
+        if (this.ws !== ws) return;
+        this.wsOpen = true;
+        this.reconnectAttempt = 0;
+        this.syncStatus = 'realtime';
+        this.emit();
+        void this.syncNow();
+      };
+      let messageScheduled = false;
+      ws.onmessage = () => {
+        if (messageScheduled) return;
+        messageScheduled = true;
+        setTimeout(() => { messageScheduled = false; void this.syncNow(); }, 60);
+      };
+      const onEnd = () => {
+        if (this.ws !== ws) return;
+        this.ws = null;
+        this.wsOpen = false;
+        if (!this.closed) {
+          this.syncStatus = 'reconnecting';
+          this.scheduleReconnect();
+        }
+        this.emit();
+      };
+      ws.onclose = onEnd;
+      ws.onerror = () => { try { ws.close(); } catch { /* ignore */ } };
+    } catch {
+      this.scheduleReconnect();
+    }
+  }
+
+  private scheduleReconnect(): void {
+    if (this.reconnectTimer || this.closed) return;
+    const delays = [1500, 3000, 6000, 12_000, 30_000];
+    const delay = delays[Math.min(this.reconnectAttempt, delays.length - 1)];
+    this.reconnectAttempt += 1;
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      if (!this.closed) { void this.syncNow(); this.openSocket(); }
+    }, delay);
+  }
+}
+
+function controlReact(target: string, emoji: string): Record<string, unknown> {
+  return { op: 'react', target, emoji };
+}
+
+async function imageDimensions(file: File): Promise<Partial<{ width: number; height: number }>> {
+  if (typeof createImageBitmap !== 'undefined') {
+    const bitmap = await createImageBitmap(file);
+    const result = { width: bitmap.width, height: bitmap.height };
+    bitmap.close();
+    return result;
+  }
+  return {};
+}
+
+function defaultDeviceName(): string {
+  if (typeof navigator === 'undefined') return 'Loom Web Browser';
+  return /Firefox/.test(navigator.userAgent) ? 'Loom Web · Firefox' : /Edg/.test(navigator.userAgent) ? 'Loom Web · Edge' : /Chrome|Chromium/.test(navigator.userAgent) ? 'Loom Web · Chromium' : 'Loom Web Browser';
+}
+
+function validateAccountFields(username: string, displayName: string, password: string): void {
+  const normalized = username.trim().toLowerCase();
+  if (!/^[a-z0-9_][a-z0-9_.-]{2,31}$/.test(normalized)) throw new Error('Username must be 3–32 characters: lowercase letters, digits, _, . or -');
+  if (!displayName.trim() || displayName.trim().length > 80) throw new Error('Display name must be 1–80 characters');
+  if (password.length < 12 || password.length > 256) throw new Error('Password must be at least 12 characters');
+}
+
+export function errorText(error: unknown): string {
+  const code = error instanceof Error ? error.message : String(error);
+  const map: Record<string, string> = {
+    invalid_credentials: 'Incorrect username or password.',
+    username_taken: 'That username is already taken on this Loom Node.',
+    identity_already_registered: 'This Loom identity is already registered on this Node. Sign in instead.',
+    registration_closed: 'Registration is closed by the server operator.',
+    invalid_refresh_token: 'Session expired. Please sign in again.',
+    device_key_bundle_required: 'This session has no published device keys. Use recovery words or device-link QR to sign in.',
+    invalid_device_request_signature: 'Device request signature was rejected. Sign out and sign in again.',
+    user_not_found: 'No Loom user with that address was found.',
+    device_link_not_found: 'Device-link invitation was not found or was already used.',
+    device_link_expired: 'Device-link QR expired (valid for 5 minutes). Generate a new one on the other device.',
+    device_link_token_mismatch: 'Device-link code was incorrect.',
+    prekey_unavailable: 'Recipient keys are unavailable.',
+  };
+  return map[code] ?? code;
+}
+

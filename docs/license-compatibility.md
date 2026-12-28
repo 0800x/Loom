@@ -29,3 +29,21 @@ Primary references:
 Vendored Android audio/record/video forks retain their LICENSE files and upstream
 provenance. Compare their actual source history when assessing rename provenance;
 this generated inventory cannot prove authorship of every historical line.
+
+## Loom Web client UI port (`services/loom_server/web`)
+
+Loom Web's UI/UX layer (layout geometry tokens, motion easing, icon font `icons.woff2`
+and 482-codepoint glyph map, chat pattern SVG and bundled Roboto font files/stylesheet)
+is derived from `https://github.com/Ajaxy/telegram-tt` at commit
+`205684bc643666f9b8897a705d88a4b00aa69532`, whose `package.json` declares
+`GPL-3.0-or-later` (author Alexander Zinchuk and contributors). Roboto font files
+themselves carry the Apache License 2.0 (GPLv3-compatible per the policy above).
+
+Because `GPL-3.0-or-later` permits distribution and modification under `GPL-3.0` terms,
+combining these UI portions with Loom's `GPL-3.0-only` server and Loom-authored client
+code is license-compatible. Upstream UI/icon portions retain their copyright and
+`GPL-3.0-or-later` notices and are **not** relicensed; Loom's original code remains
+`GPL-3.0-only`; the combined client is conveyed under `GPL-3.0-only`. No Telegram MTProto
+code, GramJS source or Telegram trademarks are included. Full details and preserved
+verbatim texts are in `services/loom_server/web/UPSTREAM-NOTICE.md`,
+`third_party/telegram-tt-notice/` and `third_party/roboto-font-notice/`.

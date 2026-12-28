@@ -136,6 +136,13 @@ void main() {
               find.descendant(of: leave, matching: find.byType(IconButton)),
             );
             expect(actions, ['leave']);
+            await tester.tap(
+              find.descendant(
+                of: find.byKey(const ValueKey('group-call-end')),
+                matching: find.byType(IconButton),
+              ),
+            );
+            expect(actions, ['leave', 'end']);
             await tester.pumpWidget(const SizedBox());
             camera.dispose();
             permission.dispose();

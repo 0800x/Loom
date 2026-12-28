@@ -29,9 +29,11 @@ with tempfile.TemporaryDirectory(prefix='loom-bundle-') as temp:
     shutil.copy2(server / 'package-lock.json', folder)
     for part in ('src', 'deploy', 'scripts'):
         shutil.copytree(server / part, folder / part, ignore=shutil.ignore_patterns('.env', '*.log', 'node_modules'))
+    if (server / 'web').is_dir():
+        shutil.copytree(server / 'web', folder / 'web', ignore=shutil.ignore_patterns('node_modules', '.env*', 'test-results', 'playwright-report', '*.log'))
     (folder / 'bin').mkdir()
     shutil.copy2(manager, folder / 'bin' / ('loom-node-manager' + suffix))
-    for legal in ('LICENSE', 'COPYRIGHT'): shutil.copy2(root / legal, folder)
+    for legal in ('LICENSE', 'COPYRIGHT', 'THIRD_PARTY_NOTICES.md'): shutil.copy2(root / legal, folder)
     build_info = {
         'commit': release.git('rev-parse', 'HEAD'),
         'version': release.version()['version'],

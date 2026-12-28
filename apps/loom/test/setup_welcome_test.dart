@@ -90,7 +90,7 @@ void main() {
         expect(
           find.descendant(
             of: find.byType(LoomEnvelope),
-            matching: find.byType(LoomBrandMark),
+            matching: find.byKey(const ValueKey('loom-still-mark')),
           ),
           findsOneWidget,
         );

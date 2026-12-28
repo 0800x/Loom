@@ -124,7 +124,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(height: MediaQuery.sizeOf(context).height < 680 ? 4 : 32),
-          const Center(child: LoomEnvelope(size: 100)),
+          const Center(child: LoomEnvelope(size: 100, bare: true)),
           const SizedBox(height: 16),
           Text(
             'Loom',

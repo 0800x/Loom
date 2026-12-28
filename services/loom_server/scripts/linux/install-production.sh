@@ -611,6 +611,10 @@ copy_bundle() {
   install -m 0644 "$SOURCE_ROOT/package-lock.json" "$INSTALL_DIR/package-lock.json"
   rm -rf "$INSTALL_DIR/src"
   cp -a "$SOURCE_ROOT/src" "$INSTALL_DIR/src"
+  if [[ -d "$SOURCE_ROOT/web" ]]; then
+    mkdir -p "$INSTALL_DIR/web"
+    (cd "$SOURCE_ROOT" && tar --exclude='./web/node_modules' --exclude='./web/dist' -cf - web) | tar -xf - -C "$INSTALL_DIR"
+  fi
   install -m 0644 "$SOURCE_ROOT/deploy/Dockerfile.storage" "$INSTALL_DIR/deploy/Dockerfile.storage"
   install -m 0644 "$SOURCE_ROOT/deploy/Dockerfile" "$INSTALL_DIR/deploy/Dockerfile"
   install -m 0644 "$SOURCE_ROOT/deploy/docker-compose.production.yml" "$INSTALL_DIR/deploy/docker-compose.production.yml"
@@ -660,6 +664,7 @@ write_env() {
   admin="$(random_secret 48)"
   s3_access="loom_$(random_secret 12)"
   s3_secret="$(random_secret 36)"
+  local web_enabled="${LOOM_WEB_ENABLED:-false}"
   umask 077
   cat >"$env_path" <<ENV_FILE
 LOOM_MODE=production
@@ -674,6 +679,7 @@ LOOM_OPERATOR_NAME=$OPERATOR_NAME
 LOOM_NETWORK_JURISDICTION=$JURISDICTION
 LOOM_REGISTRATION_POLICY=$REGISTRATION
 LOOM_FEDERATION_MODE=$FEDERATION
+LOOM_WEB_ENABLED=$web_enabled
 LOOM_ADMIN_TOKEN=$admin
 POSTGRES_PASSWORD=$pg
 LOOM_DATABASE_URL=postgres://loom:$pg@postgres:5432/loom
@@ -713,6 +719,9 @@ configure_existing_env() {
   set_env_value "$EXISTING_ENV" LOOM_PROXY_MODE "$PROXY_MODE"
   if [[ -z "$(read_env_value "$EXISTING_ENV" LOOM_HOST_PORT)" ]]; then
     set_env_value "$EXISTING_ENV" LOOM_HOST_PORT "7483"
+  fi
+  if [[ -z "$(read_env_value "$EXISTING_ENV" LOOM_WEB_ENABLED)" ]]; then
+    set_env_value "$EXISTING_ENV" LOOM_WEB_ENABLED "${LOOM_WEB_ENABLED:-false}"
   fi
 }
 

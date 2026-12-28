@@ -12,7 +12,7 @@ permissions:
 env:
   FLUTTER_VERSION: '3.47.0'
   XCODE_VERSION: '26.3'
-  LOOM_VERSION: '0.7.8'
+  LOOM_VERSION: '0.7.9'
 jobs:
   preflight:
     runs-on: ubuntu-24.04
@@ -267,19 +267,25 @@ jobs:
           if (-not $compiler) { throw 'Installer compiler not found' }
           & $compiler.FullName "/DReleaseVersion=$env:LOOM_VERSION" release/windows-installer.iss
           if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed' }
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        if: matrix.platform == 'windows'
-        with:
-          node-version: '24'
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
         if: matrix.platform == 'windows'
         with:
           go-version: '1.27.2'
           cache: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        if: matrix.platform == 'windows'
+        with:
+          node-version: '24.15.0'
       - name: Install and probe standalone Windows Node
         if: matrix.platform == 'windows'
         shell: pwsh
         run: |
+          Push-Location services/loom_server/web
+          npm ci --ignore-scripts --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw 'Web dependency install failed' }
+          npm run build
+          if ($LASTEXITCODE -ne 0) { throw 'Web build failed' }
+          Pop-Location
           python scripts/easy-node/bundle.py
           if ($LASTEXITCODE -ne 0) { throw 'Server bundle failed' }
           $compiler = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup *\ISCC.exe" | Sort-Object FullName -Descending | Select-Object -First 1
@@ -353,16 +359,20 @@ jobs:
         with:
           go-version: '1.27.2'
           cache-dependency-path: tools/loom_node_manager/go.sum
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.15.0'
+      - name: Build Loom Web client for prebuilt server bundles
+        working-directory: services/loom_server/web
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
       - name: Build and package read-only-source server bundle
         env:
           GOOS: ${{ matrix.os }}
           GOARCH: ${{ matrix.arch }}
           CGO_ENABLED: '0'
         run: python scripts/package-node.py '${{ matrix.os }}' '${{ matrix.arch }}'
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        if: matrix.os == 'linux'
-        with:
-          node-version: '24'
       - name: Bundle and probe Linux Home Node
         if: matrix.os == 'linux'
         env:

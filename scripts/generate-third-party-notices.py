@@ -68,6 +68,9 @@ if fallback_path.exists():
     if not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest()!=p.stem:raise ValueError('Invalid notice digest: '+str(p))
     e['texts'].append(t)
 if not args.from_inventory:add('vendored','hpke-rs-libcrux','0.7.0+loom-metadata','MPL-2.0',ROOT/'third_party/hpke-rs-libcrux','third_party/hpke-rs-libcrux/LOOM-PATCH.md')
+if not args.from_inventory:
+ add('asset','telegram-tt-ui-assets','205684bc643666f9b8897a705d88a4b00aa69532','GPL-3.0-or-later',ROOT/'third_party/telegram-tt-notice','https://github.com/Ajaxy/telegram-tt')
+ add('asset','roboto-font','bundled with telegram-tt 13.0.8','Apache-2.0',ROOT/'third_party/roboto-font-notice','https://github.com/googlefonts/roboto')
 if not args.from_inventory:add('vendored','hax-lib-macros','0.3.7+loom-diagnostics','Apache-2.0',ROOT/'third_party/hax-lib-macros','third_party/hax-lib-macros/LOOM-PATCH.md')
 items=sorted(entries.values(),key=lambda e:(e['ecosystem'],e['name'],e['version']))
 (ROOT/'third_party/dependency-inventory.json').write_text(json.dumps(items,indent=2,ensure_ascii=False)+'\n')

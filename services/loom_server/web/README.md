@@ -1,0 +1,88 @@
+# Loom Web client
+
+A self-hosted Loom Messenger web client served by Loom Node at `/web/` (opt-in via
+`LOOM_WEB_ENABLED=true`). Its three-column messenger UI/UX, message geometry, motion,
+icon font and wallpaper are derived from Telegram Web (`Ajaxy/telegram-tt`), while all
+network traffic, identity, encryption and storage speak **exclusively to Loom Node**.
+See [UPSTREAM-NOTICE.md](./UPSTREAM-NOTICE.md) for provenance and licensing.
+
+## Why it lives here
+
+Loom's Node server lives at `services/loom_server` (not `server/`), so the complete web
+client source is colocated at `services/loom_server/web/` inside that package's build,
+Docker and packaging boundaries.
+
+## Stack
+
+- React 19, TypeScript 5.9 (strict), Vite 6 (`base: '/web/'`), Sass.
+- `@noble/curves`, `@noble/hashes`, `@scure/bip39` for Ed25519, X25519, SHA-256 and BIP39;
+  WebCrypto for AES-256-GCM and HKDF.
+- No MTProto/GramJS libraries and no Telegram API keys.
+
+## Development
+
+Prerequisite: Node `>=22.16.0` (Loom Node requirement; built and tested on Node 24.15.0).
+
+```bash
+# 1. Start a local Loom Node on 127.0.0.1:7483 (config path in LOOM_CONFIG)
+cd services/loom_server
+npm install --ignore-scripts
+LOOM_CONFIG=/tmp/loom-node.json LOOM_WEB_ENABLED=true npm start
+
+# 2. In another terminal, run the web dev server (proxies /api, /.well-known, /tiles and /realtime WS)
+cd services/loom_server/web
+npm ci --ignore-scripts
+npm run dev        # http://127.0.0.1:5174/web/ (set LOOM_DEV_SERVER_URL to override target Node)
+```
+
+## Build and serve in production
+
+```bash
+cd services/loom_server/web
+npm ci --ignore-scripts
+npm run build      # tsc --noEmit + vite build + .gz precompression into web/dist
+```
+
+Serve from the Loom Node process (same origin, same HTTPS certificate, WebSocket path
+`/realtime/v1`):
+
+- Docker production image: `web-build` stage builds `/web/dist` into `/app/web/dist`.
+  Set `LOOM_WEB_ENABLED=true` in `deploy/.env` (or compose environment) and recreate
+  `loom-node`. Bundled Caddy and host Nginx already forward `/web/`, `/api/` and
+  `/realtime/v1` (with `Upgrade`) to `loom-node:7483` / `127.0.0.1:7483`.
+- Standalone/prebuilt Node bundles: `web/dist` is included by `scripts/package-node.py`
+  and `scripts/easy-node/bundle.py` when built in CI (`LOOM_WEB_DIST_DIR` or default
+  sibling `web/dist` lookup).
+- Disabled by default: with `LOOM_WEB_ENABLED=false` (default), `/web` returns `404`
+  and adds no timers, background workers or memory overhead beyond static route checks.
+
+## Tests
+
+```bash
+# Unit vectors + live Node integration tests (real LoomNodeServer + E2EE sessions)
+npx vitest run
+
+# Browser end-to-end tests against a real LoomNodeServer on port 19483
+# Requires Chromium (set PLAYWRIGHT_CHROMIUM_PATH if not /usr/bin/chromium)
+LOOM_SCREENSHOT_DIR=/tmp/loom-web-screenshots npm run test:e2e
+
+# Independent cross-language crypto proof (TypeScript -> Python cryptography)
+python3 scripts/verify-cross-language.py
+```
+
+## Security model notes
+
+- Identity = 32-byte recovery entropy = BIP39 24-word mnemonic = Ed25519 seed.
+- Every authenticated HTTP request is signed with `Loom-Device-Request-v1` using the
+  device's Ed25519 signing key (per-request timestamp, nonce, body hash, credential hash).
+- Direct messages use `Loom-Direct-v1` sealed boxes (`X25519` + HKDF-SHA256 salt
+  `Loom-Relay-Seal-v1` + AES-256-GCM) with outer Ed25519 signatures, sorted device fanout,
+  participant binding and AAD binding to sender/recipient device IDs.
+- Browser `WebSocket` cannot attach custom headers, so the client mints a **30-second,
+  single-use** ticket via signed `POST /api/v1/realtime/tickets` and connects to
+  `/realtime/v1?stream=messages&ticket=...` (origin-checked on upgrade). Frames trigger
+  debounced authoritative `/api/v1/sync` catch-up.
+- Private keys are stored base64-encoded in IndexedDB **only** when "Remember keys on
+  this browser" is checked; otherwise kept in memory for the tab lifetime. Decrypted
+  message plaintext is never written to IndexedDB (only raw server ciphertext events
+  and the encrypted outbox are persisted).

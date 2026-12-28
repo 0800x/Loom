@@ -1,0 +1,70 @@
+{
+  "generator": "Python cryptography package (independent of TypeScript code)",
+  "alice": {
+    "entropy": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "signSeed": "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8=",
+    "agreeSeed": "QEFCQ0RFRkdISUpLTE1OT1BRUlNUVVZXWFlaW1xdXl8=",
+    "identityId": "chn:Vkdap1RjR0wChd9dvyvKtz2mUTWIOem3dIGy6rEHcIw",
+    "publicKey": "A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=",
+    "fingerprint": "5647 5AA7 5463 474C 0285 DF5D BF2B CAB7 3DA6 5135 8839 E9B7 7481 B2EA B107 708C",
+    "signingPublicKey": "Kay64UG8yvCyLhqU000LxzYeUm0L/hLIl5S8kyKWbdc=",
+    "bundle": {
+      "bundleVersion": 1,
+      "identityId": "chn:Vkdap1RjR0wChd9dvyvKtz2mUTWIOem3dIGy6rEHcIw",
+      "deviceId": "dev_alice-phone",
+      "deviceName": "alice-phone",
+      "signingPublicKey": "Kay64UG8yvCyLhqU000LxzYeUm0L/hLIl5S8kyKWbdc=",
+      "agreementPublicKey": "eaYx7t4b+cmPEgMs3q3Q56B5OY/HhriMyEbsia+FpRo=",
+      "createdAt": "2026-09-04T00:00:00.123456Z",
+      "capabilities": [
+        "agreement-x25519",
+        "signing-ed25519"
+      ],
+      "fingerprint": "2684 A501 1E6D 0EEB 74DC A803 AC56 9085 C14A 4ABE A317 BA2F 68AB A70E FD4F 8872",
+      "deviceSignature": "0oGTxUB6JLoXRF/0kaLIIi7n3I6Rk4nNnHhNwF1P7zqWWxMWPV+IJxVqHqpicGLZbfGZHolDuWmyBb9Nd5vaBA==",
+      "identitySignature": "osl4PK6kPLIYyh/jiZ8+mZda6ZupxXdPQJY+nc4IQVZazKAFtZ+PFzatya0wKDaIpRYWOSe+kv5m9Oh8mSdeCg=="
+    }
+  },
+  "bob": {
+    "entropy": "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8=",
+    "signSeed": "YGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn8=",
+    "agreeSeed": "gIGCg4SFhoeIiYqLjI2Oj5CRkpOUlZaXmJmam5ydnp8=",
+    "identityId": "chn:JPbtasv-EAnAMNfKVnwzykgwkRSYI2tVYabIKr7F3ig",
+    "publicKey": "Kay64UG8yvCyLhqU000LxzYeUm0L/hLIl5S8kyKWbdc=",
+    "fingerprint": "24F6 ED6A CBFE 1009 C030 D7CA 567C 33CA 4830 9114 9823 6B55 61A6 C82A BEC5 DE28",
+    "signingPublicKey": "F0VTtFbd38aQjsqxwQH+arIeK6oGF3lbfUOmNIKZP9U=",
+    "bundle": {
+      "bundleVersion": 1,
+      "identityId": "chn:JPbtasv-EAnAMNfKVnwzykgwkRSYI2tVYabIKr7F3ig",
+      "deviceId": "dev_bob-browser",
+      "deviceName": "bob-browser",
+      "signingPublicKey": "F0VTtFbd38aQjsqxwQH+arIeK6oGF3lbfUOmNIKZP9U=",
+      "agreementPublicKey": "ST6C/HRGSlkmiBdiPSBTxeuOLMSpiLT+4XnsawENUx0=",
+      "createdAt": "2026-09-04T00:00:00.123456Z",
+      "capabilities": [
+        "agreement-x25519",
+        "signing-ed25519"
+      ],
+      "fingerprint": "17E0 CA3E 502F 6AC0 929C EBF7 A548 ECA1 DE10 2620 8F10 BFE2 5593 D290 F926 F198",
+      "deviceSignature": "HiPGdE1gJBIadZAbEjJ067wIKVkkiO8fplyLyHIFfGcAmkhj52quSu/IxefOZ5FqAJG3iStW+BugZFQhuDMUDQ==",
+      "identitySignature": "oyn3bsrus9Q2KEiDqTI0GxrEQT5IyKx0Wqlsxp+00zF/7BiAX4Gq/cR91AvoOWn3FY7+80NGprkLgrx+yC4YCQ=="
+    }
+  },
+  "direct": {
+    "envelope": "{\"v\":1,\"protocol\":\"Loom-Direct-v1\",\"senderAddress\":\"@alice:loom.test\",\"senderIdentityId\":\"chn:Vkdap1RjR0wChd9dvyvKtz2mUTWIOem3dIGy6rEHcIw\",\"senderDeviceId\":\"dev_alice-phone\",\"conversationId\":\"Loom-Direct-Participants-v1|chn:JPbtasv-EAnAMNfKVnwzykgwkRSYI2tVYabIKr7F3ig|chn:Vkdap1RjR0wChd9dvyvKtz2mUTWIOem3dIGy6rEHcIw\",\"replyToMessageId\":\"msg_parent_1\",\"boxes\":[{\"identityId\":\"chn:JPbtasv-EAnAMNfKVnwzykgwkRSYI2tVYabIKr7F3ig\",\"deviceId\":\"dev_bob-browser\",\"sealed\":{\"version\":1,\"ephemeralPublicKey\":\"93/0sQeIv9ymLKC7Fg1CfPV2LYXytcrWgH7Jw/673gk=\",\"nonce\":\"FBQUFBQUFBQUFBQU\",\"ciphertext\":\"FlIDsdAi8SOLcU6YUngTnz63PVe9l823O9Lzc4BxrHqbHYbiAp/4MRAvSmll64orBxWbWevHwxqlNWOmb+3MbqY5WY3Q2y9uJ/sgLgOVtgNWsJyqzrWjLsDsLsAVdjMptJx1DErGopvHX/b/Mw3UZ2y8aXc=\",\"mac\":\"4qBzHWkEJWyNk6Kc7rhMxA==\"}},{\"identityId\":\"chn:Vkdap1RjR0wChd9dvyvKtz2mUTWIOem3dIGy6rEHcIw\",\"deviceId\":\"dev_alice-phone\",\"sealed\":{\"version\":1,\"ephemeralPublicKey\":\"c7LYt2qptTZgAyvI9di+46OuTjs6f9Sa3oH3NHo0qmg=\",\"nonce\":\"FRUVFRUVFRUVFRUV\",\"ciphertext\":\"HRGSfrWe4MIw5NSffXxJuVj5C3HBJjgq2AJO8BWG7NC+ir/Ij1eyEjkZR4Qy3sagY6YmiRA9vBQSMeKlc0oHdKkUnN7rQPtEk/x6VfuzO41kLVCgnpFDv2XhBvDMmA061BFXttDFKG6cskiOtf4PLjuykVA=\",\"mac\":\"a0b3+UPELXoNNEm35z4NRA==\"}}],\"signature\":\"GW6DejV4IE3taa2yUcjSrKXJCJxVXsvX4h0if03fLDUBpkn/TZRBHKTsOssP6rAbLEARObCvrwtbIuB80nkJDw==\"}",
+    "expectedText": "hello from independent Python Loom-Direct-v1 client",
+    "expectedReplyToMessageId": "msg_parent_1",
+    "expectedSenderAddress": "@alice:loom.test"
+  },
+  "self": {
+    "envelope": "{\"v\":1,\"nonce\":\"AAECAwQFBgcICQoL\",\"ciphertext\":\"1PI1H9x5lw6EGNqJYDDPao0ArIju8KroO8SAIYrAmKsacOs9\",\"mac\":\"iQ6Ks296OYorUKvD+i1oSg==\"}",
+    "identityId": "chn:JPbtasv-EAnAMNfKVnwzykgwkRSYI2tVYabIKr7F3ig",
+    "conversationId": "conv_self_test",
+    "expectedText": "Saved from independent Python client"
+  },
+  "deviceLink": {
+    "envelope": "{\"v\":2,\"protocol\":\"loom-device-link-v2\",\"nonce\":\"DA0ODxAREhMUFRYX\",\"ciphertext\":\"/jSC/OCo/MnTjQ/N9XAJaYYNezWXUzwYi7XG9Jld2Pq4guLpfAd3JlOnULVq1OnU66NlnOldr/QZnCkxYM1WfPhPcXV2NnvvDCu6otYxi0NmYAVh7Z9NxHHia1BgO6wDVHNUV5opjT1QtNfDcKwIaXg6yxtgvIs2I55YQf8nHDvzBe+p9t2GsA91Tt3ajQxn11YhEDj4IwINAVAfi/19QNk2eFIH2JDf4UpAPgGxW1zp0lb6FsmFXvy0EgAUlhjuP2W/I5gRL87451QpiqL7iVA2Jf+XPW8TiQglKgZn9iDdXJILlOi88oacCekG0hTuTk7bFzWksrdMt3Ky6ew4nRXt1cNeAofOX1KvqprROnA4s1B8g23Z8sk=\",\"mac\":\"EqnUmGxg7jC4x+DmGaa1oQ==\"}",
+    "qr": "loom-device-link:eyJ2IjoyLCJwcm90b2NvbCI6Imxvb20tZGV2aWNlLWxpbmstdjIiLCJob21lTm9kZSI6Imxvb20udGVzdCIsImxpbmtJZCI6ImRsX2ZpeGVkdmVjdG9yMTIzNDU2Nzg5MGFiY2RlZiIsInRva2VuIjoiQVFJREJBVUdCd2dKQ2dzTURRNFBFQkVTRXhRVkZoY1lHUm9iSEIwZUh5QSIsImVuY3J5cHRpb25TZWNyZXQiOiJ5TW5LeTh6TnpzX1EwZExUMU5YVzE5aloydHZjM2Q3ZjRPSGk0LVRsNXVjIn0",
+    "expectedSourceDeviceId": "dev_source_phone"
+  }
+}

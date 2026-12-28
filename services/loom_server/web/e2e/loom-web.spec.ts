@@ -1,0 +1,188 @@
+import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+const SHOTS = process.env.LOOM_SCREENSHOT_DIR || '/tmp/loom-web-screenshots';
+mkdirSync(SHOTS, { recursive: true });
+
+function monitorPage(page: Page, baseURL: string, label: string, errors: string[]) {
+  page.on('pageerror', (err) => errors.push(`${label} pageerror: ${err.message}`));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(`${label} console.error: ${msg.text()}`);
+  });
+  page.on('request', (req) => {
+    const origin = new URL(req.url()).origin;
+    if (origin !== baseURL) errors.push(`${label} external request (must talk only to Loom Node): ${req.url()}`);
+    if (/telegram|mtproto|gramjs/i.test(req.url())) errors.push(`${label} Telegram network dependency: ${req.url()}`);
+  });
+}
+
+async function registerThroughUi(page: Page, username: string, displayName: string, password: string): Promise<string> {
+  await page.goto('/web/');
+  await expect(page.getByRole('heading', { name: 'Sign in to Loom' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Create account' }).click();
+  await page.getByLabel('Username (lowercase, 3–32 characters)').fill(username);
+  await page.getByLabel('Display name', { exact: true }).fill(displayName);
+  await page.getByLabel('Password (at least 12 characters)').fill(password);
+  await page.getByLabel('Confirm password').fill(password);
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page.locator('.mnemonic-word')).toHaveCount(24);
+  const words = await page.locator('.mnemonic-word .word-text').allTextContents();
+  return words.join(' ');
+}
+
+async function confirmBackupAndCreate(page: Page) {
+  await page.getByText('I saved my recovery phrase in a safe place').click();
+  await page.getByRole('button', { name: /Create Loom account/ }).click();
+  await expect(page.locator('#LeftColumn .chat-list')).toBeVisible({ timeout: 45_000 });
+}
+
+async function openDirectChat(page: Page, peerUsername: string) {
+  await page.getByRole('button', { name: 'New message' }).last().click();
+  await expect(page.getByRole('heading', { name: 'New message or contact' })).toBeVisible();
+  await page.getByLabel('Username or @user:domain').fill(peerUsername);
+  await page.getByRole('button', { name: 'Add & message' }).click();
+  await expect(page.getByRole('heading', { name: 'New message or contact' })).toBeHidden({ timeout: 30_000 });
+  await expect(page.getByLabel('Message text')).toBeVisible();
+}
+
+test.describe.serial('Loom Web against a real Loom Node', () => {
+  let aliceMnemonic = '';
+  let bobMnemonic = '';
+
+  test('login screen renders Loom branding, Telegram Web styling, and zero Telegram network calls', async ({ page, baseURL }) => {
+    const errors: string[] = [];
+    monitorPage(page, baseURL!, 'auth', errors);
+    await page.goto('/web');
+    await expect(page).toHaveURL(/\/web\//);
+    await expect(page.getByRole('heading', { name: 'Sign in to Loom' })).toBeVisible();
+    await expect(page.getByText('Verified Loom Node signature')).toBeVisible();
+    await expect(page.locator('#logo')).toHaveAttribute('alt', 'Loom logo');
+    await page.screenshot({ path: join(SHOTS, '01-login-desktop.png') });
+    expect(errors).toEqual([]);
+  });
+
+  test('Alice and Bob register, exchange real E2EE messages, media and reactions across two browsers, and sync Saved Messages', async ({ browser, baseURL }) => {
+    const errors: string[] = [];
+    const ctxA: BrowserContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const ctxB: BrowserContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const a = await ctxA.newPage();
+    const b = await ctxB.newPage();
+    monitorPage(a, baseURL!, 'alice', errors);
+    monitorPage(b, baseURL!, 'bob', errors);
+
+    await a.goto('/web/');
+    await a.getByRole('tab', { name: 'Create account' }).click();
+    await a.getByLabel('Username (lowercase, 3–32 characters)').fill('alice_demo');
+    await a.getByLabel('Display name', { exact: true }).fill('Alice Morgan');
+    await a.getByLabel('Password (at least 12 characters)').fill('LoomDemoPassword!1');
+    await a.getByLabel('Confirm password').fill('LoomDemoPassword!1');
+    await a.getByRole('button', { name: 'Continue', exact: true }).click();
+    await expect(a.locator('.mnemonic-word')).toHaveCount(24);
+    aliceMnemonic = (await a.locator('.mnemonic-word .word-text').allTextContents()).join(' ');
+    const truncatedWords = await a.locator('.mnemonic-word .word-text').evaluateAll((els) =>
+      els.filter((el) => el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().right > (el.closest('.mnemonic-word')?.getBoundingClientRect().right ?? 0) + 1).length,
+    );
+    expect(truncatedWords).toBe(0);
+    expect(aliceMnemonic.split(' ').every((w) => w.length >= 3 && !w.includes('…'))).toBe(true);
+    await a.waitForTimeout(350);
+    await a.screenshot({ path: join(SHOTS, '02-recovery-backup.png') });
+    await confirmBackupAndCreate(a);
+
+    bobMnemonic = await registerThroughUi(b, 'bob_demo', 'Bob Rivera', 'LoomDemoPassword!2');
+    await confirmBackupAndCreate(b);
+
+    await openDirectChat(a, 'bob_demo');
+    await openDirectChat(b, 'alice_demo');
+
+    // Alice sends a direct message.
+    await a.getByLabel('Message text').fill('Hello Bob! This is real Loom-Direct-v1 encryption from a browser. 🌿');
+    await a.getByRole('button', { name: 'Send message' }).click();
+    await expect(a.locator('.bubble').filter({ hasText: 'real Loom-Direct-v1 encryption' })).toBeVisible({ timeout: 30_000 });
+    await expect(b.locator('.bubble').filter({ hasText: 'real Loom-Direct-v1 encryption' })).toBeVisible({ timeout: 30_000 });
+
+    // Bob replies and includes a link.
+    await b.getByLabel('Message text').fill('Received loud and clear Alice — cross-browser E2EE works ✓');
+    await b.getByLabel('Message text').press('Enter');
+    await expect(a.locator('.bubble').filter({ hasText: 'cross-browser E2EE works' })).toBeVisible({ timeout: 30_000 });
+
+    // Encrypted file upload & download.
+    const payload = 'Loom encrypted browser attachment payload\n';
+    await a.locator('input[type="file"]').first().setInputFiles({ name: 'loom-note.txt', mimeType: 'text/plain', buffer: Buffer.from(payload) });
+    await a.locator('.composer input[placeholder="Add a caption…"]').fill('Here is a file caption');
+    await a.locator('.composer').getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(b.locator('.file-name').filter({ hasText: 'loom-note.txt' })).toBeVisible({ timeout: 30_000 });
+
+    // Reaction from Bob to Alice's message propagates via system control envelope.
+    await b.locator('.bubble').filter({ hasText: 'real Loom-Direct-v1 encryption' }).first().click({ button: 'right' });
+    await b.getByRole('button', { name: 'React 👍' }).click();
+    await expect(a.locator('.reaction-chip').filter({ hasText: '👍' })).toBeVisible({ timeout: 30_000 });
+
+    // Saved Messages sync with entropy-derived key.
+    await a.getByRole('button', { name: 'Main menu' }).click();
+    await a.locator('.menu-popover.left-menu').getByRole('button', { name: 'Saved Messages' }).click();
+    await a.getByLabel('Message text').fill('My private Saved Messages note from Loom Web');
+    await a.getByRole('button', { name: 'Send message' }).click();
+    await expect(a.locator('.bubble').filter({ hasText: 'My private Saved Messages note' })).toBeVisible();
+
+    // Open Alice's conversation with Bob for hero screenshots.
+    await a.locator('.chat-row').filter({ hasText: 'Bob Rivera' }).first().click();
+    await expect(a.locator('.bubble').filter({ hasText: 'cross-browser E2EE works' })).toBeVisible();
+    await a.getByRole('button', { name: 'Main menu' }).click();
+    await a.waitForTimeout(300);
+    await a.screenshot({ path: join(SHOTS, '03b-main-menu-light.png') });
+    await a.keyboard.press('Escape');
+    await a.locator('.chat-row').filter({ hasText: 'Bob Rivera' }).first().click();
+    await a.waitForTimeout(800);
+    await a.screenshot({ path: join(SHOTS, '03-conversation-light-desktop.png') });
+
+    // Night mode via main menu (closes menu on selection).
+    await a.getByRole('button', { name: 'Main menu' }).click();
+    await a.getByRole('button', { name: /Night mode/ }).click();
+    await a.waitForTimeout(700);
+    await expect(a.locator('.menu-popover')).toHaveCount(0);
+    await a.screenshot({ path: join(SHOTS, '04-conversation-dark-desktop.png') });
+    await a.getByRole('button', { name: 'Main menu' }).click();
+    await a.waitForTimeout(300);
+    await a.screenshot({ path: join(SHOTS, '04b-main-menu-dark.png') });
+    await a.getByRole('button', { name: /Light mode/ }).click();
+    await a.waitForTimeout(400);
+
+    // Mobile responsive layout + no horizontal overflow.
+    await a.setViewportSize({ width: 390, height: 844 });
+    await a.waitForTimeout(350);
+    const overflow = await a.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    await a.screenshot({ path: join(SHOTS, '05-mobile-conversation.png') });
+    await a.getByRole('button', { name: 'Back to chats' }).click();
+    await a.waitForTimeout(350);
+    await a.screenshot({ path: join(SHOTS, '06-mobile-chat-list.png') });
+
+    expect(aliceMnemonic.split(' ')).toHaveLength(24);
+    expect(bobMnemonic.split(' ')).toHaveLength(24);
+    await ctxA.close();
+    await ctxB.close();
+    expect(errors).toEqual([]);
+  });
+
+  test('signing in with the 24-word recovery phrase restores identity and Saved Messages on a fresh browser', async ({ browser, baseURL }) => {
+    const errors: string[] = [];
+    const ctx = await browser.newContext({ viewport: { width: 1365, height: 860 } });
+    const page = await ctx.newPage();
+    monitorPage(page, baseURL!, 'recovery', errors);
+    await page.goto('/web/');
+    await page.getByLabel('Username').fill('alice_demo');
+    await page.getByLabel('Password', { exact: true }).fill('LoomDemoPassword!1');
+    await page.getByLabel('24-word recovery phrase').fill(aliceMnemonic);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'New message' }).last()).toBeVisible({ timeout: 45_000 });
+
+    await page.getByRole('button', { name: 'Main menu' }).click();
+    await page.locator('.menu-popover.left-menu').getByRole('button', { name: 'Saved Messages' }).click();
+    await expect(page.locator('.bubble').filter({ hasText: 'My private Saved Messages note from Loom Web' })).toBeVisible({ timeout: 30_000 });
+    await page.waitForTimeout(450);
+    await page.screenshot({ path: join(SHOTS, '07-recovery-signin-saved-messages.png') });
+    await ctx.close();
+    expect(errors).toEqual([]);
+  });
+});
