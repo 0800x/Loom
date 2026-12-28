@@ -318,13 +318,13 @@ test('Glass panels, photo edits and encrypted audio across browsers', async ({ b
   };
   const input = a.getByLabel('Message text');
   await input.fill('تست قالب');
-  await input.selectText();
+  await input.press('Control+a');
   await a.getByRole('button', { name: 'Bold', exact: true }).click({timeout:5000});
   await expect(input).toHaveValue('**تست قالب**');
   await input.press('Enter');
   await expect(b.locator('.bubble-text b')).toHaveText('تست قالب');
   await input.fill('مخفی');
-  await input.selectText();
+  await input.press('Control+a');
   await a.getByRole('button', { name: 'Spoiler', exact: true }).click({timeout:5000});
   await input.press('Enter');
   await b.getByLabel('Reveal spoiler').click({timeout:5000});

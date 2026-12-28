@@ -23,8 +23,9 @@ TextEditingValue formatLoomSelection(
   String? url,
 }) {
   final range = value.selection;
-  if (!range.isValid || range.isCollapsed || range.end > value.text.length)
+  if (!range.isValid || range.isCollapsed || range.end > value.text.length) {
     return value;
+  }
   final selected = range.textInside(value.text);
   final clean = selected.replaceAllMapped(loomMarks, (m) => m[2] ?? m[3]!);
   var left = range.start, right = range.end;
@@ -41,8 +42,8 @@ TextEditingValue formatLoomSelection(
   final replacement = mark == 'clear'
       ? clean
       : mark == 'link'
-      ? '[$clean]($url)'
-      : '$mark$clean$mark';
+          ? '[$clean]($url)'
+          : '$mark$clean$mark';
   return TextEditingValue(
     text: value.text.replaceRange(left, right, replacement),
     selection: TextSelection.collapsed(offset: left + replacement.length),
@@ -55,10 +56,11 @@ Widget loomFormatMenu(
   TextEditingController controller,
 ) {
   final value = controller.value;
-  if (!value.selection.isValid || value.selection.isCollapsed)
+  if (!value.selection.isValid || value.selection.isCollapsed) {
     return AdaptiveTextSelectionToolbar.editableText(
       editableTextState: editable,
     );
+  }
   Future<void> apply(String mark) async {
     editable.hideToolbar();
     String? url;
@@ -86,16 +88,18 @@ Widget loomFormatMenu(
                     ['http', 'https'].contains(uri.scheme) &&
                     uri.host.isNotEmpty &&
                     uri.userInfo.isEmpty &&
-                    !RegExp(r'[\s()]').hasMatch(address))
+                    !RegExp(r'[\s()]').hasMatch(address)) {
                   Navigator.pop(ctx, address);
+                }
               },
               child: Text(MaterialLocalizations.of(ctx).okButtonLabel),
             ),
           ],
         ),
       );
-      if (url == null || !editable.mounted || controller.text != value.text)
+      if (url == null || !editable.mounted || controller.text != value.text) {
         return;
+      }
     }
     controller.value = formatLoomSelection(value, mark, url: url);
   }
@@ -122,8 +126,8 @@ Widget loomFormatMenu(
                 decoration: i == 4
                     ? TextDecoration.underline
                     : i == 5
-                    ? TextDecoration.lineThrough
-                    : null,
+                        ? TextDecoration.lineThrough
+                        : null,
               ),
             ),
           ),

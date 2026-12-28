@@ -1319,7 +1319,9 @@ class _LinkedMessageTextState extends State<_LinkedMessageText> {
         add(
           '••••••',
           style: TextStyle(
-            backgroundColor: widget.linkColor.withValues(alpha: .28),
+            backgroundColor:
+                (widget.linkColor ?? Theme.of(context).colorScheme.primary)
+                    .withValues(alpha: .28),
           ),
           tap: () => setState(() => _shown.add(m.start)),
         );
@@ -1332,17 +1334,19 @@ class _LinkedMessageTextState extends State<_LinkedMessageText> {
         '~~' => const TextStyle(decoration: TextDecoration.lineThrough),
         '>>' => TextStyle(color: widget.linkColor, fontStyle: FontStyle.italic),
         '``' || '^^' => TextStyle(
-          fontFamily: 'monospace',
-          backgroundColor: widget.linkColor.withValues(alpha: .13),
-        ),
+            fontFamily: 'monospace',
+            backgroundColor:
+                (widget.linkColor ?? Theme.of(context).colorScheme.primary)
+                    .withValues(alpha: .13),
+          ),
         _ => null,
       };
       add(
         mark == '>>'
             ? '┃ ${m[2]}'
             : mark == '^^'
-            ? '\n${m[2]}\n'
-            : m[2]!,
+                ? '\n${m[2]}\n'
+                : m[2]!,
         style: style,
       );
     }
@@ -1353,8 +1357,8 @@ class _LinkedMessageTextState extends State<_LinkedMessageText> {
     final direction = first == null
         ? Directionality.of(context)
         : first.codeUnitAt(0) >= 0x0590
-        ? TextDirection.rtl
-        : TextDirection.ltr;
+            ? TextDirection.rtl
+            : TextDirection.ltr;
     // Keep link recognizers and the system mouse selection menu together.
     if (widget.mouseSelection && _recognizers.isNotEmpty) {
       return SelectionArea(child: Text.rich(span, textDirection: direction));
