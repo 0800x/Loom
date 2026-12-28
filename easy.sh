@@ -2,12 +2,12 @@
 # Loom LAN setup or one-time upgrade of a healthy Docker Node.
 set -euo pipefail
 umask 077
-version=0.7.6
-tag=preview-0.7.6-3f9ea53cc514
+version=0.7.7
+tag=preview-0.7.7-ec7c56c4b4c9
 base="https://github.com/0800x/Loom/releases/download/$tag"
 case "$(uname -sm)" in
-  'Linux x86_64') arch=amd64; pin=eeb37b70f81f954919e6d5627c84a4e7dc847adde9d55a73c06c889fd0a4cf74 ;;
-  'Linux aarch64') arch=arm64; pin=e9a15854fbaf6e6c4ff0d8163ee9a78644dd03107363c8f54873f8d3877fc8fb ;;
+  'Linux x86_64') arch=amd64; pin=84630f47accb7e16fadfb18bfcd053b20d9aa7eac64964c889942333efe4a7e3 ;;
+  'Linux aarch64') arch=arm64; pin=47355b66c745327cffca9014aa03658c72b1d7e8f62f7f11a0ec73642675c74f ;;
   *) echo 'Requires Linux x86_64 or aarch64.' >&2; exit 1 ;;
 esac
 download() {
@@ -35,13 +35,13 @@ case "${1:-easy}" in
       [[ -f /etc/loom/update-policy && $(cat /etc/loom/update-policy) == publisher && -f /usr/local/bin/loom && ! -L /usr/local/bin/loom ]] || { echo 'Publisher policy and the standard Loom CLI are required. Use upgrade for a one-time installation.' >&2; exit 1; }
       command -v python3 >/dev/null
     fi
-    work=$(mktemp -d /root/loom-0.7.6.XXXXXXXX)
+    work=$(mktemp -d /root/loom-0.7.7.XXXXXXXX)
     echo "Keep for rollback: $work"
     cd "$work"
     download "Loom-Node-0.10.22-Manager-0.8.19-linux-$arch.zip" upgrade.zip
     echo "$pin  upgrade.zip" | sha256sum -c -
     if command -v unzip >/dev/null; then unzip -q upgrade.zip; else python3 -I -m zipfile -e upgrade.zip .; fi
-    [[ $(cat version.txt) == "$version" && $(cat revision.txt) == "3f9ea53cc514c8b50e294cf4cd4efc5cdc885472" ]] || { echo 'Unexpected build identity.' >&2; exit 1; }
+    [[ $(cat version.txt) == "$version" && $(cat revision.txt) == "ec7c56c4b4c9d6d105d60d37da515ced678f6c6d" ]] || { echo 'Unexpected build identity.' >&2; exit 1; }
     bash node-candidate.sh --install
     if [[ $1 == upgrade-track && ! -f /etc/loom/preview-updates ]]; then bash node-candidate.sh --enable-preview-updates; fi
     ;;

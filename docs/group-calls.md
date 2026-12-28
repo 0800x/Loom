@@ -6,7 +6,7 @@ reopens the same choices. Allow the media ports in your provider firewall too.
 The steps below cover configuration through the TUI or advanced scripts.
 
 
-Client **0.7.6+63**, Node **0.10.22**, Manager **0.8.19**. Group calls use a self-hosted LiveKit SFU;
+Client **0.7.7+64**, Node **0.10.22**, Manager **0.8.19**. Group calls use a self-hosted LiveKit SFU;
 there is no LiveKit Cloud dependency. Updating Node alone does not enable the
 optional SFU. Existing one-to-one calls retain their TURN configuration.
 

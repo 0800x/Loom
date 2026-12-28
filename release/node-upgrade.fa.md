@@ -7,7 +7,7 @@
 برای نود سالم Docker در مسیر استاندارد، پس از پشتیبان‌گیری و بستن مدیر اجرا کنید. سرویس برای مدت کوتاهی ری‌استارت می‌شود.
 
 ```bash
-sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/preview-0.7.6-3f9ea53cc514/easy.sh -o "$f"; echo "581f036fede7df57df12c5627872aa94fe5bc6a0277db86763bd02758e42cb39  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
+sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/preview-0.7.7-ec7c56c4b4c9/easy.sh -o "$f"; echo "3a28d0e23fd9d16f7e1bb7703e3eaf8bc037093708047b541e53e5fd404a99f4  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
 ```
 
 ## قبل از شروع
@@ -25,19 +25,19 @@ sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --retry 3 --proto "=https" --proto
   set -euo pipefail
   umask 077
   case "$(uname -m)" in
-    x86_64) arch=amd64; pin=eeb37b70f81f954919e6d5627c84a4e7dc847adde9d55a73c06c889fd0a4cf74 ;;
-    aarch64) arch=arm64; pin=e9a15854fbaf6e6c4ff0d8163ee9a78644dd03107363c8f54873f8d3877fc8fb ;;
+    x86_64) arch=amd64; pin=84630f47accb7e16fadfb18bfcd053b20d9aa7eac64964c889942333efe4a7e3 ;;
+    aarch64) arch=arm64; pin=47355b66c745327cffca9014aa03658c72b1d7e8f62f7f11a0ec73642675c74f ;;
     *) echo "Unsupported CPU" >&2; exit 1 ;;
   esac
-  work=$(mktemp -d /root/loom-0.7.6.XXXXXXXX)
+  work=$(mktemp -d /root/loom-0.7.7.XXXXXXXX)
   cd "$work"
   zip="Loom-Node-0.10.22-Manager-0.8.19-linux-${arch}.zip"
-  curl -fL --retry 2 -o "$zip" "https://github.com/0800x/Loom/releases/download/preview-0.7.6-3f9ea53cc514/$zip"
+  curl -fL --retry 2 -o "$zip" "https://github.com/0800x/Loom/releases/download/preview-0.7.7-ec7c56c4b4c9/$zip"
   printf '%s  %s\n' "$pin" "$zip" | sha256sum -c -
   unzip -q "$zip" -d package
   cd package
-  test "$(cat revision.txt)" = 3f9ea53cc514c8b50e294cf4cd4efc5cdc885472
-  test "$(cat version.txt)" = 0.7.6
+  test "$(cat revision.txt)" = ec7c56c4b4c9d6d105d60d37da515ced678f6c6d
+  test "$(cat version.txt)" = 0.7.7
   bash node-candidate.sh --check
   printf 'cd %q\n' "$PWD"
 )
@@ -64,7 +64,7 @@ loom update --check
 - اگر خطای وجود بکاپ همان نسخه را دیدید، پوشهٔ بکاپ را پاک نکنید. وضعیت نسخهٔ فعلی و نصب قبلی را بررسی کنید.
 - برای بازگشت پس از نصب، در همان پوشهٔ بستهٔ تأییدشده `bash node-candidate.sh --rollback` را اجرا کنید. بازگشت تنظیمات و ایمیج، دیتابیس را بازیابی نمی‌کند.
 
-[راهنمای انگلیسی](node-upgrade.md) · [هش فایل‌ها](0.7.6-SHA256SUMS.txt)
+[راهنمای انگلیسی](node-upgrade.md) · [هش فایل‌ها](0.7.7-SHA256SUMS.txt)
 
 ## آپدیت خودکار لینوکس
 
