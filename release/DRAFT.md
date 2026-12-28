@@ -1,18 +1,16 @@
-# Loom 0.7.9 Beta · Build 66
+# Loom 0.8.0 Beta · Build 67
 
-- Host Loom Web at `/web/` on your own Node. The redesigned homepage offers a browser launch button, app downloads, a connection QR code and optional donations. The web client follows the Loom release version.
-- Web hosting is off by default. Run `bash setup.sh --web-on` from the extracted Linux offline ZIP or choose Loom Web in the Windows Node manager. Both include the compiled browser client. For an existing Docker deployment, back up and upgrade the Node, set `LOOM_WEB_ENABLED=true` in `deploy/.env` and recreate the Node service. Set `LOOM_SHOW_PROJECT_SUPPORT=true` to show the Donate button.
-- Use a trusted HTTPS origin. Importing the local certificate in the native app does not configure browser trust. The browser supports direct chats and media. Use the native app for group messaging and calls. The standalone LAN kit does not include LiveKit or TURN.
-- Owners and administrators can end a group call for everyone from the native call screen. Leaving only disconnects you. Login uses the standalone Loom mark.
+- Play music with circular seeking, animated artwork, favorites, shuffle, repeat and the upcoming queue. The app and browser share a new envelope icon.
+- Install Loom Web from a supported browser at `/web/` over trusted HTTPS. Set a local passcode under **Settings → Security & data** to protect saved credentials. It does not cover all browser metadata. Messaging requires connectivity to your Node.
+- The web interface adds Web A colors, chat customization, voice recording and experimental OpenMLS groups. Each browser device needs an MLS Welcome. Prior group history does not transfer.
+- Browser calls are experimental. Direct calls use WebRTC. Group calls require LiveKit on the Node and leave when you close the chat. The standalone LAN kit does not include LiveKit or TURN. Cross-platform media and MLS interoperability still need field testing.
+- Back up before upgrading. With Node 0.10.24 and terminal Manager 0.8.20, use **Services → Web client** or **Public page** to enable the browser client. Web hosting defaults to off. **Services → Restart Node** recreates the Node service and briefly interrupts connections.
 
 Android uses the existing signing certificate. Windows and Linux packages are unsigned. macOS uses ad hoc signatures.
 
 ## فارسی
 
-- با فعال کردن وب، دکمهٔ اجرای لوم بدون نصب در صفحهٔ اصلی نود ظاهر می‌شود. کلاینت وب با نسخهٔ لوم هماهنگ است و از مسیر `/web/` باز می‌شود.
-- وب در حالت پیش‌فرض خاموش است. در پوشهٔ استخراج‌شدهٔ بستهٔ آفلاین لینوکس `bash setup.sh --web-on` را اجرا کنید. در مدیر ویندوز گزینهٔ Loom Web را بزنید. هر دو بسته وب آماده دارند.
-- برای داکر، پس از پشتیبان‌گیری و ارتقا، در `deploy/.env` مقدار `LOOM_WEB_ENABLED=true` را بگذارید و سرویس نود را دوباره بسازید. نمایش حمایت مالی با `LOOM_SHOW_PROJECT_SUPPORT=true` فعال می‌شود.
-- گواهی HTTPS باید برای مرورگر معتبر باشد. نسخهٔ وب از چت خصوصی و رسانه پشتیبانی می‌کند. برای پیام گروهی و تماس از اپ استفاده کنید. بستهٔ مستقل شبکهٔ محلی شامل LiveKit و TURN نیست.
-- مالک و مدیر گروه در اپ می‌توانند تماس را برای همه پایان دهند. خروج فقط اتصال خودتان را قطع می‌کند. لوگوی صفحهٔ ورود بدون زمینهٔ آبی نمایش داده می‌شود.
-
-اندروید با گواهی قبلی امضا شده است. بسته‌های ویندوز و لینوکس امضا ندارند و امضای مک محلی است.
+- پخش‌کنندهٔ جدید با کاور متحرک، جابه‌جایی روی حلقهٔ زمان، علاقه‌مندی‌ها و صف آهنگ‌های بعدی در اپ نصبی در دسترس است.
+- پیش از ارتقا نسخهٔ پشتیبان بگیرید. در مدیر ۰.۸.۲۰ از بخش Services گزینهٔ Web client را روشن کنید. گزینهٔ Restart Node در همین بخش اتصال کاربران را موقتاً قطع می‌کند.
+- مسیر `/web/` را با HTTPS معتبر باز کنید. در مرورگرهای سازگار می‌توانید لوم را نصب کنید. رمز محلی در Settings → Security & data از اطلاعات ورود ذخیره‌شده محافظت می‌کند. برای پیام‌رسانی باید به نود وصل باشید.
+- گروه‌های MLS و تماس مرورگر آزمایشی‌اند. هر دستگاه برای عضویت به دعوت جداگانه نیاز دارد و تاریخچهٔ قبلی گروه منتقل نمی‌شود. تماس گروهی به LiveKit نیاز دارد و با خروج از صفحهٔ گروه قطع می‌شود. بستهٔ مستقل شبکهٔ محلی شامل LiveKit و TURN نیست.

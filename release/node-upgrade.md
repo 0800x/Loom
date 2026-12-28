@@ -1,6 +1,6 @@
 # Linux Node updates
 
-Loom 0.7.9 bundles Manager 0.8.19. [راهنمای فارسی](node-upgrade.fa.md) Node 0.10.23 includes local HTTPS support for standalone installations. After upgrading, check **Calls → Set up group calls** in the Manager. [LiveKit setup](../docs/group-calls.md) is separate.
+Loom 0.8.0 bundles Manager 0.8.20. [راهنمای فارسی](node-upgrade.fa.md) Node 0.10.24 includes local HTTPS support for standalone installations. After upgrading, check **Calls → Set up group calls** in the Manager. [LiveKit setup](../docs/group-calls.md) is separate.
 
 The older CLI has no update command. The publisher channel selects dedicated Node releases. It deliberately ignores client preview tags. An existing preview image also used to prevent the next ZIP upgrade from finding the image line in Compose.
 
@@ -9,7 +9,7 @@ The older CLI has no update command. The publisher channel selects dedicated Nod
 For a healthy Docker Node in the default path, back up data and configuration, close Manager and expect a brief restart.
 
 ```bash
-sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/preview-0.7.9-7d57844cb646/easy.sh -o "$f"; echo "4f5ae1efa11161ce28d615a1891d37f946c78b4c443c2349de1df414dbada3e0  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
+sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/preview-0.8.0-db9df85e503d/easy.sh -o "$f"; echo "6024ced50a413fdd3cbe904d5434fc28b7b5254d22220e78874403f0b6ce10db  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
 ```
 
 ## One-time setup for an existing Linux installation
@@ -52,4 +52,4 @@ Check with **loom auto-update status**. Use **sudo loom auto-update off** to sto
 - On a fresh LAN Node, extract the offline ZIP and run `bash setup.sh --web-on` as a regular user. Use `--web-off` to disable hosting. In a running session use W for Web or D for donations, then enter ON or OFF. In the Windows setup use Loom Web or Donations. Choices persist in the data directory.
 - For an existing Docker Node, back up your installation and use the Linux upgrade archive. Set `LOOM_WEB_ENABLED=true` in the installation's `deploy/.env` and optionally `LOOM_SHOW_PROJECT_SUPPORT=true`. Recreate the loom-node service using the same Compose project and environment. Keep the existing database, keys, media services and volumes. The upgrade ZIP includes the Node image and relies on the existing local database and media services. Set the flags before applying the upgrade to avoid an extra restart.
 - Check the homepage and open `/web/` through the same HTTPS origin. A local certificate must be trusted by the browser separately. Verify its fingerprint with the operator over a trusted channel. Never distribute private keys. Only enter recovery details on a Node you trust to serve the client code.
-- Disabling hosting hides the link and blocks new page and realtime ticket requests. Revoke devices separately to sign out existing sessions. Use native Loom for group messaging and calls.
+- Disabling hosting hides the link and blocks new page and realtime ticket requests. Revoke devices separately to sign out existing sessions. In Manager 0.8.20 use Services → Web client or Public page. Restart Node applies .env without restarting media services. MLS membership requires a Welcome for each browser device.
