@@ -1,4 +1,4 @@
-# Loom 0.8.1 Beta · Build 68
+# Loom 0.8.1 Beta · Build 69
 
 - Play music with circular seeking, animated artwork, favorites, shuffle, repeat and the upcoming queue. The app and browser share a new envelope icon.
 - Install Loom Web from a supported browser at `/web/` over trusted HTTPS. Set a local passcode under **Settings → Security & data** to protect saved credentials. It does not cover all browser metadata. Messaging requires connectivity to your Node.

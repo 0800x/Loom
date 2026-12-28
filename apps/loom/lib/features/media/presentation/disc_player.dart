@@ -369,8 +369,9 @@ class _DiscPlayer extends StatelessWidget {
                               padding: const EdgeInsets.only(bottom: 16),
                               itemCount: count + 1,
                               itemBuilder: (context, i) {
-                                if (i == count)
+                                if (i == count) {
                                   return _PlaybackVolumeControl(playback: p);
+                                }
                                 final t = tracks[start + i];
                                 return TweenAnimationBuilder<double>(
                                   key: ValueKey(t.id),
@@ -632,9 +633,7 @@ class _SpinningCoverState extends State<_SpinningCover>
     duration: const Duration(seconds: 32),
   );
   void sync() {
-    if (widget.running &&
-        _motionDuration(context, 1) != Duration.zero &&
-        TickerMode.of(context)) {
+    if (widget.running && _motionDuration(context, 1) != Duration.zero) {
       if (!spin.isAnimating) spin.repeat();
     } else {
       spin.stop();

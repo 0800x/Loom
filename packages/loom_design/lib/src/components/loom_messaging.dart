@@ -1365,8 +1365,9 @@ class _LinkedMessageTextState extends State<_LinkedMessageText> {
     }
     final quote = widget.onQuoteSelection;
     if (quote != null) {
-      return SelectableText.rich(
-        span,
+      return SelectableText(
+        span.toPlainText(),
+        style: widget.style,
         textDirection: direction,
         contextMenuBuilder: (context, editable) {
           final value = editable.textEditingValue;
