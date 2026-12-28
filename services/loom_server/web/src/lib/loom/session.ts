@@ -855,6 +855,10 @@ export class LoomSession {
     };
     const quote = reply ? { clientId: reply.clientId, text: messagePreview(reply.content, reply.readable).slice(0, 1024), sender: reply.senderAddress } : undefined;
     const doc: MessageContentDocument = { text: caption.trim(), ...(quote ? { reply: quote } : {}), attachment: media };
+    if(this.conversationKind(conversationId)==='group'){
+      const {withMLS}=await import('./mls');
+      return withMLS(this,m=>m.send(conversationId,doc));
+    }
     await this.enqueue(conversationId, encodeMessageContent(doc), 'text', reply && !reply.id.startsWith('local:') ? reply.id : null, doc);
   }
 

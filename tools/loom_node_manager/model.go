@@ -125,7 +125,8 @@ func (m model) actions() []action {
 		return []action{{label:"Refresh",hint:"refresh diagnostics, federation and network probes",kind:"refresh"}}
 	case "Services":
 		return []action{
-			{label:"Restart Node",hint:"restart only the Loom application container",kind:"compose",args:[]string{"restart","loom-node"},dangerous:true},
+			toggleSetting("Web client · /web/","LOOM_WEB_ENABLED",loadEnv(m.mgr.envPath)["LOOM_WEB_ENABLED"]),
+			nodeRestart(),
 			{label:"Node logs",hint:"follow Loom Node logs",kind:"service-logs",args:[]string{"loom-node"}},
 			{label:"Restart PostgreSQL",hint:"restart PostgreSQL; persistent volume is preserved",kind:"compose",args:[]string{"restart","postgres"},dangerous:true},
 			{label:"PostgreSQL console",hint:"open interactive psql",kind:"db-shell"},

@@ -1,6 +1,6 @@
 {
   "name": "@loom/web-client",
-  "version": "0.7.9",
+  "version": "0.8.0",
   "private": true,
   "description": "Loom Web client (Telegram Web UI/UX port backed exclusively by Loom Node)",
   "type": "module",
@@ -22,6 +22,7 @@
     "@noble/hashes": "1.7.1",
     "@scure/bip39": "1.5.4",
     "jsqr": "1.4.0",
+    "livekit-client": "2.26.3",
     "qrcode": "1.5.4",
     "react": "19.1.1",
     "react-dom": "19.1.1"

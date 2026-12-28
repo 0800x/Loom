@@ -212,3 +212,53 @@ body.no-page-transitions *, body.no-page-transitions *::before, body.no-page-tra
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
 }
+
+body {
+ --color-button-bg:var(--color-primary);--color-button-bg-hover:var(--color-primary-shade);
+ --color-online:var(--color-primary);--color-primary-container:#e5f2ff;
+ --color-background-sidebar:var(--color-background);--color-background-menu:var(--color-background);
+ --color-message-meta-own:#43a047;--paper:linear-gradient(125deg,#d9e8ae,#97cda0 44%,#bee5bb 65%,#e0d79a);
+ --color-primary-tint:color-mix(in srgb,var(--color-primary) 12%,transparent);
+ --border-radius-messages:var(--chat-radius,14px);
+}
+body.theme-dark {--color-primary-container:#38334e;--color-message-meta-own:#e3defb;--paper:linear-gradient(140deg,#131123,#242037 48%,#101722)}
+.wallpaper,.sample-chat{background:var(--custom-paper,var(--paper))}
+.wallpaper::before{opacity:var(--chat-pattern,.11);background-size:510px auto}
+.messages-inner{min-height:100%;padding-bottom:.5rem;position:relative}
+.messages-inner::before{content:'';flex:1}
+.bubble-text,.sample-chat span{font-size:var(--chat-font,16px);line-height:1.33}
+.bubble{padding:6px 9px;box-shadow:0 1px 2px #0002}
+.message-row.group-end .bubble::after{content:'';position:absolute;bottom:0;left:-7px;width:10px;height:13px;background:inherit;clip-path:polygon(74% 0,100% 0,100% 100%,0 100%,42% 76%,63% 45%)}
+.message-row.own.group-end .bubble::after{left:auto;right:-7px;transform:scaleX(-1)}
+.composer-dock{width:100%;max-width:48rem;margin:auto auto 0;padding:0 16px max(14px,env(safe-area-inset-bottom))}
+.composer{margin:0 64px 0 0;border-radius:16px 16px 5px 16px;border:0;box-shadow:0 2px 6px #0002}
+.composer-main{min-height:54px;padding:4px 8px;align-items:end}
+.composer-main>div:first-child{order:2}
+.composer-main textarea{order:1;font-size:var(--chat-font,16px)}
+.composer-main .send-button{position:absolute;right:-64px;bottom:0;width:54px;height:54px;margin:0;background:var(--color-background);color:var(--color-primary);box-shadow:0 1px 4px #0002;animation:pop-in .2s ease-out}
+.composer-main .send-button:hover:not(:disabled),.composer-main .recording{color:white;background:var(--color-primary)}
+.composer-main .recording{background:#e64a56}
+.menu-popover{background:color-mix(in srgb,var(--color-background) 93%,transparent);backdrop-filter:blur(14px);border:0}
+.menu-item{font-weight:500;min-height:42px}
+.left-filter-tabs button.active{background:none;border-radius:0;box-shadow:inset 0 -3px var(--color-primary)}
+.chat-stage{animation:chat-enter .21s cubic-bezier(.2,.8,.25,1)}
+@keyframes chat-enter{from{transform:translateX(18px);opacity:.72}}
+@keyframes pop-in{from{transform:scale(.7)}}
+.call-panel,.room-actions{position:absolute;display:flex;z-index:42;border-radius:30px;background:var(--color-background);box-shadow:0 4px 22px #0003;padding:4px;top:68px;right:14px}
+.call-panel{position:fixed;display:block;padding:18px;width:min(370px,95vw);max-height:75vh;overflow:auto;text-align:center;z-index:120}
+.call-panel video{width:100%;border-radius:16px;max-height:40vh}
+.call-panel video[muted]{width:80px}
+.call-panel button,.room-actions button{background:var(--color-primary);color:white;min-width:40px;height:40px;border-radius:24px;padding:8px;margin:3px;border:0}
+.call-panel .hangup{background:#e84854}
+.unlock{height:100dvh;display:grid;place-items:center;background:var(--color-background)}
+.unlock form,.vault{display:grid;gap:12px}
+.unlock form{text-align:center;width:min(88vw,330px)}
+.unlock img{margin:auto}
+.unlock input,.vault input{background:var(--color-background);padding:14px;color:var(--color-text);border-radius:12px;border:1px solid var(--color-borders-input)}
+.sample-chat{display:grid;padding:20px;gap:8px;border-radius:16px}
+.sample-chat span{background:var(--color-background);padding:8px 12px;border-radius:var(--chat-radius);justify-self:start}
+.sample-chat span+span{background:var(--color-background-own);justify-self:end}
+.adjust,.swatches{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0;overflow:auto}
+.swatches button{flex:0 0 64px;height:85px;border:0;border-radius:14px}
+.adjust input{accent-color:var(--color-primary);width:45%}
+@media(max-width:600px){.composer-dock{padding-inline:9px}.composer{margin-right:56px}.composer-main .send-button{width:48px;height:48px;right:-56px}.middle-header{padding:0 4px;gap:0}.middle-header .ui-icon-btn{width:36px;min-width:32px}.messages-inner{padding-inline:14px}}

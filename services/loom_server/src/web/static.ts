@@ -33,7 +33,7 @@ const MAX_STATIC_BYTES = 32 * 1024 * 1024;
 
 const WEB_CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data:",
   "font-src 'self' data:",
@@ -141,9 +141,9 @@ export async function serveWebClient(
   response.setHeader('content-length', String(bytes.length));
   response.setHeader('x-content-type-options', 'nosniff');
   response.setHeader('referrer-policy', 'no-referrer');
-  response.setHeader('permissions-policy', 'camera=(), microphone=(), geolocation=()');
-  response.setHeader('content-security-policy', isHtml ? WEB_CSP : "default-src 'none'; frame-ancestors 'none'");
-  if (isHtml) {
+  response.setHeader('permissions-policy', 'camera=(self), microphone=(self), geolocation=(self)');
+  response.setHeader('content-security-policy', decoded === '/sw.js' ? "default-src 'none'; connect-src 'self'; script-src 'self'" : isHtml ? WEB_CSP : "default-src 'none'; frame-ancestors 'none'");
+  if (isHtml || decoded === '/sw.js') {
     response.setHeader('cache-control', 'no-store');
   } else if (decoded.startsWith('/assets/')) {
     response.setHeader('cache-control', 'public, max-age=31536000, immutable');

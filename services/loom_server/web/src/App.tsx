@@ -1,3 +1,5 @@
+import {Calls} from "./components/messenger/Calls";
+import { IndexedDbStore } from './lib/loom/storage';
 import { useEffect, useRef, useState } from 'react';
 import { LoomSession } from './lib/loom/session';
 import { useSession } from './lib/useSession';
@@ -14,6 +16,8 @@ function getSession(): LoomSession {
 
 export default function App() {
   const session = useSession(getSession());
+  const [locked,setLocked]=useState(false);
+  const [failed,setFailed]=useState('');
   const started = useRef(false);
 
   useEffect(() => {
@@ -21,10 +25,37 @@ export default function App() {
     applyReduceMotion(getReduceMotion());
     if (!started.current) {
       started.current = true;
-      void session.init();
+      void (async()=>{
+        if(session.store instanceof IndexedDbStore && await session.store.hasLock())setLocked(true);
+        else await session.init();
+      })().catch(()=>setFailed('Browser storage unavailable. Reload to retry.'));
     }
   }, [session]);
 
+  useEffect(()=>{
+    const channel=new BroadcastChannel('loom-lock');
+    channel.onmessage=()=>location.reload();
+    let timer:number|undefined;
+    function idle(){
+      clearTimeout(timer);
+      if(session.phase==='ready' && session.store instanceof IndexedDbStore) {
+        const store=session.store;
+        timer=window.setTimeout(async()=>{if(document.querySelector('.call-panel'))idle();else if(await store.hasLock())location.reload();},300000);
+      }
+    }
+    const events=['pointerdown','keydown','wheel','touchstart'];
+    events.forEach(e=>window.addEventListener(e,idle)); idle();
+    return ()=>{clearTimeout(timer);channel.close();events.forEach(e=>window.removeEventListener(e,idle));};
+  },[session,session.phase]);
+  if(locked || failed)return <main className="unlock"><form onSubmit={async e=>{
+    e.preventDefault();
+    const input=e.currentTarget.elements.namedItem('code') as HTMLInputElement;
+    if(session.store instanceof IndexedDbStore)try{
+      await session.store.unlock(input.value); input.value=''; await session.init(); setFailed('');setLocked(false);
+    }catch{setFailed('Could not unlock this browser. Check the passcode.');}
+  }}><img width="80" src="/web/brand/loom-mark.svg" alt="Loom"/><h2>Loom is locked</h2>
+  {locked&&<><input aria-label="Passcode" name="code" type="password" autoFocus required placeholder="Passcode"/><button className="btn btn-primary">Unlock</button></>}
+  <p role="alert">{failed}</p></form></main>;
   return (
     <>
       {session.phase === 'loading' && (
@@ -35,7 +66,7 @@ export default function App() {
         </div>
       )}
       {(session.phase === 'auth' || session.phase === 'approval_pending') && <AuthScreen session={session} />}
-      {session.phase === 'ready' && <MessengerLayout session={session} />}
+      {session.phase === 'ready' && <><MessengerLayout session={session} /><Calls session={session}/></>}
 
       <div className="toast-stack" aria-live="polite">
         {session.error && session.phase === 'ready' && (

@@ -186,3 +186,48 @@ test.describe.serial('Loom Web against a real Loom Node', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test('OpenMLS Welcome and authenticated group round trip',async({browser})=>{
+  const a=await browser.newPage(),b=await browser.newPage();
+  for(const [p,n] of [[a,'amber_mls'],[b,'azure_mls']] as const){
+    await registerThroughUi(p,n,n,'LoomDemoPassword!2');
+    const ready=p.waitForResponse(r=>r.url().endsWith('/key-packages')&&r.request().method()==='POST'&&r.ok());
+    await confirmBackupAndCreate(p);await ready;
+  }
+  await a.getByLabel('Main menu').click();await a.getByText('New group',{exact:true}).click();
+  await a.getByPlaceholder('Group name').fill('Orbit test');await a.getByPlaceholder('Usernames, separated by commas').fill('azure_mls');
+  await a.getByText('Create group',{exact:true}).click();
+  await a.getByLabel('Group message',{exact:true}).fill('Hello from Amber',{timeout:12000});
+  await a.getByLabel('Send group message').click();
+  await expect(a.locator('.bubble-text')).toHaveText('Hello from Amber');
+  await b.reload();await b.locator('.chat-list').getByText('Orbit test').click();
+  await expect(b.locator('.bubble-text')).toHaveText('Hello from Amber');
+  await b.getByLabel('Group message',{exact:true}).fill('Got it');await b.getByLabel('Send group message').click();
+  await expect(a.locator('.bubble-text').last()).toHaveText('Got it');
+  await a.close();await b.close();
+});
+
+test('WebRTC call and browser lock',async({browser})=>{
+  const a=await browser.newPage(),b=await browser.newPage();
+  let answered=false; a.on('websocket',ws=>ws.on('framereceived',frame=>{if(JSON.parse(String(frame.payload)).kind==='call.answer')answered=true;}));
+  for(const [p,n] of [[a,'jade_80'],[b,'opal_80']] as const){
+    await registerThroughUi(p,n,n,'LoomDemoPassword!2');
+    await confirmBackupAndCreate(p);
+  }
+  await openDirectChat(a,'opal_80');await openDirectChat(b,'jade_80');
+  await a.getByLabel('Voice call',{exact:true}).click();
+  await b.getByText('Answer',{exact:true}).click({timeout:12000});
+  await expect.poll(()=>answered).toBe(true);
+  if(!process.env.LOOM_SIGNALING_ONLY)await expect(a.locator('.call-panel')).toContainText('Connected');
+  await b.getByText('End',{exact:true}).click();await expect(a.locator('.call-panel')).toHaveCount(0);
+  await a.getByLabel('Main menu').click();await a.getByText('Settings',{exact:true}).click();
+  await a.getByText('Security & data',{exact:true}).click();
+  await a.getByPlaceholder('New passcode · 6+ characters').fill('pencil908');
+  await a.getByPlaceholder('Repeat new passcode').fill('pencil908');
+  await a.getByText('Save and reload').click();await a.getByLabel('Passcode',{exact:true}).fill('wrong',{timeout:10000});
+  await a.getByText('Unlock',{exact:true}).click();await expect(a.locator('[role=alert]')).toContainText('Could not unlock');
+  await a.getByLabel('Passcode',{exact:true}).fill('pencil908');await a.getByText('Unlock',{exact:true}).click();
+  await expect(a.locator('#LeftColumn')).toBeVisible();
+  expect(await a.evaluate(async()=>!!(await navigator.serviceWorker.ready))).toBe(true);
+  await a.close();await b.close();
+});

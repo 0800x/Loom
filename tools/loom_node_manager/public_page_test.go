@@ -30,3 +30,13 @@ func TestToggleRequiresConfirmationAndInvertsState(t *testing.T) {
   if !a.dangerous || a.disabled || a.args[1]!=next { t.Fatal(a) }
  }
 }
+
+func TestWebSettingsAndIsolatedRestart(t *testing.T) {
+ for _,key:= range []string{"LOOM_WEB_ENABLED","LOOM_SHOW_PROJECT_SUPPORT"} {
+  if validateRuntimeSetting(key,"true")!=nil || validateRuntimeSetting(key,"false")!=nil || validateRuntimeSetting(key,"1")==nil { t.Fatal(key) }
+  a:=toggleSetting("web",key,"")
+  if !a.dangerous || a.disabled || a.args[1]!="true" {t.Fatal(a)}
+ }
+ a:=nodeRestart()
+ if !a.dangerous || !strings.Contains(strings.Join(a.args," "),"--no-deps --pull never --force-recreate") {t.Fatal(a)}
+}

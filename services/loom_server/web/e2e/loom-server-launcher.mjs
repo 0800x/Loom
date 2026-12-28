@@ -23,6 +23,7 @@ const config = {
   adminToken: 'e2e-admin-token-012345678901234567890123456789',
   maxAttachmentBytes: 20 * 1024 * 1024,
   maxRequestBytes: 16 * 1024 * 1024,
+  callsEnabled: true, voiceCallsEnabled:true, videoCallsEnabled:true,
   webEnabled: process.env.LOOM_WEB_ENABLED !== 'false',
 };
 

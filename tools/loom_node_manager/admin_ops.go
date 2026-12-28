@@ -13,7 +13,9 @@ import (
 )
 
 var runtimeSettings = map[string]map[string]bool{
-	"LOOM_PUBLIC_RESOURCE_METRICS": {"true": true, "false": true},
+	"LOOM_WEB_ENABLED": {"true":true,"false":true},
+ "LOOM_SHOW_PROJECT_SUPPORT": {"true":true,"false":true},
+ "LOOM_PUBLIC_RESOURCE_METRICS": {"true": true, "false": true},
 	"LOOM_CALLS_ENABLED": {"true": true, "false": true},
 	"LOOM_VOICE_CALLS_ENABLED": {"true": true, "false": true},
 	"LOOM_VIDEO_CALLS_ENABLED": {"true": true, "false": true},
@@ -74,7 +76,7 @@ func writeFileAtomic(path string, body []byte, mode os.FileMode) error {
 }
 
 func (m manager) reconcileNode() (string, error) {
-	output, err := commandOutput("docker", m.composeArgs("up", "-d", "--no-deps", "--force-recreate", "loom-node")...)
+	output, err := commandOutput("docker", m.composeArgs("up", "-d", "--no-deps", "--force-recreate", "--pull", "never", "loom-node")...)
 	if err != nil {
 		return output, err
 	}

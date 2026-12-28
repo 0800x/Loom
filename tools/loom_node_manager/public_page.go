@@ -40,6 +40,10 @@ func (m model) publicPageView() string {
   b.WriteString(fact("Public status JSON", base + "/api/v1/server/status"))
  } else { b.WriteString(fact("Public URL", "Unavailable — refresh diagnostics")) }
  b.WriteString("\n" + titleStyle.Render("Production configuration") + "\n")
+ web:=values["LOOM_WEB_ENABLED"]=="true"
+ b.WriteString(fact("Loom Web",status(web,"Enabled","Disabled")))
+ if web && base!="" { b.WriteString(fact("Browser URL",base+"/web/")) }
+ b.WriteString(fact("Donations",status(values["LOOM_SHOW_PROJECT_SUPPORT"]=="true","Visible","Hidden")))
  b.WriteString(fact("Configured upload limit", configuredUploadLimit(values)))
  b.WriteString(fact("Public process memory", status(values["LOOM_PUBLIC_RESOURCE_METRICS"] == "true", "Shown: process RSS and heap", "Hidden (default)")))
  b.WriteString("\nChanges recreate only the Node and briefly interrupt connections.\nThe proxy can enforce a lower upload ceiling; Nginx/Caddy configuration is separate.\nConfiguration values are from .env; they are not a runtime attestation.\n\nProject overview, clients and optional project donations appear on the public page.\nProject: https://github.com/0800x/Loom\n")
@@ -52,6 +56,9 @@ func (m model) publicPageActions() []action {
  if current == "" { current = "false" }
  return []action{
   {label:"Refresh", hint:"reload Node diagnostics and page configuration", kind:"refresh"},
+  toggleSetting("Web client · /web/","LOOM_WEB_ENABLED",values["LOOM_WEB_ENABLED"]),
+  toggleSetting("Donations","LOOM_SHOW_PROJECT_SUPPORT",values["LOOM_SHOW_PROJECT_SUPPORT"]),
+  nodeRestart(),
   toggleSetting("Public process metrics","LOOM_PUBLIC_RESOURCE_METRICS",current),
  }
 }
@@ -75,4 +82,8 @@ func (m model) storageActions() []action {
   actions=append(actions,settingAction(label,"Per encrypted upload · check proxy limit · restarts Node","LOOM_MAX_ATTACHMENT_BYTES",size,limit,true))
  }
  return append(actions,action{label:"Restart MinIO",hint:"restart object storage service",kind:"compose",args:[]string{"restart","minio"},dangerous:true})
+}
+
+func nodeRestart() action {
+ return action{label:"Restart Node",hint:"Reload .env and recreate only loom-node. Connected clients briefly disconnect.",kind:"compose",args:[]string{"up","-d","--no-deps","--pull","never","--force-recreate","--wait","--wait-timeout","130","loom-node"},dangerous:true}
 }

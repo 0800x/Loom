@@ -1,3 +1,5 @@
+import {Recorder} from './Recorder';
+import {GroupChat} from './Groups';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { LoomSession, VisibleMessage } from '../../lib/loom/session';
 import { errorText, messagePreview } from '../../lib/loom/session';
@@ -235,6 +237,7 @@ export function ConversationView({ session, conversationId, onBack, onOpenInfo, 
       onDragLeave={(e) => { e.preventDefault(); dragDepth.current = Math.max(0, dragDepth.current - 1); if (dragDepth.current === 0) setDragActive(false); }}
       onDrop={(e) => { e.preventDefault(); dragDepth.current = 0; setDragActive(false); if (!isGroup && e.dataTransfer.files.length) chooseFiles(e.dataTransfer.files); }}
     >
+      <div className="wallpaper" />
       <div className="middle-header">
         <button type="button" className="ui-icon-btn mobile-only" onClick={onBack} aria-label="Back to chats"><Icon name="arrow-left" /></button>
         <button type="button" className="middle-header-peer" onClick={onOpenInfo} aria-label="Open conversation info">
@@ -244,6 +247,7 @@ export function ConversationView({ session, conversationId, onBack, onOpenInfo, 
             <div className={`peer-header-subtitle ${subtitleClass}`}>{subtitle}</div>
           </div>
         </button>
+        {kind==="direct" && conv?.peerAddress && [false,true].map(video=>session.serverInfo?.capabilities.includes(video?"video-calls":"voice-calls") && <button className="ui-icon-btn" key={String(video)} aria-label={video?"Video call":"Voice call"} onClick={()=>window.dispatchEvent(new CustomEvent("loom-dial",{detail:{chat:conversationId,address:conv.peerAddress,video}}))}><Icon name={video?"video":"phone"}/></button>)}
         <button type="button" className="ui-icon-btn" onClick={() => { setSearchOpen((v) => !v); setMoreMenu(false); }} aria-label="Search in chat" title="Search in chat">
           <Icon name="search" />
         </button>
@@ -286,35 +290,7 @@ export function ConversationView({ session, conversationId, onBack, onOpenInfo, 
       )}
 
       {isGroup ? (
-        <div className="messages-pane" ref={paneRef} style={{ position: 'relative', overflowY: 'auto' }}>
-          <div className="wallpaper" />
-          <div className="group-info-card">
-            <div className="group-card-header">
-              <Avatar name={title} seed={conversationId} size={76} kind="group" />
-              <h2>{title}</h2>
-              <div className="group-member-count">{groupDetail ? `${groupDetail.members.length} member devices` : 'Loom MLS group'}</div>
-            </div>
-            <div className="security-callout" style={{ display: 'flex', gap: '0.625rem', alignItems: 'flex-start' }}>
-              <Icon name="lock-shield" size={26} />
-              <span><strong>OpenMLS group encryption is not yet implemented in Loom Web.</strong> Loom’s Android/Desktop clients encrypt MLS groups with native Rust OpenMLS state. This browser can list and inspect the group from Loom Node, but cannot decrypt its MLS ciphertext or send group messages without faking encryption. Direct messages, Saved Messages and attachments are fully supported.</span>
-            </div>
-            <button type="button" className="btn btn-secondary btn-block" onClick={() => {
-              setShowMembers((v) => !v);
-              if (!groupDetail) void session.api.getGroup(conversationId).then((g) => { session.groupDetails[conversationId] = g; session.emit(); }).catch(() => {});
-            }}>{showMembers ? 'Hide member devices' : 'Show member devices'}</button>
-            {showMembers && groupDetail && (
-              <div className="member-list">
-                {groupDetail.members.map((member, index) => (
-                  <div className="member-row" key={`${member.deviceId}-${index}`}>
-                    <Icon name={member.deviceId === session.vault?.deviceId ? 'user' : 'document'} size={18} />
-                    <span>{member.deviceId === session.vault?.deviceId ? 'This device' : `Device ${member.deviceId.slice(0, 14)}…`}</span>
-                    {member.role && <span className="status-pill" style={{ marginLeft: 'auto' }}>{member.role}</span>}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+        <GroupChat session={session} id={conversationId} key={conversationId}/>
       ) : (
         <>
           <div className="messages-pane" ref={paneRef} onScroll={() => {
@@ -324,7 +300,7 @@ export function ConversationView({ session, conversationId, onBack, onOpenInfo, 
             nearBottomRef.current = near;
             if (near && showScrollDown) setShowScrollDown(false);
           }} style={{ position: 'relative' }}>
-            <div className="wallpaper" />
+
             <div className="messages-inner" style={{ position: 'relative' }}>
               {hiddenEarlier > 0 && (
                 <div style={{ alignSelf: 'center', marginBottom: '0.5rem' }}>
@@ -440,7 +416,7 @@ export function ConversationView({ session, conversationId, onBack, onOpenInfo, 
 
                 {!selectedFile && (
                   <textarea
-                    ref={inputRef}
+                    dir="auto" ref={inputRef}
                     rows={1}
                     placeholder={editingMessage ? 'Edit message…' : 'Write a message…'}
                     aria-label="Message text"
@@ -460,9 +436,9 @@ export function ConversationView({ session, conversationId, onBack, onOpenInfo, 
                     <Icon name="smile" />
                   </button>
                 )}
-                <button type="submit" className="send-button" disabled={editingMessage ? !text.trim() : (!text.trim() && !selectedFile) || uploadProgress !== null} aria-label={editingMessage ? 'Save edited message' : 'Send message'} title={editingMessage ? 'Save edit' : 'Send message'}>
+                {!selectedFile&&!editingMessage&&!text.trim()?<Recorder choose={chooseFiles} error={e=>session.setError(e)}/>:(                <button type="submit" className="send-button" disabled={editingMessage ? !text.trim() : (!text.trim() && !selectedFile) || uploadProgress !== null} aria-label={editingMessage ? 'Save edited message' : 'Send message'} title={editingMessage ? 'Save edit' : 'Send message'}>
                   <Icon name={editingMessage ? 'check' : 'send'} size={21} />
-                </button>
+                </button>)}
               </form>
               {showEmoji && <EmojiPicker onSelect={insertEmoji} onClose={() => setShowEmoji(false)} />}
             </div>

@@ -5,6 +5,7 @@ const path = require('node:path');
 process.chdir(path.join(__dirname, '..'));
 const brand = 'assets/brand';
 const source = brand + '/png/loom-app-icon-1024.png';
+execFileSync("convert",[brand+"/loom-launcher-color.svg","-alpha","off","-strip","-depth","8",source]);
 const design = 'packages/loom_design/assets/branding';
 const res = 'apps/loom/android/app/src/main/res';
 function render(target, size, ...options) {
@@ -36,10 +37,13 @@ for (const [density,size] of Object.entries({mdpi:48,hdpi:72,xhdpi:96,xxhdpi:144
   render(res+'/mipmap-'+density+'/ic_launcher.png',size);
 }
 const drawable = res+'/drawable-xxxhdpi/';
-render(drawable+'ic_launcher_foreground.png',432,'-gravity','center','-background','#00B4CB','-extent','1280x1280');
+render(drawable+'ic_launcher_foreground.png',432,'-gravity','center','-background','#009ECC','-extent','1280x1280');
 const mask = ['-colorspace','Gray','-threshold','79%','-alpha','copy','-channel','RGB','-evaluate','set','100%','+channel'];
-render(drawable+'ic_launcher_monochrome.png',432,'-gravity','center','-background','#00B4CB','-extent','1280x1280',...mask);
+render(drawable+'ic_launcher_monochrome.png',432,'-gravity','center','-background','#009ECC','-extent','1280x1280',...mask);
 render(drawable+'ic_stat_message.png',96,...mask,'-trim','+repage','-gravity','center','-background','none','-extent','720x720');
 for (const [suffix,size] of [['',168],['@2x',336],['@3x',504]]) {
   render('apps/loom/ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage'+suffix+'.png',size);
+}
+for(const [name,size] of [['icon-192',192],['icon-512',512],['favicon-32',32],['apple-touch-icon',180]]) {
+  render('services/loom_server/web/public/brand/'+name+'.png',size);
 }

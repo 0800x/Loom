@@ -29,3 +29,8 @@ openmls_rust_crypto = { path = "../../third_party/openmls-rust-crypto" }
 openmls_basic_credential = { path = "../../third_party/openmls-basic-credential" }
 # Upstream compiler-diagnostic backport; runtime/crypto source unchanged (ADR 012).
 hax-lib-macros = { path = "../../third_party/hax-lib-macros" }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+openmls = { version = "=0.9.0", features = ["js"] }
+getrandom02 = {package="getrandom",version="0.2", features=["js"]}
+wasm-bindgen = "=0.2.130"

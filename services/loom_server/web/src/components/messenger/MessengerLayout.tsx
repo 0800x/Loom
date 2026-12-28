@@ -1,3 +1,5 @@
+import {NewGroup} from './Groups';
+import {withMLS} from '../../lib/loom/mls';
 import { useEffect, useRef, useState } from 'react';
 import type { LoomSession } from '../../lib/loom/session';
 import { DeliveryTick } from './MessageBubble';
@@ -15,11 +17,16 @@ import { ConversationView } from './ConversationView';
 import { RightPanel } from './RightPanel';
 
 export function MessengerLayout({ session }: { session: LoomSession }) {
+  useEffect(()=>{
+    const prepare=()=>withMLS(session,m=>m.provision()).catch(()=>session.setNotice('Group setup unavailable. Reopen Loom to retry.'));
+    void prepare(); const timer=setInterval(prepare,3600000);
+    return ()=>clearInterval(timer);
+  },[session]);
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<'all' | 'unread'>('all');
+  const [filter, setFilter] = useState<'all' | 'unread' | 'group'>('all');
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState(getStoredTheme());
-  const [modal, setModal] = useState<'newChat' | 'settings' | 'link' | 'recovery' | 'nodeInfo' | null>(null);
+  const [modal, setModal] = useState<'newGroup'|'newChat' | 'settings' | 'link' | 'recovery' | 'nodeInfo' | null>(null);
   const [logoutConfirm, setLogoutConfirm] = useState(false);
   const [logoutBusy, setLogoutBusy] = useState(false);
   const [rightOpen, setRightOpen] = useState(false);
@@ -27,7 +34,7 @@ export function MessengerLayout({ session }: { session: LoomSession }) {
 
   const activeId = session.activeConversationId;
   const activeConv = session.conversations.find((c) => c.id === activeId);
-  const items = session.chatList(search, filter);
+  const items = session.chatList(search, filter==='group'?'all':filter).filter(i=>filter!=='group'||i.kind==='group');
 
   useEffect(() => {
     if (activeId) setRightOpen(false);
@@ -59,6 +66,7 @@ export function MessengerLayout({ session }: { session: LoomSession }) {
                 <div style={{ position: 'fixed', inset: 0, zIndex: 60 }} onClick={() => setMenuOpen(false)} />
                 <div className="menu-popover left-menu" role="menu">
                   <button type="button" className="menu-item" onClick={() => { setMenuOpen(false); setModal('newChat'); }}><Icon name="edit" size={20} /> <span className="menu-item-label">New message</span></button>
+                  <button className="menu-item" onClick={()=>{setMenuOpen(false);setModal('newGroup');}}><Icon name="group"/> New group</button>
                   <button type="button" className="menu-item" onClick={() => { setMenuOpen(false); setModal('newChat'); }}><Icon name="group" size={20} /> <span className="menu-item-label">Contacts</span></button>
                   <button type="button" className="menu-item" onClick={() => { setMenuOpen(false); void session.openSavedMessages(); }}><Icon name="bookmark" size={19} /> <span className="menu-item-label">Saved Messages</span></button>
                   <button type="button" className="menu-item" onClick={() => { setMenuOpen(false); setModal('settings'); }}><Icon name="settings" size={20} /> <span className="menu-item-label">Settings</span></button>
@@ -92,6 +100,7 @@ export function MessengerLayout({ session }: { session: LoomSession }) {
         <div className="left-filter-tabs" role="tablist" aria-label="Chat filters">
           <button type="button" role="tab" aria-selected={filter === 'all'} className={filter === 'all' ? 'active' : ''} onClick={() => setFilter('all')}>All chats</button>
           <button type="button" role="tab" aria-selected={filter === 'unread'} className={filter === 'unread' ? 'active' : ''} onClick={() => setFilter('unread')}>Unread</button>
+          <button role="tab" aria-selected={filter==='group'} className={filter==='group'?'active':''} onClick={()=>setFilter('group')}>Groups</button>
         </div>
 
         {(session.syncStatus === 'reconnecting' || session.syncStatus === 'offline' || session.syncStatus === 'syncing') && (
@@ -172,6 +181,7 @@ export function MessengerLayout({ session }: { session: LoomSession }) {
 
       {rightOpen && activeConv && activeId && <RightPanel session={session} conversationId={activeId} onClose={() => setRightOpen(false)} />}
 
+      {modal==='newGroup'&&<NewGroup session={session} close={()=>setModal(null)}/>}
       {modal === 'newChat' && <NewContactModal session={session} onClose={() => setModal(null)} onOpened={() => { setRightOpen(false); }} />}
       {modal === 'settings' && (
         <SettingsModal

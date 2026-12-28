@@ -1,3 +1,5 @@
+import {papers,restoreAppearance} from '../../lib/theme';
+import { Passcode } from "./Passcode";
 import { useEffect, useState } from 'react';
 import type { DeviceBundle } from '../../lib/loom/crypto';
 import type { LoomSession } from '../../lib/loom/session';
@@ -86,8 +88,13 @@ export function SettingsModal({ session, onClose, onOpenLink, onOpenRecovery, on
               <input type="checkbox" checked={reduceMotion} onChange={(e) => { setReduceMotion(e.target.checked); applyReduceMotion(e.target.checked); }} />
               <span>Reduce interface animations (disables bubbles and panel transitions)</span>
             </label>
-            <div className="security-callout">
-              Loom Web uses Loom’s emerald brand palette, three-column messenger layout, typography and smooth message motion. Wallpaper and surfaces adapt automatically to dark mode.
+            <div className="modal-section"><h4>Chat appearance</h4>
+              <div className="sample-chat"><span>See you soon!</span><span>تا چند دقیقه دیگه می‌رسم</span></div>
+              {([['font','Message size',13,24,16],['radius','Message corners',4,22,14],['pattern','Wallpaper intensity',0,30,11]] as const).map(([key,title,min,max,start])=>
+                <label key={key} className="adjust">{title}<input type="range" min={min} max={max} defaultValue={localStorage.getItem('loom.'+key)??start} onChange={e=>{localStorage.setItem('loom.'+key,e.target.value);restoreAppearance();}}/></label>)}
+              <h4>Wallpaper</h4><div className="swatches">
+              {papers.map((bg,i)=><button type="button" key={bg} aria-label={'Wallpaper '+(i+1)} style={{background:bg}} onClick={()=>{localStorage.setItem('loom.paper',String(i));restoreAppearance();}}/>)}</div>
+              <button className="btn btn-text" onClick={()=>{for(const k of ['font','radius','pattern','paper'])localStorage.removeItem('loom.'+k);restoreAppearance();onClose();}}>Reset chat appearance</button>
             </div>
           </>
         )}
@@ -119,6 +126,7 @@ export function SettingsModal({ session, onClose, onOpenLink, onOpenRecovery, on
         {tab === 'data' && (
           <>
             <div className="modal-section">
+              <Passcode store={session.store}/>
               <h4>Identity & end-to-end encryption</h4>
               <p>Identity ID</p>
               <div className="code-box">{session.vault?.identityId}</div>

@@ -163,6 +163,22 @@ class LoomPlaybackController extends ChangeNotifier
   int _libraryEpoch = 0;
   bool get shuffle => _queue.shuffle;
   int get repeat => _queue.repeat;
+  bool get liked => playlists['Favorites']?.contains(sourceId) ?? false;
+  Future<void> toggleLiked() async {
+    final id = sourceId;
+    if (id == null) return;
+    await _loadPlaylists();
+    final key = _playlistKey;
+    if (key == null || id != sourceId) return;
+    final ids = List<String>.of(playlists['Favorites'] ?? const []);
+    if (!ids.remove(id)) ids.insert(0, id);
+    final next = {...playlists, 'Favorites': ids.take(500).toList()};
+    await LoomSecretStorage().write(key: key, value: jsonEncode(next));
+    if (_playlistKey != key) return;
+    playlists = next;
+    notifyListeners();
+  }
+
   _SystemAudioHandler? _handler;
   AudioSession? _session;
 

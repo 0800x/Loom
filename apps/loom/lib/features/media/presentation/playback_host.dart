@@ -12,6 +12,7 @@ import '../../../app/loom_strings.dart';
 import '../application/playback_controller.dart';
 
 part 'desktop_music_player.dart';
+part 'disc_player.dart';
 
 Duration _motionDuration(BuildContext context, int milliseconds) =>
     LoomAccessibility.fromContext(context).reduceMotion
@@ -1296,6 +1297,10 @@ class _PlaybackDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = LoomPlaybackController.instance;
+    if (p.music) {
+      return _DiscPlayer(p, () => _queue(context,p),
+        () => _queue(context,p,playlists:true), () => _save(context,p));
+    }
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
       return _DesktopMusicPlayer(
         playback: p,

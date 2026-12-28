@@ -1,3 +1,4 @@
+import { derive, seal, open, type Locked } from './lock';
 import type { DeviceBundle } from './crypto';
 
 export interface StoredVault {
@@ -80,18 +81,57 @@ export class IndexedDbStore implements LoomBrowserStore {
     });
   }
 
-  async getVault(): Promise<StoredVault | null> {
+  private lockKey?: Awaited<ReturnType<typeof derive>>;
+  private async row() {
     const db = await this.dbPromise;
-    const all = await requestToPromise(db.transaction('vault', 'readonly').objectStore('vault').getAll()) as StoredVault[];
-    return all[0] ?? null;
+    const rows = await requestToPromise(db.transaction('vault').objectStore('vault').getAll()) as (StoredVault|Locked)[];
+    return rows[0];
   }
-  async setVault(vault: StoredVault): Promise<void> {
-    const db = await this.dbPromise;
-    await requestToPromise(db.transaction('vault', 'readwrite').objectStore('vault').put(vault));
+  async hasLock(){ const row=await this.row(); return !!row && 'sealed' in row; }
+  async unlock(code:string) {
+    const row=await this.row();
+    if (!row || !('sealed' in row)) throw Error('Reload Loom');
+    const key=await derive(code,row.salt);
+    await open(row,key);
+    this.lockKey=key;
+  }
+  async changeLock(oldCode:string,code:string) {
+    if(code && code.length<6) throw Error('Use at least six characters.');
+    const current=await this.row();
+    if(!current) throw Error('Sign in with Remember me to use a passcode.');
+    if ('sealed' in current) await this.unlock(oldCode);
+    const next=code?await derive(code):undefined;
+    await navigator.locks.request('loom-vault',async()=>{
+      const vault=await this.getVault();
+      if(!vault || vault.deviceId!==('sealed' in current?(await open(current,this.lockKey!)).deviceId:current.deviceId)) throw Error('Session changed.');
+      await this.write(next?await seal(vault,next):vault);
+      this.lockKey=next;
+    });
+    new BroadcastChannel('loom-lock').postMessage('reload');
+  }
+  async getVault(): Promise<StoredVault | null> {
+    const row=await this.row();
+    if(!row)return null;
+    if(!('sealed' in row))return row;
+    if(!this.lockKey)throw Error('Locked');
+    return open(row,this.lockKey);
+  }
+  private async write(row:StoredVault|Locked) {
+    const db=await this.dbPromise;
+    const tx=db.transaction('vault','readwrite');
+    tx.objectStore('vault').put(row);
+    await transactionDone(tx);
+  }
+  async setVault(vault:StoredVault){
+    await navigator.locks.request('loom-vault',async()=>{
+      const row=await this.row();
+      if(row && 'sealed' in row && (!this.lockKey || row.salt.toString()!==this.lockKey.salt.toString())) throw Error('Unlock Loom first.');
+      await this.write(this.lockKey?await seal(vault,this.lockKey):vault);
+    });
   }
   async clearVault(): Promise<void> {
     const db = await this.dbPromise;
-    await requestToPromise(db.transaction('vault', 'readwrite').objectStore('vault').clear());
+    await navigator.locks.request('loom-vault',async()=>{ await requestToPromise(db.transaction('vault', 'readwrite').objectStore('vault').clear()); this.lockKey=undefined; });
   }
   async putEvents(accountId: string, events: StoredSyncEvent[]): Promise<void> {
     if (!events.length) return;

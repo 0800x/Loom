@@ -12,7 +12,7 @@ permissions:
 env:
   FLUTTER_VERSION: '3.47.0'
   XCODE_VERSION: '26.3'
-  LOOM_VERSION: '0.7.9'
+  LOOM_VERSION: '0.8.0'
 jobs:
   preflight:
     runs-on: ubuntu-24.04
@@ -24,8 +24,20 @@ jobs:
         with:
           python-version: '3.12'
       - run: python scripts/release.py preflight
+  browser-mls:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - run: bash scripts/web-mls.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: browser-mls
+          path: services/loom_server/web/public/mls/
+          if-no-files-found: error
   desktop:
-    needs: preflight
+    needs: [preflight, browser-mls]
     strategy:
       fail-fast: false
       matrix:
@@ -49,6 +61,10 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # actions/checkout@v5
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: browser-mls
+          path: services/loom_server/web/public/mls
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # dtolnay/rust-toolchain@stable
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # subosito/flutter-action@v2
         if: matrix.platform != 'windows'
@@ -339,7 +355,7 @@ jobs:
           path: dist/identity-audit.json
           if-no-files-found: ignore
   node:
-    needs: preflight
+    needs: [preflight, browser-mls]
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     strategy:
       fail-fast: false
@@ -355,6 +371,10 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # actions/checkout@v5
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: browser-mls
+          path: services/loom_server/web/public/mls
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # actions/setup-go@v5
         with:
           go-version: '1.27.2'
@@ -388,7 +408,7 @@ jobs:
           if-no-files-found: error
 
   node-upgrade:
-    needs: preflight
+    needs: [preflight, browser-mls]
     strategy:
       fail-fast: false
       matrix:
@@ -402,6 +422,10 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: browser-mls
+          path: services/loom_server/web/public/mls
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
         with:
           go-version: '1.27.2'

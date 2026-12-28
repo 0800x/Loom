@@ -184,6 +184,7 @@ export class LoomNodeServer {
   private readonly deviceRequests: DeviceRequestVerifier;
   private readonly deviceLinks = new DeviceLinkStore();
   private readonly webTickets = new LoomRealtimeTicketStore();
+  private readonly callTickets = new LoomRealtimeTicketStore();
   private readonly attachments: FilesystemAttachmentStore | S3AttachmentStore;
   private readonly approvalStore: RegistrationApprovalStore;
   private readonly federationPeers: FederationPeerStore;
@@ -343,11 +344,11 @@ export class LoomNodeServer {
       let session: SessionInfo | null;
       if (ticket) {
         // Browser WebSocket path: tickets are minted by an already signed POST
-        // and bound to the account-message stream, single use and short lived.
-        if (!this.config.webEnabled || !accountStream || !sameOriginUpgrade(request.headers.origin, request.headers.host, this.config.publicBaseUrl)) {
+        // and bound to one stream, single use and short lived.
+        if (!this.config.webEnabled || (!accountStream && url.searchParams.get('stream') !== 'calls') || !sameOriginUpgrade(request.headers.origin, request.headers.host, this.config.publicBaseUrl)) {
           throw new Error('invalid_realtime_ticket');
         }
-        session = this.webTickets.consume(ticket);
+        session = (accountStream ? this.webTickets : this.callTickets).consume(ticket);
       } else {
         session = await this.authenticated(request);
       }
@@ -706,7 +707,11 @@ export class LoomNodeServer {
         response.setHeader('cache-control','no-store');
         const session = await this.authenticated(request);
         if (!session) return json(response, 401, { error: 'unauthorized' });
-        await readJson(request, 4096);
+        const body = await readJson(request, 4096);
+        if(body.stream === 'calls'){
+          if(!this.config.callsEnabled) return json(response,403,{error:'calls_disabled'});
+          return json(response,201,this.callTickets.issue(session));
+        }
         return json(response, 201, this.webTickets.issue(session));
       }
 
