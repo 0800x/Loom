@@ -4,9 +4,9 @@
   "channel": "beta",
   "releaseBranch": "main",
   "published": false,
-  "androidBuild": 70,
+  "androidBuild": 71,
   "components": {
-    "client": "0.8.1+70",
+    "client": "0.8.1+71",
     "web": "0.8.1",
     "node": "0.10.25",
     "terminalManager": "0.8.20",

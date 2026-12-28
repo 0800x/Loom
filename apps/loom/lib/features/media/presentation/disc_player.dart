@@ -84,20 +84,23 @@ class _DiscPlayer extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            IconButton(
-                              tooltip: tr(context, 'Volume', 'صدا'),
-                              icon: const Icon(LoomIcons.volume_up_rounded),
-                              onPressed: () => showModalBottomSheet<void>(
-                                context: context,
-                                useSafeArea: true,
-                                builder: (context) => SafeArea(
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(18),
-                                    child: _PlaybackVolumeControl(playback: p),
+                            if (!wide || short)
+                              IconButton(
+                                tooltip: tr(context, 'Volume', 'صدا'),
+                                icon: const Icon(LoomIcons.volume_up_rounded),
+                                onPressed: () => showModalBottomSheet<void>(
+                                  context: context,
+                                  useSafeArea: true,
+                                  builder: (context) => SafeArea(
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(18),
+                                      child: _PlaybackVolumeControl(
+                                        playback: p,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
                             PopupMenuButton<String>(
                               icon: const Icon(LoomIcons.more_vert_rounded),
                               onSelected: (v) {
@@ -348,6 +351,20 @@ class _DiscPlayer extends StatelessWidget {
                       ),
                       child: Column(
                         children: [
+                          if (wide && !short)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(18, 16, 18, 4),
+                              child: Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: Text(
+                                  tr(context, 'Up next', 'آهنگ‌های بعدی'),
+                                  style: const TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ),
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 10),
                             child: Row(
@@ -443,6 +460,11 @@ class _DiscPlayer extends StatelessWidget {
                               },
                             ),
                           ),
+                          if (wide && !short)
+                            Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: _PlaybackVolumeControl(playback: p),
+                            ),
                         ],
                       ),
                     );
