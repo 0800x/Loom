@@ -111,30 +111,6 @@ class _IdentityCreationScreenState extends State<IdentityCreationScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (MediaQuery.viewInsetsOf(context).bottom == 0) ...[
-              Center(
-                child: AnimatedSwitcher(
-                  duration: motion,
-                  transitionBuilder: (child, anim) =>
-                      ScaleTransition(scale: anim, child: child),
-                  child: CircleAvatar(
-                    key: ValueKey(stage),
-                    radius: 32,
-                    backgroundColor: context.loom.primaryContainer,
-                    child: Icon(
-                      switch (stage) {
-                        0 => LoomIcons.person_outline_rounded,
-                        1 => LoomIcons.hub_outlined,
-                        _ => LoomIcons.lock_outline_rounded,
-                      },
-                      size: 29,
-                      color: context.loom.primaryStrong,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
-            ],
             Row(
               children: [
                 for (var i = 0; i < 3; i++)

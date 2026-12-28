@@ -1,3 +1,4 @@
+import 'package:loom_next/features/onboarding/presentation/loom_envelope.dart';
 import 'package:loom_design/loom_design.dart';
 import 'package:loom_next/features/onboarding/presentation/welcome_screen.dart';
 import 'package:loom_next/features/onboarding/presentation/onboarding_flow.dart';
@@ -24,6 +25,9 @@ void main() {
     expect(find.byType(PopupMenuButton<LoomThemeMode>), findsNothing);
     expect(find.byType(MenuAnchor), findsNWidgets(2));
     expect(find.byType(ExpansionTile), findsNothing);
+    expect(find.byType(LoomEnvelope), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(tester.binding.transientCallbackCount, 0);
     expect(find.byKey(const ValueKey('welcome-sign-in')), findsOneWidget);
     expect(find.byKey(const ValueKey('welcome-recovery')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('welcome-theme-anchor')));
@@ -83,6 +87,13 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
+        expect(
+          find.descendant(
+            of: find.byType(LoomEnvelope),
+            matching: find.byType(LoomBrandMark),
+          ),
+          findsOneWidget,
+        );
         expect(find.byType(MenuAnchor), findsNWidgets(2));
         expect(find.byType(PopupMenuButton<LoomThemeMode>), findsNothing);
         expect(

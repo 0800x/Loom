@@ -1,5 +1,1 @@
-Loom icon assets
-Original: extracted and vector-traced from the approved raster icon (close approximation, not original editable source).
-Color launcher: white mark on emerald #0B7D57 (2026 redesign; see docs/design/redesign-decisions.md).
-Animated SVG: looping soft entrance; respects reduced motion.
-PNG: sizes 16,32,48,64,128,256,512,1024.
+Loom 0.7.7 | Aqua envelope | launcher master loom-launcher-color.svg | animated companion loom-animated.svg

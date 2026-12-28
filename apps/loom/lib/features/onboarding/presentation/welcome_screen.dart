@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../app/appearance_preferences.dart';
 import '../../../app/dev_surface_policy.dart';
 import '../../../app/loom_strings.dart';
+import 'loom_envelope.dart';
 import 'onboarding_chrome.dart';
 import 'onboarding_flow.dart';
 
@@ -35,12 +36,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
         : const Locale('en');
 
     return LoomOnboardingShell(
-      title: tr(context, 'Welcome to Loom', 'به لوم خوش اومدی'),
-      subtitle: tr(
-        context,
-        'New here? Start below. Already have an account? Sign in or restore it.',
-        'اولین بارته؟ بزن بریم. قبلاً حساب داشتی؟ وارد شو یا حسابت رو بازیابی کن.',
-      ),
+      title: 'Loom',
+      subtitle: '',
+      welcome: true,
       headerTrailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -102,38 +100,40 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               arguments: LoomNodeSelectionPurpose.register,
             ),
           ),
-          const SizedBox(height: LoomSpacing.xxs),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: LoomSpacing.xs,
-            runSpacing: 0,
-            children: [
-              TextButton.icon(
-                key: const ValueKey('welcome-sign-in'),
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(48, LoomSizing.minTouch),
-                ),
-                onPressed: () => Navigator.pushNamed(context, '/sign-in'),
-                icon: const Icon(LoomIcons.person_outline_rounded),
-                label: Text(tr(context, 'Sign in', 'ورود')),
-              ),
-              TextButton.icon(
-                key: const ValueKey('welcome-recovery'),
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(48, LoomSizing.minTouch),
-                ),
-                onPressed: () => Navigator.pushNamed(context, '/restore'),
-                icon: const Icon(LoomIcons.key_rounded),
-                label: Text(tr(context, 'Use recovery kit', 'بازیابی حساب')),
-              ),
-            ],
+          const SizedBox(height: 12),
+          OutlinedButton(
+            key: const ValueKey('welcome-sign-in'),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(48, 52),
+              shape: const StadiumBorder(),
+              foregroundColor: Theme.of(context).colorScheme.onSurface,
+            ),
+            onPressed: () => Navigator.pushNamed(context, '/sign-in'),
+            child: Text(tr(context, 'Sign in', 'ورود')),
+          ),
+          const SizedBox(height: 8),
+          TextButton.icon(
+            key: const ValueKey('welcome-recovery'),
+            onPressed: () => Navigator.pushNamed(context, '/restore'),
+            icon: const Icon(LoomIcons.key_rounded, size: 18),
+            label: Text(tr(context, 'Use recovery kit', 'بازیابی حساب')),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Center(child: _WelcomeBrand()),
+          SizedBox(height: MediaQuery.sizeOf(context).height < 680 ? 4 : 32),
+          const Center(child: LoomEnvelope(size: 100)),
+          const SizedBox(height: 16),
+          Text(
+            'Loom',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.displaySmall?.copyWith(
+              fontWeight: FontWeight.w800,
+              letterSpacing: -1.3,
+            ),
+          ),
           const SizedBox(height: LoomSpacing.md),
           Text(
             tr(context, 'Three quick steps', 'سه قدم کوتاه'),
@@ -284,28 +284,6 @@ class _WelcomeChoiceControl<T> extends StatelessWidget {
   }
 }
 
-class _WelcomeBrand extends StatelessWidget {
-  const _WelcomeBrand();
-
-  @override
-  Widget build(BuildContext context) {
-    final reduce = LoomAccessibility.fromContext(context).reduceMotion;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: reduce ? 1 : 0, end: 1),
-      duration: reduce ? Duration.zero : const Duration(milliseconds: 520),
-      curve: Curves.easeOutBack,
-      builder: (context, t, child) => Transform.translate(
-        offset: Offset(0, 22 * (1 - t)),
-        child: Transform.rotate(
-          angle: -.18 * (1 - t),
-          child: Transform.scale(scale: .68 + .32 * t, child: child),
-        ),
-      ),
-      child: const LoomBrandMark(size: 108, glow: false),
-    );
-  }
-}
-
 class _WelcomePages extends StatefulWidget {
   const _WelcomePages();
   @override
@@ -357,7 +335,7 @@ class _WelcomePagesState extends State<_WelcomePages> {
         SizedBox(
           height: MediaQuery.textScalerOf(
             context,
-          ).scale(150).clamp(150, 320).toDouble(),
+          ).scale(116).clamp(116, 320).toDouble(),
           child: PageView(
             controller: controller,
             onPageChanged: (v) => setState(() => page = v),
@@ -370,7 +348,7 @@ class _WelcomePagesState extends State<_WelcomePages> {
                       Text(
                         step.$1,
                         textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.headlineSmall,
+                        style: Theme.of(context).textTheme.titleLarge,
                       ),
                       const SizedBox(height: 10),
                       Text(
@@ -411,8 +389,8 @@ class _WelcomePagesState extends State<_WelcomePages> {
                     child: Center(
                       child: AnimatedContainer(
                         duration: duration,
-                        width: i == page ? 26 : 8,
-                        height: 8,
+                        width: i == page ? 22 : 6,
+                        height: 6,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(9),
                           color: i == page

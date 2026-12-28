@@ -12,6 +12,7 @@ class LoomOnboardingShell extends StatelessWidget {
     required this.subtitle,
     required this.child,
     this.step,
+    this.welcome = false,
     this.canPop = true,
     this.error,
     this.ctaLabel,
@@ -24,6 +25,7 @@ class LoomOnboardingShell extends StatelessWidget {
   });
 
   final int? step;
+  final bool welcome;
   final bool canPop;
   final String title;
   final String subtitle;
@@ -84,37 +86,43 @@ class LoomOnboardingShell extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      LoomSetupHeader(
-                        step: step,
-                        canPop: canPop,
-                        trailing: headerTrailing,
-                      ),
+                      if (welcome)
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: headerTrailing,
+                        )
+                      else
+                        LoomSetupHeader(
+                          step: step,
+                          canPop: canPop,
+                          trailing: headerTrailing,
+                        ),
                       SizedBox(
                         height: compact ? LoomSpacing.sm : LoomSpacing.ml,
                       ),
-                      AnimatedSwitcher(
-                        duration: motionDuration,
-                        child: Text(
+                      if (!welcome) ...[
+                        Text(
                           title,
-                          textAlign: TextAlign.center,
                           key: ValueKey(title),
-                          style: Theme.of(context).textTheme.headlineSmall
-                              ?.copyWith(fontWeight: FontWeight.w700),
+                          style: Theme.of(context).textTheme.headlineMedium
+                              ?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                height: 1.16,
+                              ),
                         ),
-                      ),
-                      if (!hideSubtitle) ...[
-                        const SizedBox(height: 6),
-                        AnimatedSwitcher(
-                          duration: motionDuration,
-                          child: Text(
+                        if (!hideSubtitle) ...[
+                          const SizedBox(height: 8),
+                          Text(
                             subtitle,
-                            textAlign: TextAlign.center,
                             key: ValueKey(subtitle),
                             style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(color: context.loom.textSecondary),
+                                ?.copyWith(
+                                  color: context.loom.textSecondary,
+                                  height: 1.45,
+                                ),
                           ),
-                        ),
-                        const SizedBox(height: LoomSpacing.md),
+                        ],
+                        SizedBox(height: keyboardOpen ? 12 : 26),
                       ],
                       _errorArea(context, motionDuration, error, child),
                       if (inline) ...controls,
@@ -214,6 +222,13 @@ class LoomOnboardingCta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final style = FilledButton.styleFrom(
+      minimumSize: const Size(48, 54),
+      shape: const StadiumBorder(),
+      backgroundColor: dark ? const Color(0xff56e3ef) : const Color(0xff072531),
+      foregroundColor: dark ? const Color(0xff03222b) : Colors.white,
+    );
     final Widget? leading = busy
         ? const SizedBox.square(
             dimension: 18,
@@ -227,6 +242,7 @@ class LoomOnboardingCta extends StatelessWidget {
       return SizedBox(
         width: double.infinity,
         child: FilledButton(
+          style: style,
           onPressed: busy ? null : onPressed,
           child: Text(label),
         ),
@@ -236,6 +252,7 @@ class LoomOnboardingCta extends StatelessWidget {
     return SizedBox(
       width: double.infinity,
       child: FilledButton.icon(
+        style: style,
         onPressed: busy ? null : onPressed,
         icon: leading,
         label: Text(label),

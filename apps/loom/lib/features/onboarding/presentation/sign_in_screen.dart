@@ -252,11 +252,8 @@ class _LoomSignInScreenState extends State<LoomSignInScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          LoomGlassSurface(
-            blur: false,
-            radius: LoomRadii.surface,
-            strength: LoomGlassStrength.standard,
-            padding: const EdgeInsets.all(LoomSpacing.md),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
             child: Form(
               key: _form,
               autovalidateMode: AutovalidateMode.onUserInteraction,

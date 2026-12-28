@@ -204,7 +204,7 @@ class LoomSetupHeader extends StatelessWidget {
               ),
               const SizedBox(width: 12),
             ],
-            const LoomRouteMark(size: 36),
+            const LoomBrandMark(size: 32, glow: false),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -281,17 +281,39 @@ class LoomSetupBackdrop extends StatelessWidget {
   const LoomSetupBackdrop({required this.child, super.key});
   final Widget child;
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      gradient: RadialGradient(
-        center: const Alignment(0, -.72),
-        radius: 1.04,
-        colors: [context.loom.primaryContainer, context.loom.background],
-        stops: const [0, 1],
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final outline = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: BorderSide(color: context.loom.borderStrong),
+    );
+    return ColoredBox(
+      color: dark ? context.loom.background : Colors.white,
+      child: Theme(
+        data: theme.copyWith(
+          inputDecorationTheme: theme.inputDecorationTheme.copyWith(
+            filled: true,
+            fillColor: dark
+                ? context.loom.surfaceElevated
+                : const Color(0xfff7f9fa),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 18,
+              vertical: 18,
+            ),
+            enabledBorder: outline,
+            focusedBorder: outline.copyWith(
+              borderSide: BorderSide(
+                width: 1.8,
+                color: dark ? const Color(0xff56e3ef) : const Color(0xff00869b),
+              ),
+            ),
+          ),
+        ),
+        child: child,
       ),
-    ),
-    child: child,
-  );
+    );
+  }
 }
 
 class LoomSetupEmblem extends StatelessWidget {

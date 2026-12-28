@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../onboarding/presentation/loom_envelope.dart';
 import 'package:loom_crypto_bridge/loom_crypto_bridge.dart';
 import 'package:loom_design/loom_design.dart';
 import 'package:flutter/material.dart';
@@ -224,22 +225,7 @@ class _LoomAppLockGateState extends State<LoomAppLockGate>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Container(
-                        width: pinMode ? 54 : 86,
-                        height: pinMode ? 54 : 86,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: p.primary.withValues(alpha: .13),
-                          border: Border.all(
-                            color: p.primary.withValues(alpha: .25),
-                          ),
-                        ),
-                        child: Icon(
-                          LoomIcons.lock_outline_rounded,
-                          color: p.primaryStrong,
-                          size: pinMode ? 26 : 38,
-                        ),
-                      ),
+                      LoomEnvelope(size: pinMode ? 62 : 92),
                       SizedBox(height: pinMode ? 10 : 22),
                       Text(
                         'Loom',
