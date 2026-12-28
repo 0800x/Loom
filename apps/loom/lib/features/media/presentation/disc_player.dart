@@ -290,7 +290,11 @@ class _DiscPlayer extends StatelessWidget {
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(
-                                tr(context, 'Next Songs', 'آهنگ‌های بعدی'),
+                                tr(
+                                  context,
+                                  wide ? 'Up next' : 'Next Songs',
+                                  'آهنگ‌های بعدی',
+                                ),
                                 style: const TextStyle(fontSize: 19),
                               ),
                             ),
