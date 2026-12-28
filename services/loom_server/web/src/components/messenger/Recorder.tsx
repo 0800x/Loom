@@ -1,3 +1,4 @@
+import { recording as markRecording } from '../../lib/loom/media';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../ui/Icon';
 export function Recorder({ choose, error }: { choose: (files: File[]) => void; error: (msg: string) => void }) {
@@ -36,7 +37,11 @@ export function Recorder({ choose, error }: { choose: (files: File[]) => void; e
         r.stream.getTracks().forEach((t) => t.stop());
         const mime = r.mimeType.split(';')[0];
         if (alive.current && parts.length)
-          choose([new File(parts, 'Voice.' + (mime.includes('mp4') ? 'm4a' : mime.split('/')[1]), { type: mime })]);
+          choose([
+            markRecording(
+              new File(parts, 'Voice.' + (mime.includes('mp4') ? 'm4a' : mime.split('/')[1]), { type: mime }),
+            ),
+          ]);
       };
       r.start();
       set(true);

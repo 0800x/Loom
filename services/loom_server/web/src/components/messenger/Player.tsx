@@ -1,0 +1,306 @@
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { Icon } from '../ui/Icon';
+import { formatBytes } from '../../lib/clipboard';
+import type { LoomSession, VisibleMessage } from '../../lib/loom/session';
+import { isMusic, mediaKind } from '../../lib/loom/media';
+import { attachmentFile } from './MediaAttachment';
+
+type Track = VisibleMessage;
+type Tags = { title: string; artist: string; cover?: string };
+const empty = { title: '', artist: '' };
+function info(m: Track): Tags {
+  const a = m.content.attachment!;
+  if (!isMusic(a)) return { title: 'Voice message', artist: m.senderAddress };
+  const name = String(a.name || 'Music').replace(/\.[^.]+$/, '');
+  const parts = name.split(' - ');
+  return {
+    title: parts.length > 1 ? parts.slice(1).join(' - ') : name,
+    artist: parts.length > 1 ? parts[0] : m.senderAddress,
+  };
+}
+function key(m?: Track) {
+  return m?.conversationId + ':' + m?.clientId;
+}
+const clock = (time: number) => Math.floor(time / 60) + ':' + String(Math.floor(time % 60)).padStart(2, '0');
+type Playback = {
+  track?: Track;
+  playing: boolean;
+  loading: boolean;
+  tags: Tags;
+  time: number;
+  duration: number;
+  start: (m: Track, q: Track[]) => void;
+  toggle: () => void;
+  seek: (n: number) => void;
+};
+const State = createContext<Playback | null>(null);
+export const GroupQueue = createContext<Track[]>([]);
+
+export function AudioRow({ message: m, session }: { message: Track; session: LoomSession }) {
+  const player = useContext(State)!,
+    group = useContext(GroupQueue),
+    a = m.content.attachment!,
+    music = isMusic(a);
+  const active = key(player.track) === key(m),
+    tags = active ? player.tags : info(m);
+  const duration = active ? player.duration : Number(a.durationMs || 0) / 1000;
+  return (
+    <div className="Audio inline">
+      <button
+        className="play-disc"
+        aria-label={active && player.playing ? 'Pause' : music ? 'Play music' : 'Play voice message'}
+        onClick={() => {
+          if (active) player.toggle();
+          else
+            player.start(
+              m,
+              (group.length ? group : session.visibleMessages(m.conversationId)).filter(
+                (t) =>
+                  t.readable &&
+                  t.content.attachment &&
+                  mediaKind(t.content.attachment) === 'audio' &&
+                  isMusic(t.content.attachment) === music,
+              ),
+            );
+        }}
+      >
+        {tags.cover && <img src={tags.cover} alt="" />}
+        {active && player.loading ? (
+          <span className="spinner" />
+        ) : (
+          <Icon name={active && player.playing ? 'pause' : 'play'} size={24} />
+        )}
+      </button>
+      <div className="audio-info">
+        <strong dir="auto">{tags.title}</strong>
+        {active && duration > 0 ? (
+          <input
+            aria-label="Seek audio"
+            type="range"
+            min="0"
+            max={duration}
+            value={player.time}
+            step=".1"
+            onChange={(e) => player.seek(+e.target.value)}
+          />
+        ) : (
+          <p className="performer" dir="auto">
+            {tags.artist}
+          </p>
+        )}
+        <span className="duration">
+          {duration > 0
+            ? (active ? clock(player.time) + ' / ' : '') + clock(duration)
+            : formatBytes(Number(a.bytes))}
+        </span>
+      </div>
+    </div>
+  );
+}
+export function Player({ children, session }: { children: ReactNode; session: LoomSession }) {
+  const audio = useRef<HTMLAudioElement>(null),
+    serial = useRef(0),
+    sources = useRef<string[]>([]);
+  const [track, now] = useState<Track>(),
+    [queue, list] = useState<Track[]>([]),
+    [tags, describe] = useState<Tags>(empty);
+  const [playing, play] = useState(false),
+    [loading, wait] = useState(false),
+    [time, tick] = useState(0),
+    [duration, length] = useState(0);
+  const [expanded, expand] = useState(false),
+    [shuffle, mix] = useState(false),
+    [repeat, cycle] = useState(0),
+    [volume, gain] = useState(1),
+    [speed, rate] = useState(1);
+  function reset() {
+    serial.current++;
+    const el = audio.current;
+    if (el) {
+      el.pause();
+      el.removeAttribute('src');
+      el.load();
+    }
+    sources.current.forEach((u) => URL.revokeObjectURL(u));
+    sources.current = [];
+  }
+  useEffect(() => () => reset(), []);
+  function close() {
+    reset();
+    now(undefined);
+    list([]);
+    describe(empty);
+    expand(false);
+  }
+  function seek(n: number) {
+    if (audio.current && duration) audio.current.currentTime = Math.max(0, Math.min(duration, n));
+  }
+  function toggle() {
+    const el = audio.current;
+    if (!el || !track || loading) return;
+    if (!el.src) {
+      void start(track, queue);
+      return;
+    }
+    if (el.paused) void el.play().catch(() => session.setError('Playback blocked or unsupported'));
+    else el.pause();
+  }
+  async function start(m: Track, q: Track[]) {
+    reset();
+    const token = serial.current;
+    now(m);
+    list(q.length ? q : [m]);
+    describe(info(m));
+    tick(0);
+    length(0);
+    play(false);
+    wait(true);
+    try {
+      const file = await attachmentFile(m, session);
+      if (token !== serial.current) return;
+      const el = audio.current!,
+        url = URL.createObjectURL(file);
+      sources.current.push(url);
+      el.src = url;
+      el.playbackRate = speed;
+      if (isMusic(m.content.attachment!))
+        void import('music-metadata')
+          .then(async ({ parseBlob }) => {
+            const { common } = await parseBlob(file, { duration: false });
+            if (token !== serial.current) return;
+            const picture = common.picture?.[0];
+            let cover: string | undefined;
+            if (picture && picture.data.length < 5_000_000 && /^image\/(jpeg|png|webp)$/.test(picture.format)) {
+              cover = URL.createObjectURL(new Blob([new Uint8Array(picture.data)], { type: picture.format }));
+              sources.current.push(cover);
+            }
+            const fallback = info(m);
+            describe({ title: common.title || fallback.title, artist: common.artist || fallback.artist, cover });
+          })
+          .catch(() => {});
+      await el.play();
+    } catch (e) {
+      if (token === serial.current) {
+        if (e instanceof DOMException && e.name === 'NotAllowedError')
+          session.setNotice('Press play to resume audio');
+        else {
+          close();
+          session.setError('Cannot decrypt or play this audio format');
+        }
+      }
+    } finally {
+      if (token === serial.current) wait(false);
+    }
+  }
+  const index = queue.findIndex((m) => key(m) === key(track));
+  function move(d: number, ended = false) {
+    if (!queue.length) return;
+    if (ended && repeat === 2) {
+      seek(0);
+      toggle();
+      return;
+    }
+    let i = index + d;
+    if (shuffle && d > 0 && queue.length > 1)
+      i = (index + 1 + Math.floor(Math.random() * (queue.length - 1))) % queue.length;
+    if (ended && i === queue.length && !repeat) return;
+    void start(queue[(i + queue.length) % queue.length], queue);
+  }
+  const host = document.getElementById('MiddleColumn');
+  return (
+    <State.Provider value={{ track, playing, loading, tags, time, duration, start, toggle, seek }}>
+      {children}
+      <audio
+        ref={audio}
+        onPlay={() => play(true)}
+        onPause={() => play(false)}
+        onTimeUpdate={(e) => tick(e.currentTarget.currentTime)}
+        onDurationChange={(e) => length(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)}
+        onEnded={() => move(1, true)}
+      />
+      {track &&
+        host &&
+        createPortal(
+          <div className="web-player">
+            <div className="player-strip">
+              <button className="ui-icon-btn" aria-label="Previous track" onClick={() => move(-1)}>
+                <Icon name="skip-previous" />
+              </button>
+              <button className="ui-icon-btn" aria-label="Toggle playback" onClick={toggle}>
+                {loading ? <span className="spinner" /> : <Icon name={playing ? 'pause' : 'play'} />}
+              </button>
+              <button className="ui-icon-btn" aria-label="Next track" onClick={() => move(1)}>
+                <Icon name="skip-next" />
+              </button>
+              <button className="track-title" aria-expanded={expanded} onClick={() => expand(!expanded)}>
+                <strong dir="auto">{tags.title}</strong>
+                <small>
+                  {tags.artist} · {clock(time)} / {clock(duration)}
+                </small>
+              </button>
+              <button className="ui-icon-btn" aria-label="Queue" onClick={() => expand(!expanded)}>
+                <Icon name="list" />
+              </button>
+              <button className="ui-icon-btn" aria-label="Close player" onClick={close}>
+                <Icon name="close" />
+              </button>
+              <input
+                type="range"
+                aria-label="Track position"
+                step=".1"
+                value={time}
+                max={duration || 1}
+                onChange={(e) => seek(+e.target.value)}
+              />
+            </div>
+            {expanded && (
+              <div className="playlist menu-popover">
+                <div className="studio-tools">
+                  <button aria-pressed={shuffle} title="Shuffle" onClick={() => mix(!shuffle)}>
+                    <Icon name="shuffle" />
+                  </button>
+                  <button aria-pressed={repeat !== 0} title="Repeat" onClick={() => cycle((repeat + 1) % 3)}>
+                    <Icon name={repeat === 2 ? 'repeat-one' : 'repeat'} />
+                  </button>
+                  <button
+                    title="Playback speed"
+                    onClick={() => {
+                      const s = speed >= 2 ? 1 : speed + 0.25;
+                      rate(s);
+                      audio.current!.playbackRate = s;
+                    }}
+                  >
+                    {speed}×
+                  </button>
+                  <input
+                    aria-label="Volume"
+                    type="range"
+                    value={volume}
+                    max="1"
+                    step=".01"
+                    onChange={(e) => {
+                      gain(+e.target.value);
+                      audio.current!.volume = +e.target.value;
+                    }}
+                  />
+                </div>
+                {queue.map((m, i) => (
+                  <button
+                    className="menu-item"
+                    key={key(m)}
+                    aria-current={i === index}
+                    onClick={() => (i === index ? toggle() : void start(m, queue))}
+                  >
+                    <Icon name={i === index && playing ? 'pause' : 'play'} />
+                    <span className="menu-item-label">{info(m).title}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>,
+          host,
+        )}
+    </State.Provider>
+  );
+}

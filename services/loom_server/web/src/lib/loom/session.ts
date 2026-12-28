@@ -1,3 +1,4 @@
+import {mediaKind,isMusic,inspectMedia,audioDuration} from './media';
 import {
   DIRECT_PROTOCOL, SELF_PROTOCOL, createDeviceBundle, createDeviceLinkIds,
   createDeviceKeyMaterial, createNewIdentity, decodeMessageContent, decryptDirectEnvelope, decryptMediaBytes,
@@ -94,11 +95,11 @@ export function messagePreview(content: MessageContentDocument, readable = true)
   if (content.text.trim()) return content.text;
   const media = content.attachment;
   if (media) {
-    switch (media.kind) {
-      case 'image': return content.attachment?.sticker ? 'Sticker' : 'Photo';
+    switch (mediaKind(media)) {
+      case 'image': return media.mime==='image/gif'?'GIF':content.attachment?.sticker ? 'Sticker' : 'Photo';
       case 'video': return media.loopVideo === true ? 'GIF' : 'Video';
       case 'video_note': return 'Video message';
-      case 'audio': return media.music ? String(media.name || 'Audio') : 'Voice message';
+      case 'audio': return isMusic(media) ? String(media.name || 'Audio') : 'Voice message';
       case 'file': return String(media.name || 'File');
       default: return 'Attachment';
     }
@@ -732,6 +733,11 @@ export class LoomSession {
     return toBase64(deriveIdentityFromEntropy(fromBase64(this.vault!.identityEntropy)).publicKey);
   }
 
+  peerPhoto(address?:string|null){
+    const png=address&&this.peerCache.get(address.toLowerCase())?.value.avatar?.png;
+    return png?'data:image/png;base64,'+png:null;
+  }
+
   async resolvePeer(addressInput: string, force = false): Promise<ResolvedPeer> {
     const address = normalizeLoomAddress(addressInput, this.localDomain());
     const key = address.toLowerCase();
@@ -837,8 +843,8 @@ export class LoomSession {
     if (!this.serverInfo) throw new Error('Server info unavailable');
     const maxMedia = Math.min(128 * 1024 * 1024, this.serverInfo.limits.maxMediaBytes || 32 * 1024 * 1024);
     if (file.size < 1 || file.size > maxMedia) throw new Error(`File size must be between 1 byte and ${(maxMedia / 1048576).toFixed(1)} MiB`);
-    const mime = file.type || '';
-    const kind = mime.startsWith('image/') ? 'image' : mime.startsWith('video/') ? 'video' : mime.startsWith('audio/') ? 'audio' : 'file';
+    const {mime,kind,music}=await inspectMedia(file);
+    const duration = kind === "audio" ? audioDuration(file,mime) : undefined;
     const dimensions = kind === 'image' ? await imageDimensions(file).catch(() => ({})) : {};
     const encrypted = await encryptMediaBytes(new Uint8Array(await file.arrayBuffer()));
     const receipt = await this.api.uploadEncryptedAttachment({
@@ -849,6 +855,7 @@ export class LoomSession {
       url: `${this.runtimeOrigin()}/api/v1/attachments/${receipt.attachmentId}`,
       key: encrypted.key,
       bytes: file.size,
+      ...(kind==='audio'?{music,durationMs:await duration}:{}),
       ...dimensions,
       ...(kind === 'file' || kind === 'audio' ? { name: file.name.slice(0, 200) } : {}),
       ...((kind === 'image' && ['image/gif', 'image/webp', 'image/png', 'image/jpeg'].includes(mime)) ? { mime } : {}),
@@ -1172,11 +1179,11 @@ export class LoomSession {
     else this.setNotice('Saved Messages conversation is not available on this server');
   }
 
-  async updateDisplayName(displayName: string): Promise<void> {
+  async updateDisplayName(displayName: string,photo?:string|null): Promise<void> {
     const trimmed = displayName.trim();
     if (!trimmed || trimmed.length > 80) throw new Error('Display name must be 1–80 characters');
     const avatar = this.selfProfile?.avatar ?? { png: null, color: 0 };
-    this.selfProfile = await this.api.updateProfile({ displayName: trimmed, avatar });
+    this.selfProfile = await this.api.updateProfile({ displayName: trimmed, avatar:photo===undefined?avatar:{...avatar,png:photo} });
     this.setNotice('Profile updated on Loom Node');
     this.emit();
   }

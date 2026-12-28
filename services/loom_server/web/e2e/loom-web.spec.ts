@@ -13,11 +13,17 @@ function monitorPage(page: Page, baseURL: string, label: string, errors: string[
   page.on('request', (req) => {
     const origin = new URL(req.url()).origin;
     if (origin !== baseURL) errors.push(`${label} external request (must talk only to Loom Node): ${req.url()}`);
-    if (/telegram|mtproto|gramjs/i.test(req.url())) errors.push(`${label} Telegram network dependency: ${req.url()}`);
+    if (/telegram|mtproto|gramjs/i.test(req.url()))
+      errors.push(`${label} Telegram network dependency: ${req.url()}`);
   });
 }
 
-async function registerThroughUi(page: Page, username: string, displayName: string, password: string): Promise<string> {
+async function registerThroughUi(
+  page: Page,
+  username: string,
+  displayName: string,
+  password: string,
+): Promise<string> {
   await page.goto('/web/');
   await expect(page.getByRole('heading', { name: 'Sign in to Loom' })).toBeVisible();
   await page.getByRole('tab', { name: 'Create account' }).click();
@@ -50,7 +56,10 @@ test.describe.serial('Loom Web against a real Loom Node', () => {
   let aliceMnemonic = '';
   let bobMnemonic = '';
 
-  test('login screen renders Loom branding, Telegram Web styling, and zero Telegram network calls', async ({ page, baseURL }) => {
+  test('login screen renders Loom branding, Telegram Web styling, and zero Telegram network calls', async ({
+    page,
+    baseURL,
+  }) => {
     const errors: string[] = [];
     monitorPage(page, baseURL!, 'auth', errors);
     await page.goto('/web');
@@ -62,7 +71,10 @@ test.describe.serial('Loom Web against a real Loom Node', () => {
     expect(errors).toEqual([]);
   });
 
-  test('Alice and Bob register, exchange real E2EE messages, media and reactions across two browsers, and sync Saved Messages', async ({ browser, baseURL }) => {
+  test('Alice and Bob register, exchange real E2EE messages, media and reactions across two browsers, and sync Saved Messages', async ({
+    browser,
+    baseURL,
+  }) => {
     const errors: string[] = [];
     const ctxA: BrowserContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const ctxB: BrowserContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -80,9 +92,17 @@ test.describe.serial('Loom Web against a real Loom Node', () => {
     await a.getByRole('button', { name: 'Continue', exact: true }).click();
     await expect(a.locator('.mnemonic-word')).toHaveCount(24);
     aliceMnemonic = (await a.locator('.mnemonic-word .word-text').allTextContents()).join(' ');
-    const truncatedWords = await a.locator('.mnemonic-word .word-text').evaluateAll((els) =>
-      els.filter((el) => el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().right > (el.closest('.mnemonic-word')?.getBoundingClientRect().right ?? 0) + 1).length,
-    );
+    const truncatedWords = await a
+      .locator('.mnemonic-word .word-text')
+      .evaluateAll(
+        (els) =>
+          els.filter(
+            (el) =>
+              el.scrollWidth > el.clientWidth + 1 ||
+              el.getBoundingClientRect().right >
+                (el.closest('.mnemonic-word')?.getBoundingClientRect().right ?? 0) + 1,
+          ).length,
+      );
     expect(truncatedWords).toBe(0);
     expect(aliceMnemonic.split(' ').every((w) => w.length >= 3 && !w.includes('…'))).toBe(true);
     await a.waitForTimeout(350);
@@ -98,23 +118,36 @@ test.describe.serial('Loom Web against a real Loom Node', () => {
     // Alice sends a direct message.
     await a.getByLabel('Message text').fill('Hello Bob! This is real Loom-Direct-v1 encryption from a browser. 🌿');
     await a.getByRole('button', { name: 'Send message' }).click();
-    await expect(a.locator('.bubble').filter({ hasText: 'real Loom-Direct-v1 encryption' })).toBeVisible({ timeout: 30_000 });
-    await expect(b.locator('.bubble').filter({ hasText: 'real Loom-Direct-v1 encryption' })).toBeVisible({ timeout: 30_000 });
+    await expect(a.locator('.bubble').filter({ hasText: 'real Loom-Direct-v1 encryption' })).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(b.locator('.bubble').filter({ hasText: 'real Loom-Direct-v1 encryption' })).toBeVisible({
+      timeout: 30_000,
+    });
 
     // Bob replies and includes a link.
     await b.getByLabel('Message text').fill('Received loud and clear Alice — cross-browser E2EE works ✓');
     await b.getByLabel('Message text').press('Enter');
-    await expect(a.locator('.bubble').filter({ hasText: 'cross-browser E2EE works' })).toBeVisible({ timeout: 30_000 });
+    await expect(a.locator('.bubble').filter({ hasText: 'cross-browser E2EE works' })).toBeVisible({
+      timeout: 30_000,
+    });
 
     // Encrypted file upload & download.
     const payload = 'Loom encrypted browser attachment payload\n';
-    await a.locator('input[type="file"]').first().setInputFiles({ name: 'loom-note.txt', mimeType: 'text/plain', buffer: Buffer.from(payload) });
-    await a.locator('.composer input[placeholder="Add a caption…"]').fill('Here is a file caption');
-    await a.locator('.composer').getByRole('button', { name: 'Send', exact: true }).click();
+    await a
+      .locator('input[type="file"]')
+      .first()
+      .setInputFiles({ name: 'loom-note.txt', mimeType: 'text/plain', buffer: Buffer.from(payload) });
+    await a.locator('.studio input[placeholder="Add a caption…"]').fill('Here is a file caption');
+    await a.locator('.studio').getByRole('button', { name: 'Send', exact: true }).click();
     await expect(b.locator('.file-name').filter({ hasText: 'loom-note.txt' })).toBeVisible({ timeout: 30_000 });
 
     // Reaction from Bob to Alice's message propagates via system control envelope.
-    await b.locator('.bubble').filter({ hasText: 'real Loom-Direct-v1 encryption' }).first().click({ button: 'right' });
+    await b
+      .locator('.bubble')
+      .filter({ hasText: 'real Loom-Direct-v1 encryption' })
+      .first()
+      .click({ button: 'right' });
     await b.getByRole('button', { name: 'React 👍' }).click();
     await expect(a.locator('.reaction-chip').filter({ hasText: '👍' })).toBeVisible({ timeout: 30_000 });
 
@@ -165,7 +198,10 @@ test.describe.serial('Loom Web against a real Loom Node', () => {
     expect(errors).toEqual([]);
   });
 
-  test('signing in with the 24-word recovery phrase restores identity and Saved Messages on a fresh browser', async ({ browser, baseURL }) => {
+  test('signing in with the 24-word recovery phrase restores identity and Saved Messages on a fresh browser', async ({
+    browser,
+    baseURL,
+  }) => {
     const errors: string[] = [];
     const ctx = await browser.newContext({ viewport: { width: 1365, height: 860 } });
     const page = await ctx.newPage();
@@ -179,7 +215,9 @@ test.describe.serial('Loom Web against a real Loom Node', () => {
 
     await page.getByRole('button', { name: 'Main menu' }).click();
     await page.locator('.menu-popover.left-menu').getByRole('button', { name: 'Saved Messages' }).click();
-    await expect(page.locator('.bubble').filter({ hasText: 'My private Saved Messages note from Loom Web' })).toBeVisible({ timeout: 30_000 });
+    await expect(
+      page.locator('.bubble').filter({ hasText: 'My private Saved Messages note from Loom Web' }),
+    ).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(450);
     await page.screenshot({ path: join(SHOTS, '07-recovery-signin-saved-messages.png') });
     await ctx.close();
@@ -187,47 +225,152 @@ test.describe.serial('Loom Web against a real Loom Node', () => {
   });
 });
 
-test('OpenMLS Welcome and authenticated group round trip',async({browser})=>{
-  const a=await browser.newPage(),b=await browser.newPage();
-  for(const [p,n] of [[a,'amber_mls'],[b,'azure_mls']] as const){
-    await registerThroughUi(p,n,n,'LoomDemoPassword!2');
-    const ready=p.waitForResponse(r=>r.url().endsWith('/key-packages')&&r.request().method()==='POST'&&r.ok());
-    await confirmBackupAndCreate(p);await ready;
+test('OpenMLS Welcome and authenticated group round trip', async ({ browser }) => {
+  const a = await browser.newPage(),
+    b = await browser.newPage();
+  for (const [p, n] of [
+    [a, 'amber_mls'],
+    [b, 'azure_mls'],
+  ] as const) {
+    await registerThroughUi(p, n, n, 'LoomDemoPassword!2');
+    const ready = p.waitForResponse(
+      (r) => r.url().endsWith('/key-packages') && r.request().method() === 'POST' && r.ok(),
+    );
+    await confirmBackupAndCreate(p);
+    await ready;
   }
-  await a.getByLabel('Main menu').click();await a.getByText('New group',{exact:true}).click();
-  await a.getByPlaceholder('Group name').fill('Orbit test');await a.getByPlaceholder('Usernames, separated by commas').fill('azure_mls');
-  await a.getByText('Create group',{exact:true}).click();
-  await a.getByLabel('Group message',{exact:true}).fill('Hello from Amber',{timeout:12000});
+  await a.getByLabel('Main menu').click();
+  await a.getByText('New group', { exact: true }).click();
+  await a.getByPlaceholder('Group name').fill('Orbit test');
+  await a.getByPlaceholder('Usernames, separated by commas').fill('azure_mls');
+  await a.getByText('Create group', { exact: true }).click();
+  await a.getByLabel('Group message', { exact: true }).fill('Hello from Amber', { timeout: 12000 });
   await a.getByLabel('Send group message').click();
   await expect(a.locator('.bubble-text')).toHaveText('Hello from Amber');
-  await b.reload();await b.locator('.chat-list').getByText('Orbit test').click();
+  await b.reload();
+  await b.locator('.chat-list').getByText('Orbit test').click();
   await expect(b.locator('.bubble-text')).toHaveText('Hello from Amber');
-  await b.getByLabel('Group message',{exact:true}).fill('Got it');await b.getByLabel('Send group message').click();
+  await b.getByLabel('Group message', { exact: true }).fill('Got it');
+  await b.getByLabel('Send group message').click();
   await expect(a.locator('.bubble-text').last()).toHaveText('Got it');
-  await a.close();await b.close();
+  await a.close();
+  await b.close();
 });
 
-test('WebRTC call and browser lock',async({browser})=>{
-  const a=await browser.newPage(),b=await browser.newPage();
-  let answered=false; a.on('websocket',ws=>ws.on('framereceived',frame=>{if(JSON.parse(String(frame.payload)).kind==='call.answer')answered=true;}));
-  for(const [p,n] of [[a,'jade_80'],[b,'opal_80']] as const){
-    await registerThroughUi(p,n,n,'LoomDemoPassword!2');
+test('WebRTC call and browser lock', async ({ browser }) => {
+  const a = await browser.newPage(),
+    b = await browser.newPage();
+  let answered = false;
+  a.on('websocket', (ws) =>
+    ws.on('framereceived', (frame) => {
+      if (JSON.parse(String(frame.payload)).kind === 'call.answer') answered = true;
+    }),
+  );
+  for (const [p, n] of [
+    [a, 'jade_80'],
+    [b, 'opal_80'],
+  ] as const) {
+    await registerThroughUi(p, n, n, 'LoomDemoPassword!2');
     await confirmBackupAndCreate(p);
   }
-  await openDirectChat(a,'opal_80');await openDirectChat(b,'jade_80');
-  await a.getByLabel('Voice call',{exact:true}).click();
-  await b.getByText('Answer',{exact:true}).click({timeout:12000});
-  await expect.poll(()=>answered).toBe(true);
-  if(!process.env.LOOM_SIGNALING_ONLY)await expect(a.locator('.call-panel')).toContainText('Connected');
-  await b.getByText('End',{exact:true}).click();await expect(a.locator('.call-panel')).toHaveCount(0);
-  await a.getByLabel('Main menu').click();await a.getByText('Settings',{exact:true}).click();
-  await a.getByText('Security & data',{exact:true}).click();
+  await openDirectChat(a, 'opal_80');
+  await openDirectChat(b, 'jade_80');
+  await a.getByLabel('Voice call', { exact: true }).click();
+  await b.getByText('Answer', { exact: true }).click({ timeout: 12000 });
+  await expect.poll(() => answered).toBe(true);
+  if (!process.env.LOOM_SIGNALING_ONLY) await expect(a.locator('.call-panel')).toContainText('Connected');
+  await b.getByText('End', { exact: true }).click();
+  await expect(a.locator('.call-panel')).toHaveCount(0);
+  await a.getByLabel('Main menu').click();
+  await a.getByText('Settings', { exact: true }).click();
+  await a.getByText('Security & data', { exact: true }).click();
   await a.getByPlaceholder('New passcode · 6+ characters').fill('pencil908');
   await a.getByPlaceholder('Repeat new passcode').fill('pencil908');
-  await a.getByText('Save and reload').click();await a.getByLabel('Passcode',{exact:true}).fill('wrong',{timeout:10000});
-  await a.getByText('Unlock',{exact:true}).click();await expect(a.locator('[role=alert]')).toContainText('Could not unlock');
-  await a.getByLabel('Passcode',{exact:true}).fill('pencil908');await a.getByText('Unlock',{exact:true}).click();
+  await a.getByText('Save and reload').click();
+  await a.getByLabel('Passcode', { exact: true }).fill('wrong', { timeout: 10000 });
+  await a.getByText('Unlock', { exact: true }).click();
+  await expect(a.locator('[role=alert]')).toContainText('Could not unlock');
+  await a.getByLabel('Passcode', { exact: true }).fill('pencil908');
+  await a.getByText('Unlock', { exact: true }).click();
   await expect(a.locator('#LeftColumn')).toBeVisible();
-  expect(await a.evaluate(async()=>!!(await navigator.serviceWorker.ready))).toBe(true);
-  await a.close();await b.close();
+  expect(await a.evaluate(async () => !!(await navigator.serviceWorker.ready))).toBe(true);
+  await a.close();
+  await b.close();
+});
+
+test('Glass panels, photo edits and encrypted audio across browsers', async ({ browser }) => {
+  const a = await browser.newPage({ viewport: { width: 1895, height: 940 } }),
+    b = await browser.newPage();
+  for (const [p, n] of [
+    [a, 'sky_test'],
+    [b, 'violet_test'],
+  ] as const) {
+    await registerThroughUi(p, n, n, 'LoomDemoPassword!2');
+    await confirmBackupAndCreate(p);
+  }
+  await openDirectChat(a, 'violet_test');
+  await openDirectChat(b, 'sky_test');
+  await a.getByLabel('Main menu').click();
+  await a.getByRole('button', { name: 'Night mode' }).click();
+  const snap = async (name: string) => {
+    await a.waitForTimeout(380);
+    await a.screenshot({ path: join(SHOTS, name + '.png') });
+  };
+  for (const text of ['سلام، این یه پیامه', 'صدای آهنگ رو چک کن', 'منتظر جوابت هستم']) {
+    await a.getByLabel('Message text').fill(text);
+    await a.getByLabel('Message text').press('Enter');
+    await expect(b.locator('.bubble-text').last()).toHaveText(text);
+  }
+  await b.getByLabel('Message text').fill('دارم گوش می‌دم');
+  await b.getByLabel('Message text').press('Enter');
+  await expect(a.locator('.bubble-text').last()).toHaveText('دارم گوش می‌دم');
+  await a.locator('.bubble-text').first().click({ button: 'right' });
+  await a.getByRole('button', { name: 'Pin', exact: true }).click();
+  await a.getByLabel('Open conversation info').click();
+  await a.getByLabel('Attach file or location').click();
+  await snap('08-profile');
+  await a.keyboard.press('Escape');
+  await a.locator('.bubble-text').last().click({ button: 'right' });
+  await snap('09-actions');
+  await a.keyboard.press('Escape');
+  await a.getByLabel('Close info panel').click({ timeout: 4000 });
+  const wave = Buffer.alloc(80000 + 44, 128);
+  wave.write('RIFF');
+  wave.writeUInt32LE(wave.length - 8, 4);
+  wave.write('WAVEfmt ', 8);
+  wave.writeUInt32LE(16, 16);
+  wave.writeUInt16LE(1, 20);
+  wave.writeUInt16LE(1, 22);
+  wave.writeUInt32LE(8000, 24);
+  wave.writeUInt32LE(8000, 28);
+  wave.writeUInt16LE(1, 32);
+  wave.writeUInt16LE(8, 34);
+  wave.write('data', 36);
+  wave.writeUInt32LE(wave.length - 44, 40);
+  await a
+    .locator('.composer input[type=file]')
+    .setInputFiles({ name: 'Artist - Midnight.wav', mimeType: 'application/octet-stream', buffer: wave });
+  await a.locator('.studio').getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(b.locator('.Audio')).toContainText('Midnight');
+  await expect(b.locator('.Audio')).toContainText('0:10');
+  await b.getByLabel('Play music').click();
+  await expect(b.locator('.track-title')).toContainText('0:10');
+  await b.getByLabel('Close player').click();
+  await a.getByLabel('Play music').click();
+  await expect(a.locator('.track-title')).toContainText('0:10');
+  await snap('10-player');
+  await a.getByLabel('Close player').click();
+  await a.locator('.composer input[type=file]').setInputFiles('public/brand/icon-192.png');
+  await a.getByRole('button', { name: 'Crop', exact: true }).click();
+  await a.getByRole('button', { name: '16:9' }).click();
+  await snap('11-editor');
+  await a.locator('.studio').getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(b.locator('.bubble img.media-image').last()).toBeVisible();
+  await a.getByLabel('Main menu').click();
+  await a.getByText('Settings', { exact: true }).click();
+  await snap('12-settings');
+  await a.getByText('Appearance', { exact: true }).click();
+  await snap('13-appearance');
+  await a.close();
+  await b.close();
 });

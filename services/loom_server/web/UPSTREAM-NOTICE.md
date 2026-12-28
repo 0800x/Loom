@@ -51,3 +51,10 @@ license upgrade path: GPL-3.0-or-later material may be used under GPL-3.0 terms)
   **GPL-3.0-only**, retaining all upstream notices.
 
 See also the machine-generated `THIRD_PARTY_NOTICES.md` at the repository root.
+
+The glass-light-dark, glass-light-shadows and glass-surface mixins in
+`src/styles/_islands.scss` derive from upstream `src/styles/_mixins.scss` at
+the commit above (GPL-3.0-or-later). Layout and playback controls adapt
+`src/components/main/Main.scss`, `middle/panes/AudioPlayer.module.scss`,
+`common/Audio.scss` and `ui/mediaEditor/MediaEditor.module.scss` for React
+and Loom sessions. The Telegram protocol and Teact runtime are not used.

@@ -23,6 +23,7 @@
     "@scure/bip39": "1.5.4",
     "jsqr": "1.4.0",
     "livekit-client": "2.26.3",
+    "music-metadata": "11.16.1",
     "qrcode": "1.5.4",
     "react": "19.1.1",
     "react-dom": "19.1.1"

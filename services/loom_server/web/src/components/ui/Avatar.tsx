@@ -1,8 +1,6 @@
 import { Icon } from './Icon';
 
-const PALETTE = ['#0B7D57', '#0E7C95', '#2F6F5E', '#356859', '#4C6B61', '#6B5B95', '#3B8C6E', '#0F5E68'];
-// Loom brand accent stays emerald; other hues are muted, non-neon tones for user differentiation.
-
+const PALETTE=['#dc6761','#e29a50','#9677e7','#63b864','#45a7cf','#5b89cf','#d96899'];
 export function Avatar({ name, seed, size = 52, kind = 'direct', online = false, image }: {
   name: string; seed?: string; size?: number; kind?: 'direct' | 'self' | 'group'; online?: boolean; image?: string | null;
 }) {

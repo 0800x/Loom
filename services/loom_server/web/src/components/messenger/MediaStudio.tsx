@@ -1,0 +1,299 @@
+import { mediaType } from '../../lib/loom/media';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { createPortal } from 'react-dom';
+import { Icon } from '../ui/Icon';
+import { formatBytes } from '../../lib/clipboard';
+
+type Point = [number, number];
+type Mark = { color: string; size: number; text: string; points: Point[] };
+const initial = {
+  turn: 0,
+  flip: false,
+  ratio: 0,
+  zoom: 100,
+  x: 50,
+  y: 50,
+  brightness: 100,
+  contrast: 100,
+  saturation: 100,
+  marks: [] as Mark[],
+};
+type Edit = typeof initial;
+
+function paint(canvas: HTMLCanvasElement, img: HTMLImageElement, e: Edit) {
+  const swap = e.turn % 2,
+    w = swap ? img.height : img.width,
+    h = swap ? img.width : img.height;
+  const width = Math.min(w, e.ratio ? h * e.ratio : w),
+    height = e.ratio ? width / e.ratio : h;
+  const scale = Math.min(1, 3072 / Math.max(width, height));
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  const c = canvas.getContext('2d')!;
+  c.save();
+  c.scale(scale, scale);
+  const z = e.zoom / 100;
+  c.translate(width / 2 + (w * z - width) * (0.5 - e.x / 100), height / 2 + (h * z - height) * (0.5 - e.y / 100));
+  c.scale(e.flip ? -z : z, z);
+  c.rotate((Math.PI * e.turn) / 2);
+  c.filter = 'brightness(' + e.brightness + '%) contrast(' + e.contrast + '%) saturate(' + e.saturation + '%)';
+  c.drawImage(img, -img.width / 2, -img.height / 2);
+  c.restore();
+  for (const m of e.marks) {
+    c.strokeStyle = c.fillStyle = m.color;
+    c.lineCap = c.lineJoin = 'round';
+    c.lineWidth = Math.max(1, (m.size * canvas.width) / 640);
+    const x = m.points[0][0] * canvas.width,
+      y = m.points[0][1] * canvas.height;
+    if (m.text) {
+      c.font = 'bold ' + Math.round(c.lineWidth * 5 + canvas.width * 0.025) + 'px sans-serif';
+      c.fillText(m.text, x, y);
+      continue;
+    }
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(x + 0.1, y);
+    for (const [u, v] of m.points) c.lineTo(u * canvas.width, v * canvas.height);
+    c.stroke();
+  }
+}
+
+export function MediaStudio({
+  file,
+  close,
+  send,
+  count = 1,
+}: {
+  file: File;
+  close: () => void;
+  send: (file: File, caption: string, progress: (value: number) => void) => Promise<void>;
+  count?: number;
+}) {
+  const [url, setUrl] = useState(''),
+    [img, load] = useState<HTMLImageElement>(),
+    [edit, set] = useState(initial),
+    [caption, write] = useState('');
+  const [tab, open] = useState(''),
+    [color, tint] = useState('#ffbe36'),
+    [size, resize] = useState(6),
+    [label, type] = useState('');
+  const [progress, report] = useState<number | null>(null),
+    [error, fail] = useState('');
+  const history = useRef<Edit[]>([]),
+    stroke = useRef<Mark | null>(null),
+    canvas = useRef<HTMLCanvasElement>(null);
+  const mime = mediaType(file);
+  const image = /^image\/(png|jpeg|webp)$/.test(mime),
+    video = mime.startsWith('video/');
+  useEffect(() => {
+    const u = URL.createObjectURL(file.slice(0, file.size, mime));
+    setUrl(u);
+    if (image) {
+      const pic = new Image();
+      pic.onload = () => load(pic);
+      pic.onerror = () => fail('Image preview unavailable. You can still send the original.');
+      pic.src = u;
+    }
+    return () => URL.revokeObjectURL(u);
+  }, [file]);
+  useEffect(() => {
+    if (img && canvas.current) paint(canvas.current, img, edit);
+  }, [edit, img]);
+  function update(change: Partial<Edit>) {
+    history.current.push(edit);
+    if (history.current.length > 40) history.current.shift();
+    set({ ...edit, ...change });
+  }
+  function point(e: PointerEvent<HTMLCanvasElement>): Point {
+    const r = e.currentTarget.getBoundingClientRect();
+    return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
+  }
+  async function submit() {
+    if (progress !== null) return;
+    report(0);
+    fail('');
+    try {
+      let output = file;
+      if (img && edit !== initial) {
+        const result = await new Promise<Blob | null>((resolve) => canvas.current!.toBlob(resolve, 'image/png'));
+        if (!result) throw Error('Could not render edits');
+        output = new File([result], file.name.replace(/\.[^.]*$/, '') + '-edited.png', { type: 'image/png' });
+      }
+      await send(output, caption, report);
+    } catch (e) {
+      fail(String(e));
+      report(null);
+    }
+  }
+  return createPortal(
+    <div
+      className="studio-shade"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && progress === null) close();
+      }}
+    >
+      <section
+        className={'studio ' + (tab ? 'editing' : '')}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Send media"
+      >
+        <header>
+          <button
+            aria-label="Cancel attachment"
+            className="ui-icon-btn"
+            disabled={progress !== null}
+            onClick={close}
+          >
+            <Icon name="close" />
+          </button>
+          <strong>
+            {count > 1 ? count + ' attachments' : image ? 'Send photo' : video ? 'Send video' : 'Send file'}
+          </strong>
+          {image && (
+            <>
+              <button
+                className="ui-icon-btn"
+                aria-label="Undo"
+                disabled={!history.current.length}
+                onClick={() => set(history.current.pop()!)}
+              >
+                <Icon name="undo" />
+              </button>
+              <button
+                className="btn btn-text"
+                onClick={() => {
+                  set(initial);
+                  history.current = [];
+                }}
+              >
+                Reset
+              </button>
+            </>
+          )}
+        </header>
+        <div className="studio-frame">
+          {image ? (
+            <canvas
+              ref={canvas}
+              style={{ touchAction: tab === 'Draw' || tab === 'Text' ? 'none' : 'auto' }}
+              onPointerDown={(e) => {
+                if (!img || !['Text', 'Draw'].includes(tab) || !e.isPrimary) return;
+                if (tab === 'Text' && !label) return;
+                const m = { color, size, text: tab === 'Text' ? label : '', points: [point(e)] };
+                if (!m.text) {
+                  stroke.current = m;
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                }
+                update({ marks: [...edit.marks, m] });
+              }}
+              onPointerMove={(e) => {
+                if (stroke.current && img && e.currentTarget.hasPointerCapture(e.pointerId)) {
+                  stroke.current.points.push(point(e));
+                  paint(e.currentTarget, img, edit);
+                }
+              }}
+              onLostPointerCapture={() => (stroke.current = null)}
+            />
+          ) : video ? (
+            <video controls playsInline src={url} />
+          ) : mime === 'image/gif' ? (
+            <img src={url} alt={file.name} />
+          ) : mediaType(file).startsWith('audio/') ? (
+            <audio controls src={url} />
+          ) : (
+            <Icon name="document" size={54} />
+          )}
+        </div>
+        <fieldset disabled={progress !== null}>
+          {image && (
+            <>
+              <div className="studio-tools">
+                {['Crop', 'Adjust', 'Draw', 'Text'].map((t, i) => (
+                  <button key={t} aria-pressed={tab === t} onClick={() => open(t === tab ? '' : t)}>
+                    <Icon name={['crop', 'colorize', 'brush', 'text'][i]} />
+                    {t}
+                  </button>
+                ))}
+              </div>
+              {tab === 'Crop' && (
+                <div className="studio-tools">
+                  <button aria-label="Rotate" onClick={() => update({ turn: edit.turn + 1 })}>
+                    <Icon name="rotate" />
+                  </button>
+                  <button aria-label="Mirror" onClick={() => update({ flip: !edit.flip })}>
+                    <Icon name="flip" />
+                  </button>
+                  {[0, 1, 4 / 3, 16 / 9, 9 / 16].map((r, i) => (
+                    <button key={i} aria-pressed={edit.ratio === r} onClick={() => update({ ratio: r })}>
+                      {['Free', '1:1', '4:3', '16:9', '9:16'][i]}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {(tab === 'Adjust' || tab === 'Crop') &&
+                (tab === 'Adjust'
+                  ? (['brightness', 'contrast', 'saturation'] as const)
+                  : (['zoom', 'x', 'y'] as const)
+                ).map((k) => (
+                  <label key={k}>
+                    {k}
+                    <input
+                      type="range"
+                      min={k === 'zoom' ? 100 : 0}
+                      max={k === 'zoom' ? 300 : k === 'x' || k === 'y' ? 100 : 200}
+                      value={edit[k]}
+                      onChange={(e) => update({ [k]: Number(e.target.value) })}
+                    />
+                    {edit[k]}
+                  </label>
+                ))}
+              {['Draw', 'Text'].includes(tab) && (
+                <div className="studio-tools">
+                  <input type="color" aria-label="Ink" value={color} onChange={(e) => tint(e.target.value)} />
+                  <input
+                    aria-label="Size"
+                    type="range"
+                    min="1"
+                    max="25"
+                    value={size}
+                    onChange={(e) => resize(Number(e.target.value))}
+                  />
+                  {tab === 'Text' && (
+                    <input
+                      placeholder="Type, then tap photo"
+                      value={label}
+                      onChange={(e) => type(e.target.value)}
+                    />
+                  )}
+                </div>
+              )}
+            </>
+          )}
+          <small>
+            {file.name} · {formatBytes(file.size)}
+          </small>
+          {error && <p role="alert">{error}</p>}
+          {progress !== null && <progress value={progress} max="1" />}
+          <footer>
+            <input
+              autoFocus={!image}
+              placeholder="Add a caption…"
+              value={caption}
+              maxLength={30000}
+              onChange={(e) => write(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.nativeEvent.isComposing) void submit();
+              }}
+            />
+            <button className="btn btn-primary" onClick={submit}>
+              {progress === null ? 'Send' : 'Sending…'}
+              <Icon name="send" size={18} />
+            </button>
+          </footer>
+        </fieldset>
+      </section>
+    </div>,
+    document.body,
+  );
+}

@@ -1,3 +1,6 @@
+import { GroupQueue } from './Player';
+import { MediaStudio } from './MediaStudio';
+import { Recorder } from './Recorder';
 import { GroupRoom } from './Room';
 import { useEffect, useRef, useState } from 'react';
 import { withMLS } from '../../lib/loom/mls';
@@ -49,7 +52,7 @@ export function NewGroup({ session, close }: { session: LoomSession; close: () =
     </Modal>
   );
 }
-export function GroupChat({ session, id }: { session: LoomSession; id: string }) {
+export function GroupChat({ session, id, query }: { query: string; session: LoomSession; id: string }) {
   const [items, set] = useState<VisibleMessage[]>([]),
     [error, fail] = useState(''),
     [busy, wait] = useState(false);
@@ -110,20 +113,26 @@ export function GroupChat({ session, id }: { session: LoomSession; id: string })
       <div className="messages-pane" ref={pane}>
         <div className="messages-inner">
           <div className="date-divider">MLS · Encrypted group</div>
-          {items.map((m) => (
-            <div key={m.id} className={'message-row group-end' + (m.outgoing ? ' own' : '')}>
-              <div className="bubble">
-                {!m.outgoing && <strong>{m.senderAddress}</strong>}
-                {m.content.attachment && <MediaAttachment message={m} session={session} />}
-                <div dir="auto" className="bubble-text">
-                  {m.content.text}
+          {items
+            .filter((m) => !query || m.content.text?.toLowerCase().includes(query.toLowerCase()))
+            .map((m) => (
+              <div key={m.id} className={'message-row group-end' + (m.outgoing ? ' own' : '')}>
+                <div className="bubble">
+                  {!m.outgoing && <strong>{m.senderAddress}</strong>}
+                  {m.content.attachment && (
+                    <GroupQueue.Provider value={items}>
+                      <MediaAttachment message={m} session={session} />
+                    </GroupQueue.Provider>
+                  )}
+                  <div dir="auto" className="bubble-text">
+                    {m.content.text}
+                  </div>
+                  <time className="message-meta">
+                    {new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </time>
                 </div>
-                <time className="message-meta">
-                  {new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                </time>
               </div>
-            </div>
-          ))}
+            ))}
         </div>
       </div>
       <div className="composer-dock">
@@ -141,20 +150,25 @@ export function GroupChat({ session, id }: { session: LoomSession; id: string })
             </button>
           )}
           {file && (
-            <button className="menu-item" onClick={() => pick(null)}>
-              × {file.name}
-            </button>
+            <MediaStudio
+              file={file}
+              close={() => pick(null)}
+              send={async (f, caption, progress) => {
+                await session.sendFile(id, f, caption, null, progress);
+                pick(null);
+                await refresh();
+              }}
+            />
           )}
           <form
             className="composer-main"
             onSubmit={async (e) => {
               e.preventDefault();
-              if (busy || (!file && !text.trim())) return;
+              if (busy || file || !text.trim()) return;
               wait(true);
               fail('');
               try {
-                if (file) await session.sendFile(id, file, text);
-                else await withMLS(session, (m) => m.send(id, { text: text.trim() }));
+                await withMLS(session, (m) => m.send(id, { text: text.trim() }));
                 write('');
                 pick(null);
                 await refresh();
@@ -192,9 +206,13 @@ export function GroupChat({ session, id }: { session: LoomSession; id: string })
                 }
               }}
             />
-            <button className="send-button" disabled={busy} aria-label="Send group message">
-              <Icon name="send" />
-            </button>
+            {!text.trim() ? (
+              <Recorder choose={(fs) => pick(fs[0])} error={fail} />
+            ) : (
+              <button className="send-button" disabled={busy} aria-label="Send group message">
+                <Icon name="send" />
+              </button>
+            )}
           </form>
         </div>
       </div>

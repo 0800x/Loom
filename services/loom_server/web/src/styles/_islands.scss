@@ -1,0 +1,474 @@
+// Adapted from Ajaxy/telegram-tt 205684b, src/styles/_mixins.scss (GPL-3.0-or-later).
+@mixin glass-light-shadows {
+  $highlight: color-mix(in srgb, var(--color-glass-highlight) var(--glass-light-strength), transparent);
+  $reflection: color-mix(in srgb, var(--color-glass-reflection) var(--glass-light-strength), transparent);
+  $rim: color-mix(in srgb, var(--color-glass-rim) var(--glass-light-strength), transparent);
+
+  --shadow-glass-edge: inset 0 1px 0 0 #{$highlight}, inset 0 -1px 0 0 #{$reflection};
+  --shadow-glass-light:
+    var(--shadow-glass-edge), inset 0 0.625rem 0.75rem -0.625rem color-mix(in srgb, #{$highlight} 70%, transparent),
+    inset 0 -0.625rem 0.75rem -0.625rem color-mix(in srgb, #{$reflection} 70%, transparent), inset 0 0 0 1px #{$rim};
+}
+@mixin glass-light-dark {
+  --color-glass-highlight: rgba(255, 255, 255, 0.1);
+  --color-glass-reflection: rgba(255, 255, 255, 0.05);
+  --color-glass-rim: rgba(255, 255, 255, 0.03);
+  --shadow-glass: 0 0.25rem 1.25rem -0.25rem rgba(0, 0, 0, 0.48);
+}
+@mixin glass-surface(
+  $color: var(--color-background),
+  $pseudo: before,
+  $tint: var(--glass-tint),
+  $isFillOnHost: false
+) {
+  $fill: color-mix(in srgb, #{$color} #{$tint}, transparent);
+
+  isolation: isolate;
+  box-shadow: var(--shadow-glass);
+
+  @if $isFillOnHost {
+    background-color: $fill;
+  }
+
+  &::#{$pseudo} {
+    pointer-events: none;
+    content: '';
+
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+
+    border-radius: inherit;
+
+    @if not $isFillOnHost {
+      background-color: $fill;
+    }
+
+    backdrop-filter: var(--glass-filter);
+    box-shadow: var(--shadow-glass-light);
+
+    corner-shape: inherit;
+  }
+}
+@mixin layout {
+  body {
+    --glass-light-strength: 100%;
+    --glass-filter: blur(1.25rem) saturate(180%);
+    --glass-tint: 78%;
+    --color-glass-highlight: #fffe;
+    --color-glass-reflection: #fff6;
+    --color-glass-rim: #fff7;
+    --shadow-glass: 0 4px 20px -4px #172e4a35;
+    --pane: #fff;
+    --inspector: #f5f6f7;
+    --tile: #fff;
+    --wash: #21212110;
+    --dim: #1113;
+    --rail: clamp(320px, 26vw, 480px);
+    --right: clamp(320px, 24vw, 460px);
+    @include glass-light-shadows;
+  }
+  body.theme-dark {
+    @include glass-light-dark;
+    @include glass-light-shadows;
+    --pane: #222022;
+    --inspector: #101010;
+    --tile: #ffffff10;
+    --wash: #ffffff10;
+    --dim: #0006;
+    --color-text-secondary: #b6b4b8;
+    --color-message-meta-own: #ffffffbf;
+    --paper: #030304;
+  }
+  body.solid-ui {
+    --glass-filter: none;
+    --glass-tint: 100%;
+    --shadow-glass-light: none;
+  }
+  @supports not (backdrop-filter: blur(1px)) {
+    body {
+      --glass-tint: 100%;
+    }
+  }
+  #Main > .wallpaper {
+    z-index: -1;
+  }
+  body.theme-dark #Main > .wallpaper:before {
+    filter: none;
+    mask: url('../assets/pattern.svg') repeat center/510px auto;
+    background: linear-gradient(165deg, #eda58c, #b26f92 52%, #624ab6 86%, #637bcc);
+    opacity: calc(var(--chat-pattern, 0.11) * 3.2);
+  }
+  #Main #MiddleColumn,
+  .messages-empty-state {
+    background: none;
+  }
+  #MiddleColumn .wallpaper,
+  .empty-chat-card {
+    display: none;
+  }
+  #Main #LeftColumn,
+  #Main #RightColumn {
+    @include glass-surface(var(--pane));
+    background: none;
+    border: 0;
+    border-radius: 22px;
+    min-height: 0;
+    width: var(--rail);
+    margin: 16px 0 16px 16px;
+    height: calc(100dvh - 32px);
+  }
+  #Main #RightColumn {
+    width: var(--right);
+    margin: 16px 16px 16px 0;
+    animation: open-pane 0.24s ease-out;
+  }
+  #Main #RightColumn:before {
+    background: color-mix(in srgb, var(--inspector) 87%, transparent);
+  }
+  #Main .left-header,
+  #Main .right-header {
+    height: 64px;
+    background: none;
+    border: 0;
+    padding: 8px 12px;
+  }
+  #Main .search-input input {
+    border: 0;
+    background: var(--wash);
+    height: 44px;
+  }
+  #Main .left-filter-tabs,
+  .segments {
+    display: flex;
+    gap: 0;
+    align-items: center;
+    margin: 4px 8px 10px;
+    padding: 4px;
+    border: 0;
+    border-radius: 30px;
+    background: var(--wash);
+    box-shadow: var(--shadow-glass-light), var(--shadow-glass);
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex: none;
+  }
+  #Main .left-filter-tabs button,
+  .segments button {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 38px;
+    border: 0;
+    border-radius: 24px;
+    padding: 5px 10px;
+    font-size: 15px;
+    white-space: nowrap;
+    color: var(--color-text-secondary);
+    background: none;
+    box-shadow: none;
+    transition: background 0.16s;
+  }
+  #Main .left-filter-tabs button.active,
+  .segments button.active {
+    background: color-mix(in srgb, var(--color-primary) 16%, transparent);
+    color: var(--color-primary);
+  }
+  .left-filter-tabs small {
+    font-size: 12px;
+    background: var(--color-primary);
+    color: white;
+    padding: 2px 6px;
+    border-radius: 16px;
+  }
+  #Main .chat-list {
+    padding: 0 8px 80px;
+  }
+  #Main .chat-row {
+    height: 72px;
+    margin: 0;
+    padding: 8px 10px;
+    gap: 10px;
+    border-radius: 16px;
+  }
+  .chat-row:not(.active):hover,
+  .menu-item:hover {
+    background: var(--wash);
+  }
+  .chat-row.active {
+    background: var(--color-primary);
+  }
+  .chat-title,
+  .peer-header-title {
+    font-weight: 600;
+  }
+  .chat-preview {
+    font-size: 16px;
+  }
+  #Main .compose-fab {
+    transition:
+      opacity 0.2s,
+      transform 0.2s;
+  }
+  @media (hover: hover) {
+    #LeftColumn:not(:hover):not(:focus-within) .compose-fab {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+  #Main .middle-header,
+  #Main .composer,
+  .pin-strip,
+  .selection-bar {
+    @include glass-surface(var(--pane));
+    position: relative;
+    background: none;
+    border: 0;
+    border-radius: 26px;
+  }
+  #Main .middle-header,
+  .pin-strip,
+  .selection-bar {
+    height: 48px;
+    flex: none;
+    margin: 16px auto 0;
+    width: min(728px, 100% - 24px);
+    padding: 3px 6px;
+    gap: 2px;
+  }
+  #Main .middle-header-peer {
+    padding: 0;
+    gap: 10px;
+  }
+  #Main .middle-header .ui-icon-btn {
+    color: inherit;
+    width: 40px;
+    height: 40px;
+  }
+  #Main .middle-header [aria-label='Conversation info'] {
+    display: none;
+  }
+  #Main .messages-inner {
+    max-width: 760px;
+    padding-inline: 22px;
+    padding-top: 68px;
+  }
+  #Main .messages-pane {
+    margin-top: -64px;
+    scroll-padding-top: 72px;
+  }
+  #Main .chat-search-bar ~ .messages-pane,
+  #Main .pin-strip ~ .messages-pane,
+  #Main .selection-bar ~ .messages-pane {
+    margin-top: 0;
+  }
+  #Main .middle-header:has(.menu-popover) {
+    z-index: 65;
+  }
+  #Main .composer-dock {
+    max-width: 752px;
+    padding: 6px 12px max(16px, env(safe-area-inset-bottom));
+  }
+  #Main .composer {
+    margin: 0;
+  }
+  #Main .composer-main {
+    gap: 2px;
+    min-height: 48px;
+    padding: 4px;
+    align-items: center;
+  }
+  #Main .composer-main > * {
+    order: initial;
+    margin: 0;
+  }
+  #Main .composer-main textarea {
+    padding: 8px 2px;
+    line-height: 24px;
+    min-height: 40px;
+  }
+  #Main .composer-main .ui-icon-btn {
+    color: inherit;
+    height: 40px;
+    width: 40px;
+  }
+  #Main .composer-main .send-button {
+    position: static;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    background: var(--color-primary);
+    color: white;
+    box-shadow: none;
+  }
+  #Main .composer-main .recording {
+    background: #d94052;
+  }
+  #Main .bubble {
+    padding: 5px 9px;
+    min-width: 0;
+  }
+  #Main .message-row {
+    margin-bottom: 4px;
+  }
+  #Main .message-meta {
+    margin-top: 3px;
+    transform: none;
+  }
+  .bubble:has(.bubble-text[dir='rtl']) {
+    direction: rtl;
+    text-align: right;
+  }
+  .bubble .message-meta {
+    direction: ltr;
+  }
+  .bubble:has(.bubble-text[dir='rtl']) .message-meta {
+    float: left;
+    margin-inline: 0 7px;
+  }
+  .menu-popover,
+  .emoji-popover,
+  .modal-card,
+  .call-panel,
+  .room-actions,
+  .reaction-quick-bar {
+    background: color-mix(in srgb, var(--pane) var(--glass-tint), transparent);
+    backdrop-filter: var(--glass-filter);
+    border-radius: 20px;
+    box-shadow: var(--shadow-glass-light), var(--shadow-glass);
+    border: none;
+  }
+  .menu-popover .menu-item {
+    font-size: 14px;
+    min-height: 34px;
+    padding: 6px 10px;
+    gap: 18px;
+    border-radius: 12px;
+    color: inherit;
+  }
+  .menu-item .icon {
+    color: inherit;
+  }
+  .menu-popover .menu-item-danger {
+    color: var(--color-critical);
+  }
+  .menu-popover.message-context-menu {
+    min-width: 178px;
+    padding: 5px;
+    max-height: calc(100dvh - 72px);
+  }
+  .message-context-menu .reaction-quick-bar {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: var(--offset);
+    border-radius: 25px;
+    margin: 0;
+    padding: 4px;
+    gap: 1px;
+  }
+  .reaction-quick-bar button {
+    font-size: 23px;
+    width: 35px;
+    height: 35px;
+  }
+  #Main .right-header {
+    flex-direction: row-reverse;
+    justify-content: end;
+    gap: 14px;
+  }
+  .right-header h3 {
+    margin-right: auto;
+  }
+  #Main .profile-hero {
+    padding: 32px 0;
+    text-align: center;
+  }
+  #Main .profile-hero h3 {
+    margin: 32px 0 4px;
+  }
+  .info-rows,
+  .settings-list,
+  .shared-files,
+  .contact-directory,
+  .modal-section .member-list {
+    border: none;
+    background: var(--tile);
+    border-radius: 20px;
+    padding: 6px;
+    box-shadow: var(--shadow-glass-light);
+  }
+  .info-row {
+    border: 0;
+    min-height: 54px;
+    padding-inline: 12px;
+  }
+  .right-body .segments {
+    margin: 12px 0;
+  }
+  #Main .right-body {
+    padding: 8px 16px 20px;
+  }
+  @keyframes open-pane {
+    from {
+      transform: translateX(26px);
+      opacity: 0.2;
+    }
+  }
+  @media (max-width: 1200px) {
+    #Main #RightColumn {
+      position: absolute;
+      z-index: 70;
+      right: 0;
+      top: 0;
+    }
+  }
+  @media (max-width: 925px) {
+    #Main #LeftColumn {
+      width: min(440px, 100% - 20px);
+      margin: 10px;
+      height: calc(100dvh - 20px);
+    }
+    #Main.chat-open #LeftColumn {
+      transform: translateX(calc(-100% - 24px));
+      visibility: hidden;
+    }
+    #Main:not(.chat-open) #MiddleColumn {
+      visibility: hidden;
+    }
+    #Main #RightColumn {
+      margin: 8px;
+      width: min(440px, 100% - 16px);
+      height: calc(100dvh - 16px);
+    }
+  }
+  @media (max-width: 600px) {
+    #Main #LeftColumn {
+      width: calc(100% - 16px);
+      margin: 8px;
+      max-width: none;
+      height: calc(100dvh - 16px);
+    }
+    #Main .middle-header {
+      margin-top: 8px;
+      width: calc(100% - 12px);
+    }
+    #Main .middle-header .ui-icon-btn {
+      width: 32px;
+    }
+    #Main .composer-dock {
+      padding: 5px 6px max(8px, env(safe-area-inset-bottom));
+    }
+    #Main .messages-inner {
+      padding-inline: 14px;
+    }
+    #Main .messages-pane {
+      margin-top: -56px;
+    }
+    #Main .left-filter-tabs button {
+      font-size: 14px;
+      padding: 5px 8px;
+    }
+  }
+}

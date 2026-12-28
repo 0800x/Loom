@@ -1,3 +1,4 @@
+import { Avatar } from '../ui/Avatar';
 import { useEffect, useRef, useState } from 'react';
 import type { LoomSession } from '../../lib/loom/session';
 import { Icon } from '../ui/Icon';
@@ -233,15 +234,19 @@ export function Calls({ session }: { session: LoomSession }) {
   if (!c) return null;
   return (
     <section className="call-panel" role="dialog" aria-label="Call">
-      <strong>{c.name}</strong>
+      <Avatar image={session.peerPhoto(c.name)} name={session.displayNameForAddress(c.name)} size={84} />
+      <strong>{session.displayNameForAddress(c.name)}</strong>
       <p>
         {phase} · {c.video ? 'Video' : 'Voice'}
       </p>
       <video autoPlay playsInline ref={remote} hidden={!c.video} controls />
-      <video autoPlay playsInline muted ref={preview} hidden={!c.video || hidden} />
+      <video autoPlay playsInline muted className="self-video" ref={preview} hidden={!c.video || hidden} />
       <div>
         {phase === 'Incoming' ? (
-          <button onClick={() => void connect(c)}>Answer</button>
+          <button onClick={() => void connect(c)} className="answer">
+            <Icon name="phone" />
+            Answer
+          </button>
         ) : (
           <>
             <button
@@ -251,6 +256,7 @@ export function Calls({ session }: { session: LoomSession }) {
                 mute(!muted);
               }}
             >
+              <Icon name={muted ? 'mute' : 'microphone'} />
               {muted ? 'Unmute' : 'Mute'}
             </button>
             {c.video && (
@@ -260,6 +266,7 @@ export function Calls({ session }: { session: LoomSession }) {
                   hide(!hidden);
                 }}
               >
+                <Icon name={hidden ? 'video-stop' : 'video'} />
                 {hidden ? 'Camera on' : 'Camera off'}
               </button>
             )}
