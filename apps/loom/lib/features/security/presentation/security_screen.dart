@@ -281,7 +281,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
       final palette = context.loom;
       return Scaffold(
         appBar: LoomSettingsAppBar(
-          title: Text(tr(context, 'Security', 'امنیت')),
+          title: Text(tr(context, 'Device fingerprint', 'اثر انگشت دستگاه')),
         ),
         body: controller.loading
             ? const Center(child: CircularProgressIndicator())
@@ -582,7 +582,7 @@ class _SecurityValue extends StatelessWidget {
                     tooltip: MaterialLocalizations.of(context).copyButtonLabel,
                     onPressed: () async {
                       await Clipboard.setData(ClipboardData(text: fingerprint));
-                      if (context.mounted)
+                      if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
@@ -594,6 +594,7 @@ class _SecurityValue extends StatelessWidget {
                             ),
                           ),
                         );
+                      }
                     },
                   ),
               ],

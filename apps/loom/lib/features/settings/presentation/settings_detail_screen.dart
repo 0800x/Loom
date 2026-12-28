@@ -1626,14 +1626,16 @@ class _ReleaseControlsState extends State<_ReleaseControls> {
             : null;
       });
       poll?.cancel();
-      if (active || state == 'permission')
+      if (active || state == 'permission') {
         poll = Timer(const Duration(milliseconds: 700), _status);
+      }
     } on PlatformException {
-      if (mounted)
+      if (mounted) {
         setState(() {
           busy = false;
           phase = 'downloadFailed';
         });
+      }
     }
   }
 
