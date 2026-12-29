@@ -3,17 +3,16 @@
 **Partially Implemented** · Target main · Base 7c6603b783b3f6d759a8169f670c807023055319
 
 Latest locally validated source tree corresponds to GitHub commit
-`08b0016bde5ac17c437d611f2100ad940e705b42`. Compared all 56 modified files by
-Git blob ID. The tracking commit adds this report. Release approval is outstanding.
+`a2f128a4211d20a8354d6e149d15005ec62cc4bd`. Compared all 58 changed paths including the prior report by
+Git blob ID. The final tracking commit updates only this report. Release approval is outstanding.
 
 ## Scope and next action
 
-Current task is mobile parity with Telegram Web A. Next, instrument the remaining
-attachment and media overlays in ConversationView and MediaStudio with the ported
-history hook. Add a Playwright regression opening a chat, a file preview, then
-the editor, and check one layer closes per Back without losing the caption.
-Then integrate upstream MediaEditor state and rendering. Keep edits in memory
-and use the existing Loom upload and encryption path.
+Current task is mobile parity with Telegram Web A. Next, isolate the upstream
+MediaEditor drawing and layer model behind the existing MediaStudio file and
+caption interface. Exercise crop, drawing, undo and export on a real image before
+porting the album viewer. Keep edits in memory and use the existing Loom upload
+and encryption path.
 
 ## Checklist
 
@@ -28,10 +27,10 @@ Exact source revisions, paths and licensing are in [UPSTREAM-NOTICE.md](services
 | 3 Editing and sharing | Partially Implemented | MediaStudio uses upstream edit history, undo, redo and round preview. Photo edits tested. Full upstream editor, video timeline/export, album selection, drawing, caption retention, viewer zoom/swipes and transfer parity pending. |
 | 3 Music | Partially Implemented | Player, PlayerSeekLine, mediaSession and bounded in-memory attachment reuse. Verify OS controls, artwork, persistent position, shuffle/repeat, track changes, playlist and background playback on devices. |
 | 4 Settings, profile and contacts | Partially Implemented | SearchInput in MessengerLayout, SettingsModal and NewContactModal. Contact IDs, composition guard, keyboard navigation, Persian focus test. Complete profile, privacy, devices, sounds, folders, language, storage, groups, account switcher transitions and Node/DTN controls. |
-| 5 Mobile | Partially Implemented | useHistoryBack, windowSize, Modal, App, main.tsx, styles and ConversationView. Chat/menu/panel/modal and Settings stack, safe areas, keyboard viewport, orientation and draft restoration. Verify platform Back, iOS edge gestures, physical keyboards, sheets, overlays, touch targets, scrolling, fullscreen and standalone layouts. |
+| 5 Mobile | Partially Implemented | useHistoryBack, windowSize, Modal, App, main.tsx, styles and ConversationView. Chat, attachment, recording, editor tool, emoji, panel, modal and Settings stack, safe areas, keyboard viewport, orientation and draft restoration. Verify platform Back, iOS edge gestures, physical keyboards, sheets, overlays, touch targets, scrolling, fullscreen and standalone layouts. |
 | 6 Interaction and theme | Partially Implemented | Suppress browser tap overlay on interactive elements, retain focus-visible. Device color changes follow system mode until manually overridden. Audit remaining ripples, shadows, legacy palette, per-account appearance and backgrounds. |
 | 7 Speech | Partially Implemented | src/speech, scripts/install-speech.mjs and browserFeatures. Optional same-origin verified English/Persian TinyASR pack, worker, manual language, removal, local voice selection. Pending genuine Persian speech quality, video codecs, live dictation, automatic language detection, independent open-source TTS, memory profiling, optional server and Manager support. No remote speech fallback. |
-| 8 PWA | Partially Implemented | Manifest and offline/static caching retained. Install prompt, iOS instructions, generic open-page alerts, badge and focus on click. Closed-app push, actions, chat deep links, update prompt, standalone installs and platform testing pending. |
+| 8 PWA | Partially Implemented | Manifest and offline/static caching retained. Install prompt, iOS instructions, generic open-page alerts, badge, focus on click and update notification without automatic reload. Closed-app push, actions, chat deep links, standalone installs and platform testing pending. |
 | 9 Account setup | Partially Implemented | Upstream auth form geometry only. Existing node selection, registration, recovery and account isolation preserved. Finish upstream login panels, profile/avatar setup and error/loading transitions. |
 | 10 Landing | Partially Implemented | ../src/http/landing_page.ts and node_status_script.ts. Responsive 12-column hero, SVG links, staggered entrance, scroll-driven WebGL quad and static reduced-motion fallback. GPU and low-end profiling pending. |
 | 11 Documentation | Partially Implemented | Root README, web guide, license notice, current downloads, desktop and phone-width screenshots, navigation/theme GIF from a local node. Native captures and additional media flow GIFs pending. |
@@ -52,6 +51,9 @@ Exact source revisions, paths and licensing are in [UPSTREAM-NOTICE.md](services
 - Blocked · Full WebRTC media connection timed out after answer in two headless Chromium builds. Only loopback available, no ICE candidate observed. Retest on separate routable clients with TURN.
 - Verified · scripts/package-node.py linux amd64 built a local development source bundle using unchanged release labels. Checked 478 archive entries including Manager, landing source, built Web and MLS WASM. Optional models excluded. No distribution or deployment.
 - Not Tested · Real iOS Safari, Android Chrome, installed PWA, native clients, other architectures, offline upgrades, real calls, production federation and DTN.
+
+- Verified · Retested media, contact/reconnect and mobile flows after the Back changes. The expanded case preserves Persian captions when leaving Crop and drafts when closing preview. A separate local service-worker update test showed the notification and dismissed it without reload. Rebuilt and compared packaged HTML, worker, MLS binary and landing source byte for byte.
+- Verified · GitHub run 52536401072 passed Web and contracts at 593940ef. See GitHub Actions for subsequent checks.
 
 ## Release boundary
 
