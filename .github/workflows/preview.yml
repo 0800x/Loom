@@ -1,4 +1,4 @@
-name: Publish verified preview
+name: Publish verified release
 on:
   push:
     branches: [main]
@@ -6,7 +6,7 @@ on:
 permissions: {}
 jobs:
   publish-preview:
-    if: github.event_name == 'push' && github.repository == '0800x/Loom' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Publish verified beta ')
+    if: github.event_name == 'push' && github.repository == '0800x/Loom' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Publish verified release ')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -25,7 +25,7 @@ jobs:
           python scripts/release.py preflight
           python scripts/stage-preview.py
           (cd preview-assets && sha256sum --check SHA256SUMS)
-      - name: Publish the verified build as a GitHub prerelease
+      - name: Publish the verified build as the latest GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -33,7 +33,7 @@ jobs:
           version=$(jq -er .version release/preview.json)
           revision=$(jq -er .revision release/preview.json)
           tag=$(jq -er .tag release/preview.json)
-          test "$tag" = "preview-$version-${revision:0:12}"
+          test "$tag" = "v$version"
           test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" = "$GITHUB_SHA"
           repo="repos/$GITHUB_REPOSITORY"
           target=$GITHUB_SHA
@@ -45,21 +45,12 @@ jobs:
             git merge-base --is-ancestor "$target" "$GITHUB_SHA"
             git diff --exit-code "$target" HEAD -- apps packages services tools native release/version.json easy.sh release/DRAFT.md
           else
-            gh release create "$tag" preview-assets/* --prerelease --target "$target" --title "Loom $version · Beta" --notes-file release/DRAFT.md
+            gh release create "$tag" preview-assets/* --latest --target "$target" --title "Loom $version" --notes-file release/DRAFT.md
           fi
-          gh api "$repo/releases/tags/$tag" > "$RUNNER_TEMP/beta.json"
-          jq -e '.prerelease and (.draft|not) and (.assets|length >= 37) and all(.assets[]; .state=="uploaded" and .size>0)' "$RUNNER_TEMP/beta.json"
+          gh api "$repo/releases/tags/$tag" > "$RUNNER_TEMP/release.json"
+          jq -e '(.prerelease|not) and (.draft|not) and (.assets|length >= 37) and all(.assets[]; .state=="uploaded" and .size>0)' "$RUNNER_TEMP/release.json"
           for file in preview-assets/*; do
-            jq -e --arg name "${file##*/}" --arg digest "sha256:$(sha256sum "$file" | cut -d' ' -f1)" 'any(.assets[]; .name==$name and .digest==$digest)' "$RUNNER_TEMP/beta.json"
+            jq -e --arg name "${file##*/}" --arg digest "sha256:$(sha256sum "$file" | cut -d' ' -f1)" 'any(.assets[]; .name==$name and .digest==$digest)' "$RUNNER_TEMP/release.json"
           done
-          # Tag the verified publisher commit. The preview tag keeps its
-          # original upload commit and the package manifest pins the build.
-          beta="v$version-beta.1"
-          if git rev-parse --verify -q "refs/tags/$beta"; then
-            existing=$(git rev-parse "refs/tags/$beta^{commit}")
-            git merge-base --is-ancestor "$target" "$existing"
-            git merge-base --is-ancestor "$existing" "$GITHUB_SHA"
-          else
-            gh api -X POST "$repo/git/refs" -f ref="refs/tags/$beta" -f sha="$GITHUB_SHA" --silent
-          fi
+          test "$(gh api "$repo/releases/latest" --jq .tag_name)" = "$tag"
           test "$(gh api "$repo/branches/main" --jq .commit.sha)" = "$GITHUB_SHA"

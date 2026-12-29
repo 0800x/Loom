@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-var previewLine = regexp.MustCompile("^Available (preview-[0-9]+[.][0-9]+[.][0-9]+-[0-9a-f]{12}) • Loom-Node-[0-9.]+-Manager-[0-9.]+-linux-(amd64|arm64)[.]zip$")
+var previewLine = regexp.MustCompile("^Available (v[0-9]+[.][0-9]+[.][0-9]+|preview-[0-9]+[.][0-9]+[.][0-9]+-[0-9a-f]{12}) • Loom-Node-[0-9.]+-Manager-[0-9.]+-linux-(amd64|arm64)[.]zip$")
 
 func previewResult(status updateStatus, line string) updateStatus {
 	status.State = "preview_failed"

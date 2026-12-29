@@ -32,7 +32,9 @@ def select(releases, arch):
     found = []
     for item in releases:
         match = re.fullmatch(r'preview-([0-9]+\.[0-9]+\.[0-9]+)-([0-9a-f]{12})', item['tag_name'])
-        if not match or item['draft'] or not item['prerelease']:
+        if not item['prerelease']:
+            match = re.fullmatch(r'v([0-9]+[.][0-9]+[.][0-9]+)', item['tag_name'])
+        if not match or item['draft']:
             continue
         assets = [a for a in item['assets'] if re.fullmatch(
             r'Loom-Node-[0-9.]+-Manager-[0-9.]+-linux-' + arch + r'\.zip', a['name'])]
@@ -67,7 +69,7 @@ def latest_preview(arch):
     tag = manifest['tag']
     release = manifest['version']
     require(re.fullmatch('[a-f0-9]{40}', manifest['revision']) and
-            tag == 'preview-'+release+'-'+manifest['revision'][:12], 'Inconsistent preview metadata')
+            tag in ('v'+release, 'preview-'+release+'-'+manifest['revision'][:12]), 'Inconsistent preview metadata')
     latest = version(release)
     names = [name for name in manifest['upgradeArchives'] if re.fullmatch(
         r'Loom-Node-[0-9.]+-Manager-[0-9.]+-linux-' + arch + r'\.zip', name)]
@@ -96,7 +98,7 @@ def main(mode, expected_tag=None):
     name = asset['name']
     digest = asset.get('digest') or ''
     require(re.fullmatch('sha256:[a-f0-9]{64}', digest), 'Missing GitHub archive digest')
-    release = tag.split('-')[1]
+    release = tag[1:] if tag.startswith('v') else tag.split('-')[1]
     pins = fetch(f'https://raw.githubusercontent.com/0800x/Loom/{tag}/release/{release}-SHA256SUMS.txt', 65536)
     require(f'{digest[7:]}  {name}' in pins.decode().splitlines(), 'Archive disagrees with publisher pin')
     print(f'Available {tag} • {name}', flush=True)
@@ -116,7 +118,9 @@ def main(mode, expected_tag=None):
             require(sum(i.file_size for i in bundle.infolist()) <= 640 << 20, 'Oversized archive')
             bundle.extractall(root)
         revision = (root/'revision.txt').read_text().strip()
-        require(re.fullmatch('[0-9a-f]{40}', revision) and tag.endswith('-'+revision[:12])
+        require(re.fullmatch('[0-9a-f]{40}', revision) and (
+                revision == json.loads(fetch(f'https://raw.githubusercontent.com/0800x/Loom/{tag}/release/preview.json', 65536))['revision']
+                if tag.startswith('v') else tag.endswith('-'+revision[:12]))
                 and (root/'version.txt').read_text().strip() == release, 'Package revision mismatch')
         for action in ('--check', '--install'):
             subprocess.run(['/bin/bash', 'node-candidate.sh', action], cwd=root, check=True)
