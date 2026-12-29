@@ -102,3 +102,13 @@ Paths on the left are relative to Ajaxy/telegram-tt, destinations are relative t
 | Same · src/util/{voiceRecording/liveWaveformRenderer,videoRecording/videoRecording}.ts | web-a/util/ · shared capture stream and camera constraints |
 | Same · src/components/middle/panes/PlayerSeekLine.{tsx,module.scss}, src/util/mediaSession.ts | web-a/ matching paths · player actions bound to Loom tracks |
 | Same · src/components/ui/mediaEditor/hooks/useEditHistory.ts | web-a/components/ui/mediaEditor/hooks/useEditHistory.ts · editor history only |
+
+## Optional speech pack
+
+The file decoder in src/speech/worker.ts adapts the single-threaded WebAssembly example
+from dkaraush/tinyasr web/index.html at ded454fb883c967cbb970a866170ada4b7f85fc9.
+Loom adds local verification, a worker per job and browser cache management.
+The optional runtime and English–Persian model are supplied under Apache-2.0
+(see public/TinyASR-LICENSE.txt). Model source is TelegramMessenger/TinyASR
+at 72d3693c9cebc8e41cdcf687e4d3c7f7dab0c92e. This integration does not contact
+the reference web demo. See src/speech/assets.json for the pinned files.

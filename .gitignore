@@ -94,3 +94,4 @@ native/**/target/
 services/loom_server/web/dist/
 services/loom_server/web/playwright-report/
 /services/loom_server/web/public/mls/
+/services/loom_server/web/public/speech/

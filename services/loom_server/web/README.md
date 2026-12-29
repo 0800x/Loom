@@ -97,3 +97,20 @@ python3 scripts/verify-cross-language.py
   this browser" is checked; otherwise kept in memory for the tab lifetime. Settings → Security & data can encrypt saved credentials with a local passcode. This does not hide contact metadata or replace browser origin trust. Decrypted
   message plaintext is never written to IndexedDB (only raw server ciphertext events
   the encrypted MLS journal and the encrypted outbox are persisted).
+
+### Optional speech pack for operators
+
+Run `node scripts/install-speech.mjs` from this web package before `npm run build`
+to serve TinyASR from your own node. The default build contains no model.
+The three public files total about 33 MB. To retire the pack, omit the generated
+public/speech directory on the next clean build. The pinned source revisions
+and license are in UPSTREAM-NOTICE.md. Review upgrades manually, update the URLs
+and digests together, change the worker cache version and retest both languages.
+
+In Settings → Security & data select English or Persian to fetch the pack.
+Use Transcribe on a voice or round video message. Results are temporary.
+Recognition uses a local worker and a browser decoder. Clips over five minutes
+or 24 MiB are rejected. Device codecs vary. Close the chat to release the worker.
+Switch Off to hide transcription or remove the shared pack for all browser accounts.
+The local read-aloud menu requires an installed browser voice marked local.
+Neither feature sends decrypted audio or text to a speech provider.

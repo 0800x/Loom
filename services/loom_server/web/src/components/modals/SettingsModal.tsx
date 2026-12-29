@@ -1,3 +1,4 @@
+import { SpeechSettings } from "../../speech/LocalSpeech";
 import { SearchInput } from '../../../web-a/components/ui/SearchInput';
 import { BrowserFeatures } from "../../lib/browserFeatures";
 import { followSystem, usesSystem } from '../../lib/theme';
@@ -462,6 +463,7 @@ export function SettingsModal({
         {tab === 'data' && (
           <>
             <BrowserFeatures />
+            <SpeechSettings />
             <div className="modal-section">
               <Passcode store={session.store} />
               <h4>Identity & end-to-end encryption</h4>

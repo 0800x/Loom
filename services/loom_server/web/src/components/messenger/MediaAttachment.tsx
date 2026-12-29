@@ -1,3 +1,4 @@
+import { Transcript } from '../../speech/LocalSpeech';
 import { isMusic, mediaKind, audioType, recording } from '../../lib/loom/media';
 import { AudioRow } from './Player';
 import { useEffect, useState } from 'react';
@@ -251,6 +252,10 @@ export function MediaAttachment({ message, session }: { message: VisibleMessage;
     );
   }
 
+  const transcript = id && (kind === 'video_note' || (kind === 'audio' && !isMusic(media))) ?
+    <Transcript key={id} source={async () => {
+      return attachmentFile(message, session);
+    }} /> : null;
   if (kind === 'video' || kind === 'video_note') {
     return (
       <div className="media-block">
@@ -288,11 +293,12 @@ export function MediaAttachment({ message, session }: { message: VisibleMessage;
             )}
           </button>
         )}
+        {transcript}
       </div>
     );
   }
 
-  if (kind === 'audio') return <AudioRow message={message} session={session} />;
+  if (kind === 'audio') return <><AudioRow message={message} session={session} />{transcript}</>;
   const ext = (name.split('.').pop() || 'FILE').slice(0, 4).toUpperCase();
   return (
     <div className="media-block">
@@ -341,11 +347,43 @@ export function isGif(m: VisibleMessage) {
   const a = m.content.attachment;
   return !!a && (a.mime === 'image/gif' || String(a.name).toLowerCase().endsWith('.gif'));
 }
+// Account-scoped, bounded in-memory cache for playback and transcription.
+const recentFiles = new WeakMap<object, Map<string, { bytes: number; pending: Promise<File> }>>();
 export async function attachmentFile(m: VisibleMessage, session: LoomSession) {
   const media = m.content.attachment;
   const id = media && attachmentIdFromMedia(media);
   if (!media || !id) throw Error('Attachment unavailable');
   const name = safeFilename(media.name, 'attachment');
+  const owner = session.vault;
+  if (!owner) throw Error('Session closed');
+  const bytes = Number(media.bytes);
+  const maxBytes = 24 * 1024 * 1024;
+  const cache = recentFiles.get(owner) ?? new Map<string, { bytes: number; pending: Promise<File> }>();
+  recentFiles.set(owner, cache);
+  const key = JSON.stringify([id, media.key, bytes, name, media.kind]);
+  const hit = cache.get(key);
+  if (hit) {
+    cache.delete(key);
+    cache.set(key, hit);
+    return hit.pending;
+  }
+  const pending = loadFile(session, id, media, name);
+  if (bytes > 0 && bytes <= maxBytes) {
+    let used = bytes;
+    for (const entry of cache.values()) used += entry.bytes;
+    for (const [old, entry] of cache) {
+      if (used <= maxBytes && cache.size < 6) break;
+      cache.delete(old);
+      used -= entry.bytes;
+    }
+    cache.set(key, {bytes, pending});
+    void pending.catch(() => {
+      if (cache.get(key)?.pending === pending) cache.delete(key);
+    });
+  }
+  return pending;
+}
+async function loadFile(session: LoomSession, id: string, media: Record<string, unknown>, name: string) {
   const raw = await session.api.downloadAttachment(id);
   const data = await decryptMediaBytes(raw, String(media.key ?? ''), Number(media.bytes ?? 0));
   const file = new File([data], name, { type: mimeFor(media, name) });

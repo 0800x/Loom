@@ -1,0 +1,5 @@
+{
+  "asr.wasm": ["https://raw.githubusercontent.com/dkaraush/tinyasr/ded454fb883c967cbb970a866170ada4b7f85fc9/web/tinyasr.wasm","feaf674f85b66ff80243397f3c10f103d5eef92ffae277490601ea45af2eb0e7"],
+  "silero_vad.onnx.gz": ["https://huggingface.co/TelegramMessenger/TinyASR/resolve/72d3693c9cebc8e41cdcf687e4d3c7f7dab0c92e/models/silero_vad.onnx.gz","4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"],
+  "en-fa.tzf.gz": ["https://huggingface.co/TelegramMessenger/TinyASR/resolve/72d3693c9cebc8e41cdcf687e4d3c7f7dab0c92e/models/en-fa.tzf.gz","026ec5da9f9eede7619f2c18e1fe2766a389dd6368f998572d2edc7cb9e36411"]
+}
