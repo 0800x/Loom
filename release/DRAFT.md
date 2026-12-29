@@ -1,17 +1,16 @@
-# Loom 0.8.2 Beta · Build 73
+# Loom 0.8.3 Beta · Build 74
 
-- Loom Web incorporates adapted Web A components for the chat list, folders, message grouping, audio player and theme controls.
-- Web photo editing adds adjustment and drawing controls; group and account management views have been updated.
-- Improved typing, reconnect delivery, failed queue actions and account isolation, including clearing in-memory previews and device caches on account changes.
-- Updated sender grouping in the installed Flutter messenger.
-- Includes Node 0.10.26, Terminal Manager 0.8.21 and Desktop Node UI 0.8.0+11.
+- Trim supported videos in Loom Web before sending. The browser exports the selected range locally and hands it to Loom’s encrypted attachment flow.
+- Review voice and video recordings, drag to cancel or lock, and use Back to leave an editing tool without losing your caption.
+- Follow the device theme, install the web app where supported and receive generic alerts while the page is running. English and Persian transcription requires an optional model pack on the node.
+- This build includes Node 0.10.26, Terminal Manager 0.8.21 and Desktop Node UI 0.8.0+11.
 
-Android packages use the existing signing identity. Windows and Linux client packages are unsigned; macOS packages use ad hoc signatures, not notarization. This is a beta build distributed through the regular GitHub release channel, not an independent security audit. Back up your Node and recovery data before upgrading.
+Android APKs are release signed. Windows and Linux clients are unsigned. macOS builds use ad hoc signatures and are unnotarized. Back up your node and recovery data before upgrading. Browser call signaling passed automated tests. Live media between devices still needs verification.
 
 ## فارسی
 
-- نسخهٔ وب با اجزای Web A برای فهرست چت‌ها، پوشه‌ها، گروه‌بندی پیام‌ها، پلیر و تنظیمات تم به‌روز شده است.
-- ابزار تنظیم و نقاشی روی عکس، مدیریت گروه‌ها و جابه‌جایی بین حساب‌ها بهبود یافته است.
-- اصلاح وضعیت تایپ، ارسال پس از اتصال مجدد، اقدامات پیام‌های ناموفق و پاک‌سازی حافظهٔ موقت هنگام تغییر حساب.
-- اصلاح گروه‌بندی فرستنده در برنامهٔ نصبی Flutter.
-- شامل Node 0.10.26 و Manager 0.8.21 است. پیش از ارتقا از داده‌ها و اطلاعات بازیابی پشتیبان بگیرید.
+- در نسخهٔ وب می‌توانید ابتدا و انتهای ویدیوهای سازگار را پیش از ارسال تنظیم کنید. مرورگر کلیپ را روی همان دستگاه برش می‌دهد و لوم آن را از مسیر رمزگذاری‌شدهٔ پیوست‌ها می‌فرستد.
+- ضبط صدا و ویدیو را با کشیدن انگشت لغو یا قفل کنید و پیش از ارسال بازبینی کنید. با زدن دکمهٔ بازگشت از ابزار ویرایش خارج می‌شوید و متن همراه فایل حفظ می‌شود.
+- پوستهٔ وب از تنظیم دستگاه پیروی می‌کند. اعلان‌ها هنگام باز بودن صفحه فعال‌اند. تبدیل گفتار فارسی و انگلیسی به متن به نصب بستهٔ اختیاری مدل روی نود نیاز دارد.
+
+پیش از ارتقا از نود و اطلاعات بازیابی پشتیبان بگیرید. آزمون سیگنالینگ تماس موفق بود. انتقال زندهٔ صدا و تصویر بین دو دستگاه هنوز به بررسی نیاز دارد.

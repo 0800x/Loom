@@ -5,7 +5,7 @@
 
 **A messenger you can run on your own network.**
 
-[![0.8.2 Beta](https://img.shields.io/badge/0.8.2-beta-087F74)](https://github.com/0800x/Loom/releases/tag/v0.8.2)
+[![0.8.3 Beta](https://img.shields.io/badge/0.8.3-beta-087F74)](https://github.com/0800x/Loom/releases/tag/v0.8.3)
 [![Checks](https://img.shields.io/github/actions/workflow/status/0800x/Loom/checks.yml?branch=main&label=checks)](https://github.com/0800x/Loom/actions/workflows/checks.yml)
 [![Downloads](https://img.shields.io/github/downloads/0800x/Loom/total?color=087F74&label=downloads)](https://github.com/0800x/Loom/releases)
 [![Stars](https://img.shields.io/github/stars/0800x/Loom?color=4462AA)](https://github.com/0800x/Loom/stargazers)
@@ -21,20 +21,20 @@ Two phones on the same Wi-Fi can exchange messages through a laptop running Loom
   <img src="docs/screenshots/web-a/loom-mobile.jpg" width="20%" alt="The same conversation at phone width in light mode" />
 </p>
 
-<sub>Loom Web on main · Two test accounts exchanging encrypted messages through a local Home Node. The downloads below are from the last packaged beta.</sub>
+<sub>Loom Web on main · Two test accounts exchanging encrypted messages through a local Home Node.</sub>
 
 <a id="download"></a>
 
-## Download · 0.8.2 Beta · Build 73
+## Download · 0.8.3 Beta · Build 74
 
 | Device | Package | Signing |
 | --- | --- | --- |
-| Android | [ARM64](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-arm64-v8a.apk) · [ARMv7](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-armeabi-v7a.apk) · [x86_64](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-x86_64.apk) | Release signed |
-| Windows | [x64 · EXE](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-windows-x64-installer.exe) · [Portable ZIP](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-windows-x64-portable.zip) | Unsigned |
-| macOS | [Apple Silicon](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-macos-arm64-adhoc.dmg) · [Intel](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-macos-x64-adhoc.dmg) | Ad hoc, unnotarized |
-| Linux | [x64 · tar.gz](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-linux-x64.tar.gz) | Unsigned |
+| Android | [ARM64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-arm64-v8a.apk) · [ARMv7](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-armeabi-v7a.apk) · [x86_64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-x86_64.apk) | Release signed |
+| Windows | [x64 · EXE](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-windows-x64-installer.exe) · [Portable ZIP](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-windows-x64-portable.zip) | Unsigned |
+| macOS | [Apple Silicon](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-macos-arm64-adhoc.dmg) · [Intel](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-macos-x64-adhoc.dmg) | Ad hoc, unnotarized |
+| Linux | [x64 · tar.gz](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-linux-x64.tar.gz) | Unsigned |
 
-[Other architectures, portable clients and SHA256SUMS](https://github.com/0800x/Loom/releases/tag/v0.8.2)
+[All release files](https://github.com/0800x/Loom/releases/tag/v0.8.3) · [SHA256SUMS](https://github.com/0800x/Loom/releases/download/v0.8.3/SHA256SUMS)
 
 **Updating an existing client?** Install over the existing copy and keep its data. Your recovery words restore your identity. They cannot reconstruct missing message history or lost group state.
 
@@ -56,11 +56,11 @@ Two phones on the same Wi-Fi can exchange messages through a laptop running Loom
 
 <img src="docs/screenshots/web-a/navigation.gif" align="right" width="178" alt="Opening a conversation, going back and changing the theme" />
 
-**From the current source** · [Implementation status](IMPLEMENTATION_STATUS.md) · [Upstream sources](services/loom_server/web/UPSTREAM-NOTICE.md)
+**Web 0.8.3** · [Implementation status](IMPLEMENTATION_STATUS.md) · [Upstream sources](services/loom_server/web/UPSTREAM-NOTICE.md)
 
 Open a chat and use Back to return to the list. Use the same gesture to leave a settings page. In the search field, press ↓ to move focus to the first result.
 
-Select the microphone or camera to start recording. Drag left to cancel or up to lock. Review the clip before sending. Playback controls depend on browser support.
+Select the microphone or camera to start recording. Drag left to cancel or up to lock. Review the clip before sending. For supported videos, drag the timeline handles to trim the clip in your browser. Playback controls depend on browser support.
 
 Under **Settings → Security & data**, you can install the app when the browser offers it, enable generic message alerts while the page is running, or select a local voice for reading messages. Alerts contain no sender or message text. Closed-app push is unavailable.
 
@@ -90,7 +90,7 @@ The browser client adapts components from [Telegram Web A](services/loom_server/
 
 ### Offline installation
 
-[Windows x64](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-node-windows-x64-setup.exe) · [Linux amd64](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-node-linux-amd64-offline.zip) · [Linux arm64](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-node-linux-arm64-offline.zip)
+[Windows x64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-windows-x64-setup.exe) · [Linux amd64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-linux-amd64-offline.zip) · [Linux arm64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-linux-arm64-offline.zip)
 
 Check the archive against the release `SHA256SUMS` before moving it onto the private network. On Windows run the installer. On Linux extract the ZIP into a private directory on a recent glibc system and run this as your regular user.
 
@@ -157,12 +157,12 @@ See the [web development guide](services/loom_server/web/README.md) for running 
 | --- | --- |
 | [Web client](services/loom_server/web) | [Web A source and adaptations](services/loom_server/web/web-a) |
 | [Messenger](apps/loom) | [Android](https://github.com/0800x/Loom/actions/workflows/android.yml) · [Windows / macOS / Linux](https://github.com/0800x/Loom/actions/workflows/packages.yml) |
-| [Home Node](services/loom_server) · 0.10.26 | [Linux x64](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-node-linux-amd64-source-bundle.tar.gz) · [ARM64](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-node-linux-arm64-source-bundle.tar.gz) · [Windows](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-node-windows-amd64-source-bundle.zip) |
-| [Manager](tools/loom_node_manager) · 0.8.21 | [Linux x64](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-manager-linux-amd64) · [ARM64](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-manager-linux-arm64) · [Windows](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-manager-windows-amd64.exe) |
+| [Home Node](services/loom_server) · 0.10.26 | [Linux x64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-linux-amd64-source-bundle.tar.gz) · [ARM64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-linux-arm64-source-bundle.tar.gz) · [Windows](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-windows-amd64-source-bundle.zip) |
+| [Manager](tools/loom_node_manager) · 0.8.21 | [Linux x64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-manager-linux-amd64) · [ARM64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-manager-linux-arm64) · [Windows](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-manager-windows-amd64.exe) |
 | [Node UI](apps/loom_node_ui) | Flutter source |
 | [Shared packages](packages) | [CI](https://github.com/0800x/Loom/actions/workflows/checks.yml) · [Docs](docs/README.md) |
 
-**[Upgrade an existing Linux Node](release/node-upgrade.md)** · [amd64](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-Node-0.10.26-Manager-0.8.21-linux-amd64.zip) · [arm64](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-Node-0.10.26-Manager-0.8.21-linux-arm64.zip)
+**[Upgrade an existing Linux Node](release/node-upgrade.md)** · [amd64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-Node-0.10.26-Manager-0.8.21-linux-amd64.zip) · [arm64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-Node-0.10.26-Manager-0.8.21-linux-arm64.zip)
 
 </details>
 

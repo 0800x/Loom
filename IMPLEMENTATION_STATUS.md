@@ -2,9 +2,7 @@
 
 **Partially Implemented** · Target main · Base 7c6603b783b3f6d759a8169f670c807023055319
 
-Latest locally validated source tree corresponds to GitHub commit
-`a2f128a4211d20a8354d6e149d15005ec62cc4bd`. Compared all 58 changed paths including the prior report by
-Git blob ID. The final tracking commit updates only this report. Release approval is outstanding.
+Validated build revision on main · [6f13b34fe7b7c423081118241df0ab595c6bbab5](https://github.com/0800x/Loom/commit/6f13b34fe7b7c423081118241df0ab595c6bbab5)
 
 ## Scope and next action
 
@@ -24,7 +22,7 @@ Exact source revisions, paths and licensing are in [UPSTREAM-NOTICE.md](services
 | 0 Tracking and distribution | Implemented | Incremental commits, same Node web root. No schema or auth migration. |
 | 1 Upstream reuse | Partially Implemented | Web A 205684b and 5ccf8da ports in web-a/. React adapters replace Teact state and Telegram actions. No Telegram service dependency. Full visual comparison pending. |
 | 2 Voice and round video | Partially Implemented | Recorder, MediaAttachment, media.ts and web-a composer modules. Stream permissions and interruption cleanup, waveform, clock, pause, lock, drag cancellation, duration, crop, playback and preview. Verify camera switching, real A/V sync, upload retry, background behavior, preview sizing and Safari formats. |
-| 3 Editing and sharing | Partially Implemented | MediaStudio uses upstream edit history, undo, redo and round preview. Photo edits tested. Full upstream editor, video timeline/export, album selection, drawing, caption retention, viewer zoom/swipes and transfer parity pending. |
+| 3 Editing and sharing | Partially Implemented | MediaStudio uses upstream edit history, undo, redo and round preview. Photo edits, caption retention on Back and local video trimming tested in Chromium. Full layer editing, album selection, drawing parity, cover selection, viewer zoom/swipes and cross-browser transfer tests remain. |
 | 3 Music | Partially Implemented | Player, PlayerSeekLine, mediaSession and bounded in-memory attachment reuse. Verify OS controls, artwork, persistent position, shuffle/repeat, track changes, playlist and background playback on devices. |
 | 4 Settings, profile and contacts | Partially Implemented | SearchInput in MessengerLayout, SettingsModal and NewContactModal. Contact IDs, composition guard, keyboard navigation, Persian focus test. Complete profile, privacy, devices, sounds, folders, language, storage, groups, account switcher transitions and Node/DTN controls. |
 | 5 Mobile | Partially Implemented | useHistoryBack, windowSize, Modal, App, main.tsx, styles and ConversationView. Chat, attachment, recording, editor tool, emoji, panel, modal and Settings stack, safe areas, keyboard viewport, orientation and draft restoration. Verify platform Back, iOS edge gestures, physical keyboards, sheets, overlays, touch targets, scrolling, fullscreen and standalone layouts. |
@@ -37,11 +35,11 @@ Exact source revisions, paths and licensing are in [UPSTREAM-NOTICE.md](services
 | 12 Delivery | Partially Implemented | session.ts and Groups.tsx. Ordered in-memory previews, encrypted queue handoff, receipt races, pagination, reconnect, typing suppression and draft preservation. No new browser DTN radio support. Native typing, long outage, federation, Nearby, SQLCipher upgrade, real calls and manager compatibility still need validation. |
 | 13 Performance and consistency | Partially Implemented | RAF viewport updates, bounded six-file/24 MiB cache per vault, worker lifetime and capture cleanup. Main JS about 184 kB gzip. Profile long lists, CPU, low-memory devices, image decoding, motion, typography, empty states and theme coverage. |
 | 14 Validation | Partially Implemented | See below. No visual parity, full native or device sign-off. |
-| 15 Build and publication | Blocked | Production Web build and Linux source bundle built locally. Published version remains 0.8.2 until authorized. No new release, tag, artifact replacement or workflow dispatch. |
+| 15 Build and publication | Implemented | Build 74 passed the checks below. See [publication status](https://github.com/0800x/Loom/actions/workflows/preview.yml) and [v0.8.3 downloads](https://github.com/0800x/Loom/releases/tag/v0.8.3). |
 | 16 Security phase | Pending | 0.8.5 retains protocol migration, FS/PCS, transparency, memory, app lock, SQLCipher, secure storage, auth/server/supply-chain redesign, call encryption and independent relay. No new confirmed critical finding. No security audit performed. |
 | 17 Acceptance | Partially Implemented | This is an integration checkpoint. Full parity, stability, regression freedom and migration safety are unverified. |
 
-## Validation log
+## Earlier validation during development
 
 - Verified · npm ci in Web and Node, scripts/web-mls.sh with wasm-bindgen 0.2.130, TypeScript, Vite and precompression. Sass emits legacy warnings.
 - Verified · 20 Vitest tests including a real temporary Node, encrypted media and recovery. Six Node landing tests passed.
@@ -55,11 +53,25 @@ Exact source revisions, paths and licensing are in [UPSTREAM-NOTICE.md](services
 - Verified · Retested media, contact/reconnect and mobile flows after the Back changes. The expanded case preserves Persian captions when leaving Crop and drafts when closing preview. A separate local service-worker update test showed the notification and dismissed it without reload. Rebuilt and compared packaged HTML, worker, MLS binary and landing source byte for byte.
 - Verified · GitHub run 52536401072 passed Web and contracts at 593940ef. See GitHub Actions for subsequent checks.
 
-## Release boundary
+## Video trimming in 0.8.3
 
-Published v0.8.2 was built from a53aa496d4a7abda29b44a5468365212b0da3f49.
-Publish verified release and Repository checks succeeded at 7c6603b7.
-Push to main changing release/version.json starts Android and package workflows.
-Changing release/preview.json can publish. Neither file nor workflow definitions
-are changed. Keep generated labels synchronized with the existing release until
-the operator explicitly requests the version bump and release builds.
+Adapted Ajaxy/telegram-tt@205684bc643666f9b8897a705d88a4b00aa69532
+from src/components/ui/mediaEditor/video/{TrimTimeline.tsx,loopVideoInTrim.ts}
+and the timeline rules in src/components/ui/mediaEditor/MediaEditor.module.scss.
+The corresponding Web A modules live in web-a/components/ui/mediaEditor/video/
+with TrimTimeline.module.scss. In src/components/messenger/, MediaStudio.tsx
+and VideoTrim.tsx keep the source file local and load mediabunny@1.66.7 on
+export. The resulting file goes through Loom's existing encrypted upload.
+
+- Verified · In Chromium, trimmed a four-second WebM using the keyboard and played the 3.02-second result after sending it to Saved Messages.
+- Verified · Production Web build, 22 Vitest tests and two targeted Playwright cases for photo editing, encrypted audio, mobile Back and draft restoration.
+- Verified · Linux amd64 source bundle contained 486 entries including Web HTML, MLS WASM and version metadata.
+
+## Release 0.8.3
+
+Client 0.8.3+74, Web 0.8.3, Node 0.10.26, Terminal Manager 0.8.21 and Desktop Node UI 0.8.0+11.
+All three workflows used the same revision on main.
+
+- Verified · [Repository checks](https://github.com/0800x/Loom/actions/runs/52588784044)
+- Verified · [Signed Android](https://github.com/0800x/Loom/actions/runs/52588784013)
+- Verified · [Desktop and Node packages](https://github.com/0800x/Loom/actions/runs/52588784148)

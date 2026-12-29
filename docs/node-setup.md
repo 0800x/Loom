@@ -186,7 +186,7 @@ must also stage every required image and package separately.
 
 ## Offline standalone node
 
-[Windows x64](https://github.com/0800x/Loom/releases/download/preview-0.8.1-620e4a6741db/Loom-0.8.1-node-windows-x64-setup.exe) · [Linux amd64](https://github.com/0800x/Loom/releases/download/preview-0.8.1-620e4a6741db/Loom-0.8.1-node-linux-amd64-offline.zip) · [Linux arm64](https://github.com/0800x/Loom/releases/download/preview-0.8.1-620e4a6741db/Loom-0.8.1-node-linux-arm64-offline.zip)
+[Windows x64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-windows-x64-setup.exe) · [Linux amd64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-linux-amd64-offline.zip) · [Linux arm64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-linux-arm64-offline.zip)
 
 Run the Windows installer or extract the Linux ZIP on a recent glibc system and run `bash setup.sh` as a regular user. Keep the process running. This SQLite node works without Docker or online downloads. It does not include LiveKit or upgrade a Docker installation.
 
@@ -197,4 +197,4 @@ Choose your LAN address on first launch. To include a hostname, enter e.g. `192.
 - On a fresh LAN Node, extract the offline ZIP and run `bash setup.sh --web-on` as a regular user. Use `--web-off` to disable hosting. In a running session use W for Web or D for donations, then enter ON or OFF. In the Windows setup use Loom Web or Donations. Choices persist in the data directory.
 - For an existing Docker Node, back up your installation and use the Linux upgrade archive. Set `LOOM_WEB_ENABLED=true` in the installation's `deploy/.env` and optionally `LOOM_SHOW_PROJECT_SUPPORT=true`. Recreate the loom-node service using the same Compose project and environment. Keep the existing database, keys, media services and volumes. The upgrade ZIP includes the Node image and relies on the existing local database and media services. Set the flags before applying the upgrade to avoid an extra restart.
 - Check the homepage and open `/web/` through the same HTTPS origin. A local certificate must be trusted by the browser separately. Verify its fingerprint with the operator over a trusted channel. Never distribute private keys. Only enter recovery details on a Node you trust to serve the client code.
-- Disabling hosting hides the link and blocks new page and realtime ticket requests. Revoke devices separately to sign out existing sessions. In Manager 0.8.20 use Services → Web client or Public page. Restart Node applies .env without restarting media services. MLS membership requires a Welcome for each browser device.
+- Disabling hosting hides the link and blocks new page and realtime ticket requests. Revoke devices separately to sign out existing sessions. In Manager 0.8.21 use Services → Web client or Public page. Restart Node applies .env without restarting media services. MLS membership requires a Welcome for each browser device.
