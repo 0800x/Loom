@@ -153,4 +153,14 @@ See the [web development guide](services/loom_server/web/README.md) for running 
 
 [Documentation](docs/README.md) · [Community](https://t.me/LoomMessanger) · [Support Loom](https://nowpayments.io/donation/loom) · [Donation destinations](services/loom_server/src/config/project_support.json)
 
+<details>
+<summary>Optional support via USDT</summary>
+
+| Network | Project wallet |
+| --- | --- |
+| BNB Smart Chain (BEP-20) | `0x5D303A4DF69C5058c70E0ECf3280BDA600824685` |
+| Ethereum (ERC-20) | `0x5D303A4DF69C5058c70E0ECf3280BDA600824685` |
+
+</details>
+
 [GPL-3.0-only](LICENSE) · [Copyright and third-party notices](COPYRIGHT)
