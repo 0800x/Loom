@@ -1,0 +1,63 @@
+# Loom Web 0.8.3 • implementation status
+
+**Partially Implemented** · Target main · Base 7c6603b783b3f6d759a8169f670c807023055319
+
+Latest locally validated source tree corresponds to GitHub commit
+`08b0016bde5ac17c437d611f2100ad940e705b42`. Compared all 56 modified files by
+Git blob ID. The tracking commit adds this report. Release approval is outstanding.
+
+## Scope and next action
+
+Current task is mobile parity with Telegram Web A. Next, instrument the remaining
+attachment and media overlays in ConversationView and MediaStudio with the ported
+history hook. Add a Playwright regression opening a chat, a file preview, then
+the editor, and check one layer closes per Back without losing the caption.
+Then integrate upstream MediaEditor state and rendering. Keep edits in memory
+and use the existing Loom upload and encryption path.
+
+## Checklist
+
+Paths below are relative to services/loom_server/web unless otherwise indicated.
+Exact source revisions, paths and licensing are in [UPSTREAM-NOTICE.md](services/loom_server/web/UPSTREAM-NOTICE.md).
+
+| Area | State | Evidence and remaining work |
+| --- | --- | --- |
+| 0 Tracking and distribution | Implemented | Incremental commits, same Node web root. No schema or auth migration. |
+| 1 Upstream reuse | Partially Implemented | Web A 205684b and 5ccf8da ports in web-a/. React adapters replace Teact state and Telegram actions. No Telegram service dependency. Full visual comparison pending. |
+| 2 Voice and round video | Partially Implemented | Recorder, MediaAttachment, media.ts and web-a composer modules. Stream permissions and interruption cleanup, waveform, clock, pause, lock, drag cancellation, duration, crop, playback and preview. Verify camera switching, real A/V sync, upload retry, background behavior, preview sizing and Safari formats. |
+| 3 Editing and sharing | Partially Implemented | MediaStudio uses upstream edit history, undo, redo and round preview. Photo edits tested. Full upstream editor, video timeline/export, album selection, drawing, caption retention, viewer zoom/swipes and transfer parity pending. |
+| 3 Music | Partially Implemented | Player, PlayerSeekLine, mediaSession and bounded in-memory attachment reuse. Verify OS controls, artwork, persistent position, shuffle/repeat, track changes, playlist and background playback on devices. |
+| 4 Settings, profile and contacts | Partially Implemented | SearchInput in MessengerLayout, SettingsModal and NewContactModal. Contact IDs, composition guard, keyboard navigation, Persian focus test. Complete profile, privacy, devices, sounds, folders, language, storage, groups, account switcher transitions and Node/DTN controls. |
+| 5 Mobile | Partially Implemented | useHistoryBack, windowSize, Modal, App, main.tsx, styles and ConversationView. Chat/menu/panel/modal and Settings stack, safe areas, keyboard viewport, orientation and draft restoration. Verify platform Back, iOS edge gestures, physical keyboards, sheets, overlays, touch targets, scrolling, fullscreen and standalone layouts. |
+| 6 Interaction and theme | Partially Implemented | Suppress browser tap overlay on interactive elements, retain focus-visible. Device color changes follow system mode until manually overridden. Audit remaining ripples, shadows, legacy palette, per-account appearance and backgrounds. |
+| 7 Speech | Partially Implemented | src/speech, scripts/install-speech.mjs and browserFeatures. Optional same-origin verified English/Persian TinyASR pack, worker, manual language, removal, local voice selection. Pending genuine Persian speech quality, video codecs, live dictation, automatic language detection, independent open-source TTS, memory profiling, optional server and Manager support. No remote speech fallback. |
+| 8 PWA | Partially Implemented | Manifest and offline/static caching retained. Install prompt, iOS instructions, generic open-page alerts, badge and focus on click. Closed-app push, actions, chat deep links, update prompt, standalone installs and platform testing pending. |
+| 9 Account setup | Partially Implemented | Upstream auth form geometry only. Existing node selection, registration, recovery and account isolation preserved. Finish upstream login panels, profile/avatar setup and error/loading transitions. |
+| 10 Landing | Partially Implemented | ../src/http/landing_page.ts and node_status_script.ts. Responsive 12-column hero, SVG links, staggered entrance, scroll-driven WebGL quad and static reduced-motion fallback. GPU and low-end profiling pending. |
+| 11 Documentation | Partially Implemented | Root README, web guide, license notice, current downloads, desktop and phone-width screenshots, navigation/theme GIF from a local node. Native captures and additional media flow GIFs pending. |
+| 12 Delivery | Partially Implemented | session.ts and Groups.tsx. Ordered in-memory previews, encrypted queue handoff, receipt races, pagination, reconnect, typing suppression and draft preservation. No new browser DTN radio support. Native typing, long outage, federation, Nearby, SQLCipher upgrade, real calls and manager compatibility still need validation. |
+| 13 Performance and consistency | Partially Implemented | RAF viewport updates, bounded six-file/24 MiB cache per vault, worker lifetime and capture cleanup. Main JS about 184 kB gzip. Profile long lists, CPU, low-memory devices, image decoding, motion, typography, empty states and theme coverage. |
+| 14 Validation | Partially Implemented | See below. No visual parity, full native or device sign-off. |
+| 15 Build and publication | Blocked | Production Web build and Linux source bundle built locally. Published version remains 0.8.2 until authorized. No new release, tag, artifact replacement or workflow dispatch. |
+| 16 Security phase | Pending | 0.8.5 retains protocol migration, FS/PCS, transparency, memory, app lock, SQLCipher, secure storage, auth/server/supply-chain redesign, call encryption and independent relay. No new confirmed critical finding. No security audit performed. |
+| 17 Acceptance | Partially Implemented | This is an integration checkpoint. Full parity, stability, regression freedom and migration safety are unverified. |
+
+## Validation log
+
+- Verified · npm ci in Web and Node, scripts/web-mls.sh with wasm-bindgen 0.2.130, TypeScript, Vite and precompression. Sass emits legacy warnings.
+- Verified · 20 Vitest tests including a real temporary Node, encrypted media and recovery. Six Node landing tests passed.
+- Verified · Nine Chromium E2E cases with LOOM_SIGNALING_ONLY=1. This covers registration, sessions, encrypted DMs, media and edits, OpenMLS group round trip, call signaling and lock, account isolation, offline retry, RTL focus, mobile back, device theme and draft restoration. The initial group timeout was reproduced and corrected. Reran three affected cases after the speech/cache changes, all passed.
+- Verified · Chromium simulated devices produced audio and video WebM, pause/resume, lock and cancellation. Browser screenshots use fictional local accounts.
+- Verified · Optional install script verified all three assets. A synthesized English sample went through Chromium recording, Saved Messages and on-device decoding with some word errors. Persian mode initialized. Persian speech accuracy was not tested.
+- Blocked · Full WebRTC media connection timed out after answer in two headless Chromium builds. Only loopback available, no ICE candidate observed. Retest on separate routable clients with TURN.
+- Verified · scripts/package-node.py linux amd64 built a local development source bundle using unchanged release labels. Checked 478 archive entries including Manager, landing source, built Web and MLS WASM. Optional models excluded. No distribution or deployment.
+- Not Tested · Real iOS Safari, Android Chrome, installed PWA, native clients, other architectures, offline upgrades, real calls, production federation and DTN.
+
+## Release boundary
+
+Published v0.8.2 was built from a53aa496d4a7abda29b44a5468365212b0da3f49.
+Publish verified release and Repository checks succeeded at 7c6603b7.
+Push to main changing release/version.json starts Android and package workflows.
+Changing release/preview.json can publish. Neither file nor workflow definitions
+are changed. Keep generated labels synchronized with the existing release until
+the operator explicitly requests the version bump and release builds.
