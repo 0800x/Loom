@@ -62,6 +62,7 @@ export interface LoomBrowserStore {
   close(): Promise<void>;
 }
 
+import {currentSlot} from './accounts';
 const DB_NAME = 'loom-web-client-v1';
 
 export class IndexedDbStore implements LoomBrowserStore {
@@ -193,7 +194,7 @@ export class MemoryStore implements LoomBrowserStore {
 }
 
 export function createBrowserStore(): LoomBrowserStore {
-  return typeof indexedDB !== 'undefined' ? new IndexedDbStore() : new MemoryStore();
+  return typeof indexedDB !== 'undefined' ? new IndexedDbStore(currentSlot()?DB_NAME+"-"+currentSlot():DB_NAME) : new MemoryStore();
 }
 
 function requestToPromise<T>(req: IDBRequest<T>): Promise<T> {

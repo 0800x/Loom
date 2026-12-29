@@ -1,3 +1,6 @@
+import { ChatThemesPicker } from '../../../web-a/components/left/settings/ChatThemesPicker';
+import styles from '../../../web-a/components/left/settings/SettingsMain.module.scss';
+import { GroupSettings } from '../messenger/GroupSettings';
 import { WebA } from '../messenger/WebA';
 import { papers, restoreAppearance } from '../../lib/theme';
 import { Passcode } from './Passcode';
@@ -65,7 +68,11 @@ export function SettingsModal({
       setMessage('Could not open this photo.');
     }
   }
-  const [tab, setTab] = useState<'home' | 'profile' | 'appearance' | 'devices' | 'data'>('home');
+  const [query, search] = useState(''),
+    [selected, select] = useState('');
+  const [tab, setTab] = useState<
+    'home' | 'profile' | 'appearance' | 'devices' | 'data' | 'storage' | 'groups'
+  >('home');
   const [displayName, setDisplayName] = useState(
     session.selfProfile?.displayName ?? session.vault?.username ?? '',
   );
@@ -108,33 +115,45 @@ export function SettingsModal({
     <>
       <Modal title="Settings" onClose={onClose} width="34rem">
         {tab === 'home' ? (
-          <>
-            <button className="account-card" onClick={() => setTab('profile')}>
-              <Avatar
-                image={png ? 'data:image/png;base64,' + png : null}
-                name={displayName || '@'}
-                seed={session.vault?.identityId}
-                size={104}
-              />
-              <strong>{displayName || session.vault?.username}</strong>
-              <span>{session.vault?.address}</span>
-            </button>
-            <div className="settings-list">
+          <div className={styles.root + ' settings-home'}>
+            <div className={styles.selfProfile}>
+              <button className="account-card" onClick={() => setTab('profile')}>
+                <Avatar
+                  image={png ? 'data:image/png;base64,' + png : null}
+                  name={displayName || '@'}
+                  seed={session.vault?.identityId}
+                  size={104}
+                />
+                <strong>{displayName || session.vault?.username}</strong>
+                <span>{session.vault?.address}</span>
+              </button>
+            </div>
+            <input
+              type="search"
+              placeholder="Search settings"
+              value={query}
+              onChange={(e) => search(e.target.value)}
+            />
+            <div className={'settings-list ' + styles.menuSection}>
               {(
                 [
                   ['profile', 'Edit profile', 'user'],
                   ['appearance', 'Appearance', 'palette'],
                   ['devices', 'Devices', 'devices-filled'],
                   ['data', 'Security & data', 'lock'],
+                  ['storage', 'Data and storage', 'folder'],
+                  ['groups', 'Groups', 'group'],
                 ] as const
-              ).map(([id, label, icon]) => (
-                <button key={id} className="menu-item" onClick={() => setTab(id)}>
-                  <Icon name={icon} />
-                  {label}
-                </button>
-              ))}
+              )
+                .filter(([, label]) => label.toLowerCase().includes(query.trim().toLowerCase()))
+                .map(([id, label, icon]) => (
+                  <button key={id} className="menu-item" onClick={() => setTab(id)}>
+                    <Icon name={icon} />
+                    {label}
+                  </button>
+                ))}
             </div>
-            <div className="settings-list">
+            <div className={'settings-list ' + styles.menuSection}>
               <button className="menu-item" onClick={onOpenLink}>
                 <Icon name="qr" />
                 Link a device
@@ -144,14 +163,28 @@ export function SettingsModal({
                 Log out
               </button>
             </div>
-          </>
+          </div>
         ) : (
-          <button className="menu-item subheading" onClick={() => setTab('home')}>
+          <button
+            className="menu-item subheading"
+            onClick={() => {
+              if (tab === 'groups' && selected) select('');
+              else {
+                search('');
+                setTab('home');
+              }
+            }}
+          >
             <Icon name="arrow-left" />
             {
-              { profile: 'Profile', appearance: 'Appearance', devices: 'Devices', data: 'Security & data' }[
-                tab
-              ]
+              {
+                profile: 'Profile',
+                appearance: 'Appearance',
+                devices: 'Devices',
+                data: 'Security & data',
+                storage: 'Data and storage',
+                groups: 'Groups',
+              }[tab]
             }
           </button>
         )}
@@ -257,6 +290,7 @@ export function SettingsModal({
           <>
             <div className="modal-section">
               <h4>Theme</h4>
+              <ChatThemesPicker key={String(localStorage.getItem('loom.accent'))} mode={theme} />
               <div className="theme-options">
                 {(['light', 'dark'] as const).map((mode) => (
                   <button
@@ -347,7 +381,7 @@ export function SettingsModal({
               <button
                 className="btn btn-text"
                 onClick={() => {
-                  for (const k of ['font', 'radius', 'pattern', 'paper', 'flat'])
+                  for (const k of ['font', 'radius', 'pattern', 'paper', 'flat', 'accent'])
                     localStorage.removeItem('loom.' + k);
                   restoreAppearance();
                   onClose();
@@ -446,6 +480,28 @@ export function SettingsModal({
                 </button>
               </div>
             </div>
+          </>
+        )}
+        {tab === 'groups' &&
+          (selected ? (
+            <GroupSettings key={selected} id={selected} session={session} />
+          ) : (
+            <div className="settings-list">
+              {!session.conversations.some((c) => c.kind === 'group') && (
+                <p>No groups yet. Choose New group from the main menu.</p>
+              )}
+              {session.conversations
+                .filter((c) => c.kind === 'group')
+                .map((c) => (
+                  <button key={c.id} className="menu-item" onClick={() => select(c.id)}>
+                    <Icon name="group" />
+                    {c.title || c.id}
+                  </button>
+                ))}
+            </div>
+          ))}
+        {tab === 'storage' && (
+          <>
             <div className="modal-section">
               <h4>Browser storage & synchronization</h4>
               <p>

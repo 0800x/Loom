@@ -1,4 +1,6 @@
-import { FormatInput, LinkifiedText } from './Format';
+import { groupMessages } from '../../../web-a/components/middle/helpers/groupMessages';
+import { SenderGroupContainer } from '../../../web-a/components/middle/message/SenderGroupContainer';
+import { FormatInput } from './Format';
 import { GroupQueue } from './Player';
 import { MediaStudio } from './MediaStudio';
 import { Recorder } from './Recorder';
@@ -8,9 +10,9 @@ import { withMLS } from '../../lib/loom/mls';
 import type { LoomSession, VisibleMessage } from '../../lib/loom/session';
 import { Modal } from '../ui/Modal';
 import { Icon } from '../ui/Icon';
-import { MediaAttachment } from './MediaAttachment';
 
 export function NewGroup({ session, close }: { session: LoomSession; close: () => void }) {
+  const [picked, pick] = useState<string[]>([]);
   const [busy, set] = useState(false),
     [error, fail] = useState('');
   return (
@@ -27,7 +29,8 @@ export function NewGroup({ session, close }: { session: LoomSession; close: () =
             const id = await withMLS(session, (m) =>
               m.create(
                 title,
-                String(fields.get('peers'))
+                [...picked, String(fields.get('peers'))]
+                  .join(',')
                   .split(/[,\s]+/)
                   .filter(Boolean),
               ),
@@ -44,6 +47,24 @@ export function NewGroup({ session, close }: { session: LoomSession; close: () =
       >
         <input required name="name" placeholder="Group name" maxLength={100} />
         <input name="peers" placeholder="Usernames, separated by commas" />
+        {session.contacts.length > 0 && (
+          <div className="group-picker">
+            {session.contacts.map((c) => (
+              <button
+                type="button"
+                className="menu-item"
+                key={c.address}
+                aria-pressed={picked.includes(c.address)}
+                onClick={() =>
+                  pick((p) => (p.includes(c.address) ? p.filter((a) => a !== c.address) : [...p, c.address]))
+                }
+              >
+                <Icon name={picked.includes(c.address) ? 'check' : 'user'} />
+                <bdi>{c.displayName}</bdi>
+              </button>
+            ))}
+          </div>
+        )}
         <p>Members need an MLS device registered on this server.</p>
         <button className="btn btn-primary" disabled={busy}>
           {busy ? 'Creating…' : 'Create group'}
@@ -53,16 +74,38 @@ export function NewGroup({ session, close }: { session: LoomSession; close: () =
     </Modal>
   );
 }
-export function GroupChat({ session, id, query }: { query: string; session: LoomSession; id: string }) {
-  const [items, set] = useState<VisibleMessage[]>([]),
-    [error, fail] = useState(''),
+export function GroupChat({
+  session,
+  id,
+  items,
+  set,
+  displayed,
+  pane,
+  highlight,
+}: {
+  session: LoomSession;
+  id: string;
+  items: VisibleMessage[];
+  set: React.Dispatch<React.SetStateAction<VisibleMessage[]>>;
+  displayed: VisibleMessage[];
+  pane: React.RefObject<HTMLDivElement | null>;
+  highlight: string | null;
+}) {
+  const [error, fail] = useState(''),
     [busy, wait] = useState(false);
   const [text, write] = useState(''),
     [file, pick] = useState<File | null>(null);
-  const pane = useRef<HTMLDivElement>(null);
+  const [below, showBelow] = useState(false);
+  const mounted = useRef(false);
+  const last = useRef(0);
+  useEffect(() => {
+    if (items.length) session.previewGroup(id, items.at(-1));
+  }, [session, id, items]);
   async function refresh() {
     try {
       const entries = await withMLS(session, (m) => m.sync(id));
+      if (!mounted.current) return;
+      last.current = entries.at(-1)?.seq ?? 0;
       const el = pane.current,
         follow = !el || el.scrollHeight - el.scrollTop - el.clientHeight < 80;
       set((prev) =>
@@ -96,44 +139,73 @@ export function GroupChat({ session, id, query }: { query: string; session: Loom
     }
   }
   useEffect(() => {
-    let live = true,
-      timer = 0;
+    mounted.current = true;
+    let timer = 0,
+      running = false,
+      idle = 0;
     async function poll() {
-      if (!document.hidden) await refresh();
-      if (live) timer = window.setTimeout(poll, 4000);
+      clearTimeout(timer);
+      if (running || document.hidden || !navigator.onLine || !mounted.current) return;
+      running = true;
+      const before = last.current;
+      try {
+        await refresh();
+      } finally {
+        running = false;
+      }
+      idle = before === last.current ? Math.min(idle + 1, 5) : 0;
+      if (mounted.current) timer = window.setTimeout(poll, 1200 + idle * 600);
     }
+    const resume = () => {
+      idle = 0;
+      void poll();
+    };
+    document.addEventListener('visibilitychange', resume);
+    window.addEventListener('online', resume);
     void poll();
     return () => {
-      live = false;
+      mounted.current = false;
+      window.removeEventListener('online', resume);
+      document.removeEventListener('visibilitychange', resume);
       clearTimeout(timer);
     };
   }, [id]);
   return (
     <>
       <GroupRoom id={id} session={session} />
-      <div className="messages-pane" ref={pane}>
+      <div
+        className="messages-pane"
+        ref={pane}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          showBelow(el.scrollHeight - el.scrollTop - el.clientHeight > 180);
+        }}
+      >
         <div className="messages-inner">
-          <div className="date-divider">MLS · Encrypted group</div>
-          {items
-            .filter((m) => !query || m.content.text?.toLowerCase().includes(query.toLowerCase()))
-            .map((m) => (
-              <div key={m.id} className={'message-row group-end' + (m.outgoing ? ' own' : '')}>
-                <div className="bubble">
-                  {!m.outgoing && <strong>{m.senderAddress}</strong>}
-                  {m.content.attachment && (
-                    <GroupQueue.Provider value={items}>
-                      <MediaAttachment message={m} session={session} />
-                    </GroupQueue.Provider>
-                  )}
-                  <LinkifiedText text={m.content.text} />
-                  <time className="message-meta">
-                    {new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                  </time>
-                </div>
-              </div>
+          {!displayed.length && (
+            <div className="date-divider">
+              {items.length ? 'No messages match your search' : 'MLS · Encrypted group'}
+            </div>
+          )}
+          <GroupQueue.Provider value={items}>
+            {groupMessages(displayed).map((g) => (
+              <SenderGroupContainer {...g} key={g.messages[0].id} session={session} highlight={highlight} />
             ))}
+          </GroupQueue.Provider>
         </div>
       </div>
+      {below && (
+        <button
+          className="scroll-down-fab"
+          aria-label="Latest group messages"
+          onClick={() => {
+            const el = pane.current;
+            if (el) el.scrollTop = el.scrollHeight;
+          }}
+        >
+          <Icon name="arrow-down" />
+        </button>
+      )}
       <div className="composer-dock">
         <div className="composer">
           {error && (

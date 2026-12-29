@@ -1,3 +1,5 @@
+import { registerSlot } from '../../lib/loom/accounts';
+import { Accounts } from './Accounts';
 import { WebA } from './WebA';
 import { Player } from './Player';
 import { NewGroup } from './Groups';
@@ -106,6 +108,7 @@ export function MessengerLayout({ session }: { session: LoomSession }) {
                     onClick={() => setMenuOpen(false)}
                   />
                   <div className="menu-popover left-menu" role="menu">
+                    <Accounts ready remembered={session.savedSession} />
                     <button
                       type="button"
                       className="menu-item"
@@ -372,11 +375,14 @@ export function MessengerLayout({ session }: { session: LoomSession }) {
             onCancel={() => setLogoutConfirm(false)}
             onConfirm={() => {
               setLogoutBusy(true);
-              void session.logout(true).finally(() => {
-                setLogoutBusy(false);
-                setLogoutConfirm(false);
-                setModal(null);
-              });
+              void session
+                .logout(true)
+                .then(() => registerSlot(false))
+                .finally(() => {
+                  setLogoutBusy(false);
+                  setLogoutConfirm(false);
+                  setModal(null);
+                });
             }}
           />
         )}

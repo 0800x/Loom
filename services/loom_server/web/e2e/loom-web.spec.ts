@@ -12,7 +12,8 @@ function monitorPage(page: Page, baseURL: string, label: string, errors: string[
   });
   page.on('request', (req) => {
     const origin = new URL(req.url()).origin;
-    if (origin !== baseURL) errors.push(`${label} external request (must talk only to Loom Node): ${req.url()}`);
+    if (origin !== baseURL)
+      errors.push(`${label} external request (must talk only to Loom Node): ${req.url()}`);
     if (/telegram|mtproto|gramjs/i.test(req.url()))
       errors.push(`${label} Telegram network dependency: ${req.url()}`);
   });
@@ -116,7 +117,9 @@ test.describe.serial('Loom Web against a real Loom Node', () => {
     await openDirectChat(b, 'alice_demo');
 
     // Alice sends a direct message.
-    await a.getByLabel('Message text').fill('Hello Bob! This is real Loom-Direct-v1 encryption from a browser. 🌿');
+    await a
+      .getByLabel('Message text')
+      .fill('Hello Bob! This is real Loom-Direct-v1 encryption from a browser. 🌿');
     await a.getByRole('button', { name: 'Send message' }).click();
     await expect(a.locator('.bubble').filter({ hasText: 'real Loom-Direct-v1 encryption' })).toBeVisible({
       timeout: 30_000,
@@ -140,7 +143,9 @@ test.describe.serial('Loom Web against a real Loom Node', () => {
       .setInputFiles({ name: 'loom-note.txt', mimeType: 'text/plain', buffer: Buffer.from(payload) });
     await a.locator('.studio input[placeholder="Add a caption…"]').fill('Here is a file caption');
     await a.locator('.studio').getByRole('button', { name: 'Send', exact: true }).click();
-    await expect(b.locator('.file-name').filter({ hasText: 'loom-note.txt' })).toBeVisible({ timeout: 30_000 });
+    await expect(b.locator('.file-name').filter({ hasText: 'loom-note.txt' })).toBeVisible({
+      timeout: 30_000,
+    });
 
     // Reaction from Bob to Alice's message propagates via system control envelope.
     await b
@@ -253,6 +258,19 @@ test('OpenMLS Welcome and authenticated group round trip', async ({ browser }) =
   await b.getByLabel('Group message', { exact: true }).fill('Got it');
   await b.getByLabel('Send group message').click();
   await expect(a.locator('.bubble-text').last()).toHaveText('Got it');
+  await b.getByLabel('Group message', { exact: true }).fill('One more');
+  await b.getByLabel('Send group message').click();
+  await expect(a.locator('.sender-stack .bubble-text')).toHaveCount(2);
+  await expect(a.locator('.sender-name')).toHaveCount(1);
+  await a.getByLabel('Open conversation info').click();
+  await expect(a.locator('.group-settings .member-row')).toHaveCount(2);
+  await a.screenshot({ path: join(SHOTS, 'group.jpg'), quality: 88 });
+  a.once('dialog', (d) => d.accept());
+  await a.getByText('Create invite link', { exact: true }).click();
+  await expect(a.getByLabel('Group invite link')).toHaveValue(/\/g\//);
+  await b.getByLabel('Open conversation info').click();
+  await expect(b.locator('.group-settings .member-row')).toHaveCount(2);
+  await expect(b.getByText('Create invite link', { exact: true })).toHaveCount(0);
   await a.close();
   await b.close();
 });
@@ -319,15 +337,15 @@ test('Glass panels, photo edits and encrypted audio across browsers', async ({ b
   const input = a.getByLabel('Message text');
   await input.fill('تست قالب');
   await input.press('Control+a');
-  await a.getByRole('button', { name: 'Bold', exact: true }).click({timeout:5000});
+  await a.getByRole('button', { name: 'Bold', exact: true }).click({ timeout: 5000 });
   await expect(input).toHaveValue('**تست قالب**');
   await input.press('Enter');
   await expect(b.locator('.bubble-text b')).toHaveText('تست قالب');
   await input.fill('مخفی');
   await input.press('Control+a');
-  await a.getByRole('button', { name: 'Spoiler', exact: true }).click({timeout:5000});
+  await a.getByRole('button', { name: 'Spoiler', exact: true }).click({ timeout: 5000 });
   await input.press('Enter');
-  await b.getByLabel('Reveal spoiler').click({timeout:5000});
+  await b.getByLabel('Reveal spoiler').click({ timeout: 5000 });
   await expect(b.locator('.bubble-text').last()).toHaveText('مخفی');
   for (const text of ['سلام، این یه پیامه', 'صدای آهنگ رو چک کن', 'منتظر جوابت هستم']) {
     await a.getByLabel('Message text').fill(text);
@@ -341,33 +359,33 @@ test('Glass panels, photo edits and encrypted audio across browsers', async ({ b
   await a.getByRole('button', { name: 'Pin', exact: true }).click();
   const rail = a.locator('#LeftColumn');
   const handle = a.locator('.resize-handle');
-  const width = await rail.evaluate(el => el.clientWidth);
+  const width = await rail.evaluate((el) => el.clientWidth);
   const grip = (await handle.boundingBox())!;
   await a.mouse.move(grip.x + 3, grip.y + 200);
   await a.mouse.down();
   await a.waitForTimeout(100);
-  await a.mouse.move(grip.x - 57, grip.y + 200, {steps: 6});
+  await a.mouse.move(grip.x - 57, grip.y + 200, { steps: 6 });
   await a.mouse.up();
-  await expect.poll(() => rail.evaluate(el => el.clientWidth), {timeout:3000}).toBe(width - 60);
-  await handle.dblclick({timeout:3000});
-  await expect.poll(() => rail.evaluate(el => el.clientWidth), {timeout:3000}).toBe(width);
-  await a.getByLabel('Record voice message').click({timeout:4000});
-  await expect(a.locator('.web-a-levels span')).toHaveCount(3, {timeout:4000});
+  await expect.poll(() => rail.evaluate((el) => el.clientWidth), { timeout: 3000 }).toBe(width - 60);
+  await handle.dblclick({ timeout: 3000 });
+  await expect.poll(() => rail.evaluate((el) => el.clientWidth), { timeout: 3000 }).toBe(width);
+  await a.getByLabel('Record voice message').click({ timeout: 4000 });
+  await expect(a.locator('.web-a-levels span')).toHaveCount(3, { timeout: 4000 });
   await a.waitForTimeout(450);
   await a.getByLabel('Finish recording').click();
-  await expect(a.locator('.studio audio')).toBeVisible({timeout:4000});
+  await expect(a.locator('.studio audio')).toBeVisible({ timeout: 4000 });
   await a.getByLabel('Cancel attachment').click();
   const folders = a.locator('.web-a-folders');
-  await folders.getByRole('tab', {name:'Groups'}).click();
-  await expect(folders.getByRole('tab', {name:'Groups'})).toHaveAttribute('aria-selected', 'true');
+  await folders.getByRole('tab', { name: 'Groups' }).click();
+  await expect(folders.getByRole('tab', { name: 'Groups' })).toHaveAttribute('aria-selected', 'true');
   await expect(a.locator('.chat-row')).toHaveCount(0);
-  await folders.getByRole('tab', {name:'All'}).press('Enter');
+  await folders.getByRole('tab', { name: 'All' }).press('Enter');
   await expect(a.locator('.Chat.selected .ListItem-button')).toBeVisible();
   await a.getByLabel('Open conversation info').click();
   const profile = a.locator('.web-a-profile');
-  await profile.getByRole('tab', {name:'Music'}).click();
+  await profile.getByRole('tab', { name: 'Music' }).click();
   await expect(a.getByText('No music here yet')).toBeVisible();
-  await profile.getByRole('tab', {name:'Media'}).click();
+  await profile.getByRole('tab', { name: 'Media' }).click();
   await a.getByLabel('Attach file or location').click();
   await snap('08-profile');
   await a.keyboard.press('Escape');
@@ -400,17 +418,22 @@ test('Glass panels, photo edits and encrypted audio across browsers', async ({ b
   await a.getByLabel('Play music').click();
   await expect(a.locator('.track-title')).toContainText('0:10');
   await snap('10-player');
+  await a.screenshot({ path: join(SHOTS, 'player.jpg'), quality: 88 });
+  await a.getByLabel('Queue', { exact: true }).click();
+  await expect(a.locator('.playlist')).toBeVisible();
+  await a.keyboard.press('Escape');
+  await expect(a.locator('.playlist')).toHaveCount(0);
   await a.getByLabel('Close player').click();
   await a.locator('.composer input[type=file]').setInputFiles('public/brand/icon-192.png');
   await a.getByRole('button', { name: 'Crop', exact: true }).click();
   await a.getByRole('button', { name: '16:9' }).click();
   await snap('11-editor');
-  await a.getByRole('button', {name:'Adjust', exact:true}).click();
-  const exposure = a.getByRole('slider', {name:'Exposure'});
+  await a.getByRole('button', { name: 'Adjust', exact: true }).click();
+  const exposure = a.getByRole('slider', { name: 'Exposure' });
   await exposure.press('ArrowRight');
   await expect(exposure).toHaveValue('1');
-  await a.getByRole('button', {name:'Draw', exact:true}).click();
-  await a.getByRole('button', {name:'Neon', exact:true}).click();
+  await a.getByRole('button', { name: 'Draw', exact: true }).click();
+  await a.getByRole('button', { name: 'Neon', exact: true }).click();
   const picture = a.locator('.studio canvas');
   const before = await picture.evaluate((el: HTMLCanvasElement) => el.toDataURL());
   await picture.click();
@@ -423,12 +446,83 @@ test('Glass panels, photo edits and encrypted audio across browsers', async ({ b
   await snap('12-settings');
   await a.getByText('Appearance', { exact: true }).click();
   await snap('13-appearance');
-  const radius = a.getByRole('slider', {name:'Message corners'});
+  await a.getByRole('button', { name: 'Lagoon', exact: true }).click();
+  await expect(a.getByRole('button', { name: 'Lagoon', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  const radius = a.getByRole('slider', { name: 'Message corners' });
   await radius.press('ArrowLeft');
   await expect.poll(() => a.evaluate(() => localStorage.getItem('loom.radius'))).toBe('13');
-  await expect(a.locator('.web-a-switch input').last()).toHaveAccessibleName('Liquid Glass', {timeout:3000});
-  await a.getByRole('checkbox', {name:'Liquid Glass'}).press('Space', {timeout:4000});
+  await expect(a.locator('.web-a-switch input').last()).toHaveAccessibleName('Liquid Glass', {
+    timeout: 3000,
+  });
+  await a.getByRole('checkbox', { name: 'Liquid Glass' }).press('Space', { timeout: 4000 });
   await expect(a.locator('body')).toHaveClass(/solid-ui/);
+  await a.close();
+  await b.close();
+});
+
+test('Switch between isolated remembered accounts without losing Saved Messages', async ({ page }) => {
+  await registerThroughUi(page, 'slot_one', 'Slot One', 'LoomDemoPassword!2');
+  await confirmBackupAndCreate(page);
+  async function saved() {
+    await page.getByLabel('Main menu').click();
+    await page.locator('.left-menu').getByText('Saved Messages', { exact: true }).click();
+    await expect(page.getByLabel('Message text')).toBeVisible();
+  }
+  await saved();
+  await page.getByLabel('Message text').fill('Only in account one');
+  await page.getByRole('button', { name: 'Send message' }).click();
+  await expect(page.locator('.bubble-text')).toHaveText('Only in account one');
+  await page.getByLabel('Main menu').click();
+  await page.getByText('Add account', { exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in to Loom' })).toBeVisible();
+  await registerThroughUi(page, 'slot_two', 'Slot Two', 'LoomDemoPassword!2');
+  await confirmBackupAndCreate(page);
+  await saved();
+  await expect(page.locator('.bubble-text')).toHaveCount(0);
+  await page.getByLabel('Main menu').click();
+  await page.getByText('Switch to account 1').click();
+  await expect(page.getByLabel('Main menu')).toBeVisible();
+  await saved();
+  await expect(page.locator('.bubble-text')).toHaveText('Only in account one');
+});
+
+test('Preserve contact focus and retry one encrypted message after losing connectivity', async ({
+  browser,
+}) => {
+  const a = await browser.newPage(),
+    b = await browser.newPage();
+  for (const [p, n] of [
+    [a, 'focus_a'],
+    [b, 'focus_b'],
+  ] as const) {
+    await registerThroughUi(p, n, n, 'LoomDemoPassword!2');
+    await confirmBackupAndCreate(p);
+  }
+  await openDirectChat(b, 'focus_a');
+  await a.getByRole('button', { name: 'New message' }).last().click();
+  const username = a.getByLabel('Username or @user:domain');
+  await username.pressSequentially('focus_b', { delay: 90 });
+  const alias = a.getByLabel('Contact name');
+  await alias.fill('مخاطب');
+  await b.getByLabel('Message text').fill('Test focus');
+  await b.getByRole('button', { name: 'Send message' }).click();
+  await expect(a.locator('.chat-list')).toContainText('Test focus');
+  await expect(alias).toBeFocused();
+  await expect(username).toHaveValue('focus_b');
+  await a.getByRole('button', { name: 'Add & message' }).click();
+  await expect(a.getByLabel('Message text')).toBeVisible();
+  await a.context().setOffline(true);
+  await a.getByLabel('Message text').fill('Recovered once');
+  await a.getByRole('button', { name: 'Send message' }).click();
+  await expect(a.locator('.bubble-text').last()).toHaveText('Recovered once');
+  await a.context().setOffline(false);
+  await expect(b.locator('.bubble-text').filter({ hasText: 'Recovered once' })).toHaveCount(1, {
+    timeout: 15000,
+  });
+  await expect(a.locator('.middle-header')).not.toContainText('typing…');
   await a.close();
   await b.close();
 });

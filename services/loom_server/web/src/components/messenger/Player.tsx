@@ -1,3 +1,4 @@
+import { AudioPlayer } from '../../../web-a/components/middle/panes/AudioPlayer';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../ui/Icon';
@@ -171,12 +172,20 @@ export function Player({ children, session }: { children: ReactNode; session: Lo
             if (token !== serial.current) return;
             const picture = common.picture?.[0];
             let cover: string | undefined;
-            if (picture && picture.data.length < 5_000_000 && /^image\/(jpeg|png|webp)$/.test(picture.format)) {
+            if (
+              picture &&
+              picture.data.length < 5_000_000 &&
+              /^image\/(jpeg|png|webp)$/.test(picture.format)
+            ) {
               cover = URL.createObjectURL(new Blob([new Uint8Array(picture.data)], { type: picture.format }));
               sources.current.push(cover);
             }
             const fallback = info(m);
-            describe({ title: common.title || fallback.title, artist: common.artist || fallback.artist, cover });
+            describe({
+              title: common.title || fallback.title,
+              artist: common.artist || fallback.artist,
+              cover,
+            });
           })
           .catch(() => {});
       await el.play();
@@ -216,45 +225,18 @@ export function Player({ children, session }: { children: ReactNode; session: Lo
         onPlay={() => play(true)}
         onPause={() => play(false)}
         onTimeUpdate={(e) => tick(e.currentTarget.currentTime)}
-        onDurationChange={(e) => length(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)}
+        onDurationChange={(e) =>
+          length(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)
+        }
         onEnded={() => move(1, true)}
       />
       {track &&
         host &&
         createPortal(
-          <div className="web-player">
-            <div className="player-strip">
-              <button className="ui-icon-btn" aria-label="Previous track" onClick={() => move(-1)}>
-                <Icon name="skip-previous" />
-              </button>
-              <button className="ui-icon-btn" aria-label="Toggle playback" onClick={toggle}>
-                {loading ? <span className="spinner" /> : <Icon name={playing ? 'pause' : 'play'} />}
-              </button>
-              <button className="ui-icon-btn" aria-label="Next track" onClick={() => move(1)}>
-                <Icon name="skip-next" />
-              </button>
-              <button className="track-title" aria-expanded={expanded} onClick={() => expand(!expanded)}>
-                <strong dir="auto">{tags.title}</strong>
-                <small>
-                  {tags.artist} · {clock(time)} / {clock(duration)}
-                </small>
-              </button>
-              <button className="ui-icon-btn" aria-label="Queue" onClick={() => expand(!expanded)}>
-                <Icon name="list" />
-              </button>
-              <button className="ui-icon-btn" aria-label="Close player" onClick={close}>
-                <Icon name="close" />
-              </button>
-              <input
-                type="range"
-                aria-label="Track position"
-                step=".1"
-                value={time}
-                max={duration || 1}
-                onChange={(e) => seek(+e.target.value)}
-              />
-            </div>
-            {expanded && (
+          <AudioPlayer
+            {...{ playing, loading, toggle, move, close, expanded, expand, ...tags }}
+            position={clock(time) + ' / ' + clock(duration)}
+            queue={
               <div className="playlist menu-popover">
                 <div className="studio-tools">
                   <button aria-pressed={shuffle} title="Shuffle" onClick={() => mix(!shuffle)}>
@@ -297,8 +279,18 @@ export function Player({ children, session }: { children: ReactNode; session: Lo
                   </button>
                 ))}
               </div>
-            )}
-          </div>,
+            }
+          >
+            {' '}
+            <input
+              type="range"
+              aria-label="Track position"
+              step=".1"
+              value={time}
+              max={duration || 1}
+              onChange={(e) => seek(+e.target.value)}
+            />
+          </AudioPlayer>,
           host,
         )}
     </State.Provider>

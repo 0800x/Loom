@@ -122,12 +122,19 @@ export class LoomSession {
   approvalRequest: { requestId: string; username: string; status: string; reason?: string } | null = null;
 
   vault: StoredVault | null = null;
+  get savedSession(){return this.rememberSession;}
   private rememberSession = true;
   selfProfile: UserProfile | null = null;
   conversations: ConversationRecord[] = [];
   contacts: StoredContact[] = [];
   activeConversationId: string | null = null;
   presence: Record<string, PresenceInfo> = {};
+  private groupPreviews = new Map<string,VisibleMessage>();
+  previewGroup(id:string,last?:VisibleMessage){
+    if(!this.vault||this.closed||this.groupPreviews.get(id)?.clientId===last?.clientId)return;
+    if(last)this.groupPreviews.set(id,last);else this.groupPreviews.delete(id);
+    this.emit();
+  }
   groupDetails: Record<string, GroupDetail> = {};
   syncStatus: 'idle' | 'syncing' | 'realtime' | 'reconnecting' | 'offline' = 'idle';
   outboxCount = 0;
@@ -412,7 +419,7 @@ export class LoomSession {
 
     // Rebuild plaintext views in memory from stored ciphertext events only.
     const stored = await this.store.getEvents(vault.accountId);
-    for (const event of stored) await this.applyStoredEvent(event);
+    for (const event of stored) await this.applyStoredEvent(event,true);
     this.emit();
 
     try { this.selfProfile = await this.api.getProfile(); } catch { this.selfProfile = null; }
@@ -420,21 +427,28 @@ export class LoomSession {
     void this.loadOwnDevices(true);
     await this.flushOutbox();
     this.connectRealtime();
+    if(typeof window!=='undefined'){
+      window.addEventListener('online',this.resume);
+      document.addEventListener('visibilitychange',this.resume);
+    }
     this.presenceTimer = setInterval(() => {
+      if(!this.wsOpen)void this.syncNow();
       if (this.activeConversationId && (typeof document === 'undefined' || document.visibilityState !== 'hidden')) void this.refreshPresence(this.activeConversationId);
     }, 30_000);
     this.typingCleanupTimer = setInterval(() => {
       const now = Date.now();
-      for (const [convId, fold] of this.folds) {
-        for (const [sender, at] of fold.typing) if (now - at > 6_000) fold.typing.delete(sender);
+      let changed=false;
+      for(const fold of this.folds.values()){
+        for(const [sender,at] of fold.typing)if(now-at>=6000){fold.typing.delete(sender);changed=true;}
       }
-      this.emit();
-    }, 3_000);
+      if(changed)this.emit();
+    }, 750);
   }
 
   private historicalKeys: Array<{ deviceId: string; agreementSecret: Uint8Array }> = [];
 
   private resetInMemoryState(): void {
+    this.groupPreviews.clear();this.groupDetails={};
     this.baseMessages = new Map();
     this.folds = new Map();
     this.deliveryByClient.clear();
@@ -473,7 +487,24 @@ export class LoomSession {
     this.emit();
   }
 
+  private retryTimer?:ReturnType<typeof setTimeout>;
+  private resume=()=>{
+    if(this.closed||!this.vault||document.hidden||!navigator.onLine)return;
+    if(this.retryTimer)clearTimeout(this.retryTimer);
+    this.retryTimer=undefined;
+    void this.syncNow();
+    this.scheduleOutboxFlush();
+    if(!this.ws)this.connectRealtime();
+  };
+
   private stopRuntime(): void {
+    if(typeof window!=='undefined'){
+      window.removeEventListener('online',this.resume);
+      document.removeEventListener('visibilitychange',this.resume);
+    }
+    if(this.retryTimer)clearTimeout(this.retryTimer);
+    this.retryTimer=undefined;
+    this.lastTypingSent.clear();
     this.closed = true;
     this.syncAgain = false;
     if (this.ws) { try { this.ws.close(1000, 'session closed'); } catch { /* ignore */ } this.ws = null; }
@@ -556,14 +587,14 @@ export class LoomSession {
     }
   }
 
-  private async applyStoredEvent(event: StoredSyncEvent): Promise<void> {
+  private async applyStoredEvent(event: StoredSyncEvent, replay=false): Promise<void> {
     if (event.order <= this.lastEventOrder || this.processedEventIds.has(event.eventId)) return;
     this.processedEventIds.add(event.eventId);
     if (this.processedEventIds.size > 50_000) {
       const first = this.processedEventIds.values().next().value as string | undefined;
       if (first) this.processedEventIds.delete(first);
     }
-    if (event.kind === 'message.created') await this.applyIncomingMessage(event.payload, event.order);
+    if (event.kind === 'message.created') await this.applyIncomingMessage(event.payload, event.order,replay);
     else if (event.kind === 'message.delivered' || event.kind === 'message.read') {
       const clientId = String(event.payload.clientId ?? '');
       const target = this.findMessageByClientId(String(event.payload.conversationId ?? ''), clientId);
@@ -589,7 +620,7 @@ export class LoomSession {
     return 'direct';
   }
 
-  private async applyIncomingMessage(payload: SyncEventPayload, eventOrder: number): Promise<void> {
+  private async applyIncomingMessage(payload: SyncEventPayload, eventOrder: number,replay:boolean): Promise<void> {
     const conversationId = String(payload.conversationId ?? '');
     const clientId = String(payload.clientId ?? '');
     const senderAddress = String(payload.senderAddress ?? '');
@@ -641,6 +672,15 @@ export class LoomSession {
 
     if (base.type === 'system' || base.content.control) {
       const control = base.content.control;
+      if(control?.op==='typing'){
+        const at=Date.parse(String(payload.createdAt));
+        const elapsed=Date.now()-at;
+        if(!replay&&!own&&elapsed>=-1000&&elapsed<6000){
+          this.foldFor(conversationId).typing.set(senderAddress.toLowerCase(),Math.min(at,Date.now()));
+          this.emit();
+        }
+        return;
+      }
       if (control && base.readable) this.applyControl(conversationId, senderAddress, control, eventOrder);
       return;
     }
@@ -671,11 +711,6 @@ export class LoomSession {
 
   private applyControl(conversationId: string, senderAddress: string, control: Record<string, unknown>, order: number): void {
     const op = control.op;
-    if (op === 'typing') {
-      this.foldFor(conversationId).typing.set(senderAddress.toLowerCase(), Date.now());
-      this.emit();
-      return;
-    }
     const target = control.target;
     if (typeof target !== 'string' || !target) return;
     const fold = this.foldFor(conversationId);
@@ -819,6 +854,7 @@ export class LoomSession {
       conversationId, clientId, type, ciphertext, protocolVersion, replyToMessageId,
       metadata: {}, queuedAt: Date.now(), attempts: 0,
     };
+    this.lastTypingSent.delete(conversationId);
     this.outbox.push(item);
     this.pendingContent.set(clientId, previewDoc);
     this.deliveryByClient.set(clientId, 'queued');
@@ -909,8 +945,15 @@ export class LoomSession {
     if (this.conversationKind(conversationId) !== 'direct') return;
     const last = this.lastTypingSent.get(conversationId) ?? 0;
     if (Date.now() - last < 3_500) return;
-    this.lastTypingSent.set(conversationId, Date.now());
-    try { await this.sendControl(conversationId, { op: 'typing' }); } catch { /* ephemeral */ }
+    const started=Date.now();this.lastTypingSent.set(conversationId, started);
+    if(!this.wsOpen||this.outboxCount)return;
+    const generation=this.vault;
+    try {
+      // Typing indicators expire before an offline queue could deliver them.
+      const envelope=await this.buildEnvelope(conversationId,encodeMessageContent({text:'',control:{op:'typing'}}),null);
+      if(!this.wsOpen||generation!==this.vault||this.outboxCount||Date.now()-started>1200||this.lastTypingSent.get(conversationId)!==started)return;
+      await this.api.sendOpaqueMessage({...envelope,conversationId,clientId:'c-'+started+'-'+toBase64Url(randomBytes(12)),type:'system',replyToMessageId:null,metadata:{}});
+    } catch { /* ephemeral */ }
   }
 
   async retryOutboxItem(clientId: string): Promise<void> {
@@ -926,17 +969,22 @@ export class LoomSession {
   }
 
   private scheduleOutboxFlush(): void {
-    if (this.outbox.some((item) => !item.permanentError)) void this.flushOutbox();
+    if (!this.retryTimer && this.outbox.some((item) => !item.permanentError)) void this.flushOutbox();
   }
 
   async flushOutbox(): Promise<void> {
+    if (this.closed||!this.vault) return;
     if (this.outboxPromise) return this.outboxPromise;
+    if(this.retryTimer)clearTimeout(this.retryTimer);
+    this.retryTimer=undefined;
     const run = this.runOutboxLoop();
     this.outboxPromise = run;
     try { await run; } finally { if (this.outboxPromise === run) this.outboxPromise = null; }
   }
 
   private async runOutboxLoop(): Promise<void> {
+    const owner=this.vault;
+    let sent=false;
     for (let i = 0; i < this.outbox.length; i++) {
       const item = this.outbox[i];
       if (item.permanentError || !this.vault) continue;
@@ -949,17 +997,23 @@ export class LoomSession {
           ciphertext: item.ciphertext, protocolVersion: item.protocolVersion,
           replyToMessageId: item.replyToMessageId, metadata: item.metadata ?? {},
         });
+        if(this.closed||owner!==this.vault)return;
+        sent=true;
         this.deliveryByClient.set(item.clientId, 'sent');
-        this.outbox.splice(i, 1);
+        this.outbox=this.outbox.filter(entry=>entry!==item);
         i -= 1;
         await this.persistOutbox();
-        if (receipt.serverOrder) {
-          // Server emits message.created to the sender too; sync will attach full record.
+        if(item.type!=='system'&&receipt.serverOrder&&!this.baseMessages.get(item.conversationId)?.has(item.clientId)){
+          // A half-open socket may miss its own delivery notification.
+          setTimeout(()=>{
+            if(this.vault===owner&&!this.closed&&!this.baseMessages.get(item.conversationId)?.has(item.clientId))void this.syncNow();
+          },1500);
         }
       } catch (err) {
+        if(this.closed||owner!==this.vault)return;
         item.lastError = errorText(err);
         const status = err instanceof LoomApiError ? err.status : 0;
-        if (status >= 400 && status < 500 && status !== 429) item.permanentError = true;
+        if (status >= 400 && status < 500 && ![408,425,429].includes(status)) item.permanentError = true;
         this.deliveryByClient.set(item.clientId, item.permanentError ? 'failed' : 'queued');
         await this.persistOutbox();
         if (item.permanentError) continue;
@@ -968,7 +1022,12 @@ export class LoomSession {
     }
     this.outboxCount = this.outbox.filter((item) => !item.permanentError).length;
     this.emit();
-    if (this.outbox.length) setTimeout(() => { void this.syncNow(); }, 600);
+    if(sent&&!this.wsOpen)void this.syncNow();
+    const pending=this.outbox.find(item=>!item.permanentError);
+    if(pending&&!this.closed){
+      const delay=Math.min(30000,800*2**Math.min(6,pending.attempts-1));
+      this.retryTimer=setTimeout(()=>{this.retryTimer=undefined;void this.flushOutbox()},delay+Math.random()*delay/4);
+    }
   }
 
   private async persistOutbox(): Promise<void> {
@@ -1035,16 +1094,16 @@ export class LoomSession {
       const contact = this.contacts.find((c) => c.address.toLowerCase() === peerKey);
       const title = kind === 'self' ? 'Saved Messages' : contact?.displayName || (kind === 'direct' ? this.peerNames.get(peerKey) : null) || conv.title || (kind === 'group' ? `Group ${conv.id.slice(0, 8)}` : conv.peerAddress || conv.id);
       const visible = this.visibleMessages(conv.id);
-      const last = visible[visible.length - 1];
+      const last = kind==='group'?this.groupPreviews.get(conv.id):visible[visible.length-1];
       const fold = this.folds.get(conv.id);
       let typingName = false;
       if (fold) {
         for (const at of fold.typing.values()) if (Date.now() - at < 6_000) typingName = true;
       }
-      const preview = typingName ? 'typing…' : last ? messagePreview(last.content, last.readable) : kind === 'group' ? 'MLS encrypted group' : '';
+      const preview = typingName ? 'typing…' : last ? (kind==='group'&&!last.outgoing?last.senderAddress.split(':')[0]+': ':'')+messagePreview(last.content, last.readable) : kind === 'group' ? 'MLS encrypted group' : '';
       const updatedAt = last ? last.sortTime : conv.updatedOrder ? conv.updatedOrder * 1000 : 0;
       if (search.trim()) {
-        const q = search.trim().toLowerCase();
+        const q = search.trim().replace(/^@/,'').toLowerCase();
         if (!title.toLowerCase().includes(q) && !preview.toLowerCase().includes(q) && !(conv.peerAddress ?? '').toLowerCase().includes(q)) continue;
       }
       if (filter === 'unread' && conv.unreadCount < 1) continue;
@@ -1085,6 +1144,14 @@ export class LoomSession {
     return this.contacts.find((c) => c.address.toLowerCase() === key)?.fingerprint || null;
   }
 
+  groupActivity(group:string, device:string, at:string, typing:boolean){
+    const peers=this.foldFor(group).typing;
+    const time=Date.parse(at),age=Date.now()-time;
+    if(typing&&age>=-1000&&age<6000){
+      peers.set(device,Math.min(time,Date.now()));this.emit();
+    }else if(!typing&&peers.delete(device))this.emit();
+  }
+
   isTypingIn(conversationId: string): boolean {
     const fold = this.folds.get(conversationId);
     if (!fold) return false;
@@ -1122,14 +1189,14 @@ export class LoomSession {
     } catch { /* offline */ }
   }
 
-  async addContact(addressInput: string, openChat = true): Promise<StoredContact> {
+  async addContact(addressInput: string, openChat = true, alias = ''): Promise<StoredContact> {
     if (!this.vault) throw new Error('Not signed in');
     const address = normalizeLoomAddress(addressInput, this.localDomain());
     const peer = await this.resolvePeer(address, true);
     if (address.toLowerCase() === this.vault.address.toLowerCase()) throw new Error('Use Saved Messages for your own account');
     const existing = this.contacts.find((c) => c.address.toLowerCase() === address.toLowerCase());
     const contact: StoredContact = {
-      address: peer.address, displayName: peer.displayName || address, identityId: peer.identityId,
+      address: peer.address, displayName: alias.trim().slice(0,80) || existing?.displayName || peer.displayName || address, identityId: peer.identityId,
       publicKey: peer.identityPublicKey, fingerprint: peer.identityFingerprint, addedAt: existing?.addedAt ?? Date.now(),
     };
     if (existing) this.contacts = this.contacts.map((c) => c.address.toLowerCase() === address.toLowerCase() ? contact : c);
@@ -1234,11 +1301,14 @@ export class LoomSession {
     this.openSocket();
   }
 
+  private opening=false;
   private async openSocket(): Promise<void> {
-    if (!this.vault || this.closed) return;
+    if (!this.vault || this.closed||this.ws||this.opening) return;
+    this.opening=true;
+    const owner=this.vault;
     try {
       const { ticket } = await this.api.mintRealtimeTicket();
-      if (this.closed || !this.vault) return;
+      if (this.closed || owner!==this.vault) return;
       const endpoint = this.runtimeOrigin();
       const wsUrl = new URL('/realtime/v1', endpoint);
       wsUrl.protocol = wsUrl.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -1248,7 +1318,9 @@ export class LoomSession {
       this.ws = ws;
       this.syncStatus = 'reconnecting';
       this.emit();
+      const handshake=setTimeout(()=>{if(this.ws===ws&&!this.wsOpen)ws.close()},12000);
       ws.onopen = () => {
+        clearTimeout(handshake);
         if (this.ws !== ws) return;
         this.wsOpen = true;
         this.reconnectAttempt = 0;
@@ -1263,6 +1335,7 @@ export class LoomSession {
         setTimeout(() => { messageScheduled = false; void this.syncNow(); }, 60);
       };
       const onEnd = () => {
+        clearTimeout(handshake);
         if (this.ws !== ws) return;
         this.ws = null;
         this.wsOpen = false;
@@ -1276,7 +1349,7 @@ export class LoomSession {
       ws.onerror = () => { try { ws.close(); } catch { /* ignore */ } };
     } catch {
       this.scheduleReconnect();
-    }
+    }finally{this.opening=false;}
   }
 
   private scheduleReconnect(): void {

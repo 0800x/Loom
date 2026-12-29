@@ -304,6 +304,7 @@ class MLS {
               doc = { text: '' };
             }
           }
+          if(!own && doc)this.s.groupActivity(group,m.deviceId,e.createdAt,doc.control?.op==='typing');
           if (doc && typeof doc.text === 'string' && (doc.text || doc.attachment)) {
             if (!names.has(m.deviceId)) names.set(m.deviceId, (await this.verify(m)).name);
             const log = (this.j.log[group] ??= []);

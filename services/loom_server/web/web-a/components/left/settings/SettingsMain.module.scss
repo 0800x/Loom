@@ -1,0 +1,48 @@
+@use "../../../styles/mixins";
+
+.root {
+  overflow-y: scroll;
+  height: calc(100% - var(--column-header-height));
+
+  @include mixins.without-glass {
+    background-color: var(--color-background-secondary);
+  }
+}
+
+.menuSection,
+.selfProfile {
+  padding: 1rem;
+
+  @include mixins.adapt-padding-to-scrollbar(1rem);
+}
+
+.selfProfile {
+  padding-bottom: 0;
+  :global(.ProfileInfo) {
+    // The plain profile shows the column glass
+    @include mixins.with-glass {
+      --profile-info-bg: transparent;
+    }
+
+    margin: -1rem 0 0.75rem -1rem;
+    margin-inline-end: calc(min(var(--scrollbar-width) - 1rem, 0px));
+  }
+}
+
+.balanceStar {
+  font-size: 1.25em;
+  color: var(--color-stars);
+}
+
+.balanceGem.balanceGem {
+  font-size: 1em;
+}
+
+.titleWithBadge {
+  display: inline-flex;
+  align-items: center;
+}
+
+.newBadge {
+  margin-inline-start: 0.5rem;
+}

@@ -95,9 +95,15 @@ describe('LoomSession end-to-end against a real LoomNodeServer', () => {
     const aConv = alice.activeConversationId!;
     const bConv = bob.activeConversationId!;
     expect(aConv).not.toBe(bConv);
+    await waitFor(() => alice.syncStatus === "realtime", 10000, "Connected for typing");
+    await alice.sendTyping(aConv);
+    await waitFor(() => bob.isTypingIn(bConv), 5000, "Ephemeral typing arrives");
+    expect(alice.isTypingIn(aConv)).toBe(false);
+    expect(alice.outboxCount).toBe(0);
 
     await alice.sendText(aConv, 'hello Bob — real Loom E2EE from Web');
     await waitFor(() => bob.visibleMessages(bConv).some((m) => m.content.text === 'hello Bob — real Loom E2EE from Web'), 15_000, 'Bob decrypts DM');
+    expect(bob.isTypingIn(bConv)).toBe(false);
 
     // Raw stored sync payload on Bob must be ciphertext, never plaintext.
     const rawEvents = await bob.store.getEvents(bob.vault!.accountId);

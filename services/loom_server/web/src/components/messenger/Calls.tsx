@@ -230,14 +230,37 @@ export function Calls({ session }: { session: LoomSession }) {
       socket.current?.close();
     };
   }, [session]);
+  const [mini, minimize] = useState(false),
+    [elapsed, tick] = useState(0);
+  useEffect(() => {
+    if (phase !== 'Connected') {
+      minimize(false);
+      tick(0);
+      return;
+    }
+    const start = Date.now();
+    const timer = setInterval(() => tick(Math.floor((Date.now() - start) / 1000)), 1000);
+    return () => clearInterval(timer);
+  }, [phase]);
   const c = current.current;
   if (!c) return null;
   return (
-    <section className="call-panel" role="dialog" aria-label="Call">
+    <section className={'call-panel' + (mini ? ' minimized' : '')} role="dialog" aria-label="Call">
+      {phase === 'Connected' && (
+        <button
+          aria-label={mini ? 'Expand call' : 'Minimize call'}
+          className="fold-call"
+          onClick={() => minimize(!mini)}
+        >
+          <Icon name={mini ? 'arrow-down' : 'arrow-up'} />
+        </button>
+      )}
       <Avatar image={session.peerPhoto(c.name)} name={session.displayNameForAddress(c.name)} size={84} />
       <strong>{session.displayNameForAddress(c.name)}</strong>
       <p>
-        {phase} · {c.video ? 'Video' : 'Voice'}
+        {phase}{' '}
+        {phase === 'Connected' && Math.floor(elapsed / 60) + ':' + String(elapsed % 60).padStart(2, '0')} ·{' '}
+        {c.video ? 'Video' : 'Voice'}
       </p>
       <video autoPlay playsInline ref={remote} hidden={!c.video} controls />
       <video autoPlay playsInline muted className="self-video" ref={preview} hidden={!c.video || hidden} />

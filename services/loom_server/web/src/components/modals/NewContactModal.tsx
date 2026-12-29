@@ -18,6 +18,7 @@ export function NewContactModal({
   onOpened: (conversationId: string) => void;
 }) {
   const [adding, add] = useState(!contactsOnly);
+  const [alias, setAlias] = useState('');
   const [address, setAddress] = useState('');
   const [search, setSearch] = useState('');
   const [busy, setBusy] = useState(false);
@@ -28,7 +29,7 @@ export function NewContactModal({
     setError(null);
     setBusy(true);
     try {
-      await session.addContact(address, true);
+      await session.addContact(address, true, alias);
       onOpened(session.activeConversationId!);
       onClose();
     } catch (err) {
@@ -56,7 +57,7 @@ export function NewContactModal({
     .slice()
     .sort((a, b) => a.displayName.localeCompare(b.displayName))
     .filter((c) => {
-      const q = search.trim().toLowerCase();
+      const q = search.trim().replace(/^@/, '').toLowerCase();
       return !q || c.displayName.toLowerCase().includes(q) || c.address.toLowerCase().includes(q);
     });
 
@@ -79,6 +80,14 @@ export function NewContactModal({
               autoCapitalize="none"
               spellCheck={false}
               required
+            />
+            <FormField
+              label="Contact name"
+              icon="user"
+              dir="auto"
+              maxLength={80}
+              value={alias}
+              onChange={(e) => setAlias(e.target.value)}
             />
             {error && (
               <div className="auth-error" role="alert">

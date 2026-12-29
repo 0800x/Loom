@@ -1,3 +1,7 @@
+import panel from '../../../web-a/components/calls/group/GroupCall.module.scss';
+import participant from '../../../web-a/components/calls/group/GroupCallParticipant.module.scss';
+import { LoomApiError } from '../../lib/loom/api';
+import { Avatar } from '../ui/Avatar';
 import { useEffect, useRef, useState } from 'react';
 import type { Room } from 'livekit-client';
 import workerURL from 'livekit-client/e2ee-worker?url';
@@ -5,6 +9,8 @@ import { withMLS } from '../../lib/loom/mls';
 import type { LoomSession } from '../../lib/loom/session';
 import { Icon } from '../ui/Icon';
 type Participant = {
+  handRaisedAt?: number;
+  state: string;
   id: string;
   accountId: string;
   deviceId: string;
@@ -13,13 +19,61 @@ type Participant = {
   camera: boolean;
   name: string;
 };
-type Snapshot = { id: string; epoch: number; phase: string; revision: number; participants: Participant[] };
+type Snapshot = {
+  kind: string;
+  mode: string;
+  joinLocked: boolean;
+  startedAt: number;
+  id: string;
+  epoch: number;
+  phase: string;
+  revision: number;
+  participants: Participant[];
+};
 export function GroupRoom({ session, id }: { session: LoomSession; id: string }) {
   const [status, set] = useState(''),
     [mic, M] = useState(false),
     [video, V] = useState(false);
   const [call, update] = useState<Snapshot>(),
     [me, own] = useState<Participant>();
+  const enabled = session.serverInfo?.capabilities.includes('mls-encrypted-group-calls');
+  const [lobby, showLobby] = useState(false),
+    [mini, minimize] = useState(false),
+    [mode, choose] = useState('open');
+  const [speaking, speakers] = useState<string[]>([]);
+  const [view, preview] = useState<{
+    available: boolean;
+    call: Snapshot | null;
+    memberStart: boolean;
+    video: boolean;
+  }>();
+  const group = session.groupDetails[id];
+  const role = group?.members.find((m) => m.deviceId === session.vault?.deviceId)?.role;
+  const admin = role === 'owner' || role === 'admin';
+  useEffect(() => {
+    if (!enabled || status) return;
+    let alive = true,
+      seq = 0;
+    function load() {
+      if (document.hidden) return;
+      const token = ++seq;
+      void request('')
+        .then((v) => {
+          if (alive && seq === token) preview(v);
+        })
+        .catch(() => {
+          if (alive && seq === token) preview(undefined);
+        });
+    }
+    load();
+    const timer = setInterval(load, 12000);
+    window.addEventListener('loom-room-refresh', load);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+      window.removeEventListener('loom-room-refresh', load);
+    };
+  }, [enabled, id, status, lobby]);
   const media = useRef<HTMLDivElement>(null);
   const active = useRef<{
     room?: Room;
@@ -46,6 +100,9 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
     else a.worker?.terminate();
     media.current?.replaceChildren();
     set('');
+    preview(undefined);
+    speakers([]);
+    minimize(false);
     own(undefined);
     update(undefined);
     M(false);
@@ -57,12 +114,18 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
     const a: { room?: Room; worker?: Worker; timer?: number; participantId?: string; callId?: string } = {};
     active.current = a;
     set('Connecting…');
+    showLobby(false);
     try {
       const lk = await import('livekit-client');
       if (!lk.isE2EESupported()) throw Error('Use a browser with encrypted media support.');
       if (active.current !== a) return;
       let c: Snapshot = (await request('')).call;
-      if (!c || c.phase !== 'active') c = (await request('start', { kind, mode: 'open' })).call;
+      if (active.current !== a) return;
+      if (view?.call?.phase === 'active' && view.call.id !== c?.id) throw Error('Call ended');
+      if (!c || c.phase !== 'active') {
+        if (view?.call?.phase === 'active') throw Error('Call ended');
+        c = (await request('start', { kind, mode: admin ? mode : 'open' })).call;
+      }
       const key = await withMLS(session, (m) => m.callKey(id, c.id, c.epoch));
       if (active.current !== a) return;
       const provider = new lk.ExternalE2EEKeyProvider({
@@ -126,11 +189,22 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
         try {
           const r = await request('heartbeat', { callId: c.id });
           if (active.current === a) {
-            authorize(r.call);
+            try {
+              authorize(r.call);
+            } catch {
+              leave();
+              return;
+            }
             last = Date.now();
           }
-        } catch {
-          if (active.current === a) leave();
+        } catch (error) {
+          // Authorization failures are final. Allow a short network interruption.
+          if (
+            active.current === a &&
+            ((error instanceof LoomApiError && error.status >= 400 && error.status < 500) ||
+              Date.now() - last >= 12000)
+          )
+            leave();
         } finally {
           checking = false;
         }
@@ -141,6 +215,9 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
         adaptiveStream: true,
       }));
       room
+        .on(lk.RoomEvent.ActiveSpeakersChanged, (people) => {
+          if (active.current === a) speakers(people.map((p) => p.identity));
+        })
         .on(lk.RoomEvent.TrackSubscribed, (track, pub) => {
           if (active.current !== a) return;
           if (!pub.isEncrypted) {
@@ -175,67 +252,250 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
       }
     }
   }
-  if (!session.serverInfo?.capabilities.includes('mls-encrypted-group-calls')) return null;
-  if (!status)
+
+  if (!enabled) return null;
+  const current = view?.call?.phase === 'active' ? view.call : null;
+  const room = active.current?.room;
+  const ready = status === 'Connected';
+  const canManage = me?.role === 'owner' || me?.role === 'admin';
+  async function control(action: string, extra: object = {}) {
+    const a = active.current;
+    if (!a || !call) return;
+    try {
+      await request('control', { callId: call.id, action, expectedRevision: call.revision, ...extra });
+      if (a !== active.current) return;
+      if (action === 'end') leave();
+    } catch {
+      if (a === active.current) session.setError('Call changed or action unavailable. Try again.');
+    }
+  }
+  if (!status && !lobby)
     return (
-      <div className="room-actions">
-        <button title="Start or join voice call" onClick={() => void join('audio')}>
-          <Icon name="phone" />
+      <div className="room-strip">
+        <button onClick={() => showLobby(true)}>
+          <Icon name="phone" size={18} />
+          {current
+            ? (current.kind === 'video' ? 'Video chat' : 'Voice chat') +
+              ' · ' +
+              current.participants.length +
+              ' · Join'
+            : 'Group call'}
         </button>
-        {session.serverInfo.capabilities.includes('video-calls') && (
-          <button title="Start or join video call" onClick={() => void join('video')}>
-            <Icon name="video" />
-          </button>
-        )}
       </div>
     );
-  const room = active.current?.room;
   return (
-    <section className="call-panel">
-      <strong>
-        {status} · {call?.participants.length || 0}
-      </strong>
-      <p>{call?.participants.map((p) => p.name).join(' · ')}</p>
-      <div ref={media} />
-      <div>
-        <button
-          disabled={!me?.microphone || !room}
-          onClick={() =>
-            void room?.localParticipant
-              .setMicrophoneEnabled(!mic)
-              .then(() => M(!mic))
-              .catch(() => session.setError('Microphone unavailable'))
-          }
-        >
-          {mic ? 'Mute' : 'Unmute'}
-        </button>
-        <button
-          disabled={!me?.camera || !room}
-          onClick={() =>
-            void room?.localParticipant
-              .setCameraEnabled(!video)
-              .then(() => V(!video))
-              .catch(() => session.setError('Camera unavailable'))
-          }
-        >
-          {video ? 'Stop video' : 'Camera'}
-        </button>
-        <button onClick={() => void room?.startAudio()}>Listen</button>
-        <button className="hangup" onClick={leave}>
-          Leave
-        </button>
-        {call && me && ['owner', 'admin'].includes(me.role) && (
+    <section
+      data-active={!!status}
+      className={panel.root + ' group-room' + (mini ? ' minimized' : '')}
+      aria-label="Group call"
+    >
+      <div className={panel.panel}>
+        <div className={panel.panelHeader}>
+          <Avatar name={group?.title || 'Group'} kind="group" size={40} />
+          <div className={panel.panelHeaderText}>
+            <strong className={panel.title}>{group?.title || 'Group call'}</strong>
+            <span className={panel.subtitle}>
+              {status || 'Join with camera and microphone off'}
+              {call ? ' · ' + call.participants.length + ' participants' : ''}
+            </span>
+          </div>
           <button
-            className="hangup"
-            onClick={() => {
-              if (confirm('End call for everyone?'))
-                void request('control', { callId: call.id, action: 'end', expectedRevision: call.revision })
-                  .then(leave)
-                  .catch(() => session.setError('Call changed. Try again.'));
-            }}
+            aria-label={!status ? 'Close group call' : mini ? 'Expand call' : 'Minimize call'}
+            onClick={() => (status ? minimize(!mini) : showLobby(false))}
           >
-            End for everyone
+            <Icon name={!status ? 'close' : mini ? 'arrow-up' : 'arrow-down'} />
           </button>
+          {mini && (
+            <button className={panel.destructive} onClick={leave}>
+              Leave
+            </button>
+          )}
+        </div>
+        {!status ? (
+          <div className="room-lobby">
+            {!view ? (
+              <button onClick={() => window.dispatchEvent(new Event('loom-room-refresh'))}>
+                Refresh call status
+              </button>
+            ) : !view.available ? (
+              <p>Group calls are disabled on this node.</p>
+            ) : current ? (
+              <>
+                <p>{current.participants.map((p) => p.name).join(' · ')}</p>
+                <button disabled={current.joinLocked && !admin} onClick={() => void join(current.kind)}>
+                  {current.joinLocked && !admin ? 'Room locked' : 'Join ' + current.kind + ' chat'}
+                </button>
+              </>
+            ) : admin || view.memberStart ? (
+              <>
+                {admin && (
+                  <label>
+                    Who can speak?{' '}
+                    <select value={mode} onChange={(e) => choose(e.target.value)}>
+                      <option value="open">Everyone</option>
+                      <option value="approval">Approved speakers</option>
+                    </select>
+                  </label>
+                )}
+                <button onClick={() => void join('audio')}>
+                  <Icon name="phone" />
+                  Start voice chat
+                </button>
+                {view.video && (
+                  <button onClick={() => void join('video')}>
+                    <Icon name="video" />
+                    Start video chat
+                  </button>
+                )}
+              </>
+            ) : (
+              <p>Only admins can start a call.</p>
+            )}
+          </div>
+        ) : (
+          <>
+            <div className="room-video" ref={media} />
+            <div className={panel.participants}>
+              {call?.participants.map((p) => {
+                const live = speaking.includes(p.id);
+                const moderate =
+                  canManage && me.accountId !== p.accountId && (p.role === 'member' || me.role === 'owner');
+                return (
+                  <div key={p.id} className={participant.root + ' speaker-row' + (live ? ' talking' : '')}>
+                    <Avatar name={p.name} seed={p.accountId} size={40} />
+                    <div>
+                      <bdi>{p.name}</bdi>
+                      <small>
+                        {p.handRaisedAt
+                          ? 'Hand raised'
+                          : live
+                            ? 'Speaking'
+                            : p.state === 'joining'
+                              ? 'Connecting'
+                              : p.microphone
+                                ? 'Listening'
+                                : 'Listener'}{' '}
+                        · {p.role}
+                      </small>
+                    </div>
+                    {moderate && (
+                      <select
+                        aria-label={'Manage ' + p.name}
+                        value=""
+                        onChange={(e) => {
+                          const action = e.target.value;
+                          if (
+                            action &&
+                            (action !== 'remove' || confirm('Remove this participant from this call?'))
+                          )
+                            void control(action, { participantId: p.id });
+                        }}
+                      >
+                        <option value="">Manage</option>
+                        {p.handRaisedAt && <option value="deny_request">Decline request</option>}
+                        <option value="allow_speak">Allow speaking</option>
+                        <option value="mute">Mute</option>
+                        <option value="revoke_speak">Make listener</option>
+                        {call.kind === 'video' && (
+                          <option value={p.camera ? 'disable_camera' : 'allow_camera'}>
+                            {p.camera ? 'Disable camera' : 'Allow camera'}
+                          </option>
+                        )}
+                        <option value="remove">Remove</option>
+                      </select>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            {canManage && call && (
+              <details>
+                <summary>Manage call</summary>
+                <button onClick={() => void control('set_join_locked', { locked: !call.joinLocked })}>
+                  {call.joinLocked ? 'Unlock' : 'Lock'} room
+                </button>
+                <button
+                  onClick={() =>
+                    void control('set_mode', { mode: call.mode === 'open' ? 'approval' : 'open' })
+                  }
+                >
+                  {call.mode === 'open' ? 'Require approval to speak' : 'Let everyone speak'}
+                </button>
+                <button
+                  className={panel.destructive}
+                  onClick={() => {
+                    if (confirm('End call for everyone?')) void control('end');
+                  }}
+                >
+                  End for everyone
+                </button>
+              </details>
+            )}
+            <div className={panel.actions + ' room-controls'}>
+              <button
+                title="Listen"
+                aria-label="Listen"
+                className={panel.actionButton}
+                disabled={!ready}
+                onClick={() => void room?.startAudio()}
+              >
+                <Icon name="speaker" />
+              </button>
+              {me && !me.microphone && !canManage ? (
+                <button
+                  className={panel.actionButton + ' ' + panel.canRequestToSpeak}
+                  title={me.handRaisedAt ? 'Lower hand' : 'Raise hand'}
+                  aria-pressed={!!me.handRaisedAt}
+                  onClick={() => void control(me.handRaisedAt ? 'lower_hand' : 'raise_hand')}
+                >
+                  <Icon name="hand-stop" />
+                </button>
+              ) : (
+                <button
+                  className={panel.actionButton + (mic ? '' : ' ' + panel.muted)}
+                  title={mic ? 'Mute' : 'Unmute'}
+                  aria-pressed={mic}
+                  disabled={!ready || !me?.microphone}
+                  onClick={() =>
+                    void room?.localParticipant
+                      .setMicrophoneEnabled(!mic)
+                      .then(() => {
+                        if (active.current?.room === room) M(!mic);
+                      })
+                      .catch(() => session.setError('Microphone unavailable'))
+                  }
+                >
+                  <Icon name={mic ? 'microphone' : 'microphone-outline'} />
+                </button>
+              )}
+              {call?.kind === 'video' && (
+                <button
+                  title={video ? 'Stop video' : 'Camera'}
+                  aria-pressed={video}
+                  className={panel.actionButton}
+                  disabled={!ready || !me?.camera}
+                  onClick={() =>
+                    void room?.localParticipant
+                      .setCameraEnabled(!video)
+                      .then(() => {
+                        if (active.current?.room === room) V(!video);
+                      })
+                      .catch(() => session.setError('Camera unavailable'))
+                  }
+                >
+                  <Icon name={video ? 'video' : 'video-stop'} />
+                </button>
+              )}
+              <button
+                className={panel.actionButton + ' ' + panel.destructive}
+                aria-label="Leave"
+                title="Leave"
+                onClick={leave}
+              >
+                <Icon name="phone-discard" />
+              </button>
+            </div>
+          </>
         )}
       </div>
     </section>

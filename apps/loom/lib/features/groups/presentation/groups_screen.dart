@@ -1,3 +1,4 @@
+import 'group_sender.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -951,209 +952,246 @@ class _LoomGroupsScreenState extends State<LoomGroupsScreen>
                                 receipt != null &&
                                 receipt.totalRecipients > 0 &&
                                 receipt.readCount >= receipt.totalRecipients;
-                            return LoomSendReveal(
+                            final sender = message.senderDeviceId;
+                            final label = own
+                                ? null
+                                : groups.senderLabel(sender);
+                            bool joins(int offset) {
+                              final i = rows.length - 1 - index + offset;
+                              if (i < 0 || i >= rows.length) return false;
+                              final other = rows[i],
+                                  date = message.createdAt,
+                                  time = other.createdAt;
+                              return other.senderDeviceId == sender &&
+                                  date != null &&
+                                  time != null &&
+                                  DateUtils.isSameDay(
+                                    date.toLocal(),
+                                    time.toLocal(),
+                                  ) &&
+                                  date.difference(time).abs() <
+                                      const Duration(minutes: 10);
+                            }
+
+                            return LoomGroupSender(
                               key: ValueKey(
                                 '${group.id}:${message.operationId}',
                               ),
-                              animate:
-                                  own &&
-                                  _entering.contains(message.operationId),
-                              onEnd: () =>
-                                  _entering.remove(message.operationId),
-                              child: Align(
-                                alignment: own
-                                    ? AlignmentDirectional.centerEnd
-                                    : AlignmentDirectional.centerStart,
-                                child: ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    maxWidth: 560,
-                                  ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 5,
+                              label: label,
+                              identity: sender,
+                              continues: joins(1),
+                              child: LoomSendReveal(
+                                animate:
+                                    own &&
+                                    _entering.contains(message.operationId),
+                                onEnd: () =>
+                                    _entering.remove(message.operationId),
+                                child: Align(
+                                  alignment: own
+                                      ? AlignmentDirectional.centerEnd
+                                      : AlignmentDirectional.centerStart,
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 560,
                                     ),
-                                    child: LoomGlassSurface(
-                                      radius: 16,
-                                      padding: const EdgeInsets.all(12),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          if (!own)
-                                            Text(
-                                              groups.senderLabel(
-                                                message.senderDeviceId,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 5,
+                                      ),
+                                      child: LoomGlassSurface(
+                                        radius: 16,
+                                        padding: const EdgeInsets.all(12),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            if (label != null && !joins(-1))
+                                              Text(
+                                                label,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: Theme.of(context)
+                                                    .textTheme
+                                                    .labelMedium
+                                                    ?.copyWith(
+                                                      color: groupSenderColor(
+                                                        context,
+                                                        sender,
+                                                      ),
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                    ),
                                               ),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: Theme.of(
-                                                context,
-                                              ).textTheme.labelSmall,
-                                            ),
-                                          if (message.reply != null)
-                                            Container(
-                                              width: double.infinity,
-                                              margin: const EdgeInsets.only(
-                                                bottom: 8,
-                                              ),
-                                              padding:
-                                                  const EdgeInsetsDirectional.fromSTEB(
-                                                    10,
-                                                    7,
-                                                    10,
-                                                    7,
-                                                  ),
-                                              decoration: BoxDecoration(
-                                                color: context.loom.primary
-                                                    .withValues(alpha: .08),
-                                                borderRadius:
-                                                    BorderRadius.circular(10),
-                                                border: BorderDirectional(
-                                                  start: BorderSide(
-                                                    color: context.loom.primary,
-                                                    width: 2,
+                                            if (message.reply != null)
+                                              Container(
+                                                width: double.infinity,
+                                                margin: const EdgeInsets.only(
+                                                  bottom: 8,
+                                                ),
+                                                padding:
+                                                    const EdgeInsetsDirectional.fromSTEB(
+                                                      10,
+                                                      7,
+                                                      10,
+                                                      7,
+                                                    ),
+                                                decoration: BoxDecoration(
+                                                  color: context.loom.primary
+                                                      .withValues(alpha: .08),
+                                                  borderRadius:
+                                                      BorderRadius.circular(10),
+                                                  border: BorderDirectional(
+                                                    start: BorderSide(
+                                                      color:
+                                                          context.loom.primary,
+                                                      width: 2,
+                                                    ),
                                                   ),
                                                 ),
-                                              ),
-                                              child: Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                children: [
-                                                  if (message.reply!['sender']
-                                                      is String)
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    if (message.reply!['sender']
+                                                        is String)
+                                                      Text(
+                                                        message.reply!['sender']
+                                                            as String,
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style: Theme.of(context)
+                                                            .textTheme
+                                                            .labelSmall
+                                                            ?.copyWith(
+                                                              color: context
+                                                                  .loom
+                                                                  .primary,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w700,
+                                                            ),
+                                                      ),
                                                     Text(
-                                                      message.reply!['sender']
-                                                          as String,
-                                                      maxLines: 1,
+                                                      message.reply!['text']
+                                                              as String? ??
+                                                          '',
+                                                      maxLines: 2,
                                                       overflow:
                                                           TextOverflow.ellipsis,
-                                                      style: Theme.of(context)
-                                                          .textTheme
-                                                          .labelSmall
-                                                          ?.copyWith(
-                                                            color: context
-                                                                .loom
-                                                                .primary,
-                                                            fontWeight:
-                                                                FontWeight.w700,
-                                                          ),
+                                                      style: Theme.of(
+                                                        context,
+                                                      ).textTheme.bodySmall,
                                                     ),
+                                                  ],
+                                                ),
+                                              ),
+                                            if (message.attachment != null)
+                                              LoomGroupAttachment(
+                                                media: message.attachment!,
+                                                // The endpoint can be absent
+                                                // while the node is switching
+                                                // or after an expired session;
+                                                // never force-unwrap here.
+                                                home:
+                                                    groups
+                                                        .onboarding
+                                                        .nodes
+                                                        .selectedEndpoint
+                                                        ?.host ??
+                                                    '',
+                                              ),
+                                            if (message.text.isNotEmpty)
+                                              SelectableText(message.text),
+                                            if (message.createdAt != null) ...[
+                                              const SizedBox(height: 4),
+                                              Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.end,
+                                                children: [
                                                   Text(
-                                                    message.reply!['text']
-                                                            as String? ??
-                                                        '',
-                                                    maxLines: 2,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                    style: Theme.of(
+                                                    MaterialLocalizations.of(
                                                       context,
-                                                    ).textTheme.bodySmall,
+                                                    ).formatTimeOfDay(
+                                                      TimeOfDay.fromDateTime(
+                                                        message.createdAt!
+                                                            .toLocal(),
+                                                      ),
+                                                    ),
+                                                    textDirection:
+                                                        TextDirection.ltr,
+                                                    style: Theme.of(context)
+                                                        .textTheme
+                                                        .labelSmall
+                                                        ?.copyWith(
+                                                          color: context
+                                                              .loom
+                                                              .textMuted,
+                                                        ),
                                                   ),
+                                                  if (own) ...[
+                                                    const SizedBox(width: 4),
+                                                    Tooltip(
+                                                      message:
+                                                          groups
+                                                              .isMessagePending(
+                                                                message
+                                                                    .operationId,
+                                                              )
+                                                          ? tr(
+                                                              context,
+                                                              'Waiting for server receipt',
+                                                              'در انتظار تأیید سرور',
+                                                            )
+                                                          : fullyRead
+                                                          ? tr(
+                                                              context,
+                                                              'Read by all group members',
+                                                              'همهٔ اعضای گروه خوانده‌اند',
+                                                            )
+                                                          : receipt != null &&
+                                                                receipt.totalRecipients >
+                                                                    0
+                                                          ? tr(
+                                                              context,
+                                                              'Read by ${receipt.readCount} of ${receipt.totalRecipients}',
+                                                              'خوانده‌شده توسط ${receipt.readCount} از ${receipt.totalRecipients} عضو',
+                                                            )
+                                                          : tr(
+                                                              context,
+                                                              'Accepted by group server',
+                                                              'پذیرفته‌شده توسط سرور گروه',
+                                                            ),
+                                                      child: Icon(
+                                                        groups.isMessagePending(
+                                                              message
+                                                                  .operationId,
+                                                            )
+                                                            ? LoomIcons
+                                                                  .schedule_rounded
+                                                            : fullyRead
+                                                            ? LoomIcons
+                                                                  .done_all_rounded
+                                                            : LoomIcons
+                                                                  .check_rounded,
+                                                        size: 14,
+                                                        color: fullyRead
+                                                            ? context
+                                                                  .loom
+                                                                  .readReceipt
+                                                            : context
+                                                                  .loom
+                                                                  .textMuted,
+                                                      ),
+                                                    ),
+                                                  ],
                                                 ],
                                               ),
-                                            ),
-                                          if (message.attachment != null)
-                                            LoomGroupAttachment(
-                                              media: message.attachment!,
-                                              // The endpoint can be absent
-                                              // while the node is switching
-                                              // or after an expired session;
-                                              // never force-unwrap here.
-                                              home:
-                                                  groups
-                                                      .onboarding
-                                                      .nodes
-                                                      .selectedEndpoint
-                                                      ?.host ??
-                                                  '',
-                                            ),
-                                          if (message.text.isNotEmpty)
-                                            SelectableText(message.text),
-                                          if (message.createdAt != null) ...[
-                                            const SizedBox(height: 4),
-                                            Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.end,
-                                              children: [
-                                                Text(
-                                                  MaterialLocalizations.of(
-                                                    context,
-                                                  ).formatTimeOfDay(
-                                                    TimeOfDay.fromDateTime(
-                                                      message.createdAt!
-                                                          .toLocal(),
-                                                    ),
-                                                  ),
-                                                  textDirection:
-                                                      TextDirection.ltr,
-                                                  style: Theme.of(context)
-                                                      .textTheme
-                                                      .labelSmall
-                                                      ?.copyWith(
-                                                        color: context
-                                                            .loom
-                                                            .textMuted,
-                                                      ),
-                                                ),
-                                                if (own) ...[
-                                                  const SizedBox(width: 4),
-                                                  Tooltip(
-                                                    message:
-                                                        groups.isMessagePending(
-                                                          message.operationId,
-                                                        )
-                                                        ? tr(
-                                                            context,
-                                                            'Waiting for server receipt',
-                                                            'در انتظار تأیید سرور',
-                                                          )
-                                                        : fullyRead
-                                                        ? tr(
-                                                            context,
-                                                            'Read by all group members',
-                                                            'همهٔ اعضای گروه خوانده‌اند',
-                                                          )
-                                                        : receipt != null &&
-                                                              receipt.totalRecipients >
-                                                                  0
-                                                        ? tr(
-                                                            context,
-                                                            'Read by ${receipt.readCount} of ${receipt.totalRecipients}',
-                                                            'خوانده‌شده توسط ${receipt.readCount} از ${receipt.totalRecipients} عضو',
-                                                          )
-                                                        : tr(
-                                                            context,
-                                                            'Accepted by group server',
-                                                            'پذیرفته‌شده توسط سرور گروه',
-                                                          ),
-                                                    child: Icon(
-                                                      groups.isMessagePending(
-                                                            message.operationId,
-                                                          )
-                                                          ? LoomIcons
-                                                                .schedule_rounded
-                                                          : fullyRead
-                                                          ? LoomIcons
-                                                                .done_all_rounded
-                                                          : LoomIcons
-                                                                .check_rounded,
-                                                      size: 14,
-                                                      color: fullyRead
-                                                          ? context
-                                                                .loom
-                                                                .readReceipt
-                                                          : context
-                                                                .loom
-                                                                .textMuted,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ],
-                                            ),
+                                            ],
                                           ],
-                                        ],
+                                        ),
                                       ),
                                     ),
                                   ),

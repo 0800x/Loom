@@ -11,7 +11,7 @@ See [UPSTREAM-NOTICE.md](./UPSTREAM-NOTICE.md) for provenance and licensing.
 `src/components/messenger/WebA.tsx` owns the host elements. Teact owns their
 contents and unmounts on cleanup. The typed view model passes display data and
 actions, without handing session credentials to a second application.
-The React shell retains login, conversation history, groups, calls and settings
+The React shell handles login and binds Web A layouts to Loom history, groups, calls and settings
 navigation. No Telegram account, API ID or Telegram worker is needed.
 
 ## Why it lives here

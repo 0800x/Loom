@@ -1,8 +1,9 @@
+import {together} from '../../../web-a/components/middle/helpers/groupMessages';
 import {LinkifiedText} from './Format';
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import type { LoomSession, VisibleMessage } from '../../lib/loom/session';
-import { isSameDay, formatBubbleTime, copyTextToClipboard } from '../../lib/clipboard';
+import { formatBubbleTime, copyTextToClipboard } from '../../lib/clipboard';
 import { Icon } from '../ui/Icon';
 import { MediaAttachment, LocationAttachment } from './MediaAttachment';
 
@@ -70,7 +71,7 @@ export function MessageBubble({
 }) {
   const [menuPos, setMenuPos] = useState<{ x: number; y: number } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const groupEnd = !next || next.outgoing !== message.outgoing || !isSameDay(message.createdAt, next.createdAt);
+  const groupEnd = !together(message,next);
 
   useEffect(() => {
     if (!menuPos) return;

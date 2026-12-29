@@ -672,7 +672,15 @@ class _ConversationPaneState extends State<_ConversationPane>
 
   /// Throttled upstream; the controller coalesces to at most one ephemeral
   /// frame every few seconds.
+  String _previousComposerText = '';
   void _notifyTyping() {
+    final text = composer.text;
+    if (text == _previousComposerText) return;
+    _previousComposerText = text;
+    if (!composerFocus.hasFocus ||
+        widget.drafts.editing[widget.conversation?.id] != null) {
+      return;
+    }
     final messaging = widget.messaging;
     final conversation = widget.conversation;
     if (messaging == null ||
@@ -2554,7 +2562,7 @@ class _ConversationPaneState extends State<_ConversationPane>
                                             message.record.createdAt
                                                     .difference(other.createdAt)
                                                     .abs() <
-                                                const Duration(minutes: 5);
+                                                const Duration(minutes: 10);
                                       }
 
                                       final quote = message.content.reply;

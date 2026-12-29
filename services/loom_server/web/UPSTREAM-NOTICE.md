@@ -77,3 +77,12 @@ Paths mirror upstream `src/`. Loom modifications on this date include the follow
 `Loom.tsx`, `model.ts` and `loom.scss` are integration code. To compare a module,
 check out the pinned upstream commit, then diff its `src/<path>` against
 `web-a/<path>`. No upstream checkout or online source download is required to build.
+
+## History, calls, settings and playback
+
+From the same pinned 5ccf8da revision, the group call panel and participants,
+sender stack, SettingsMain, ChatThemesPicker and AudioPlayer use upstream SCSS
+modules. The theme tokens are from styles/themes.json. The message grouping,
+sender container, player and theme picker adapt Web A's layout and interactions
+to React and the Loom data model. GroupRoom uses Loom authorization and LiveKit.
+The theme presets are local. Neither Telegram RPC nor its account storage runs here.

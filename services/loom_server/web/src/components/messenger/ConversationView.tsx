@@ -4,7 +4,7 @@ import { Forward } from './Forward';
 import { copyTextToClipboard } from '../../lib/clipboard';
 import { Recorder } from './Recorder';
 import { GroupChat } from './Groups';
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { LoomSession, VisibleMessage } from '../../lib/loom/session';
 import { errorText, messagePreview } from '../../lib/loom/session';
 import { dayLabel, isSameDay } from '../../lib/clipboard';
@@ -81,7 +81,8 @@ export function ConversationView({
   const [dragActive, setDragActive] = useState(false);
 
   // Compute directly every render from the mutable session store.
-  const liveMessages = session.visibleMessages(conversationId);
+  const [groupMessages, setGroupMessages] = useState<VisibleMessage[]>([]);
+  const liveMessages = kind === 'group' ? groupMessages : session.visibleMessages(conversationId);
 
   const pinned = liveMessages.find((m) => m.clientId === pin);
   const selection = liveMessages.filter((m) => selected.includes(m.clientId));
@@ -111,8 +112,10 @@ export function ConversationView({
   let subtitle = 'Loom conversation';
   let subtitleClass = '';
   if (kind === 'self') subtitle = 'End-to-end encrypted Saved Messages';
-  else if (kind === 'group')
-    subtitle = groupDetail ? `${groupDetail.members.length} member devices · MLS Group` : 'MLS encrypted group';
+  else if (kind === 'group' && !session.isTypingIn(conversationId))
+    subtitle = groupDetail
+      ? `${new Set(groupDetail.members.map((m) => m.accountId)).size} members · MLS Group`
+      : 'MLS encrypted group';
   else if (session.isTypingIn(conversationId)) {
     subtitle = 'typing…';
     subtitleClass = 'typing';
@@ -147,7 +150,7 @@ export function ConversationView({
 
   useEffect(() => {
     const count = liveMessages.length;
-    if (count !== previousCountRef.current) {
+    if (!isGroup && count !== previousCountRef.current) {
       if (nearBottomRef.current || (count > 0 && liveMessages[count - 1]?.outgoing)) scrollToBottom(false);
       else setShowScrollDown(true);
       previousCountRef.current = count;
@@ -161,6 +164,19 @@ export function ConversationView({
     el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
   }, [text]);
 
+  const anchor = useRef<{ pane: HTMLDivElement; height: number; offset: number } | null>(null);
+  function earlier() {
+    const pane = paneRef.current;
+    if (!pane || !hiddenEarlier || anchor.current) return;
+    anchor.current = { pane, height: pane.scrollHeight, offset: pane.scrollTop };
+    setRenderLimit((n) => n + 400);
+  }
+  useLayoutEffect(() => {
+    const saved = anchor.current;
+    if (!saved) return;
+    saved.pane.scrollTop = saved.offset + saved.pane.scrollHeight - saved.height;
+    anchor.current = null;
+  }, [renderLimit]);
   function scrollToClient(clientId: string) {
     const index = liveMessages.findIndex((m) => m.clientId === clientId || m.id === clientId);
     if (index >= 0) {
@@ -372,7 +388,10 @@ export function ConversationView({
           {moreMenu && (
             <>
               <div style={{ position: 'fixed', inset: 0, zIndex: 75 }} onClick={() => setMoreMenu(false)} />
-              <div className="menu-popover" style={{ position: 'absolute', top: '2.7rem', right: 0, zIndex: 80 }}>
+              <div
+                className="menu-popover"
+                style={{ position: 'absolute', top: '2.7rem', right: 0, zIndex: 80 }}
+              >
                 {menuButton('check', 'Mark as read', () => {
                   const visible = session.visibleMessages(conversationId);
                   const maxOrder = visible.reduce((m, msg) => Math.max(m, msg.serverOrder), 0);
@@ -383,7 +402,11 @@ export function ConversationView({
                     });
                 })}
                 {peerAddress &&
-                  menuButton('copy', 'Copy Loom address', () => void navigator.clipboard?.writeText(peerAddress))}
+                  menuButton(
+                    'copy',
+                    'Copy Loom address',
+                    () => void navigator.clipboard?.writeText(peerAddress),
+                  )}
                 {menuButton(
                   'user',
                   kind === 'self' ? 'Saved Messages info' : 'Contact & encryption info',
@@ -455,7 +478,9 @@ export function ConversationView({
             aria-label="Search messages in this chat"
           />
           <span className="search-match-count">
-            {searchQuery.trim() ? `${matches.length} match${matches.length === 1 ? '' : 'es'}` : 'Type to filter'}
+            {searchQuery.trim()
+              ? `${matches.length} match${matches.length === 1 ? '' : 'es'}`
+              : 'Type to filter'}
           </span>
           <button
             type="button"
@@ -486,7 +511,11 @@ export function ConversationView({
 
       {isGroup ? (
         <GroupChat
-          query={searchOpen ? searchQuery : ''}
+          items={groupMessages}
+          set={setGroupMessages}
+          pane={paneRef}
+          highlight={highlightId}
+          displayed={searchOpen && searchQuery.trim() ? matches : groupMessages}
           session={session}
           id={conversationId}
           key={conversationId}
@@ -499,6 +528,7 @@ export function ConversationView({
             onScroll={() => {
               const pane = paneRef.current;
               if (!pane) return;
+              if (pane.scrollTop < 80 && pane.scrollHeight > pane.clientHeight) earlier();
               const near = pane.scrollHeight - pane.scrollTop - pane.clientHeight < 220;
               nearBottomRef.current = near;
               if (near && showScrollDown) setShowScrollDown(false);
@@ -512,7 +542,7 @@ export function ConversationView({
                     type="button"
                     className="btn btn-secondary"
                     style={{ minHeight: '2.125rem', fontSize: '0.8125rem' }}
-                    onClick={() => setRenderLimit((n) => n + 400)}
+                    onClick={earlier}
                   >
                     Load {Math.min(400, hiddenEarlier)} earlier messages
                   </button>
@@ -642,7 +672,9 @@ export function ConversationView({
                       </span>
                       <div className="composer-bar-text">
                         <div className="composer-bar-title">Edit message</div>
-                        <div className="composer-bar-subtitle">{editingMessage.content.text.slice(0, 120)}</div>
+                        <div className="composer-bar-subtitle">
+                          {editingMessage.content.text.slice(0, 120)}
+                        </div>
                       </div>
                       <button
                         type="button"
@@ -758,7 +790,12 @@ export function ConversationView({
                     onChange={(e) => {
                       setText(e.target.value);
                       drafts.set(conversationId, e.target.value);
-                      if (!editingMessage) void session.sendTyping(conversationId);
+                      if (
+                        !editingMessage &&
+                        e.target.value.trim() &&
+                        !(e.nativeEvent as InputEvent).isComposing
+                      )
+                        void session.sendTyping(conversationId);
                     }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {

@@ -1,3 +1,4 @@
+import { GroupSettings } from './GroupSettings';
 import { WebA } from './WebA';
 import { MediaAttachment, isGif } from './MediaAttachment';
 import { mediaKind, isMusic } from '../../lib/loom/media';
@@ -88,7 +89,13 @@ export function RightPanel({
             kind={kind}
           />
           <h3>{title}</h3>
-          <p>{kind === 'self' ? 'Only visible to you' : address || conversationId}</p>
+          <p>
+            {kind === 'self'
+              ? 'Only visible to you'
+              : kind === 'group'
+                ? 'Encrypted group · MLS'
+                : address || conversationId}
+          </p>
         </div>
 
         {feedback && <div className="security-callout">{feedback}</div>}
@@ -101,26 +108,7 @@ export function RightPanel({
           </div>
         )}
 
-        {kind === 'group' && (
-          <div className="security-callout">
-            <strong>
-              OpenMLS · {session.groupDetails[conversationId]?.members.length || 0} member devices
-            </strong>
-            {session.groupDetails[conversationId]?.members.map((member) => (
-              <div className="member-row" key={member.deviceId}>
-                <Icon name="user" />
-                <span>
-                  {member.accountId === session.vault?.accountId
-                    ? 'You'
-                    : session.contacts.find((c) => c.identityId === member.identityId)?.displayName ||
-                      member.identityId.slice(0, 14)}{' '}
-                  · {member.role || 'Member'}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-
+        {kind === 'group' && <GroupSettings id={conversationId} session={session} />}
         {kind === 'direct' && (
           <>
             {peerError && (

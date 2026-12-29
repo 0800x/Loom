@@ -76,6 +76,7 @@ class LoomControlFold<T> {
     typing.clear();
 
     final classifications = <LoomFoldClassification<T>?>[];
+    final lastMessage = <String, DateTime>{};
     final originalSenders = <String, String>{};
     final controls = <({T item, LoomMessageControl control})>[];
 
@@ -83,6 +84,9 @@ class LoomControlFold<T> {
       final classification = prepare(item);
       classifications.add(classification);
       if (classification == null) {
+        final sender = senderOf(item), at = timeOf(item);
+        if (lastMessage[sender] == null || at.isAfter(lastMessage[sender]!))
+          lastMessage[sender] = at;
         originalSenders.putIfAbsent(keyOf(item), () => senderOf(item));
       } else if (!classification.hidden && classification.control != null) {
         controls.add((item: item, control: classification.control!));
@@ -97,6 +101,8 @@ class LoomControlFold<T> {
       final timestamp = timeOf(event.item);
 
       if (control.op == LoomMessageControlOp.typing) {
+        final latest = lastMessage[sender];
+        if (latest != null && !timestamp.isAfter(latest)) continue;
         final previous = typing[sender];
         if (previous == null || timestamp.isAfter(previous)) {
           typing[sender] = timestamp;

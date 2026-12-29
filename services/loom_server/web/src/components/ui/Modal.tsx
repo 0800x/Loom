@@ -5,14 +5,16 @@ export function Modal({ title, subtitle, children, onClose, width = '30rem', foo
   title: string; subtitle?: string; children: ReactNode; onClose: () => void; width?: string; footer?: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const close=useRef(onClose);close.current=onClose;
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     const timer = setTimeout(() => {
-      const first = ref.current?.querySelector<HTMLElement>('input:not([disabled]), textarea:not([disabled]), button:not([disabled])');
-      (first ?? ref.current)?.focus();
+      if(ref.current?.contains(document.activeElement))return;
+      const first = ref.current?.querySelector<HTMLElement>('input:not([disabled]), textarea:not([disabled])');
+      (first ?? ref.current?.querySelector('button') ?? ref.current)?.focus();
     }, 20);
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { event.stopPropagation(); onClose(); }
+      if (event.key === 'Escape') { event.stopPropagation(); close.current(); }
       if (event.key === 'Tab' && ref.current) {
         const focusables = Array.from(ref.current.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href]'));
         if (!focusables.length) return;
@@ -27,7 +29,7 @@ export function Modal({ title, subtitle, children, onClose, width = '30rem', foo
       document.removeEventListener('keydown', onKey, true);
       previous?.focus?.();
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>

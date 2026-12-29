@@ -419,6 +419,11 @@ class LoomMessagingSessionController extends ChangeNotifier
     return Map.unmodifiable(fresh);
   }
 
+  void _clearTypingOnMessage(String id, String label, DateTime time) {
+    final at = _typing[id]?[label];
+    if (at != null && !at.isAfter(time)) _typing[id]?.remove(label);
+  }
+
   void _absorbTyping(
     String conversationId,
     Map<String, DateTime> typing,
@@ -589,6 +594,15 @@ class LoomMessagingSessionController extends ChangeNotifier
               DateTime.fromMillisecondsSinceEpoch(m.sequence, isUtc: true),
         );
         _groupFolds[group.id] = Map.of(fold.folds);
+        for (final row in displayRows) {
+          final time = row.createdAt;
+          if (time != null)
+            _clearTypingOnMessage(
+              group.id,
+              groups.senderLabel(row.senderDeviceId),
+              time,
+            );
+        }
         _absorbTyping(
           group.id,
           fold.typing,
@@ -3419,6 +3433,17 @@ class LoomMessagingSessionController extends ChangeNotifier
       for (final clientId in ephemeralRows) {
         _store?.purgeEphemeralMessage(clientId);
         _decryptedTextCache.remove(clientId);
+      }
+      for (final row in folded) {
+        if (row.record.senderAddress != onboarding.receipt?.address) {
+          _clearTypingOnMessage(
+            conversation.id,
+            conversation.title?.trim().isNotEmpty == true
+                ? conversation.title!
+                : row.record.senderAddress,
+            row.record.createdAt,
+          );
+        }
       }
       _absorbTyping(
         conversation.id,

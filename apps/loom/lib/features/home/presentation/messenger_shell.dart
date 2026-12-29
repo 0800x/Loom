@@ -1,3 +1,4 @@
+import '../../groups/presentation/group_sender.dart';
 import '../../messaging/presentation/location_status.dart';
 import '../../messaging/presentation/map_launcher.dart';
 
@@ -2114,7 +2115,39 @@ class _LiveMessageBubble extends StatelessWidget {
             onTap: onReactionTap,
           );
     final style = LoomAppearanceScope.maybeOf(context);
-    return LoomMessageBubble(
+    final label = mine
+        ? null
+        : message.record.metadata['groupSenderLabel'] as String?;
+    final sender = message.record.senderAddress;
+    final forwarded = message.content.forwarded && message.readable
+        ? Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: context.loom.textMuted.withValues(alpha: .10),
+              borderRadius: BorderRadius.circular(7),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  LoomIcons.ios_share_rounded,
+                  size: 11,
+                  color: context.loom.textMuted,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  tr(context, 'Forwarded', 'فوروارد شده'),
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: context.loom.textMuted,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: .2,
+                  ),
+                ),
+              ],
+            ),
+          )
+        : null;
+    final bubble = LoomMessageBubble(
       messageSize: style?.messageSize,
       corners: style?.corners,
       mouseSelection:
@@ -2175,57 +2208,29 @@ class _LiveMessageBubble extends StatelessWidget {
       quickReactionEmoji: (count) => count >= 3 ? '👍' : '❤️',
       quotedText: quotedText,
       quotedAuthor: quotedAuthor,
-      banner: message.content.forwarded && message.readable
-          ? Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: context.loom.textMuted.withValues(alpha: .10),
-                borderRadius: BorderRadius.circular(7),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    LoomIcons.ios_share_rounded,
-                    size: 11,
-                    color: context.loom.textMuted,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    tr(context, 'Forwarded', 'فوروارد شده'),
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: context.loom.textMuted,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: .2,
-                    ),
-                  ),
-                ],
-              ),
-            )
-          : null,
-      footer: footer,
-      editedLabel: edited && !deleted
-          ? tr(context, 'edited', 'ویرایش شده')
-          : null,
-      content: deleted
-          ? null
-          : message.record.metadata['groupSenderLabel'] != null && !mine
+      banner: label != null && !grouped && !deleted
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  message.record.metadata['groupSenderLabel'] as String,
+                  label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.labelSmall?.copyWith(color: context.loom.primary),
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: groupSenderColor(context, sender),
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-                if (content != null) content!,
+                if (forwarded != null) forwarded,
               ],
             )
-          : content,
+          : forwarded,
+      footer: footer,
+      editedLabel: edited && !deleted
+          ? tr(context, 'edited', 'ویرایش شده')
+          : null,
+      content: deleted ? null : content,
       onQuoteTap: onQuoteTap,
       grouped: grouped,
       continues: continues,
@@ -2252,6 +2257,12 @@ class _LiveMessageBubble extends StatelessWidget {
         ),
         _ => null,
       },
+    );
+    return LoomGroupSender(
+      label: label,
+      identity: sender,
+      continues: continues,
+      child: bubble,
     );
   }
 }
