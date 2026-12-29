@@ -23,6 +23,7 @@
   },
   "include": [
     "src",
+    "web-a",
     "test/crypto.test.ts",
     "test/helpers-test.ts",
     "vite.config.ts",

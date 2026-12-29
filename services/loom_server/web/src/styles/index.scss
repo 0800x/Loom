@@ -1229,43 +1229,18 @@ body.theme-dark {
   border: 1px solid #ffffff24;
   border-radius: 17px;
   box-shadow: 0 6px 24px #0003;
-  padding: 4px;
+  --border-radius-messages: 16px;
+  --border-radius-messages-small: 8px;
+  --color-background-menu-separator: var(--color-borders);
+  .no-scrollbar { scrollbar-width: none; }
   button {
-    flex: 0 0 37px;
-    height: 38px;
-    font-size: 18px;
+    display: grid;
+    place-items: center;
     color: inherit;
-    border-radius: 12px;
     background: none;
     border: 0;
-    cursor: pointer;
   }
-  button:hover {
-    background: #8883;
-    color: var(--color-primary);
-  }
-  button:nth-child(3) {
-    font-weight: 900;
-  }
-  button:nth-child(4) {
-    font-style: italic;
-  }
-  button:nth-child(5) {
-    text-decoration: underline;
-  }
-  button:nth-child(6) {
-    text-decoration: line-through;
-  }
-  button:nth-child(7),
-  button:nth-child(8) {
-    font-family: monospace;
-  }
-  button:nth-child(2),
-  button:nth-child(7),
-  button:nth-child(9) {
-    border-inline-end: 1px solid #8885;
-    border-radius: 0;
-  }
+  button:hover { background: #8883; color: var(--color-primary); }
 }
 .bubble-text {
   .spoiler,

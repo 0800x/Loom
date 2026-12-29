@@ -1,3 +1,13 @@
+import { renderActionsToCanvas } from '../../../web-a/components/ui/mediaEditor/render/drawActions';
+import type { DrawTool } from '../../../web-a/types/mediaEditor';
+import { WebA } from './WebA';
+import { ADJUSTMENT_TOOLS } from '../../../web-a/components/ui/mediaEditor/render/adjustments/values';
+import {
+  createAdjustmentsProgram,
+  getCanRenderAdjustments,
+  type AdjustmentsProgram,
+} from '../../../web-a/components/ui/mediaEditor/render/adjustments/adjustmentsProgram';
+import type { Adjustments } from '../../../web-a/types/mediaEditor';
 import { mediaType } from '../../lib/loom/media';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
@@ -5,7 +15,7 @@ import { Icon } from '../ui/Icon';
 import { formatBytes } from '../../lib/clipboard';
 
 type Point = [number, number];
-type Mark = { color: string; size: number; text: string; points: Point[] };
+type Mark = { tool: DrawTool; color: string; size: number; text: string; points: Point[] };
 const initial = {
   turn: 0,
   flip: false,
@@ -13,14 +23,13 @@ const initial = {
   zoom: 100,
   x: 50,
   y: 50,
-  brightness: 100,
-  contrast: 100,
-  saturation: 100,
+  adjustments: {} as Adjustments,
   marks: [] as Mark[],
 };
 type Edit = typeof initial;
 
-function paint(canvas: HTMLCanvasElement, img: HTMLImageElement, e: Edit) {
+const inkLayers = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
+function paint(canvas: HTMLCanvasElement, img: HTMLImageElement, e: Edit, program?: AdjustmentsProgram) {
   const swap = e.turn % 2,
     w = swap ? img.height : img.width,
     h = swap ? img.width : img.height;
@@ -33,28 +42,60 @@ function paint(canvas: HTMLCanvasElement, img: HTMLImageElement, e: Edit) {
   c.save();
   c.scale(scale, scale);
   const z = e.zoom / 100;
-  c.translate(width / 2 + (w * z - width) * (0.5 - e.x / 100), height / 2 + (h * z - height) * (0.5 - e.y / 100));
+  c.translate(
+    width / 2 + (w * z - width) * (0.5 - e.x / 100),
+    height / 2 + (h * z - height) * (0.5 - e.y / 100),
+  );
   c.scale(e.flip ? -z : z, z);
   c.rotate((Math.PI * e.turn) / 2);
-  c.filter = 'brightness(' + e.brightness + '%) contrast(' + e.contrast + '%) saturate(' + e.saturation + '%)';
-  c.drawImage(img, -img.width / 2, -img.height / 2);
+  let frame: CanvasImageSource = img;
+  if (program && Object.values(e.adjustments).some(Boolean)) {
+    frame = program.render(img, { width: img.width, height: img.height }, { adjustments: e.adjustments });
+  } else if (!program) {
+    const { exposure = 0, contrast = 0, saturation = 0 } = e.adjustments;
+    c.filter =
+      'brightness(' +
+      (100 + exposure) +
+      '%) contrast(' +
+      (100 + contrast) +
+      '%) saturate(' +
+      (100 + saturation) +
+      '%)';
+  }
+  c.drawImage(frame, -img.width / 2, -img.height / 2);
   c.restore();
+  if (!e.marks.length) return;
+  let ink = inkLayers.get(canvas);
+  if (!ink) {
+    ink = document.createElement('canvas');
+    inkLayers.set(canvas, ink);
+  }
+  renderActionsToCanvas(
+    c,
+    ink,
+    e.marks
+      .filter((m) => !m.text)
+      .map((m) => {
+        const points = m.points.map(([x, y]) => ({ x: x * canvas.width, y: y * canvas.height }));
+        if (points.length === 1) points.push({ ...points[0], x: points[0].x + 0.1 });
+        return {
+          type: 'draw',
+          tool: m.tool,
+          brushSize: Math.max(1, (m.size * canvas.width) / 640),
+          color: m.color,
+          points,
+        };
+      }),
+    new DOMMatrix(),
+  );
   for (const m of e.marks) {
-    c.strokeStyle = c.fillStyle = m.color;
-    c.lineCap = c.lineJoin = 'round';
-    c.lineWidth = Math.max(1, (m.size * canvas.width) / 640);
-    const x = m.points[0][0] * canvas.width,
-      y = m.points[0][1] * canvas.height;
-    if (m.text) {
-      c.font = 'bold ' + Math.round(c.lineWidth * 5 + canvas.width * 0.025) + 'px sans-serif';
-      c.fillText(m.text, x, y);
-      continue;
-    }
-    c.beginPath();
-    c.moveTo(x, y);
-    c.lineTo(x + 0.1, y);
-    for (const [u, v] of m.points) c.lineTo(u * canvas.width, v * canvas.height);
-    c.stroke();
+    if (!m.text) continue;
+    c.fillStyle = m.color;
+    c.font =
+      'bold ' +
+      Math.round(Math.max(1, (m.size * canvas.width) / 640) * 5 + canvas.width * 0.025) +
+      'px sans-serif';
+    c.fillText(m.text, m.points[0][0] * canvas.width, m.points[0][1] * canvas.height);
   }
 }
 
@@ -73,12 +114,20 @@ export function MediaStudio({
     [img, load] = useState<HTMLImageElement>(),
     [edit, set] = useState(initial),
     [caption, write] = useState('');
+  const [tool, selectTool] = useState<DrawTool>('pen');
   const [tab, open] = useState(''),
     [color, tint] = useState('#ffbe36'),
     [size, resize] = useState(6),
     [label, type] = useState('');
   const [progress, report] = useState<number | null>(null),
     [error, fail] = useState('');
+  const [program, setProgram] = useState<AdjustmentsProgram>();
+  useEffect(() => {
+    if (!img || Math.max(img.width, img.height) > 4096 || !getCanRenderAdjustments()) return;
+    const renderer = createAdjustmentsProgram();
+    setProgram(renderer);
+    return () => renderer?.dispose();
+  }, [img]);
   const history = useRef<Edit[]>([]),
     stroke = useRef<Mark | null>(null),
     canvas = useRef<HTMLCanvasElement>(null);
@@ -97,8 +146,8 @@ export function MediaStudio({
     return () => URL.revokeObjectURL(u);
   }, [file]);
   useEffect(() => {
-    if (img && canvas.current) paint(canvas.current, img, edit);
-  }, [edit, img]);
+    if (img && canvas.current) paint(canvas.current, img, edit, program);
+  }, [edit, img, program]);
   function update(change: Partial<Edit>) {
     history.current.push(edit);
     if (history.current.length > 40) history.current.shift();
@@ -115,7 +164,9 @@ export function MediaStudio({
     try {
       let output = file;
       if (img && edit !== initial) {
-        const result = await new Promise<Blob | null>((resolve) => canvas.current!.toBlob(resolve, 'image/png'));
+        const result = await new Promise<Blob | null>((resolve) =>
+          canvas.current!.toBlob(resolve, 'image/png'),
+        );
         if (!result) throw Error('Could not render edits');
         output = new File([result], file.name.replace(/\.[^.]*$/, '') + '-edited.png', { type: 'image/png' });
       }
@@ -180,7 +231,7 @@ export function MediaStudio({
               onPointerDown={(e) => {
                 if (!img || !['Text', 'Draw'].includes(tab) || !e.isPrimary) return;
                 if (tab === 'Text' && !label) return;
-                const m = { color, size, text: tab === 'Text' ? label : '', points: [point(e)] };
+                const m = { tool, color, size, text: tab === 'Text' ? label : '', points: [point(e)] };
                 if (!m.text) {
                   stroke.current = m;
                   e.currentTarget.setPointerCapture(e.pointerId);
@@ -190,7 +241,7 @@ export function MediaStudio({
               onPointerMove={(e) => {
                 if (stroke.current && img && e.currentTarget.hasPointerCapture(e.pointerId)) {
                   stroke.current.points.push(point(e));
-                  paint(e.currentTarget, img, edit);
+                  paint(e.currentTarget, img, edit, program);
                 }
               }}
               onLostPointerCapture={() => (stroke.current = null)}
@@ -231,23 +282,33 @@ export function MediaStudio({
                   ))}
                 </div>
               )}
-              {(tab === 'Adjust' || tab === 'Crop') &&
-                (tab === 'Adjust'
-                  ? (['brightness', 'contrast', 'saturation'] as const)
-                  : (['zoom', 'x', 'y'] as const)
-                ).map((k) => (
-                  <label key={k}>
-                    {k}
-                    <input
-                      type="range"
-                      min={k === 'zoom' ? 100 : 0}
-                      max={k === 'zoom' ? 300 : k === 'x' || k === 'y' ? 100 : 200}
-                      value={edit[k]}
-                      onChange={(e) => update({ [k]: Number(e.target.value) })}
-                    />
-                    {edit[k]}
-                  </label>
+              {tab === 'Adjust' &&
+                ADJUSTMENT_TOOLS.filter(
+                  (t) => program || ['exposure', 'contrast', 'saturation'].includes(t.key),
+                ).map(({ key, labelKey, min }) => (
+                  <WebA
+                    key={key}
+                    kind="slider"
+                    label={labelKey}
+                    min={min}
+                    max={100}
+                    value={edit.adjustments[key] ?? 0}
+                    onChange={(value) => update({ adjustments: { ...edit.adjustments, [key]: value } })}
+                  />
                 ))}
+              {tab === 'Crop' &&
+                (['zoom', 'x', 'y'] as const).map((k) => (
+                  <WebA
+                    key={k}
+                    kind="slider"
+                    label={{ zoom: 'Zoom', x: 'Horizontal', y: 'Vertical' }[k]}
+                    min={k === 'zoom' ? 100 : 0}
+                    max={k === 'zoom' ? 300 : 100}
+                    value={edit[k]}
+                    onChange={(value) => update({ [k]: value })}
+                  />
+                ))}
+              {tab === 'Draw' && <WebA kind="draw" tool={tool} select={selectTool} color={color} />}
               {['Draw', 'Text'].includes(tab) && (
                 <div className="studio-tools">
                   <input type="color" aria-label="Ink" value={color} onChange={(e) => tint(e.target.value)} />

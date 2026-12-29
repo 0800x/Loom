@@ -1,21 +1,28 @@
+import { WebA } from './WebA';
 import { recording as markRecording } from '../../lib/loom/media';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../ui/Icon';
-export function Recorder({ choose, error }: { choose: (files: File[]) => void; error: (msg: string) => void }) {
+export function Recorder({
+  choose,
+  error,
+}: {
+  choose: (files: File[]) => void;
+  error: (msg: string) => void;
+}) {
   const [recording, set] = useState(false),
     rec = useRef<MediaRecorder | null>(null),
     alive = useRef(true);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    alive.current = true;
+    return () => {
       alive.current = false;
       const r = rec.current;
       if (r) {
         r.onstop = null;
         r.stream.getTracks().forEach((t) => t.stop());
       }
-    },
-    [],
-  );
+    };
+  }, []);
   async function toggle() {
     if (rec.current) {
       if (rec.current.state === 'recording') rec.current.stop();
@@ -61,7 +68,11 @@ export function Recorder({ choose, error }: { choose: (files: File[]) => void; e
       onClick={() => void toggle()}
       aria-label={recording ? 'Finish recording' : 'Record voice message'}
     >
-      <Icon name={recording ? 'check' : 'microphone'} size={25} />
+      {recording && rec.current ? (
+        <WebA kind="levels" stream={rec.current.stream} />
+      ) : (
+        <Icon name="microphone" size={25} />
+      )}
     </button>
   );
 }

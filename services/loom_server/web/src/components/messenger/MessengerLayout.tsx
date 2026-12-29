@@ -1,13 +1,11 @@
+import { WebA } from './WebA';
 import { Player } from './Player';
 import { NewGroup } from './Groups';
 import { withMLS } from '../../lib/loom/mls';
 import { useEffect, useRef, useState } from 'react';
 import type { LoomSession } from '../../lib/loom/session';
-import { DeliveryTick } from './MessageBubble';
-import { formatChatTime } from '../../lib/clipboard';
 import { applyTheme, getStoredTheme } from '../../lib/theme';
 import { Icon } from '../ui/Icon';
-import { Avatar } from '../ui/Avatar';
 import { ConfirmDialog } from '../ui/Modal';
 import { NewContactModal } from '../modals/NewContactModal';
 import { SettingsModal } from '../modals/SettingsModal';
@@ -103,7 +101,10 @@ export function MessengerLayout({ session }: { session: LoomSession }) {
               </button>
               {menuOpen && (
                 <>
-                  <div style={{ position: 'fixed', inset: 0, zIndex: 60 }} onClick={() => setMenuOpen(false)} />
+                  <div
+                    style={{ position: 'fixed', inset: 0, zIndex: 60 }}
+                    onClick={() => setMenuOpen(false)}
+                  />
                   <div className="menu-popover left-menu" role="menu">
                     <button
                       type="button"
@@ -142,7 +143,8 @@ export function MessengerLayout({ session }: { session: LoomSession }) {
                         void session.openSavedMessages();
                       }}
                     >
-                      <Icon name="bookmark" size={19} /> <span className="menu-item-label">Saved Messages</span>
+                      <Icon name="bookmark" size={19} />{' '}
+                      <span className="menu-item-label">Saved Messages</span>
                     </button>
                     <button
                       type="button"
@@ -176,7 +178,9 @@ export function MessengerLayout({ session }: { session: LoomSession }) {
                       }}
                     >
                       <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={19} />{' '}
-                      <span className="menu-item-label">{theme === 'dark' ? 'Light mode' : 'Night mode'}</span>
+                      <span className="menu-item-label">
+                        {theme === 'dark' ? 'Light mode' : 'Night mode'}
+                      </span>
                       <span className={`menu-switch ${theme === 'dark' ? 'on' : ''}`} />
                     </button>
                     <button
@@ -248,23 +252,13 @@ export function MessengerLayout({ session }: { session: LoomSession }) {
               <Icon name="lock" />
             </button>
           </div>
-          <div className="left-filter-tabs" role="tablist" aria-label="Chat filters">
-            {(['all', 'personal', 'group', 'unread'] as const).map((id, i) => {
-              const count = buckets[id].filter((c) => c.unreadCount).length;
-              return (
-                <button
-                  role="tab"
-                  key={id}
-                  aria-selected={filter === id}
-                  className={filter === id ? 'active' : ''}
-                  onClick={() => setFilter(id)}
-                >
-                  {['All', 'Personal', 'Groups', 'Unread'][i]}
-                  {count > 0 && <small>{count}</small>}
-                </button>
-              );
-            })}
-          </div>
+          <WebA
+            kind="folders"
+            labels={['All', 'Personal', 'Groups', 'Unread']}
+            counts={Object.values(buckets).map((rows) => rows.filter((row) => row.unreadCount > 0).length)}
+            index={Object.keys(buckets).indexOf(filter)}
+            select={(i) => setFilter((Object.keys(buckets) as (keyof typeof buckets)[])[i])}
+          />
           {(session.syncStatus === 'reconnecting' ||
             session.syncStatus === 'offline' ||
             session.syncStatus === 'syncing') && (
@@ -280,8 +274,8 @@ export function MessengerLayout({ session }: { session: LoomSession }) {
             </div>
           )}
 
-          <div className="chat-list" role="list" aria-label="Conversations">
-            {items.length === 0 ? (
+          {items.length === 0 ? (
+            <div className="chat-list" role="list" aria-label="Conversations">
               <div
                 style={{
                   textAlign: 'center',
@@ -297,59 +291,15 @@ export function MessengerLayout({ session }: { session: LoomSession }) {
                   </button>
                 )}
               </div>
-            ) : (
-              items.map((item) => {
-                const isActive = item.id === activeId;
-                return (
-                  <button
-                    type="button"
-                    role="listitem"
-                    key={item.id}
-                    className={`chat-row ${isActive ? 'active' : ''}`}
-                    onClick={() => openChat(item.id)}
-                    aria-label={`Open chat ${item.title}`}
-                  >
-                    <Avatar
-                      image={session.peerPhoto(item.peerAddress)}
-                      name={item.title}
-                      seed={item.peerAddress || item.id}
-                      size={54}
-                      kind={item.kind}
-                      online={item.online}
-                    />
-                    <div className="chat-main">
-                      <div className="chat-title-line">
-                        <span className="chat-title">{item.title}</span>
-                        <span className="chat-time">{formatChatTime(item.updatedAt)}</span>
-                      </div>
-                      <div className="chat-sub-line">
-                        <span className={`chat-preview ${item.preview === 'typing…' ? 'typing-preview' : ''}`}>
-                          {item.outgoing && item.preview && item.preview !== 'typing…' && (
-                            <span
-                              className="delivery-tick"
-                              style={{ fontSize: '0.95rem', verticalAlign: 'middle', marginRight: '0.2rem' }}
-                            >
-                              <DeliveryTick delivery={item.lastDelivery ?? 'sent'} />
-                            </span>
-                          )}
-                          {item.preview || (item.kind === 'group' ? 'MLS encrypted group' : 'No messages yet')}
-                        </span>
-                        <span className="chat-meta-right">
-                          {item.isMuted && <Icon name="mute" size={13} className="mute-mini" />}
-                          {!item.unreadCount && item.isPinned && <Icon name="pin" size={13} className="pin-mini" />}
-                          {item.unreadCount > 0 && (
-                            <span className="unread-badge">
-                              {item.unreadCount > 999 ? '999+' : item.unreadCount}
-                            </span>
-                          )}
-                        </span>
-                      </div>
-                    </div>
-                  </button>
-                );
-              })
-            )}
-          </div>
+            </div>
+          ) : (
+            <WebA
+              kind="chats"
+              active={activeId}
+              open={openChat}
+              rows={items.map((item) => ({ ...item, photo: session.peerPhoto(item.peerAddress) }))}
+            />
+          )}
 
           <button
             type="button"
@@ -363,6 +313,7 @@ export function MessengerLayout({ session }: { session: LoomSession }) {
         </aside>
 
         <main id="MiddleColumn" aria-label="Conversation">
+          <WebA kind="resize" />
           {activeConv && activeId ? (
             <ConversationView
               key={activeId}

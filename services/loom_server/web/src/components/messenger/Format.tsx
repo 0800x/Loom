@@ -1,19 +1,9 @@
+import { WebA } from './WebA';
 import { forwardRef, useState, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 const marks = /(\*\*|__|\+\+|~~|\|\||``|>>|\^\^)([\s\S]+?)\1|\[([^\]\n]+)\]\((https?:\/\/[^\s()]+)\)/g;
-const tools = [
-  ['>>', 'Quote', '❞'],
-  ['||', 'Spoiler', '░'],
-  ['**', 'Bold', 'B'],
-  ['__', 'Italic', 'I'],
-  ['++', 'Underline', 'U'],
-  ['~~', 'Strikethrough', 'S'],
-  ['``', 'Monospace', 'M'],
-  ['^^', 'Code block', '{ }'],
-  ['link', 'Link', '↗'],
-  ['clear', 'Clear formatting', 'Tx'],
-];
+const marksWithPairs = ['>>', '||', '**', '__', '++', '~~', '``', '^^'];
 function link(value: string) {
   try {
     const u = new URL(value);
@@ -97,14 +87,17 @@ export function LinkifiedText({ text }: { text: string }) {
   );
 }
 type Props = ComponentPropsWithoutRef<'textarea'> & { write: (s: string) => void };
-export const FormatInput = forwardRef<HTMLTextAreaElement, Props>(function FormatInput({ write, ...props }, ref) {
+export const FormatInput = forwardRef<HTMLTextAreaElement, Props>(function FormatInput(
+  { write, ...props },
+  ref,
+) {
   const [el, show] = useState<HTMLTextAreaElement | null>(null);
   function apply(input: HTMLTextAreaElement, mark: string) {
     let { selectionStart: a, selectionEnd: b, value } = input;
     if (a === b) return;
     const clean = value.slice(a, b).replace(marks, (_, m, body, label) => body ?? label);
     const prev = value.slice(Math.max(0, a - 2), a);
-    if (prev.length === 2 && tools.slice(0, 8).some((t) => t[0] === prev) && value.slice(b, b + 2) === prev) {
+    if (prev.length === 2 && marksWithPairs.includes(prev) && value.slice(b, b + 2) === prev) {
       a -= 2;
       b += 2;
       if (mark === prev) mark = 'clear';
@@ -143,7 +136,14 @@ export const FormatInput = forwardRef<HTMLTextAreaElement, Props>(function Forma
           const input = e.currentTarget;
           if (e.key === 'Escape') show(null);
           if ((e.metaKey || e.ctrlKey) && input.selectionStart !== input.selectionEnd) {
-            const m: Record<string, string> = { b: '**', i: '__', u: '++', k: 'link', m: '``', '\\': 'clear' };
+            const m: Record<string, string> = {
+              b: '**',
+              i: '__',
+              u: '++',
+              k: 'link',
+              m: '``',
+              '\\': 'clear',
+            };
             const cmd = e.shiftKey && e.code === 'KeyS' ? '~~' : m[e.key.toLowerCase()];
             if (cmd) {
               e.preventDefault();
@@ -160,18 +160,14 @@ export const FormatInput = forwardRef<HTMLTextAreaElement, Props>(function Forma
           <div
             role="toolbar"
             aria-label="Format text"
-            className="format-menu"
+            className="format-menu Composer is-chat-composer"
             style={{
-              left: Math.max(8, Math.min(window.innerWidth - 400, rect.left)),
+              left: Math.max(8, Math.min(window.innerWidth - 414, rect.left)),
               top: Math.max(6, rect.top - 58),
             }}
             onMouseDown={(e) => e.preventDefault()}
           >
-            {tools.map(([mark, name, glyph]) => (
-              <button type="button" key={name} title={name} aria-label={name} onClick={() => apply(el, mark)}>
-                {glyph}
-              </button>
-            ))}
+            <WebA kind="formatter" apply={(mark) => apply(el, mark)} />
           </div>,
           document.body,
         )}

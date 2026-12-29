@@ -1,55 +1,5 @@
-// Adapted from Ajaxy/telegram-tt 205684b, src/styles/_mixins.scss (GPL-3.0-or-later).
-@mixin glass-light-shadows {
-  $highlight: color-mix(in srgb, var(--color-glass-highlight) var(--glass-light-strength), transparent);
-  $reflection: color-mix(in srgb, var(--color-glass-reflection) var(--glass-light-strength), transparent);
-  $rim: color-mix(in srgb, var(--color-glass-rim) var(--glass-light-strength), transparent);
+@use '../../web-a/styles/mixins' as *;
 
-  --shadow-glass-edge: inset 0 1px 0 0 #{$highlight}, inset 0 -1px 0 0 #{$reflection};
-  --shadow-glass-light:
-    var(--shadow-glass-edge), inset 0 0.625rem 0.75rem -0.625rem color-mix(in srgb, #{$highlight} 70%, transparent),
-    inset 0 -0.625rem 0.75rem -0.625rem color-mix(in srgb, #{$reflection} 70%, transparent), inset 0 0 0 1px #{$rim};
-}
-@mixin glass-light-dark {
-  --color-glass-highlight: rgba(255, 255, 255, 0.1);
-  --color-glass-reflection: rgba(255, 255, 255, 0.05);
-  --color-glass-rim: rgba(255, 255, 255, 0.03);
-  --shadow-glass: 0 0.25rem 1.25rem -0.25rem rgba(0, 0, 0, 0.48);
-}
-@mixin glass-surface(
-  $color: var(--color-background),
-  $pseudo: before,
-  $tint: var(--glass-tint),
-  $isFillOnHost: false
-) {
-  $fill: color-mix(in srgb, #{$color} #{$tint}, transparent);
-
-  isolation: isolate;
-  box-shadow: var(--shadow-glass);
-
-  @if $isFillOnHost {
-    background-color: $fill;
-  }
-
-  &::#{$pseudo} {
-    pointer-events: none;
-    content: '';
-
-    position: absolute;
-    z-index: -1;
-    inset: 0;
-
-    border-radius: inherit;
-
-    @if not $isFillOnHost {
-      background-color: $fill;
-    }
-
-    backdrop-filter: var(--glass-filter);
-    box-shadow: var(--shadow-glass-light);
-
-    corner-shape: inherit;
-  }
-}
 @mixin layout {
   body {
     --glass-light-strength: 100%;
@@ -114,7 +64,7 @@
     border: 0;
     border-radius: 22px;
     min-height: 0;
-    width: var(--rail);
+    width: var(--loom-rail, var(--rail));
     margin: 16px 0 16px 16px;
     height: calc(100dvh - 32px);
   }

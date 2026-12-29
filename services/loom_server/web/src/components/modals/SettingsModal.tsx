@@ -1,3 +1,4 @@
+import { WebA } from '../messenger/WebA';
 import { papers, restoreAppearance } from '../../lib/theme';
 import { Passcode } from './Passcode';
 import { useEffect, useState } from 'react';
@@ -5,7 +6,13 @@ import type { DeviceBundle } from '../../lib/loom/crypto';
 import type { LoomSession } from '../../lib/loom/session';
 import { errorText } from '../../lib/loom/session';
 import { copyTextToClipboard } from '../../lib/clipboard';
-import { applyReduceMotion, applyTheme, getReduceMotion, getStoredTheme, type ThemeMode } from '../../lib/theme';
+import {
+  applyReduceMotion,
+  applyTheme,
+  getReduceMotion,
+  getStoredTheme,
+  type ThemeMode,
+} from '../../lib/theme';
 import { Icon } from '../ui/Icon';
 import { Avatar } from '../ui/Avatar';
 import { FormField } from '../ui/FormField';
@@ -59,8 +66,12 @@ export function SettingsModal({
     }
   }
   const [tab, setTab] = useState<'home' | 'profile' | 'appearance' | 'devices' | 'data'>('home');
-  const [displayName, setDisplayName] = useState(session.selfProfile?.displayName ?? session.vault?.username ?? '');
+  const [displayName, setDisplayName] = useState(
+    session.selfProfile?.displayName ?? session.vault?.username ?? '',
+  );
   const [theme, setTheme] = useState<ThemeMode>(getStoredTheme());
+  const [glass, setGlass] = useState(localStorage.getItem('loom.flat') !== '1');
+  const [sliders, setSliders] = useState<Record<string, number>>({});
   const [reduceMotion, setReduceMotion] = useState(getReduceMotion());
   const [devices, setDevices] = useState<DeviceBundle[] | null>(null);
   const [deviceError, setDeviceError] = useState<string | null>(null);
@@ -137,7 +148,11 @@ export function SettingsModal({
         ) : (
           <button className="menu-item subheading" onClick={() => setTab('home')}>
             <Icon name="arrow-left" />
-            {{ profile: 'Profile', appearance: 'Appearance', devices: 'Devices', data: 'Security & data' }[tab]}
+            {
+              { profile: 'Profile', appearance: 'Appearance', devices: 'Devices', data: 'Security & data' }[
+                tab
+              ]
+            }
           </button>
         )}
         {message && (
@@ -187,7 +202,9 @@ export function SettingsModal({
             <button
               type="button"
               className="btn btn-primary btn-block"
-              disabled={working || (photo === undefined && displayName.trim() === session.selfProfile?.displayName)}
+              disabled={
+                working || (photo === undefined && displayName.trim() === session.selfProfile?.displayName)
+              }
               onClick={() => {
                 setWorking(true);
                 setMessage(null);
@@ -260,30 +277,33 @@ export function SettingsModal({
                 ))}
               </div>
             </div>
-            <label className="auth-check">
-              <input
-                type="checkbox"
+            <div className="adjust">
+              Reduce interface animations
+              <WebA
+                kind="switch"
+                label="Reduce interface animations"
                 checked={reduceMotion}
-                onChange={(e) => {
-                  setReduceMotion(e.target.checked);
-                  applyReduceMotion(e.target.checked);
+                onCheck={(v) => {
+                  setReduceMotion(v);
+                  applyReduceMotion(v);
                 }}
               />
-              <span>Reduce interface animations (disables bubbles and panel transitions)</span>
-            </label>
+            </div>
             <div className="modal-section">
               <h4>Chat appearance</h4>
-              <label className="adjust">
+              <div className="adjust">
                 Liquid Glass
-                <input
-                  type="checkbox"
-                  defaultChecked={localStorage.getItem('loom.flat') !== '1'}
-                  onChange={(e) => {
-                    localStorage.setItem('loom.flat', e.target.checked ? '0' : '1');
+                <WebA
+                  kind="switch"
+                  label="Liquid Glass"
+                  checked={glass}
+                  onCheck={(v) => {
+                    setGlass(v);
+                    localStorage.setItem('loom.flat', v ? '0' : '1');
                     restoreAppearance();
                   }}
                 />
-              </label>
+              </div>
               <div className="sample-chat">
                 <span>See you soon!</span>
                 <span>تا چند دقیقه دیگه می‌رسم</span>
@@ -295,19 +315,19 @@ export function SettingsModal({
                   ['pattern', 'Wallpaper intensity', 0, 30, 11],
                 ] as const
               ).map(([key, title, min, max, start]) => (
-                <label key={key} className="adjust">
-                  {title}
-                  <input
-                    type="range"
-                    min={min}
-                    max={max}
-                    defaultValue={localStorage.getItem('loom.' + key) ?? start}
-                    onChange={(e) => {
-                      localStorage.setItem('loom.' + key, e.target.value);
-                      restoreAppearance();
-                    }}
-                  />
-                </label>
+                <WebA
+                  key={key}
+                  kind="slider"
+                  label={title}
+                  min={min}
+                  max={max}
+                  value={sliders[key] ?? Number(localStorage.getItem('loom.' + key) ?? start)}
+                  onChange={(v) => {
+                    setSliders((prev) => ({ ...prev, [key]: v }));
+                    localStorage.setItem('loom.' + key, String(v));
+                    restoreAppearance();
+                  }}
+                />
               ))}
               <h4>Wallpaper</h4>
               <div className="swatches">
@@ -344,8 +364,8 @@ export function SettingsModal({
             <div className="modal-section">
               <h4>Active devices for your identity</h4>
               <p>
-                Sessions are bound to device keys signed by your long-term identity. Revoking a device blocks it
-                from authenticating on this Node.
+                Sessions are bound to device keys signed by your long-term identity. Revoking a device blocks
+                it from authenticating on this Node.
               </p>
               {deviceError && <div className="auth-error">{deviceError}</div>}
               {!devices && !deviceError && <p>Loading devices…</p>}
@@ -430,8 +450,8 @@ export function SettingsModal({
               <h4>Browser storage & synchronization</h4>
               <p>
                 Sync state: <strong>{session.syncStatus}</strong> · Queued outgoing items:{' '}
-                <strong>{session.outboxCount}</strong>. Loom Web stores only ciphertext sync events, device keys and
-                contacts in IndexedDB. Decrypted message text is kept in memory only.
+                <strong>{session.outboxCount}</strong>. Loom Web stores only ciphertext sync events, device
+                keys and contacts in IndexedDB. Decrypted message text is kept in memory only.
               </p>
               <button
                 type="button"

@@ -2,7 +2,7 @@
 
 ## Source
 
-The Loom Web client user interface is a native React/TypeScript port whose UI/UX
+The Loom Web client uses Teact and React. Its original UI/UX
 foundation, visual geometry and icon assets derive from **Telegram Web (telegram-t /
 telegram-tt)**:
 
@@ -24,7 +24,7 @@ telegram-tt)**:
 
 ## What was removed or replaced
 
-- **No Telegram runtime or protocol code is included or executed.** GramJS, MTProto,
+- **Telegram transport and authentication are excluded.** GramJS, MTProto,
   Telegram DC IPs, Telegram `api_id` / `api_hash`, Telegram Web K / Z server endpoints,
   and Telegram login flows were **not** ported.
 - No Telegram logos, app names in the UI, or Telegram network requests exist. The built
@@ -38,9 +38,7 @@ telegram-tt)**:
 ## License compatibility
 
 Loom is `GPL-3.0-only` (see root `LICENSE`). Telegram Web (`telegram-tt`) is
-`GPL-3.0-or-later`. Combining a `GPL-3.0-only` project with `GPL-3.0-or-later` code is
-permitted under GPLv3 section 13 ("Use with the GNU Affero General Public License" /
-license upgrade path: GPL-3.0-or-later material may be used under GPL-3.0 terms).
+`GPL-3.0-or-later`.
 
 - Original telegram-tt-derived UI concepts, icon font and geometry tokens retain their
   upstream copyright notices and remain licensed under **GPL-3.0-or-later**. Loom does
@@ -52,9 +50,30 @@ license upgrade path: GPL-3.0-or-later material may be used under GPL-3.0 terms)
 
 See also the machine-generated `THIRD_PARTY_NOTICES.md` at the repository root.
 
-The glass-light-dark, glass-light-shadows and glass-surface mixins in
-`src/styles/_islands.scss` derive from upstream `src/styles/_mixins.scss` at
-the commit above (GPL-3.0-or-later). Layout and playback controls adapt
+Layout and playback controls adapt
 `src/components/main/Main.scss`, `middle/panes/AudioPlayer.module.scss`,
 `common/Audio.scss` and `ui/mediaEditor/MediaEditor.module.scss` for React
-and Loom sessions. The Telegram protocol and Teact runtime are not used.
+and Loom sessions. These older adaptations predate the Teact integration.
+
+## Teact integration (2026-12-29)
+
+The source under `web-a/` is derived from [Ajaxy/telegram-tt at 5ccf8da](https://github.com/Ajaxy/telegram-tt/tree/5ccf8da8192c3013ef64609d4624dc94b33a3c6a/src)
+by Alexander Zinchuk and telegram-tt contributors, GPL-3.0-or-later.
+Paths mirror upstream `src/`. Loom modifications on this date include the following.
+
+- Teact DOM, FasterDOM, hooks and scheduling utilities run locally. JSX types,
+  error handling, build flags and motion preferences use the Loom environment.
+- ChatList and Chat are rewritten for Loom rows. ListItem, Chat and metadata
+  styles, RippleEffect, TabList and ChatFolderTabList implement list and tab behavior.
+  Telegram-specific folder actions, emoji and cloud lookups are omitted.
+- TextFormatter maps Web A's toolbar groups to Loom's message syntax. VoiceLevelBars
+  consumes the local recording stream. Switcher and RangeSlider use accessible labels.
+- Photo adjustments use the original WebGL2 shaders, curves and uniform mapping,
+  with a reduced document type. DrawPanel, the five tool illustrations and
+  drawActions render strokes into a separate layer. Loom handles file export and encryption.
+- ColumnResize uses the handle from MiddleColumn and the useResize hook. The
+  shared glass surfaces import upstream styles/_mixins.scss directly.
+
+`Loom.tsx`, `model.ts` and `loom.scss` are integration code. To compare a module,
+check out the pinned upstream commit, then diff its `src/<path>` against
+`web-a/<path>`. No upstream checkout or online source download is required to build.

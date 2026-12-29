@@ -1,3 +1,4 @@
+import { WebA } from './WebA';
 import { MediaAttachment, isGif } from './MediaAttachment';
 import { mediaKind, isMusic } from '../../lib/loom/media';
 import { useEffect, useState } from 'react';
@@ -17,6 +18,7 @@ export function RightPanel({
   conversationId: string;
   onClose: () => void;
 }) {
+  const sections = ['Media', 'Files', 'Links', 'Music', 'Voice', 'GIF'];
   const [section, view] = useState('Media');
   const shared = session
     .visibleMessages(conversationId)
@@ -93,14 +95,17 @@ export function RightPanel({
 
         {kind === 'self' && (
           <div className="security-callout">
-            <strong>Saved Messages</strong> are encrypted with a key derived from your 24-word recovery entropy
-            (HKDF-SHA256 + AES-256-GCM). They sync across devices signed in with the same recovery identity.
+            <strong>Saved Messages</strong> are encrypted with a key derived from your 24-word recovery
+            entropy (HKDF-SHA256 + AES-256-GCM). They sync across devices signed in with the same recovery
+            identity.
           </div>
         )}
 
         {kind === 'group' && (
           <div className="security-callout">
-            <strong>OpenMLS · {session.groupDetails[conversationId]?.members.length || 0} member devices</strong>
+            <strong>
+              OpenMLS · {session.groupDetails[conversationId]?.members.length || 0} member devices
+            </strong>
             {session.groupDetails[conversationId]?.members.map((member) => (
               <div className="member-row" key={member.deviceId}>
                 <Icon name="user" />
@@ -213,7 +218,11 @@ export function RightPanel({
                 >
                   {isContact ? 'Remove from contacts' : 'Save to contacts'}
                 </button>
-                <button type="button" className="btn btn-text" onClick={() => void copyTextToClipboard(address)}>
+                <button
+                  type="button"
+                  className="btn btn-text"
+                  onClick={() => void copyTextToClipboard(address)}
+                >
                   <Icon name="copy" size={16} /> Copy Loom address
                 </button>
               </div>
@@ -222,13 +231,12 @@ export function RightPanel({
         )}
         {kind !== 'group' && (
           <>
-            <div className="segments">
-              {['Media', 'Files', 'Links', 'Music', 'Voice', 'GIF'].map((k) => (
-                <button key={k} className={section === k ? 'active' : ''} onClick={() => view(k)}>
-                  {k}
-                </button>
-              ))}
-            </div>
+            <WebA
+              kind="profile"
+              labels={sections}
+              index={sections.indexOf(section)}
+              select={(i) => view(sections[i])}
+            />
             <div className="shared-files">
               {!shared.length && <p>No {section.toLowerCase()} here yet</p>}
               {shared.slice(0, 60).map((m) =>

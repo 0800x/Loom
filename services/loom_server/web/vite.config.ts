@@ -7,7 +7,7 @@ const proxyTarget = process.env.LOOM_DEV_SERVER_URL || 'http://127.0.0.1:7483';
 export default defineConfig({
   base: '/web/',
   define: { __LOOM_VERSION__: JSON.stringify(JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version) },
-  plugins: [react()],
+  plugins: [react({ exclude: /[\\/]web-a[\\/]/ })],
   appType: 'spa',
   build: {
     outDir: 'dist',

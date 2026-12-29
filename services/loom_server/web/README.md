@@ -6,6 +6,14 @@ icon font and wallpaper are derived from Telegram Web (`Ajaxy/telegram-tt`), whi
 network traffic, identity, encryption and storage speak **exclusively to Loom Node**.
 See [UPSTREAM-NOTICE.md](./UPSTREAM-NOTICE.md) for provenance and licensing.
 
+## UI boundary
+
+`src/components/messenger/WebA.tsx` owns the host elements. Teact owns their
+contents and unmounts on cleanup. The typed view model passes display data and
+actions, without handing session credentials to a second application.
+The React shell retains login, conversation history, groups, calls and settings
+navigation. No Telegram account, API ID or Telegram worker is needed.
+
 ## Why it lives here
 
 Loom's Node server lives at `services/loom_server` (not `server/`), so the complete web
@@ -14,7 +22,7 @@ Docker and packaging boundaries.
 
 ## Stack
 
-- React 19, TypeScript 5.9 (strict), Vite 6 (`base: '/web/'`), Sass.
+- Web A Teact and FasterDOM (vendored in `web-a/`), React 19, TypeScript 5.9 (strict), Vite 6 (`base: '/web/'`), Sass.
 - `@noble/curves`, `@noble/hashes`, `@scure/bip39` for Ed25519, X25519, SHA-256 and BIP39;
   WebCrypto for AES-256-GCM and HKDF.
 - No MTProto/GramJS libraries and no Telegram API keys.
