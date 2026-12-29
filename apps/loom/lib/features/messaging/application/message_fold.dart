@@ -85,8 +85,9 @@ class LoomControlFold<T> {
       classifications.add(classification);
       if (classification == null) {
         final sender = senderOf(item), at = timeOf(item);
-        if (lastMessage[sender] == null || at.isAfter(lastMessage[sender]!))
+        if (lastMessage[sender] == null || at.isAfter(lastMessage[sender]!)) {
           lastMessage[sender] = at;
+        }
         originalSenders.putIfAbsent(keyOf(item), () => senderOf(item));
       } else if (!classification.hidden && classification.control != null) {
         controls.add((item: item, control: classification.control!));

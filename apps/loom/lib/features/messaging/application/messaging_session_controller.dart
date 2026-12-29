@@ -596,12 +596,13 @@ class LoomMessagingSessionController extends ChangeNotifier
         _groupFolds[group.id] = Map.of(fold.folds);
         for (final row in displayRows) {
           final time = row.createdAt;
-          if (time != null)
+          if (time != null) {
             _clearTypingOnMessage(
               group.id,
               groups.senderLabel(row.senderDeviceId),
               time,
             );
+          }
         }
         _absorbTyping(
           group.id,

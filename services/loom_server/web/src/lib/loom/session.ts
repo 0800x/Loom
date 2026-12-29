@@ -396,7 +396,8 @@ export class LoomSession {
       accountId: vault.accountId, deviceId: vault.deviceId, accessToken: vault.accessToken, refreshToken: vault.refreshToken,
       accessTokenExpiresAtMs: vault.accessTokenExpiresAtMs, signingSeed: fromBase64(vault.signingSeed),
       onTokensUpdated: async (tokens) => {
-        if (this.vault) Object.assign(this.vault, tokens);
+        if (this.vault !== vault) return;
+        Object.assign(vault, tokens);
         if (this.rememberSession && this.vault) await this.store.setVault(this.vault);
       },
     });
@@ -448,7 +449,19 @@ export class LoomSession {
   private historicalKeys: Array<{ deviceId: string; agreementSecret: Uint8Array }> = [];
 
   private resetInMemoryState(): void {
-    this.groupPreviews.clear();this.groupDetails={};
+    this.groupPreviews.clear();
+    this.groupDetails = {};
+    this.pendingContent.clear();
+    this.peerNames.clear();
+    this.peerCache.clear();
+    this.bundleCache.clear();
+    this.ownDevicesCache = null;
+    this.presence = {};
+    this.ackedClients.clear();
+    this.pins = {};
+    if (this.ackTimer) clearTimeout(this.ackTimer);
+    this.ackTimer = null;
+    this.pendingAck = null;
     this.baseMessages = new Map();
     this.folds = new Map();
     this.deliveryByClient.clear();
@@ -467,6 +480,7 @@ export class LoomSession {
     this.stopRuntime();
     this.api.setAuth(null);
     this.vault = null;
+    this.historicalKeys = [];
     this.selfProfile = null;
     this.contacts = [];
     this.conversations = [];
@@ -856,7 +870,7 @@ export class LoomSession {
     };
     this.lastTypingSent.delete(conversationId);
     this.outbox.push(item);
-    this.pendingContent.set(clientId, previewDoc);
+    if (type !== 'system') this.pendingContent.set(clientId, previewDoc);
     this.deliveryByClient.set(clientId, 'queued');
     this.outboxCount = this.outbox.filter((entry) => !entry.permanentError).length;
     await this.store.kvSet(`outbox:${this.vault.accountId}`, this.outbox);
@@ -963,6 +977,8 @@ export class LoomSession {
   }
 
   async discardOutboxItem(clientId: string): Promise<void> {
+    this.pendingContent.delete(clientId);
+    this.deliveryByClient.delete(clientId);
     this.outbox = this.outbox.filter((entry) => entry.clientId !== clientId);
     await this.persistOutbox();
     this.emit();
@@ -999,6 +1015,7 @@ export class LoomSession {
         });
         if(this.closed||owner!==this.vault)return;
         sent=true;
+        this.pendingContent.delete(item.clientId);
         this.deliveryByClient.set(item.clientId, 'sent');
         this.outbox=this.outbox.filter(entry=>entry!==item);
         i -= 1;
@@ -1078,7 +1095,7 @@ export class LoomSession {
         id: `local:${item.clientId}`, clientId: item.clientId, conversationId, senderAddress: this.vault?.address ?? '',
         serverOrder: 0, sortTime: item.queuedAt, createdAt: new Date(item.queuedAt).toISOString(), type: 'text',
         replyToMessageId: item.replyToMessageId, content: this.pendingContent.get(item.clientId) ?? { text: 'Queued encrypted message' },
-        readable: true, outgoing: true, delivery: this.deliveryByClient.get(item.clientId) ?? 'queued',
+        readable: true, outgoing: true, delivery: this.deliveryByClient.get(item.clientId) ?? (item.permanentError ? 'failed' : 'queued'),
         reactions: [], ownReaction: null, edited: false, pending: true, error: item.lastError,
       });
     }
