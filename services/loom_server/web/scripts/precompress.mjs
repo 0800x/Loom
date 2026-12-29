@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,4 +17,10 @@ async function walk(dir) {
   }
 }
 
+// The HTML contains Vite's hashed entry points. Let the browser detect
+// a changed application even when the worker logic itself is unchanged.
+const build = createHash('sha256').update(await readFile(join(dist, 'index.html'))).digest('hex');
+const sw = join(dist, 'sw.js');
+const source = (await readFile(sw, 'utf8')).replace(/^\/\/ Loom build [a-f0-9]+\n/, '');
+await writeFile(sw, '// Loom build ' + build + '\n' + source);
 await walk(dist);

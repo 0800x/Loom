@@ -1,3 +1,4 @@
+import useHistoryBack from '../../../web-a/hooks/useHistoryBack';
 import useEditHistory from '../../../web-a/components/ui/mediaEditor/hooks/useEditHistory';
 import { renderActionsToCanvas } from '../../../web-a/components/ui/mediaEditor/render/drawActions';
 import type { DrawTool } from '../../../web-a/types/mediaEditor';
@@ -121,6 +122,8 @@ export function MediaStudio({
     [label, type] = useState('');
   const [progress, report] = useState<number | null>(null),
     [error, fail] = useState('');
+  useHistoryBack({ isActive: true, onBack: () => { if (progress === null) close(); } });
+  useHistoryBack({ isActive: !!tab, onBack: () => open('') });
   const [program, setProgram] = useState<AdjustmentsProgram>();
   useEffect(() => {
     if (!img || Math.max(img.width, img.height) > 4096 || !getCanRenderAdjustments()) return;
@@ -188,7 +191,12 @@ export function MediaStudio({
       className="studio-shade"
       onKeyDown={(e) => {
         if (progress !== null || e.nativeEvent.isComposing) return;
-        if (e.key === 'Escape') close();
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          if (tab) open('');
+          else close();
+          return;
+        }
         if (!(e.ctrlKey || e.metaKey) || (e.target as Element).matches('input:not([type=range]), textarea')) return;
         if (e.key.toLowerCase() === 'z') {
           e.preventDefault();

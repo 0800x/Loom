@@ -1,3 +1,4 @@
+import useHistoryBack from '../../../web-a/hooks/useHistoryBack';
 import { useEffect, useRef, useState } from 'react';
 import { WebA } from './WebA';
 import { recording } from '../../lib/loom/media';
@@ -22,6 +23,7 @@ export function Recorder({ choose, error }: { choose: (files: File[]) => void; e
   const [locked, setLocked] = useState(false);
   const drag = useRef<{ x: number; y: number; start: number } | null>(null);
   const finishing = useRef(false);
+  useHistoryBack({ isActive: !!mode, onBack: () => cancel() });
 
   function cancel() {
     request.current?.abort();

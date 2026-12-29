@@ -1,3 +1,4 @@
+import useHistoryBack from '../../../web-a/hooks/useHistoryBack';
 import { FormatInput } from './Format';
 import { MediaStudio } from './MediaStudio';
 import { Forward } from './Forward';
@@ -59,6 +60,11 @@ export function ConversationView({
   const [renderLimit, setRenderLimit] = useState(400);
   const [showScrollDown, setShowScrollDown] = useState(false);
   const [moreMenu, setMoreMenu] = useState(false);
+  useHistoryBack({ isActive: showAttachMenu, onBack: () => setShowAttachMenu(false) });
+  useHistoryBack({ isActive: showEmoji, onBack: () => setShowEmoji(false) });
+  useHistoryBack({ isActive: moreMenu, onBack: () => setMoreMenu(false) });
+  useHistoryBack({ isActive: searchOpen, onBack: () => setSearchOpen(false) });
+  useHistoryBack({ isActive: selected.length > 0, onBack: () => select([]) });
   useEffect(() => {
     const esc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
