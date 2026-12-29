@@ -101,4 +101,57 @@ for(const button of document.querySelectorAll('[data-copy],[data-wallet-copy]'))
   setTimeout(()=>{button.textContent=tr(key);},2000);
  });
 }
+// One low-resolution quad, redrawn only when the hero moves.
+(() => {
+  const canvas = byId('weave');
+  if (!canvas || !canvas.getContext || typeof matchMedia !== 'function' ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      navigator.connection?.saveData || navigator.deviceMemory <= 2) return;
+  const gl = canvas.getContext('webgl', { antialias: false, depth: false, powerPreference: 'low-power' });
+  if (!gl) return;
+  const program = gl.createProgram();
+  function attach(type, code) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, code);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+    gl.deleteShader(shader);
+  }
+  attach(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}');
+  attach(gl.FRAGMENT_SHADER, [
+    'precision mediump float;uniform float offset;',
+    'void main(){vec2 p=gl_FragCoord.xy/vec2(720.,340.);',
+    'float y=p.y-.25-.20*sin(p.x*6.+offset)-.26*p.x;',
+    'float a=(1.-smoothstep(.0,.32,abs(y)))*smoothstep(.05,.5,p.x);',
+    'float line=smoothstep(.72,1.,cos(y*155.+sin(p.x*9.)*y*28.));',
+    'gl_FragColor=vec4(.38,.91,.94,a*line*.48);}'
+  ].join(''));
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
+  gl.useProgram(program);
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]), gl.STATIC_DRAW);
+  const p = gl.getAttribLocation(program, 'p');
+  gl.enableVertexAttribArray(p);
+  gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
+  const offset = gl.getUniformLocation(program, 'offset');
+  let frame = 0;
+  function paint() {
+    frame = 0;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.bottom < 0 || rect.top > innerHeight) return;
+    gl.uniform1f(offset, rect.top * .003);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    canvas.classList.add('live');
+  }
+  const schedule = () => { if (!frame) frame = requestAnimationFrame(paint); };
+  window.addEventListener('scroll', schedule, { passive: true });
+  canvas.addEventListener('webglcontextlost', () => {
+    window.removeEventListener('scroll', schedule);
+    cancelAnimationFrame(frame);
+    canvas.classList.remove('live');
+  });
+  schedule();
+})();
 `;

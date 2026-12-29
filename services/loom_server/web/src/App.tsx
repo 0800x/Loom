@@ -5,7 +5,7 @@ import { IndexedDbStore } from './lib/loom/storage';
 import { useEffect, useRef, useState } from 'react';
 import { LoomSession } from './lib/loom/session';
 import { useSession } from './lib/useSession';
-import { applyReduceMotion, applyTheme, getReduceMotion, getStoredTheme } from './lib/theme';
+import { usesSystem, applyReduceMotion, applyTheme, getReduceMotion, getStoredTheme } from './lib/theme';
 import { Icon } from './components/ui/Icon';
 import { AuthScreen } from './components/auth/AuthScreen';
 import { MessengerLayout } from './components/messenger/MessengerLayout';
@@ -26,7 +26,13 @@ export default function App() {
   const started = useRef(false);
 
   useEffect(() => {
-    applyTheme(getStoredTheme());
+    const system = matchMedia('(prefers-color-scheme: dark)');
+    const update = () => { if (usesSystem()) applyTheme(getStoredTheme(), false); };
+    system.addEventListener('change', update);
+    applyTheme(getStoredTheme(), false);
+    return () => system.removeEventListener('change', update);
+  }, []);
+  useEffect(() => {
     applyReduceMotion(getReduceMotion());
     if (!started.current) {
       started.current = true;

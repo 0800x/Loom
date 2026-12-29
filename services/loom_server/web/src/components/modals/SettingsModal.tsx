@@ -1,3 +1,5 @@
+import { BrowserFeatures } from "../../lib/browserFeatures";
+import { followSystem, usesSystem } from '../../lib/theme';
 import useHistoryBack from "../../../web-a/hooks/useHistoryBack";
 import { ChatThemesPicker } from '../../../web-a/components/left/settings/ChatThemesPicker';
 import styles from '../../../web-a/components/left/settings/SettingsMain.module.scss';
@@ -80,6 +82,12 @@ export function SettingsModal({
     session.selfProfile?.displayName ?? session.vault?.username ?? '',
   );
   const [theme, setTheme] = useState<ThemeMode>(getStoredTheme());
+  const [system, setSystem] = useState(usesSystem);
+  useEffect(() => {
+    const update = () => { setTheme(getStoredTheme()); setSystem(usesSystem()); };
+    window.addEventListener('loom-theme', update);
+    return () => window.removeEventListener('loom-theme', update);
+  }, []);
   const [glass, setGlass] = useState(localStorage.getItem('loom.flat') !== '1');
   const [sliders, setSliders] = useState<Record<string, number>>({});
   const [reduceMotion, setReduceMotion] = useState(getReduceMotion());
@@ -294,6 +302,7 @@ export function SettingsModal({
             <div className="modal-section">
               <h4>Theme</h4>
               <ChatThemesPicker key={String(localStorage.getItem('loom.accent'))} mode={theme} />
+              <button className="menu-item" aria-pressed={system} onClick={followSystem}>Use device theme</button>
               <div className="theme-options">
                 {(['light', 'dark'] as const).map((mode) => (
                   <button
@@ -456,6 +465,7 @@ export function SettingsModal({
 
         {tab === 'data' && (
           <>
+            <BrowserFeatures />
             <div className="modal-section">
               <Passcode store={session.store} />
               <h4>Identity & end-to-end encryption</h4>

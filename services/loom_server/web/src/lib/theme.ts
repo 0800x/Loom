@@ -15,10 +15,17 @@ export function getStoredTheme(): ThemeMode {
     : 'light';
 }
 
-export function applyTheme(mode: ThemeMode): void {
+export function usesSystem() {
+  return !localStorage.getItem(THEME_KEY);
+}
+export function followSystem() {
+  localStorage.removeItem(THEME_KEY);
+  applyTheme(getStoredTheme(), false);
+}
+export function applyTheme(mode: ThemeMode, persist = true): void {
   applyChatColors(mode);
   try {
-    localStorage.setItem(THEME_KEY, mode);
+    if (persist) localStorage.setItem(THEME_KEY, mode);
   } catch {
     /* ignore */
   }

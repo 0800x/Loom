@@ -310,4 +310,3 @@ export default function useHistoryBack({
     return processBack;
   }, [isActive, processBack, pushState]);
 }
-

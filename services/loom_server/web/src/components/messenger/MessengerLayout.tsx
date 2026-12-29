@@ -1,3 +1,4 @@
+import { useUnreadAlerts } from "../../lib/browserFeatures";
 import useHistoryBack from "../../../web-a/hooks/useHistoryBack";
 import { registerSlot } from '../../lib/loom/accounts';
 import { Accounts } from './Accounts';
@@ -40,6 +41,7 @@ export function MessengerLayout({ session }: { session: LoomSession }) {
   const [rightOpen, setRightOpen] = useState(false);
   const draftsRef = useRef(new Map<string, string>());
 
+  useUnreadAlerts(session.conversations.reduce((n, c) => n + (c.isMuted ? 0 : c.unreadCount), 0));
   const activeId = session.activeConversationId;
   useHistoryBack({ isActive: !!activeId, onBack: () => void session.selectConversation(null) });
   useHistoryBack({ isActive: rightOpen, onBack: () => setRightOpen(false) });

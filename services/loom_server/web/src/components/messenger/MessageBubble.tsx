@@ -1,3 +1,4 @@
+import { localVoice, readMessage } from "../../lib/browserFeatures";
 import {together} from '../../../web-a/components/middle/helpers/groupMessages';
 import {LinkifiedText} from './Format';
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
@@ -264,6 +265,7 @@ export function MessageBubble({
                 <Icon name="copy" size={19} /> <span className="menu-item-label">Copy text</span>
               </button>
             )}
+            {previewText && localVoice() && <button className="menu-item" onClick={() => { setMenuPos(null); readMessage(previewText); }}>Read aloud</button>}
             {message.outgoing && message.readable && message.content.text && (
               <button
                 type="button"

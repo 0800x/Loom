@@ -32,3 +32,12 @@ self.addEventListener('fetch', (event) => {
     );
   }
 });
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window' });
+    const app = windows.find(client => new URL(client.url).pathname.startsWith('/web/'));
+    return app ? app.focus() : self.clients.openWindow('/web/');
+  })());
+});
