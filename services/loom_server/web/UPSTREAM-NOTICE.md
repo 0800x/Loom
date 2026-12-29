@@ -112,3 +112,11 @@ The optional runtime and English–Persian model are supplied under Apache-2.0
 (see public/TinyASR-LICENSE.txt). Model source is TelegramMessenger/TinyASR
 at 72d3693c9cebc8e41cdcf687e4d3c7f7dab0c92e. This integration does not contact
 the reference web demo. See src/speech/assets.json for the pinned files.
+
+### Video trimming
+
+Ajaxy/telegram-tt at 205684bc643666f9b8897a705d88a4b00aa69532, under the Web A terms above.
+
+- src/components/ui/mediaEditor/video/TrimTimeline.tsx and loopVideoInTrim.ts → web-a/components/ui/mediaEditor/video/. React refs, request scheduling, localized labels, trim handles and file playback replace the global state bindings. Cover selection is omitted.
+- src/components/ui/mediaEditor/MediaEditor.module.scss → video/TrimTimeline.module.scss in that directory. Only the timeline rules are used.
+- src/components/messenger/VideoTrim.tsx supplies local thumbnails and loads Mediabunny 1.66.7 on export. Its version matches the pinned Web A package. See https://github.com/Vanilagy/mediabunny for source and license.

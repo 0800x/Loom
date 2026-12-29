@@ -1,3 +1,5 @@
+import { VideoTrim, exportClip } from './VideoTrim';
+import type { MediaTrim } from '../../../web-a/components/ui/mediaEditor/video/TrimTimeline';
 import useHistoryBack from '../../../web-a/hooks/useHistoryBack';
 import useEditHistory from '../../../web-a/components/ui/mediaEditor/hooks/useEditHistory';
 import { renderActionsToCanvas } from '../../../web-a/components/ui/mediaEditor/render/drawActions';
@@ -115,6 +117,11 @@ export function MediaStudio({
   const [url, setUrl] = useState(''),
     [img, load] = useState<HTMLImageElement>(),
     [caption, write] = useState('');
+  const player = useRef<HTMLVideoElement>(null);
+  const [duration, setDuration] = useState(0);
+  const [trim, setTrim] = useState<MediaTrim>();
+  const exporting = useRef<AbortController | null>(null);
+  useEffect(() => () => exporting.current?.abort(), []);
   const [tool, selectTool] = useState<DrawTool>('pen');
   const [tab, open] = useState(''),
     [color, tint] = useState('#ffbe36'),
@@ -173,6 +180,12 @@ export function MediaStudio({
     fail('');
     try {
       let output = file;
+      if (video && trim) {
+        const controller = exporting.current = new AbortController();
+        player.current?.pause();
+        try { output = await exportClip(file, trim, controller.signal, n => report(n * .5)); }
+        finally { exporting.current = null; }
+      }
       if (img && edit !== initial) {
         const result = await new Promise<Blob | null>((resolve) =>
           canvas.current!.toBlob(resolve, 'image/png'),
@@ -180,7 +193,7 @@ export function MediaStudio({
         if (!result) throw Error('Could not render edits');
         output = new File([result], file.name.replace(/\.[^.]*$/, '') + '-edited.png', { type: 'image/png' });
       }
-      await send(output, caption, report);
+      await send(output, caption, trim ? (n) => report(.5 + n * .5) : report);
     } catch (e) {
       fail(String(e));
       report(null);
@@ -278,7 +291,8 @@ export function MediaStudio({
               onLostPointerCapture={() => (stroke.current = null)}
             />
           ) : video ? (
-            <video controls playsInline src={url} style={isVideoNote(file) ? {
+            <video ref={player} controls playsInline src={url}
+              onDurationChange={e => setDuration(e.currentTarget.duration)} style={isVideoNote(file) ? {
               borderRadius: '50%', width: 'min(80vw, 48dvh, 360px)', aspectRatio: '1', objectFit: 'cover',
             } : undefined} />
           ) : mime === 'image/gif' ? (
@@ -289,6 +303,8 @@ export function MediaStudio({
             <Icon name="document" size={54} />
           )}
         </div>
+        {progress !== null && exporting.current && <button type="button" className="btn btn-text"
+          onClick={() => exporting.current?.abort()}>Cancel export</button>}
         <fieldset
           disabled={progress !== null}
           onPointerDownCapture={(e) => {
@@ -299,6 +315,8 @@ export function MediaStudio({
           onLostPointerCapture={finishSlide}
           onBlurCapture={finishSlide}
         >
+          {video && player.current && Number.isFinite(duration) && duration > 1 &&
+            <VideoTrim player={player.current} duration={duration} trim={trim} change={setTrim} />}
           {image && (
             <>
               <div className="studio-tools">
