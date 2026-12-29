@@ -1,3 +1,6 @@
+import { observeWindowSize } from "../web-a/util/windowSize";
+const stopObserving = observeWindowSize();
+if (import.meta.hot) import.meta.hot.dispose(stopObserving);
 import {restoreAppearance} from './lib/theme';
 import { createRoot } from 'react-dom/client';
 import App from './App';

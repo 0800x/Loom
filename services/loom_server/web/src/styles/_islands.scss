@@ -66,7 +66,7 @@
     min-height: 0;
     width: var(--loom-rail, var(--rail));
     margin: 16px 0 16px 16px;
-    height: calc(100dvh - 32px);
+    height: calc(calc(var(--vh, 1dvh) * 100) - 32px);
   }
   #Main #RightColumn {
     width: var(--right);
@@ -307,7 +307,7 @@
   .menu-popover.message-context-menu {
     min-width: 178px;
     padding: 5px;
-    max-height: calc(100dvh - 72px);
+    max-height: calc(calc(var(--vh, 1dvh) * 100) - 72px);
   }
   .message-context-menu .reaction-quick-bar {
     position: absolute;
@@ -378,7 +378,7 @@
     #Main #LeftColumn {
       width: min(440px, 100% - 20px);
       margin: 10px;
-      height: calc(100dvh - 20px);
+      height: calc(calc(var(--vh, 1dvh) * 100) - 20px);
     }
     #Main.chat-open #LeftColumn {
       transform: translateX(calc(-100% - 24px));
@@ -390,7 +390,7 @@
     #Main #RightColumn {
       margin: 8px;
       width: min(440px, 100% - 16px);
-      height: calc(100dvh - 16px);
+      height: calc(calc(var(--vh, 1dvh) * 100) - 16px);
     }
   }
   @media (max-width: 600px) {
@@ -398,7 +398,7 @@
       width: calc(100% - 16px);
       margin: 8px;
       max-width: none;
-      height: calc(100dvh - 16px);
+      height: calc(calc(var(--vh, 1dvh) * 100) - 16px);
     }
     #Main .middle-header {
       margin-top: 8px;

@@ -1,3 +1,4 @@
+import useHistoryBack from "../../../web-a/hooks/useHistoryBack";
 import { ChatThemesPicker } from '../../../web-a/components/left/settings/ChatThemesPicker';
 import styles from '../../../web-a/components/left/settings/SettingsMain.module.scss';
 import { GroupSettings } from '../messenger/GroupSettings';
@@ -73,6 +74,8 @@ export function SettingsModal({
   const [tab, setTab] = useState<
     'home' | 'profile' | 'appearance' | 'devices' | 'data' | 'storage' | 'groups'
   >('home');
+  useHistoryBack({ isActive: tab !== 'home', onBack: () => setTab('home') });
+  useHistoryBack({ isActive: tab === 'groups' && !!selected, onBack: () => select('') });
   const [displayName, setDisplayName] = useState(
     session.selfProfile?.displayName ?? session.vault?.username ?? '',
   );

@@ -1,3 +1,4 @@
+import useHistoryBack from "../../../web-a/hooks/useHistoryBack";
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Icon } from './Icon';
 
@@ -5,6 +6,7 @@ export function Modal({ title, subtitle, children, onClose, width = '30rem', foo
   title: string; subtitle?: string; children: ReactNode; onClose: () => void; width?: string; footer?: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  useHistoryBack({ isActive: true, onBack: onClose });
   const close=useRef(onClose);close.current=onClose;
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;

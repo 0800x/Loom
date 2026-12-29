@@ -3,7 +3,7 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   width: 100%;
-  height: 100dvh;
+  height: calc(var(--vh, 1dvh) * 100);
   overflow: hidden;
   isolation: isolate;
   background: var(--color-background);

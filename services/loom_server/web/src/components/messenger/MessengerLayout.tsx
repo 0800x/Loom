@@ -1,3 +1,4 @@
+import useHistoryBack from "../../../web-a/hooks/useHistoryBack";
 import { registerSlot } from '../../lib/loom/accounts';
 import { Accounts } from './Accounts';
 import { WebA } from './WebA';
@@ -40,6 +41,9 @@ export function MessengerLayout({ session }: { session: LoomSession }) {
   const draftsRef = useRef(new Map<string, string>());
 
   const activeId = session.activeConversationId;
+  useHistoryBack({ isActive: !!activeId, onBack: () => void session.selectConversation(null) });
+  useHistoryBack({ isActive: rightOpen, onBack: () => setRightOpen(false) });
+  useHistoryBack({ isActive: menuOpen, shouldBeReplaced: true, onBack: () => setMenuOpen(false) });
   const activeConv = session.conversations.find((c) => c.id === activeId);
   const all = session.chatList(search, 'all');
   const buckets = {
@@ -216,6 +220,7 @@ export function MessengerLayout({ session }: { session: LoomSession }) {
             <div className="search-input">
               <input
                 placeholder="Search"
+                dir="auto" enterKeyHint="search" autoComplete="off"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 aria-label="Search chats and messages"
