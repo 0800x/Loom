@@ -8,8 +8,12 @@ The older CLI has no update command. The publisher channel selects dedicated Nod
 
 For a healthy Docker Node in the default path, back up data and configuration, close Manager and expect a brief restart.
 
+**Keep the Node running.** Back up configuration and data first. If stopped, run `loom start` and confirm health with `sudo loom doctor`. For a busy lock, inspect `sudo lslocks | grep loom`. Wait for the updater to exit. Never remove the lock or start a concurrent install.
+
+The rollback path prints before download. Older scripts download silently. Check the size of `upgrade.zip` in that directory. The command below shows progress and times out stalled transfers. Retry after the previous process exits.
+
 ```bash
-sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/v0.8.3/easy.sh -o "$f"; echo "24f047de899a32a476197e3757b47399feb32ff91ce5c2f6b854d7af2fbd07e2  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
+sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --connect-timeout 20 --max-time 90 --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/d1c1b0804e5b8dd4255324668fdf76f05d1c5ff5/easy.sh -o "$f"; echo "17442e3d9de286cd6e51883bc58244ef21ee6f3bd78a983e90310681bf7ba95f  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
 ```
 
 ## One-time setup for an existing Linux installation

@@ -3,7 +3,7 @@
 
 # لوم
 
-**پیام‌رسان اندروید و دسکتاپ با امکان راه‌اندازی سرور شخصی**
+**پیام‌رسان وب، اندروید و دسکتاپ روی سرور خودتان**
 
 [![0.8.3 Beta](https://img.shields.io/badge/0.8.3-beta-087F74)](https://github.com/0800x/Loom/releases/tag/v0.8.3)
 [![Checks](https://img.shields.io/github/actions/workflow/status/0800x/Loom/checks.yml?branch=main&label=checks)](https://github.com/0800x/Loom/actions/workflows/checks.yml)
@@ -23,16 +23,20 @@
 **ارتقای سرور فعلی** · [به‌روزرسانی و بازگشت به نسخهٔ قبلی در لینوکس](release/node-upgrade.fa.md)
 
 <p align="center">
-  <a href="docs/screenshots/0.6.14/music-header.png"><img src="docs/screenshots/0.6.14/music-header.png" width="32%" alt="Music in Chats" /></a>
-  <a href="docs/screenshots/0.6.14/dark-conversation.png"><img src="docs/screenshots/0.6.14/dark-conversation.png" width="32%" alt="Conversation" /></a>
-  <a href="docs/screenshots/0.6.14/contacts.png"><img src="docs/screenshots/0.6.14/contacts.png" width="32%" alt="Search contacts" /></a>
-  <br/>
-  <a href="docs/screenshots/0.6.14/live-location.png"><img src="docs/screenshots/0.6.14/live-location.png" width="32%" alt="Live duration selector" /></a>
-  <a href="docs/screenshots/0.6.14/gallery.png"><img src="docs/screenshots/0.6.14/gallery.png" width="32%" alt="Gallery picker" /></a>
-  <a href="docs/screenshots/0.6.14/oled-settings.png"><img src="docs/screenshots/0.6.14/oled-settings.png" width="32%" alt="OLED settings" /></a>
+  <img src="docs/screenshots/web-a/loom-desktop.jpg" width="72%" alt="گفتگو در نسخهٔ وب با پوستهٔ تیره" />
+  <img src="docs/screenshots/web-a/loom-mobile.jpg" width="20%" alt="نمای روشن در عرض موبایل" />
 </p>
 
-پیش‌نمایش‌های فلاتر با حساب‌های ساختگی و نقشهٔ نمونه.
+## لوم در یک نگاه
+
+| قابلیت | وضعیت بتای ۰.۸.۳ |
+| --- | --- |
+| گفتگو | پیام مستقیم رمزگذاری‌شده، گروه‌های MLS و صف ارسال هنگام قطعی |
+| رسانه | ضبط صدا و ویدیو، ویرایش عکس و برش محلی ویدیو در مرورگرهای سازگار |
+| اتصال | در شبکهٔ محلی دسترسی به نود کافی است. مرورگر اتصال رادیویی DTN ندارد. |
+| تماس | سیگنالینگ آزمایش شده است. انتقال صدا و تصویر بین دستگاه‌های واقعی هنوز نیاز به بررسی دارد. |
+
+[وضعیت پیاده‌سازی و آزمون‌ها](IMPLEMENTATION_STATUS.md) · [مجوزها و منابع Web A](services/loom_server/web/UPSTREAM-NOTICE.md)
 
 وقتی ارتباط قطع می‌شود، پیام در صف گوشی می‌ماند. اگر سرور در دسترس باشد، می‌تواند پیام را تا زمان اتصال مخاطب نگه دارد. علامت ساعت یعنی پیام هنوز منتظر ارسال است. برای اطمینان از تحویل، رسید مقصد را بررسی کنید.
 
@@ -72,6 +76,38 @@
 ۲. اطلاعات بازیابی را در جای امنی نگه دارید. مخاطب را با کد QR یا نشانی کامل اضافه کنید.
 
 ۳. یک پیام کوتاه بفرستید و دریافتش را روی دستگاه مقصد بررسی کنید.
+
+## گالری وب و نصب PWA
+
+<img align="right" width="168" src="docs/screenshots/web-a/navigation.gif" alt="حرکت بین گفتگوها و تغییر پوسته" />
+
+<p align="center">
+  <img src="docs/screenshots/web-a/group.jpg" width="48%" alt="Group chat" />
+  <img src="docs/screenshots/web-a/player.jpg" width="48%" alt="Music player" />
+</p>
+
+در مدیر نود از بخش **Services → Web client** وب را فعال کنید. در مرورگر به مسیر `/web/` روی آدرس HTTPS همان نود بروید. گواهی و هویت سرور را با مدیر بررسی کنید. در مرورگرهای سازگار از گزینهٔ نصب یا افزودن به صفحهٔ اصلی استفاده کنید.
+
+دکمهٔ بازگشت ابتدا ابزار ویرایش و سپس پیش‌نمایش را می‌بندد. اعلان عمومی پیام فقط هنگام باز بودن صفحه کار می‌کند. بستهٔ تبدیل گفتار به متن فارسی و انگلیسی اختیاری است.
+
+<br clear="right" />
+
+<details>
+<summary>گالری اندروید از نسخهٔ ۰.۶.۱۴</summary>
+
+e.fa.md)
+
+<p align="center">
+  <a href="docs/screenshots/0.6.14/music-header.png"><img src="docs/screenshots/0.6.14/music-header.png" width="32%" alt="Music in Chats" /></a>
+  <a href="docs/screenshots/0.6.14/dark-conversation.png"><img src="docs/screenshots/0.6.14/dark-conversation.png" width="32%" alt="Conversation" /></a>
+  <a href="docs/screenshots/0.6.14/contacts.png"><img src="docs/screenshots/0.6.14/contacts.png" width="32%" alt="Search contacts" /></a>
+  <br/>
+  <a href="docs/screenshots/0.6.14/live-location.png"><img src="docs/screenshots/0.6.14/live-location.png" width="32%" alt="Live duration selector" /></a>
+  <a href="docs/screenshots/0.6.14/gallery.png"><img src="docs/screenshots/0.6.14/gallery.png" width="32%" alt="Gallery picker" /></a>
+  <a href="docs/screenshots/0.6.14/oled-settings.png"><img src="docs/screenshots/0.6.14/oled-settings.png" width="32%" alt="OLED settings" /></a>
+</p>
+
+پیش‌نمایش‌های فلاتر با حساب‌های ساختگی و نقشه</details>
 
 ## در این نسخه امتحان کنید
 
@@ -116,7 +152,7 @@
 **لینوکس x64 و ARM64** · با کاربر عادی روی توزیع جدید مبتنی بر glibc با Bash و curl و tar و coreutils اجرا کنید.
 
 ```bash
-bash -c 'set -e; f=$(mktemp); curl -fsSL --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/v0.8.3/easy.sh -o "$f"; echo "24f047de899a32a476197e3757b47399feb32ff91ce5c2f6b854d7af2fbd07e2  $f" | sha256sum -c -; bash "$f" easy; rm -f "$f"' && "$HOME/.local/bin/loom-easy"
+bash -c 'set -e; f=$(mktemp); curl -fsSL --connect-timeout 20 --max-time 90 --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/d1c1b0804e5b8dd4255324668fdf76f05d1c5ff5/easy.sh -o "$f"; echo "17442e3d9de286cd6e51883bc58244ef21ee6f3bd78a983e90310681bf7ba95f  $f" | sha256sum -c -; bash "$f" easy; rm -f "$f"' && "$HOME/.local/bin/loom-easy"
 ```
 
 برای نصب آفلاین، آرشیو لینوکس را از قبل بررسی و در پوشه‌ای خصوصی و خالی استخراج کنید و داخل آن `./node --experimental-strip-types easy.mjs` را اجرا کنید.
@@ -146,8 +182,12 @@ bash -c 'set -e; f=$(mktemp); curl -fsSL --retry 3 --proto "=https" --proto-redi
 
 برای ارتقای خودکار با یک دستور، با یا بدون فعال بودن کانال بتا، در نصب سالم Docker Compose v2 در /opt/loom-node ابتدا از داده و تنظیمات بکاپ بگیرید و مدیر را ببندید. ابزارهای curl، unzip یا Python 3، flock و sha256sum لازم‌اند. سرویس لحظه‌ای ری‌استارت می‌شود. پوشهٔ چاپ‌شده را برای [بازگشت](release/node-upgrade.fa.md) نگه دارید.
 
+**نود را روشن نگه دارید.** قبل از ارتقا از داده‌ها و تنظیمات پشتیبان بگیرید. اگر نود را متوقف کرده‌اید، `loom start` را اجرا کنید و با `sudo loom doctor` سلامت آن را بررسی کنید. برای بررسی قفل از `sudo lslocks | grep loom` استفاده کنید. قفل را حذف نکنید و هم‌زمان دو آپدیت اجرا نکنید.
+
+مسیر `Keep for rollback` پیش از دانلود چاپ می‌شود. در اسکریپت قدیمی حجم `upgrade.zip` را در همان پوشه بررسی کنید. نسخهٔ زیر پیشرفت دانلود را نشان می‌دهد. در صورت قطع دانلود، بعد از خروج آپدیتر دوباره اجرا کنید.
+
 ```bash
-sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/v0.8.3/easy.sh -o "$f"; echo "24f047de899a32a476197e3757b47399feb32ff91ce5c2f6b854d7af2fbd07e2  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
+sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --connect-timeout 20 --max-time 90 --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/d1c1b0804e5b8dd4255324668fdf76f05d1c5ff5/easy.sh -o "$f"; echo "17442e3d9de286cd6e51883bc58244ef21ee6f3bd78a983e90310681bf7ba95f  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
 ```
 
 برای فعال کردن دریافت بتاهای بعدی با دستور آپدیت، فقط اگر سیاست فعلی publisher است و Python 3 و CLI استاندارد دارید، قبل از اجرا `upgrade;` را به `upgrade-track;` تغییر دهید. برای تأیید دستی از [راهنمای مرحله‌ای](release/node-upgrade.fa.md) استفاده کنید.
@@ -163,3 +203,10 @@ sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --retry 3 --proto "=https" --proto
 در ویندوز نصب‌کننده را اجرا کنید. در لینوکس با glibc جدید، فایل ZIP را استخراج کنید و با کاربر عادی `bash setup.sh` را اجرا کنید. ترمینال باید باز بماند. این نود با SQLite و بدون دانلود یا داکر اجرا می‌شود. LiveKit داخل بسته نیست و برای ارتقای نصب داکر باید از راهنمای ارتقا استفاده کنید.
 
 در اجرای اول IP شبکهٔ داخلی را انتخاب کنید. برای افزودن نام، مثلاً `192.168.1.20 loom.home.arpa` را وارد کنید و DNS محلی را به همان IP وصل کنید. سرور گواهی یک‌ساله می‌سازد. فقط `Loom-public.pem` را از Share با فلش مطمئن منتقل کنید. هرگز `private.pem` را نفرستید. در لوم گزینهٔ **Import local HTTPS certificate** را بزنید و پیش از تأیید، کل اثر انگشت SHA-256 را با کنسول سرور تطبیق دهید. آدرس HTTPS و پورت باید با آدرس ثبت‌شده یکی باشد. پورت پیش‌فرض ۷۴۸۳ است.
+
+
+## مشارکت و مجوز
+
+در [گزارش خطا](https://github.com/0800x/Loom/issues) نسخهٔ برنامه و نود، سیستم‌عامل، نوع اتصال و مراحل بازتولید را بنویسید. کلیدها، عبارت بازیابی و متن خصوصی را حذف کنید.
+
+[مجوز GPL-3.0-only](LICENSE) · [پدیدآورندگان](COPYRIGHT) · [منابع و تغییرات Web A](services/loom_server/web/UPSTREAM-NOTICE.md)

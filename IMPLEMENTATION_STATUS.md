@@ -35,7 +35,7 @@ Exact source revisions, paths and licensing are in [UPSTREAM-NOTICE.md](services
 | 12 Delivery | Partially Implemented | session.ts and Groups.tsx. Ordered in-memory previews, encrypted queue handoff, receipt races, pagination, reconnect, typing suppression and draft preservation. No new browser DTN radio support. Native typing, long outage, federation, Nearby, SQLCipher upgrade, real calls and manager compatibility still need validation. |
 | 13 Performance and consistency | Partially Implemented | RAF viewport updates, bounded six-file/24 MiB cache per vault, worker lifetime and capture cleanup. Main JS about 184 kB gzip. Profile long lists, CPU, low-memory devices, image decoding, motion, typography, empty states and theme coverage. |
 | 14 Validation | Partially Implemented | See below. No visual parity, full native or device sign-off. |
-| 15 Build and publication | Implemented | Build 74 passed the checks below. See [publication status](https://github.com/0800x/Loom/actions/workflows/preview.yml) and [v0.8.3 downloads](https://github.com/0800x/Loom/releases/tag/v0.8.3). |
+| 15 Build and publication | Verified | Build 74 passed the checks below. See [publication status](https://github.com/0800x/Loom/actions/workflows/preview.yml) and [v0.8.3 downloads](https://github.com/0800x/Loom/releases/tag/v0.8.3). |
 | 16 Security phase | Pending | 0.8.5 retains protocol migration, FS/PCS, transparency, memory, app lock, SQLCipher, secure storage, auth/server/supply-chain redesign, call encryption and independent relay. No new confirmed critical finding. No security audit performed. |
 | 17 Acceptance | Partially Implemented | This is an integration checkpoint. Full parity, stability, regression freedom and migration safety are unverified. |
 
@@ -75,3 +75,9 @@ All three workflows used the same revision on main.
 - Verified · [Repository checks](https://github.com/0800x/Loom/actions/runs/52588784044)
 - Verified · [Signed Android](https://github.com/0800x/Loom/actions/runs/52588784013)
 - Verified · [Desktop and Node packages](https://github.com/0800x/Loom/actions/runs/52588784148)
+
+## Post-release maintenance on main
+
+- Verified · [v0.8.3](https://github.com/0800x/Loom/releases/tag/v0.8.3) published with 39 assets. [Publication checks](https://github.com/0800x/Loom/actions/runs/52596278098) passed. Both READMEs now show Web desktop and phone layouts, the player, group history and navigation.
+- Implemented · [Installer update](https://github.com/0800x/Loom/commit/d1c1b0804e5b8dd4255324668fdf76f05d1c5ff5) checks Docker health before downloading, reports progress and limits stalled transfers. The Python preview updater streams to disk. Existing installations retain their installed updater until replaced. The original tag is unchanged.
+- Verified · Local simulated stopped and healthy Node checks, curl timeout propagation and archive digest acceptance and rejection. A live Docker upgrade remains untested.

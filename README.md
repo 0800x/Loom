@@ -38,6 +38,17 @@ Two phones on the same Wi-Fi can exchange messages through a laptop running Loom
 
 **Updating an existing client?** Install over the existing copy and keep its data. Your recovery words restore your identity. They cannot reconstruct missing message history or lost group state.
 
+## What works in this beta
+
+| Area | Available today | Limits |
+| --- | --- | --- |
+| Messaging | Encrypted direct messages, MLS groups and queued delivery | A device receipt confirms delivery. Node acceptance alone does not. |
+| Media | Voice and video recording, photo editing and local video trimming | Codec support varies by browser. |
+| Connectivity | A reachable Home Node works on a LAN without internet | No browser DTN radio transport or closed-app push. |
+| Calls | Automated signaling tests passed | Live audio and video between physical devices still need verification. |
+
+[Implementation and test report](IMPLEMENTATION_STATUS.md) · [Upgrade an existing Node](#upgrade) · [Browser installation](#loom-web)
+
 ## First conversation
 
 1. Ask the operator for the node address or QR code. Check the fingerprint with them through another trusted channel.
@@ -76,7 +87,10 @@ Open **Try Loom in your browser** on a trusted node, or visit `https://your-node
 | Calls | Start voice or video from a chat header. On a node with group media enabled, open Group call to start or join a room. Participants enter muted with video off. |
 | Local settings | Settings → Appearance for chat colors, wallpaper and motion. Security & data for the browser passcode. Data and storage for the queue and history resync. |
 
-![Group history and invite controls on a local Loom Node](docs/screenshots/web-a/group.jpg)
+<p align="center">
+  <img src="docs/screenshots/web-a/group.jpg" width="48%" alt="Group chat" />
+  <img src="docs/screenshots/web-a/player.jpg" width="48%" alt="Music player" />
+</p>
 
 The browser client adapts components from [Telegram Web A](services/loom_server/web/UPSTREAM-NOTICE.md). Accounts, message formats, group membership and calls use Loom services. It cannot sign in to Telegram.
 
@@ -87,6 +101,18 @@ The browser client adapts components from [Telegram Web A](services/loom_server/
 | Standalone Windows or Linux | You want a small LAN server with SQLite and file storage. No Docker or internet downloads during offline setup. | [English](docs/node-setup.md) · [فارسی](docs/node-setup.fa.md) |
 | Full Linux deployment | You need the group media service, PostgreSQL and object storage. | [Deployment](services/loom_server/deploy/README.md) · [Call configuration](docs/group-calls.md) |
 | Existing Linux server | You need to upgrade without replacing the node identity. | [Backup and rollback](release/node-upgrade.md) · [Manager](docs/node-manager.md) |
+
+<a id="upgrade"></a>
+
+### Upgrade a healthy Linux Docker Node in /opt/loom-node
+
+**Keep the Node running.** Back up configuration and data first. If stopped, run `loom start` and confirm health with `sudo loom doctor`. For a busy lock, inspect `sudo lslocks | grep loom`. Wait for the updater to exit. Never remove the lock or start a concurrent install.
+
+The rollback path prints before download. Older scripts download silently. Check the size of `upgrade.zip` in that directory. The command below shows progress and times out stalled transfers. Retry after the previous process exits.
+
+```bash
+sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --connect-timeout 20 --max-time 90 --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/d1c1b0804e5b8dd4255324668fdf76f05d1c5ff5/easy.sh -o "$f"; echo "17442e3d9de286cd6e51883bc58244ef21ee6f3bd78a983e90310681bf7ba95f  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
+```
 
 ### Offline installation
 

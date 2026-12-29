@@ -6,8 +6,12 @@
 
 برای نود سالم Docker در مسیر استاندارد، پس از پشتیبان‌گیری و بستن مدیر اجرا کنید. سرویس برای مدت کوتاهی ری‌استارت می‌شود.
 
+**نود را روشن نگه دارید.** قبل از ارتقا از داده‌ها و تنظیمات پشتیبان بگیرید. اگر نود را متوقف کرده‌اید، `loom start` را اجرا کنید و با `sudo loom doctor` سلامت آن را بررسی کنید. برای بررسی قفل از `sudo lslocks | grep loom` استفاده کنید. قفل را حذف نکنید و هم‌زمان دو آپدیت اجرا نکنید.
+
+مسیر `Keep for rollback` پیش از دانلود چاپ می‌شود. در اسکریپت قدیمی حجم `upgrade.zip` را در همان پوشه بررسی کنید. نسخهٔ زیر پیشرفت دانلود را نشان می‌دهد. در صورت قطع دانلود، بعد از خروج آپدیتر دوباره اجرا کنید.
+
 ```bash
-sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/v0.8.3/easy.sh -o "$f"; echo "24f047de899a32a476197e3757b47399feb32ff91ce5c2f6b854d7af2fbd07e2  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
+sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --connect-timeout 20 --max-time 90 --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/d1c1b0804e5b8dd4255324668fdf76f05d1c5ff5/easy.sh -o "$f"; echo "17442e3d9de286cd6e51883bc58244ef21ee6f3bd78a983e90310681bf7ba95f  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
 ```
 
 ## قبل از شروع
