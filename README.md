@@ -5,7 +5,7 @@
 
 **A messenger you can run on your own network.**
 
-[![0.8.1 Beta](https://img.shields.io/badge/0.8.1-beta-087F74)](https://github.com/0800x/Loom/releases/tag/preview-0.8.1-620e4a6741db)
+[![0.8.2 Beta](https://img.shields.io/badge/0.8.2-beta-087F74)](https://github.com/0800x/Loom/releases/tag/v0.8.2)
 [![Checks](https://img.shields.io/github/actions/workflow/status/0800x/Loom/checks.yml?branch=main&label=checks)](https://github.com/0800x/Loom/actions/workflows/checks.yml)
 [![Downloads](https://img.shields.io/github/downloads/0800x/Loom/total?color=087F74&label=downloads)](https://github.com/0800x/Loom/releases)
 [![Stars](https://img.shields.io/github/stars/0800x/Loom?color=4462AA)](https://github.com/0800x/Loom/stargazers)
@@ -16,22 +16,25 @@
 
 Two phones on the same Wi-Fi can exchange messages through a laptop running Loom, even if the router has lost its internet connection. Give the laptop a stable local address and keep it awake. To reach someone outside that network, you need a route to their node.
 
-![Loom Web showing an encrypted chat, pinned message and music player](docs/screenshots/web-a/player.jpg)
+<p align="center">
+  <img src="docs/screenshots/web-a/loom-desktop.jpg" width="72%" alt="Conversation in Loom Web with the dark theme" />
+  <img src="docs/screenshots/web-a/loom-mobile.jpg" width="20%" alt="The same conversation at phone width in light mode" />
+</p>
 
 <sub>Loom Web on main · Two test accounts exchanging encrypted messages through a local Home Node. The downloads below are from the last packaged beta.</sub>
 
 <a id="download"></a>
 
-## Download · 0.8.1 Beta · Build 72
+## Download · 0.8.2 Beta · Build 73
 
 | Device | Package | Signing |
 | --- | --- | --- |
-| Android | [ARM64](https://github.com/0800x/Loom/releases/download/preview-0.8.1-620e4a6741db/Loom-0.8.1-arm64-v8a.apk) · [ARMv7](https://github.com/0800x/Loom/releases/download/preview-0.8.1-620e4a6741db/Loom-0.8.1-armeabi-v7a.apk) · [x86_64](https://github.com/0800x/Loom/releases/download/preview-0.8.1-620e4a6741db/Loom-0.8.1-x86_64.apk) | Release signed |
-| Windows | [x64 · EXE](https://github.com/0800x/Loom/releases/download/preview-0.8.1-620e4a6741db/Loom-0.8.1-windows-x64-installer.exe) · [Portable ZIP](https://github.com/0800x/Loom/releases/download/preview-0.8.1-620e4a6741db/Loom-0.8.1-windows-x64-portable.zip) | Unsigned |
-| macOS | [Apple Silicon](https://github.com/0800x/Loom/releases/download/preview-0.8.1-620e4a6741db/Loom-0.8.1-macos-arm64-adhoc.dmg) · [Intel](https://github.com/0800x/Loom/releases/download/preview-0.8.1-620e4a6741db/Loom-0.8.1-macos-x64-adhoc.dmg) | Ad hoc, unnotarized |
-| Linux | [x64 · tar.gz](https://github.com/0800x/Loom/releases/download/preview-0.8.1-620e4a6741db/Loom-0.8.1-linux-x64.tar.gz) | Unsigned |
+| Android | [ARM64](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-arm64-v8a.apk) · [ARMv7](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-armeabi-v7a.apk) · [x86_64](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-x86_64.apk) | Release signed |
+| Windows | [x64 · EXE](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-windows-x64-installer.exe) · [Portable ZIP](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-windows-x64-portable.zip) | Unsigned |
+| macOS | [Apple Silicon](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-macos-arm64-adhoc.dmg) · [Intel](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-macos-x64-adhoc.dmg) | Ad hoc, unnotarized |
+| Linux | [x64 · tar.gz](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-linux-x64.tar.gz) | Unsigned |
 
-[Other architectures, portable clients and SHA256SUMS](https://github.com/0800x/Loom/releases/tag/preview-0.8.1-620e4a6741db)
+[Other architectures, portable clients and SHA256SUMS](https://github.com/0800x/Loom/releases/tag/v0.8.2)
 
 **Updating an existing client?** Install over the existing copy and keep its data. Your recovery words restore your identity. They cannot reconstruct missing message history or lost group state.
 
@@ -50,6 +53,18 @@ Two phones on the same Wi-Fi can exchange messages through a laptop running Loom
 <sub>Flutter interface from the 0.6.14 gallery, with fictional accounts.</sub>
 
 ## Loom Web
+
+<img src="docs/screenshots/web-a/navigation.gif" align="right" width="178" alt="Opening a conversation, going back and changing the theme" />
+
+**From the current source** · [Implementation status](IMPLEMENTATION_STATUS.md) · [Upstream sources](services/loom_server/web/UPSTREAM-NOTICE.md)
+
+Open a chat and use Back to return to the list. Use the same gesture to leave a settings page. In the search field, press ↓ to move focus to the first result.
+
+Select the microphone or camera to start recording. Drag left to cancel or up to lock. Review the clip before sending. Playback controls depend on browser support.
+
+Under **Settings → Security & data**, you can install the app when the browser offers it, enable generic message alerts while the page is running, or select a local voice for reading messages. Alerts contain no sender or message text. Closed-app push is unavailable.
+
+<br clear="right" />
 
 Open **Try Loom in your browser** on a trusted node, or visit `https://your-node/web/`. The operator must enable browser access. Use the browser’s install option to keep the PWA on your home screen. The server supplies the code that handles your keys, so choose the operator carefully.
 
@@ -75,7 +90,7 @@ The browser client adapts components from [Telegram Web A](services/loom_server/
 
 ### Offline installation
 
-[Windows x64](https://github.com/0800x/Loom/releases/download/preview-0.8.1-620e4a6741db/Loom-0.8.1-node-windows-x64-setup.exe) · [Linux amd64](https://github.com/0800x/Loom/releases/download/preview-0.8.1-620e4a6741db/Loom-0.8.1-node-linux-amd64-offline.zip) · [Linux arm64](https://github.com/0800x/Loom/releases/download/preview-0.8.1-620e4a6741db/Loom-0.8.1-node-linux-arm64-offline.zip)
+[Windows x64](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-node-windows-x64-setup.exe) · [Linux amd64](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-node-linux-amd64-offline.zip) · [Linux arm64](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-node-linux-arm64-offline.zip)
 
 Check the archive against the release `SHA256SUMS` before moving it onto the private network. On Windows run the installer. On Linux extract the ZIP into a private directory on a recent glibc system and run this as your regular user.
 
@@ -103,6 +118,10 @@ Android Nearby can forward messages opportunistically between compatible devices
 **Beta limitations.** Loom has no independent security audit. Operators can observe timing and routing metadata. The current direct-message protocol lacks forward secrecy and post-compromise security. MLS groups require a shared node, and recovery words cannot recover lost group state. Group calls require the optional media service. Use non-critical conversations for testing.
 
 [Threat model](docs/threat-model.md) · [Operator guide](docs/security-and-operations.md) · [MLS groups](docs/groups-mls-v1.md) · [Calling](docs/calling.md)
+
+### How messages move
+
+The browser encrypts direct messages before they enter the persistent outbox. The UI can display a temporary in-memory preview while encryption finishes. The node routes envelopes and encrypted attachments. Browser groups use the local OpenMLS WebAssembly module. Browser delivery needs a reachable node.
 
 ## Build from source
 
@@ -138,12 +157,12 @@ See the [web development guide](services/loom_server/web/README.md) for running 
 | --- | --- |
 | [Web client](services/loom_server/web) | [Web A source and adaptations](services/loom_server/web/web-a) |
 | [Messenger](apps/loom) | [Android](https://github.com/0800x/Loom/actions/workflows/android.yml) · [Windows / macOS / Linux](https://github.com/0800x/Loom/actions/workflows/packages.yml) |
-| [Home Node](services/loom_server) · 0.10.25 | [Linux x64](https://github.com/0800x/Loom/releases/download/preview-0.8.1-620e4a6741db/Loom-0.8.1-node-linux-amd64-source-bundle.tar.gz) · [ARM64](https://github.com/0800x/Loom/releases/download/preview-0.8.1-620e4a6741db/Loom-0.8.1-node-linux-arm64-source-bundle.tar.gz) · [Windows](https://github.com/0800x/Loom/releases/download/preview-0.8.1-620e4a6741db/Loom-0.8.1-node-windows-amd64-source-bundle.zip) |
-| [Manager](tools/loom_node_manager) · 0.8.20 | [Linux x64](https://github.com/0800x/Loom/releases/download/preview-0.8.1-620e4a6741db/Loom-0.8.1-manager-linux-amd64) · [ARM64](https://github.com/0800x/Loom/releases/download/preview-0.8.1-620e4a6741db/Loom-0.8.1-manager-linux-arm64) · [Windows](https://github.com/0800x/Loom/releases/download/preview-0.8.1-620e4a6741db/Loom-0.8.1-manager-windows-amd64.exe) |
+| [Home Node](services/loom_server) · 0.10.26 | [Linux x64](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-node-linux-amd64-source-bundle.tar.gz) · [ARM64](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-node-linux-arm64-source-bundle.tar.gz) · [Windows](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-node-windows-amd64-source-bundle.zip) |
+| [Manager](tools/loom_node_manager) · 0.8.21 | [Linux x64](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-manager-linux-amd64) · [ARM64](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-manager-linux-arm64) · [Windows](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-0.8.2-manager-windows-amd64.exe) |
 | [Node UI](apps/loom_node_ui) | Flutter source |
 | [Shared packages](packages) | [CI](https://github.com/0800x/Loom/actions/workflows/checks.yml) · [Docs](docs/README.md) |
 
-**[Upgrade an existing Linux Node](release/node-upgrade.md)** · [amd64](https://github.com/0800x/Loom/releases/download/preview-0.8.1-620e4a6741db/Loom-Node-0.10.25-Manager-0.8.20-linux-amd64.zip) · [arm64](https://github.com/0800x/Loom/releases/download/preview-0.8.1-620e4a6741db/Loom-Node-0.10.25-Manager-0.8.20-linux-arm64.zip)
+**[Upgrade an existing Linux Node](release/node-upgrade.md)** · [amd64](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-Node-0.10.26-Manager-0.8.21-linux-amd64.zip) · [arm64](https://github.com/0800x/Loom/releases/download/v0.8.2/Loom-Node-0.10.26-Manager-0.8.21-linux-arm64.zip)
 
 </details>
 

@@ -86,3 +86,19 @@ modules. The theme tokens are from styles/themes.json. The message grouping,
 sender container, player and theme picker adapt Web A's layout and interactions
 to React and the Loom data model. GroupRoom uses Loom authorization and LiveKit.
 The theme presets are local. Neither Telegram RPC nor its account storage runs here.
+
+## Web 0.8.3 work on main
+
+The following changes use the existing GPL Web A licensing and attribution above.
+Paths on the left are relative to Ajaxy/telegram-tt, destinations are relative to this web package.
+
+| Source revision and path | Destination and adaptation |
+| --- | --- |
+| 205684bc643666f9b8897a705d88a4b00aa69532 · src/hooks/useHistoryBack.ts | web-a/hooks/useHistoryBack.ts · React layout effects and Loom navigation callbacks |
+| Same · src/util/windowSize.ts | web-a/util/windowSize.ts · viewport calculations with Android visual viewport and animation frame scheduling |
+| Same · src/components/ui/SearchInput.tsx and SearchInput.scss | web-a/components/ui/SearchInput.* · React input, Loom icons, composition guard and local results |
+| Same · src/components/auth/Auth.scss | web-a/components/auth/Auth.scss · form geometry only. Loom supplies its own logo and login flow |
+| 5ccf8da8192c3013ef64609d4624dc94b33a3c6a · src/components/middle/composer/{RoundVideoRecorder,VoiceRecordBar}.{tsx,module.scss} and src/util/dates/duration.ts | web-a/components/middle/composer/ · capture controls and duration formatting hosted by Recorder.tsx |
+| Same · src/util/{voiceRecording/liveWaveformRenderer,videoRecording/videoRecording}.ts | web-a/util/ · shared capture stream and camera constraints |
+| Same · src/components/middle/panes/PlayerSeekLine.{tsx,module.scss}, src/util/mediaSession.ts | web-a/ matching paths · player actions bound to Loom tracks |
+| Same · src/components/ui/mediaEditor/hooks/useEditHistory.ts | web-a/components/ui/mediaEditor/hooks/useEditHistory.ts · editor history only |
