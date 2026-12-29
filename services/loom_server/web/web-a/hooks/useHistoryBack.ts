@@ -104,6 +104,13 @@ function processStateOperations(stateOperations: HistoryOperationState[]) {
 }
 
 function deferHistoryOperation(historyOperation: HistoryOperation) {
+  // Commit an opened panel before it is clickable. A Back event can arrive
+  // before the next animation frame, especially just after rotation.
+  if (historyOperation.type !== 'go' && !deferredHistoryOperations.length) {
+    if (isAlteringHistory) deferredPopstateOperations.push(historyOperation);
+    else processStateOperations([historyOperation]);
+    return;
+  }
   if (!deferredHistoryOperations.length) {
     requestMeasure(applyDeferredHistoryOperations);
   }

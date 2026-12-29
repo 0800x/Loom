@@ -114,3 +114,11 @@ or 24 MiB are rejected. Device codecs vary. Close the chat to release the worker
 Switch Off to hide transcription or remove the shared pack for all browser accounts.
 The local read-aloud menu requires an installed browser voice marked local.
 Neither feature sends decrypted audio or text to a speech provider.
+
+## 0.8.4 development on main
+
+- Review voice and round video messages in the composer. Use the pencil for a caption, speed control, optional transcription or video trimming. The paper plane sends the recording. The trash button discards it.
+- Select several attachments to review the queue. Remove unwanted items before sending. The caption and edits apply to the first file. Each attachment is encrypted and delivered separately.
+- Open a photo and double-tap or pinch to zoom. Swipe horizontally at normal scale for neighboring photos and vertically to close.
+- Under **Settings → Security & data → Read aloud on this device**, select a local system voice or optional eSpeak NG. Choose Persian, English or script-based automatic selection. Use **Test voice**, then **Read aloud** in the message menu. The first eSpeak playback loads about 18 MB from this node. Use **Remove eSpeak NG voice pack** to clear its shared browser cache.
+- Speech output is off by default. TinyASR transcription is a separate optional pack. See [source and licensing](UPSTREAM-NOTICE.md).

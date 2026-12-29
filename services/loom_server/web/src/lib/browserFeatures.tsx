@@ -1,3 +1,4 @@
+import { readMessage, stopReading } from '../speech/Reader';
 import { useEffect, useRef, useState } from 'react';
 import { currentSlot } from './loom/accounts';
 
@@ -12,21 +13,6 @@ window.addEventListener('appinstalled', () => {
   window.dispatchEvent(new Event('loom-install'));
 });
 const key = (name: string) => 'loom.web.' + currentSlot() + '.' + name;
-export function localVoice() {
-  const name = localStorage.getItem(key('voice'));
-  return name && 'speechSynthesis' in window
-    ? speechSynthesis.getVoices().find(v => v.localService && v.voiceURI === name) : undefined;
-}
-export function readMessage(text: string) {
-  const voice = localVoice();
-  if (!voice) return;
-  const line = new SpeechSynthesisUtterance(text);
-  line.voice = voice;
-  line.lang = voice.lang;
-  speechSynthesis.cancel();
-  speechSynthesis.speak(line);
-}
-
 export function useUnreadAlerts(unread: number) {
   const previous = useRef(unread);
   useEffect(() => {
@@ -42,7 +28,7 @@ export function useUnreadAlerts(unread: number) {
       })).catch(() => {});
   }, [unread]);
   useEffect(() => () => {
-    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    stopReading();
     if ('clearAppBadge' in navigator) void navigator.clearAppBadge().catch(() => {});
   }, []);
 }
@@ -90,15 +76,27 @@ export function BrowserFeatures() {
     <label>Read aloud on this device
       <select value={voice} onChange={event => {
         const value = event.target.value;
-        speechSynthesis.cancel();
+        stopReading();
         select(value);
         localStorage.setItem(key('voice'), value);
       }}>
         <option value="">Off</option>
+        <option value="pack:auto">eSpeak NG · فارسی / English (auto)</option>
+        <option value="pack:fa">eSpeak NG · فارسی</option>
+        <option value="pack:en-us">eSpeak NG · English</option>
         {voices.map(v => <option key={v.voiceURI} value={v.voiceURI}>{v.name} ({v.lang})</option>)}
       </select>
     </label>
-    {!voices.length && <p>No local speech voices detected.</p>}
+    {voice.startsWith('pack:') && <p>eSpeak NG runs locally. First playback loads up to 18 MB from this node. Auto selects Persian for Arabic-script sentences and English otherwise.</p>}
+    {voice && <button className="menu-item" onClick={() => readMessage(voice === 'pack:en-us' ? 'Welcome to Loom.' : 'سلام، به لوم خوش آمدید. Welcome to Loom.')}>Test voice</button>}
+    {'caches' in window && <button className="menu-item" onClick={async () => {
+      stopReading();
+      try {
+        await caches.delete('loom-espeak-1.0.2');
+        if (voice.startsWith('pack:')) { select(''); localStorage.removeItem(key('voice')); }
+        report('Removed the shared eSpeak NG voice pack from this browser.');
+      } catch { report('Unable to remove the voice pack.'); }
+    }}>Remove eSpeak NG voice pack</button>}
     <p role="status">{status}</p>
   </section>;
 }

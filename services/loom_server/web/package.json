@@ -1,6 +1,6 @@
 {
   "name": "@loom/web-client",
-  "version": "0.8.3",
+  "version": "0.8.4",
   "private": true,
   "description": "Loom Web client (Telegram Web UI/UX port backed exclusively by Loom Node)",
   "type": "module",
@@ -21,6 +21,7 @@
     "@noble/curves": "1.8.1",
     "@noble/hashes": "1.7.1",
     "@scure/bip39": "1.5.4",
+    "espeak-ng": "1.0.2",
     "jsqr": "1.4.0",
     "livekit-client": "2.26.3",
     "mediabunny": "1.66.7",

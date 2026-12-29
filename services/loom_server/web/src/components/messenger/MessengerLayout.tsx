@@ -1,3 +1,4 @@
+import { ReadingControl } from '../../speech/Reader';
 import { SearchInput } from '../../../web-a/components/ui/SearchInput';
 import { useUnreadAlerts } from "../../lib/browserFeatures";
 import useHistoryBack from "../../../web-a/hooks/useHistoryBack";
@@ -81,6 +82,7 @@ export function MessengerLayout({ session }: { session: LoomSession }) {
 
   return (
     <Player session={session}>
+      <ReadingControl />
       <div
         id="Main"
         className={`messenger-root ${activeId ? 'chat-open' : ''} ${rightOpen && activeConv ? 'has-right-panel' : ''}`}

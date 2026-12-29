@@ -1,3 +1,5 @@
+import { PreviewPlayback } from './PreviewPlayback';
+import { AttachmentStrip } from '../../../web-a/components/middle/composer/AttachmentModalItem';
 import { VideoTrim, exportClip } from './VideoTrim';
 import type { MediaTrim } from '../../../web-a/components/ui/mediaEditor/video/TrimTimeline';
 import useHistoryBack from '../../../web-a/hooks/useHistoryBack';
@@ -12,7 +14,8 @@ import {
   type AdjustmentsProgram,
 } from '../../../web-a/components/ui/mediaEditor/render/adjustments/adjustmentsProgram';
 import type { Adjustments } from '../../../web-a/types/mediaEditor';
-import { mediaType, isVideoNote } from '../../lib/loom/media';
+import { RecordingReview } from './RecordingReview';
+import { mediaType, recordingDuration, isVideoNote } from '../../lib/loom/media';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../ui/Icon';
@@ -107,13 +110,14 @@ export function MediaStudio({
   file,
   close,
   send,
-  count = 1,
+  files, update: updateFiles,
 }: {
   file: File;
   close: () => void;
   send: (file: File, caption: string, progress: (value: number) => void) => Promise<void>;
-  count?: number;
+  files?: File[]; update?: (files: File[]) => void;
 }) {
+  const count = files?.length ?? 1;
   const [url, setUrl] = useState(''),
     [img, load] = useState<HTMLImageElement>(),
     [caption, write] = useState('');
@@ -176,6 +180,7 @@ export function MediaStudio({
   }
   async function submit() {
     if (progress !== null) return;
+    player.current?.pause();
     report(0);
     fail('');
     try {
@@ -199,9 +204,13 @@ export function MediaStudio({
       report(null);
     }
   }
+  if (recordingDuration(file) !== undefined || isVideoNote(file)) {
+    return <RecordingReview {...{ file, url, close, submit, progress, error, caption, write, trim }} change={setTrim} bind={el => {player.current = el;}} abort={() => exporting.current?.abort()} />;
+  }
+  const compact = !video && !mime.startsWith('image/');
   return createPortal(
     <div
-      className="studio-shade"
+      className={'studio-shade ' + (compact ? 'file-sheet' : 'visual-sheet')}
       onKeyDown={(e) => {
         if (progress !== null || e.nativeEvent.isComposing) return;
         if (e.key === 'Escape') {
@@ -227,6 +236,7 @@ export function MediaStudio({
         aria-modal="true"
         aria-label="Send media"
       >
+        {image && url && <div className="studio-backdrop" aria-hidden="true" style={{backgroundImage:'url("' + url + '")'}} />}
         <header>
           <button
             aria-label="Cancel attachment"
@@ -237,7 +247,7 @@ export function MediaStudio({
             <Icon name="close" />
           </button>
           <strong>
-            {count > 1 ? count + ' attachments' : image ? 'Send photo' : video ? 'Send video' : 'Send file'}
+            {count > 1 ? count + ' attachments' : image ? 'Send photo' : video ? 'Send video' : mime.startsWith('audio/') ? 'Send audio' : 'Send file'}
           </strong>
           {image && (
             <>
@@ -290,15 +300,10 @@ export function MediaStudio({
               }}
               onLostPointerCapture={() => (stroke.current = null)}
             />
-          ) : video ? (
-            <video ref={player} controls playsInline src={url}
-              onDurationChange={e => setDuration(e.currentTarget.duration)} style={isVideoNote(file) ? {
-              borderRadius: '50%', width: 'min(80vw, 48dvh, 360px)', aspectRatio: '1', objectFit: 'cover',
-            } : undefined} />
+          ) : video || mime.startsWith('audio/') ? (
+            <PreviewPlayback {...{url, video, player, setDuration}} />
           ) : mime === 'image/gif' ? (
             <img src={url} alt={file.name} />
-          ) : mediaType(file).startsWith('audio/') ? (
-            <audio controls src={url} />
           ) : (
             <Icon name="document" size={54} />
           )}
@@ -315,6 +320,7 @@ export function MediaStudio({
           onLostPointerCapture={finishSlide}
           onBlurCapture={finishSlide}
         >
+          {files && updateFiles && files.length > 1 && <AttachmentStrip files={files} update={updateFiles} />}
           {video && player.current && Number.isFinite(duration) && duration > 1 &&
             <VideoTrim player={player.current} duration={duration} trim={trim} change={setTrim} />}
           {image && (
@@ -391,14 +397,14 @@ export function MediaStudio({
               )}
             </>
           )}
-          <small>
-            {file.name} · {formatBytes(file.size)}
-          </small>
+          {(compact || count > 1) && <small>
+            {count > 1 ? 'Sent separately · Caption and edits apply to the first item' : file.name + ' · ' + formatBytes(file.size)}
+          </small>}
           {error && <p role="alert">{error}</p>}
           {progress !== null && <progress value={progress} max="1" />}
           <footer>
             <input
-              autoFocus={!image}
+              dir="auto"
               placeholder="Add a caption…"
               value={caption}
               maxLength={30000}
@@ -408,7 +414,7 @@ export function MediaStudio({
               }}
             />
             <button className="btn btn-primary" onClick={submit}>
-              {progress === null ? 'Send' : 'Sending…'}
+              {progress !== null ? 'Sending…' : count > 1 ? 'Send ' + count : 'Send'}
               <Icon name="send" size={18} />
             </button>
           </footer>

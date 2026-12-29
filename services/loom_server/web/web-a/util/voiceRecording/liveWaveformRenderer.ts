@@ -216,4 +216,5 @@ export default class LiveWaveformRenderer {
   }
 }
 
+export const profilePeaks = new WeakMap<MediaStream, number[]>();
 export const livePeaks = new WeakMap<MediaStream, (peak: number) => void>();

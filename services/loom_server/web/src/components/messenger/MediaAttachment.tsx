@@ -1,7 +1,8 @@
+import { MediaViewerSlides } from '../../../web-a/components/mediaViewer/MediaViewerSlides';
 import { Transcript } from '../../speech/LocalSpeech';
 import { isMusic, mediaKind, audioType, recording } from '../../lib/loom/media';
-import { AudioRow } from './Player';
-import { useEffect, useState } from 'react';
+import { AudioRow, GroupQueue } from './Player';
+import { useEffect, useState, useContext } from 'react';
 import type { LoomSession, VisibleMessage } from '../../lib/loom/session';
 import { decryptMediaBytes } from '../../lib/loom/crypto';
 import { formatBytes } from '../../lib/clipboard';
@@ -221,33 +222,7 @@ export function MediaAttachment({ message, session }: { message: VisibleMessage;
             )}
           </div>
         )}
-        {lightbox && url && (
-          <Modal
-            title={name}
-            subtitle={`Encrypted with Loom media envelope (${formatBytes(bytes)})`}
-            onClose={() => setLightbox(false)}
-            width="min(56rem, 94vw)"
-            footer={
-              <>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  disabled={downloading}
-                  onClick={() => void handleDownload()}
-                >
-                  <Icon name="download" size={17} /> Download original
-                </button>
-                <button type="button" className="btn btn-primary" onClick={() => setLightbox(false)}>
-                  Close
-                </button>
-              </>
-            }
-          >
-            <div className="lightbox-body">
-              <img src={url} alt={name} />
-            </div>
-          </Modal>
-        )}
+        {lightbox && url && <PhotoViewer message={message} session={session} close={() => setLightbox(false)} />}
       </div>
     );
   }
@@ -389,4 +364,41 @@ async function loadFile(session: LoomSession, id: string, media: Record<string, 
   const file = new File([data], name, { type: mimeFor(media, name) });
   return mediaKind(media) === 'video_note' || (mediaKind(media) === 'audio' && !isMusic(media))
     ? recording(file, Number(media.durationMs)) : file;
+}
+
+function PhotoViewer({message, session, close}: {message: VisibleMessage; session: LoomSession; close(): void}) {
+  const group = useContext(GroupQueue);
+  const gallery = (group.length ? group : session.visibleMessages(message.conversationId))
+    .filter(m => m.conversationId === message.conversationId && m.readable && m.content.attachment &&
+      mediaKind(m.content.attachment) === 'image' && attachmentIdFromMedia(m.content.attachment));
+  const [selected, select] = useState(message.clientId);
+  const index = gallery.findIndex(m => m.clientId === selected);
+  const active = gallery[index] || message;
+  const media = active.content.attachment!;
+  const id = attachmentIdFromMedia(media)!;
+  const name = safeFilename(media.name, 'photo-' + id.slice(4,10) + '.jpg');
+  const [photo, show] = useState<{id:string; src:string}>();
+  const [error, fail] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    fail(false);
+    getBlobUrl(id, media, session, name).then(src => { if (alive) show({id,src}); })
+      .catch(() => { if (alive) fail(true); });
+    return () => { alive = false; };
+  }, [id, session, name]);
+  const move = (step: number) => {
+    if (index >= 0 && gallery[index + step]) select(gallery[index + step].clientId);
+  };
+  return <Modal title={index >= 0 ? (index+1) + ' / ' + gallery.length : name}
+    subtitle={formatBytes(Number(media.bytes || 0))} onClose={close} width="min(64rem, 100vw)"
+    footer={<>
+      <button className="ui-icon-btn" disabled={index <= 0} onClick={() => move(-1)} aria-label="Previous photo">‹</button>
+      <button className="btn btn-secondary" onClick={() => void downloadMedia(id,media,session,name).catch(() => fail(true))}>
+        <Icon name="download" size={17} /> Download original
+      </button>
+      <button className="ui-icon-btn" disabled={index < 0 || index >= gallery.length-1} onClick={() => move(1)} aria-label="Next photo">›</button>
+    </>}>
+    {error ? <p role="alert">Photo unavailable</p> : photo?.id === id ?
+      <MediaViewerSlides key={id} src={photo.src} name={name} move={move} close={close} /> : <p>Decrypting…</p>}
+  </Modal>;
 }

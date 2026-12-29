@@ -69,7 +69,7 @@ export function SpeechSettings() {
   </section>;
 }
 
-export function Transcript({source}: {source: () => Promise<Blob>}) {
+export function Transcript({source, insert}: {source: () => Promise<Blob>; insert?: (text: string) => void}) {
   const [language, select] = useState(localStorage.getItem(key()));
   const [text, show] = useState('');
   const [decoding, setDecoding] = useState(false);
@@ -109,5 +109,6 @@ export function Transcript({source}: {source: () => Promise<Blob>}) {
       {task.busy ? 'Cancel' : text ? 'Hide transcript' : 'Transcribe'}
     </button>
     <div role="status" dir="auto">{task.status || text}</div>
+    {text && insert && text !== 'No speech detected' && <button type="button" onClick={() => insert(text)}>Use as caption</button>}
   </div>;
 }

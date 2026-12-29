@@ -373,7 +373,10 @@ test('Glass panels, photo edits and encrypted audio across browsers', async ({ b
   await expect(a.locator('.web-a-levels span')).toHaveCount(3, { timeout: 4000 });
   await a.waitForTimeout(450);
   await a.getByLabel('Finish recording').click();
-  await expect(a.locator('.studio audio')).toBeVisible({ timeout: 4000 });
+  await expect(a.getByLabel('Voice message preview')).toBeVisible({ timeout: 4000 });
+  await expect(a.locator('.studio-shade')).toHaveCount(0);
+  await a.getByLabel('Play preview').click();
+  await expect(a.locator('.record-review audio')).not.toHaveAttribute('controls', '');
   await a.getByLabel('Cancel attachment').click();
   const folders = a.locator('.web-a-folders');
   await folders.getByRole('tab', { name: 'Groups' }).click();
@@ -409,6 +412,8 @@ test('Glass panels, photo edits and encrypted audio across browsers', async ({ b
   await a
     .locator('.composer input[type=file]')
     .setInputFiles({ name: 'Artist - Midnight.wav', mimeType: 'application/octet-stream', buffer: wave });
+  await a.getByLabel('Play attachment').click();
+  await expect(a.getByLabel('Pause attachment')).toBeVisible();
   await a.locator('.studio').getByRole('button', { name: 'Send', exact: true }).click();
   await expect(b.locator('.Audio')).toContainText('Midnight');
   await expect(b.locator('.Audio')).toContainText('0:10');
@@ -441,6 +446,12 @@ test('Glass panels, photo edits and encrypted audio across browsers', async ({ b
   await snap('11b-draw');
   await a.locator('.studio').getByRole('button', { name: 'Send', exact: true }).click();
   await expect(b.locator('.bubble img.media-image').last()).toBeVisible();
+  await b.locator('.bubble img.media-image').last().click();
+  const zoom = b.getByLabel('Toggle photo zoom');
+  await zoom.click();
+  await expect(zoom).toHaveText('3.0×');
+  await b.keyboard.press('Escape');
+  await expect(zoom).toHaveCount(0);
   await a.getByLabel('Main menu').click();
   await a.getByText('Settings', { exact: true }).click();
   await snap('12-settings');
@@ -529,7 +540,7 @@ test('Preserve contact focus and retry one encrypted message after losing connec
 
 test('Mobile back stack, Persian search, device theme and draft restoration', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await registerThroughUi(page, 'mira_lane', 'Mira Lane', 'LoomDemoPassword!2');
+  await registerThroughUi(page, 'mira_lane_' + test.info().repeatEachIndex, 'Mira Lane', 'LoomDemoPassword!2');
   await confirmBackupAndCreate(page);
   const saved = page.getByRole('button', { name: 'Open chat Saved Messages' });
   await saved.click();
@@ -566,6 +577,7 @@ test('Mobile back stack, Persian search, device theme and draft restoration', as
   await page.locator('.composer input[type=file]').setInputFiles('public/brand/icon-192.png');
   const caption = page.getByPlaceholder('Add a caption…');
   await caption.fill('تصویر');
+  if (process.env.LOOM_REVIEW_SHOTS) { await page.waitForTimeout(300); await page.screenshot({path:'/tmp/review-photo.png'}); }
   const crop = page.getByRole('button', { name: 'Crop', exact: true });
   await crop.click();
   await expect(crop).toHaveAttribute('aria-pressed', 'true');
@@ -575,4 +587,62 @@ test('Mobile back stack, Persian search, device theme and draft restoration', as
   await page.goBack();
   await expect(caption).toHaveCount(0);
   await expect(field).toHaveValue('قرار فردا');
+});
+
+test('Mobile recording review and offline Persian read aloud', async ({page}) => {
+  await page.setViewportSize({width: 360, height: 780});
+  const requests: string[] = [];
+  page.context().on('request', r => { if (r.url().includes('espeak-ng')) requests.push(r.url()); });
+  await registerThroughUi(page, 'leila_r', 'Leila R', 'LoomDemoPassword!2');
+  await confirmBackupAndCreate(page);
+  await page.getByRole('button', {name:'Open chat Saved Messages'}).click();
+  for (const kind of ['voice', 'video']) {
+    await page.getByLabel('Record ' + kind + ' message').click();
+    await expect(page.getByTestId('voice-record-bar')).toBeVisible();
+    await page.waitForTimeout(1200);
+    await page.getByLabel('Finish recording').click();
+    const review = page.locator('.record-review');
+    await expect(review).toBeVisible();
+    await expect(page.locator('.studio-shade')).toHaveCount(0);
+    await expect(review.locator('[controls]')).toHaveCount(0);
+    if (kind === 'video') await expect(review.locator('video')).toBeVisible();
+    if (process.env.LOOM_REVIEW_SHOTS) await page.screenshot({path:'/tmp/review-'+kind+'.png'});
+    const box = (await review.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(360);
+    expect(box.height).toBeLessThan(kind === 'voice' ? 100 : 350);
+    await review.getByLabel('Play preview').click();
+    await expect(review.getByLabel('Pause preview')).toBeVisible();
+    await review.getByLabel('Add caption').click();
+    await review.getByLabel('Playback speed').click();
+    await expect(review.getByLabel('Playback speed')).toHaveText('1.5×');
+    await review.locator('input[placeholder]').fill('یادداشت');
+    await review.getByLabel('Send', {exact:true}).click();
+    await expect(page.locator('.bubble-text').filter({hasText:'یادداشت'})).toHaveCount(kind === 'voice' ? 1 : 2);
+    await expect(review).toHaveCount(0);
+  }
+  await page.locator('.composer input[type=file]').setInputFiles(['one','two','three'].map(name =>
+    ({name: name+'.txt', mimeType:'text/plain', buffer:Buffer.from(name)})));
+  await page.getByLabel('Remove two.txt').click();
+  await page.getByRole('button',{name:'Send 2',exact:true}).click();
+  await expect(page.locator('.file-name').filter({hasText:'three.txt'})).toBeVisible();
+  await expect(page.locator('.file-name').filter({hasText:'two.txt'})).toHaveCount(0);
+  await page.goBack();
+  await page.getByLabel('Main menu').click();
+  await page.getByText('Settings', {exact:true}).click();
+  await page.getByText('Security & data', {exact:true}).click();
+  await page.getByLabel('Read aloud on this device').selectOption('pack:fa');
+  expect(requests).toHaveLength(0);
+  await page.getByText('Test voice', {exact:true}).click();
+  await expect(page.locator('.reading-control')).toContainText('Reading aloud');
+  expect(requests.some(url => url.includes('.wasm'))).toBe(true);
+  await page.locator('.reading-control').click();
+  await expect(page.locator('.reading-control')).toHaveCount(0);
+  await page.context().setOffline(true);
+  try {
+    await page.getByText('Test voice', {exact:true}).click();
+    await expect(page.locator('.reading-control')).toContainText('Reading aloud');
+    await page.locator('.reading-control').click();
+    await page.getByText('Remove eSpeak NG voice pack').click();
+    expect(await page.evaluate(() => caches.has('loom-espeak-1.0.2'))).toBe(false);
+  } finally { await page.context().setOffline(false); }
 });

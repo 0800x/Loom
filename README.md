@@ -27,6 +27,8 @@ Two phones on the same Wi-Fi can exchange messages through a laptop running Loom
 
 ## Download · 0.8.3 Beta · Build 74
 
+**In development on main** · [Web 0.8.4](services/loom_server/web/README.md#084-development-on-main) adds inline recording review, photo zoom, multiple attachment selection and optional on-device Persian and English speech. The downloads below are for 0.8.3.
+
 | Device | Package | Signing |
 | --- | --- | --- |
 | Android | [ARM64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-arm64-v8a.apk) · [ARMv7](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-armeabi-v7a.apk) · [x86_64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-x86_64.apk) | Release signed |

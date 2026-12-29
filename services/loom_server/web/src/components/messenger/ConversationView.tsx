@@ -697,19 +697,30 @@ export function ConversationView({
               )}
               {selectedFile && (
                 <MediaStudio
-                  key={files.length}
-                  count={files.length}
+                  key={selectedFile.name + selectedFile.lastModified + selectedFile.size}
+                  files={files}
+                  update={queue}
                   file={selectedFile}
                   close={() => queue([])}
                   send={async (file, caption, progress) => {
-                    await session.sendFile(conversationId, file, caption, replyTarget, progress);
-                    setReplyTarget(null);
-                    queue((q) => q.slice(1));
+                    for (let i = 0; i < files.length; i++) {
+                      try {
+                        await session.sendFile(conversationId, i ? files[i] : file, i ? '' : caption,
+                          i ? null : replyTarget, n => progress((i + n) / files.length));
+                      } catch (err) {
+                        if (!i) throw err;
+                        queue(files.slice(i));
+                        session.setError('Sent ' + i + ' of ' + files.length + '. ' + String(err));
+                        return;
+                      }
+                      if (!i) setReplyTarget(null);
+                    }
+                    queue([]);
                     scrollToBottom(true);
                   }}
                 />
               )}
-              <form className="composer-main" onSubmit={handleSend}>
+              <form hidden={!!selectedFile} className="composer-main" onSubmit={handleSend}>
                 {!selectedFile && (
                   <>
                     <div style={{ position: 'relative' }}>

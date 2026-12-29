@@ -1,4 +1,4 @@
-import { localVoice, readMessage } from "../../lib/browserFeatures";
+import { localVoice, readMessage } from "../../speech/Reader";
 import {together} from '../../../web-a/components/middle/helpers/groupMessages';
 import {LinkifiedText} from './Format';
 import { useEffect, useRef, useState, type MouseEvent } from 'react';

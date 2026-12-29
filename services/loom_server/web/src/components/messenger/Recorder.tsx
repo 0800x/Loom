@@ -1,3 +1,5 @@
+import { profilePeaks } from '../../../web-a/util/voiceRecording/liveWaveformRenderer';
+import { recordingPeaks } from '../../lib/loom/media';
 import useHistoryBack from '../../../web-a/hooks/useHistoryBack';
 import { useEffect, useRef, useState } from 'react';
 import { WebA } from './WebA';
@@ -100,6 +102,8 @@ export function Recorder({ choose, error }: { choose: (files: File[]) => void; e
         const mime = (recorder.mimeType || parts[0].type).split(';')[0];
         const ext = mime.endsWith('mp4') && !video ? 'm4a' : mime.split('/')[1];
         const file = new File(parts, (video ? 'Video.' : 'Voice.') + ext, { type: mime });
+        const profile = profilePeaks.get(recorder.stream);
+        if (profile?.length) recordingPeaks.set(file, profile.slice());
         cancel();
         choose([recording(file, total)]);
       };

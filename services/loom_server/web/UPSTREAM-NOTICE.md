@@ -120,3 +120,15 @@ Ajaxy/telegram-tt at 205684bc643666f9b8897a705d88a4b00aa69532, under the Web A t
 - src/components/ui/mediaEditor/video/TrimTimeline.tsx and loopVideoInTrim.ts → web-a/components/ui/mediaEditor/video/. React refs, request scheduling, localized labels, trim handles and file playback replace the global state bindings. Cover selection is omitted.
 - src/components/ui/mediaEditor/MediaEditor.module.scss → video/TrimTimeline.module.scss in that directory. Only the timeline rules are used.
 - src/components/messenger/VideoTrim.tsx supplies local thumbnails and loads Mediabunny 1.66.7 on export. Its version matches the pinned Web A package. See https://github.com/Vanilagy/mediabunny for source and license.
+
+## 0.8.4 recording review, attachments and viewer
+
+Source · [Ajaxy/telegram-tt at 205684bc643666f9b8897a705d88a4b00aa69532](https://github.com/Ajaxy/telegram-tt/tree/205684bc643666f9b8897a705d88a4b00aa69532/src/components), under the Web A terms above.
+
+- middle/composer/VoiceRecordBar.tsx → web-a/components/middle/composer/VoiceRecordBar.tsx and src/components/messenger/RecordingReview.tsx. Capture peaks, replay progress and seek through the existing Web A canvas renderer. Loom owns the File, duration, cancellation and send callback.
+- middle/composer/AttachmentModal.tsx and AttachmentModalItem.tsx → web-a/components/middle/composer/AttachmentModalItem.tsx. The selection strip adapts preview and indexed removal to local files. The protocol sends separate encrypted messages.
+- mediaViewer/MediaViewerSlides.tsx → web-a/components/mediaViewer/MediaViewerSlides.tsx. The React adapter uses pointer capture, viewport-relative pan bounds, pinch and double-tap scaling and slide thresholds. MediaAttachment resolves available images in the active Loom conversation.
+
+## Optional read aloud
+
+[eSpeak NG](https://github.com/espeak-ng/espeak-ng) via [espeak-ng.js](https://github.com/ianmarmour/espeak-ng.js), npm espeak-ng 1.0.2 (GPL-3.0-or-later). The distribution provides the JavaScript loader and WASM with voice data. See the [package source and build instructions](https://github.com/ianmarmour/espeak-ng.js#building) and [GPLv3](../../../LICENSE). The adapter in src/speech/synthesis.worker.ts verifies the WASM hash, requests WAV output in the worker's memory filesystem and transfers samples to Web Audio. No speech service or Telegram endpoint is involved.

@@ -1314,3 +1314,101 @@ body.theme-dark {
   .studio .studio-frame { flex: 1 0 7rem; }
   .studio-frame :is(canvas, img, video) { max-height: calc(var(--vh, 1dvh) * 52); }
 }
+
+.composer-main[hidden] { display: none !important; }
+.composer:has(.record-review) { margin-inline: 0; border-radius: 26px; }
+.record-review {
+  padding: 5px;
+  .review-row { display: flex; align-items: center; gap: 3px; }
+  button { flex: none; width: 40px; height: 42px; display: grid; place-items: center; padding: 0; }
+  .review-action { width: 40px; height: 40px; border-radius: 50%; color: white; background: var(--color-primary); }
+  .review-track { flex: 1; min-width: 35px; position: relative; margin-inline: 4px; }
+  canvas, input { width: 100%; height: 38px; display: block; margin: 0; color: var(--color-primary); touch-action: none; }
+  canvas + input { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+  .review-track:focus-within { outline: 2px solid var(--color-primary); }
+  time { font-size: .8rem; font-variant-numeric: tabular-nums; }
+  .review-caption { padding-inline: 14px; color: inherit; background: transparent; border: 0; }
+  .round-review {
+    position: relative; margin: 10px auto; width: min(52vw, 32dvh, 220px); height: auto;
+    aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: #111; color: white;
+    video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    svg { position: relative; filter: drop-shadow(0 1px 5px #000); }
+  }
+  progress { width: 100%; }
+}
+.studio-shade.file-sheet {
+  .studio { width: min(440px, 96vw); height: auto; border-radius: 24px; padding-top: 0; }
+  .studio-frame { flex: none; background: var(--color-primary-tint); color: var(--color-primary); min-height: 76px; }
+  audio { max-width: 88%; }
+}
+.visual-sheet .studio {
+  header, fieldset {
+    background: color-mix(in srgb, var(--pane) 84%, transparent);
+    backdrop-filter: blur(24px) saturate(155%);
+  }
+  footer { border-radius: 28px; padding: 4px; background: var(--color-primary-tint); }
+  footer input { border: none; background: transparent; min-width: 0; }
+  footer button { border-radius: 24px; }
+}
+@media (max-width: 600px) {
+  .studio-shade.file-sheet { align-items: end; padding-bottom: 8px; }
+  .visual-sheet .studio:not(.editing) .studio-frame { flex: 1 1 0; min-height: 100px; }
+  .visual-sheet .studio:not(.editing) .studio-frame :is(canvas,img,video) { max-height: 100%; min-height: 0; }
+  .visual-sheet .studio:not(.editing) .studio-frame { grid-template-rows: minmax(0,1fr); }
+}
+.reading-control { position: fixed; top: max(10px,env(safe-area-inset-top)); inset-inline-start: 50%; transform: translateX(-50%); z-index: 9999; border-radius: 22px; background: var(--color-primary); color: white; padding: 12px 18px; white-space: nowrap; }
+.attachment-strip {
+  display: flex; gap: 6px; padding: 4px; overflow-x: auto;
+  > div { position: relative; flex: 0 0 62px; height: 62px; overflow: hidden; border-radius: 12px; background: var(--color-primary-tint); display: grid; place-items: center; }
+  > div:first-child { outline: 2px solid var(--color-primary); }
+  img, video { width: 100%; height: 100%; object-fit: cover; }
+  button { position: absolute; top: 0; right: 0; background: #000a; color: white; border-radius: 50%; width: 30px; height: 30px; }
+}
+.record-review .review-extra { display: flex; align-items: center; gap: 8px; padding-inline: 10px; }
+.record-review .review-extra button { width: auto; min-width: 40px; padding: 0 8px; color: var(--color-primary); }
+.record-review .video-trim { margin: 8px; }
+.studio-frame { position: relative; }
+.studio-frame video[hidden] { display: none; }
+.preview-playback {
+  width: min(94%, 28rem); display: flex; align-items: center; gap: .75rem; padding: 5px 14px 5px 5px;
+  border-radius: 32px; font-size: .82rem; font-variant-numeric: tabular-nums;
+  button { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; background: var(--color-primary); color: white; }
+  input { flex: 1; min-width: 24px; accent-color: var(--color-primary); height: 34px; }
+}
+.visual-sheet .preview-playback { position: absolute; bottom: 10px; background: #141518a8; backdrop-filter: blur(18px); }
+#Main .composer:has(.round-review) {
+  background: transparent; box-shadow: none; border: 0; backdrop-filter: none;
+  .review-row, .review-extra, .review-caption { background: var(--pane); border-radius: 28px; padding: 4px; }
+  .round-review { border: 2px solid #ffffffac; box-shadow: 0 6px 24px #0003; }
+}
+.viewer-slide {
+  height: min(64dvh, 68rem); overflow: hidden; position: relative; display: flex;
+  align-items: center; justify-content: center; background: #101113; touch-action: none; user-select: none;
+  img { max-width: 100%; max-height: 100%; flex: none; pointer-events: none; }
+  .viewer-zoom { position: absolute; bottom: 10px; right: 12px; color: white; background: #000a; border-radius: 20px; padding: 10px 16px; }
+}
+#Main .composer:has(.round-review)::before, #Main .composer:has(.round-review)::after { display: none; }
+.visual-sheet .studio {
+  position: relative; isolation: isolate; background: #11141b;
+  .studio-backdrop {
+    position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background-size: cover; background-position: center; filter: blur(40px) brightness(.46);
+  }
+  .studio-frame { background: transparent; }
+  header, fieldset {
+    margin: 10px; border-radius: 24px;
+    box-shadow: inset 0 0 0 1px #ffffff24, 0 6px 26px #0002;
+    background: color-mix(in srgb, var(--pane) 72%, transparent);
+  }
+  header { padding: 4px 12px; }
+  fieldset { padding: 8px; }
+  .studio-tools { justify-content: center; }
+  .studio-tools button { min-height: 40px; }
+  footer { margin-top: 6px; }
+}
+@media (max-width: 600px) {
+  .visual-sheet .studio:not(.editing) .studio-frame canvas { width: 100%; height: 100%; object-fit: contain; }
+  .visual-sheet .studio-frame { overflow: hidden; }
+  .visual-sheet .studio-tools:first-of-type { gap: 3px; }
+  .visual-sheet .studio-tools:first-of-type button { padding: 7px; }
+}

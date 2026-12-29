@@ -34,6 +34,7 @@ const ext = (name: unknown) =>
     .toLowerCase()
     .split('.')
     .pop()!;
+export const recordingPeaks = new WeakMap<File, number[]>();
 const recordings = new WeakSet<File>();
 const durations = new WeakMap<File, number>();
 export function isVideoNote(file: File) {

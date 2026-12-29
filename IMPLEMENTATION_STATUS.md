@@ -1,8 +1,26 @@
-# Loom Web 0.8.3 • implementation status
+# Loom Web 0.8.4 • implementation status
 
 **Partially Implemented** · Target main · Base 7c6603b783b3f6d759a8169f670c807023055319
 
-Validated build revision on main · [6f13b34fe7b7c423081118241df0ab595c6bbab5](https://github.com/0800x/Loom/commit/6f13b34fe7b7c423081118241df0ab595c6bbab5)
+Previously published 0.8.3 build revision on main · [6f13b34fe7b7c423081118241df0ab595c6bbab5](https://github.com/0800x/Loom/commit/6f13b34fe7b7c423081118241df0ab595c6bbab5)
+
+## 0.8.4 development · build 75
+
+Client and Web labels advance together. Node 0.10.26, Terminal Manager 0.8.21 and Desktop Node UI 0.8.0+11 keep their independent versions. The published v0.8.3 assets do not include this work.
+
+| Area | State | Implementation and limits |
+| --- | --- | --- |
+| Recording review | Implemented | Recorder, MediaStudio and RecordingReview use VoiceRecordBar and LiveWaveformRenderer in the composer. Media stays in memory. Device codecs, Safari, switching cameras and A/V sync on real phones need coverage. |
+| Attachments | Partially Implemented | AttachmentModalItem, PreviewPlayback and MediaStudio add removal, sequential encrypted sends and playback controls. Only the first item receives edits and caption. These are separate messages, without album grouping. |
+| Viewer | Partially Implemented | MediaViewerSlides and MediaAttachment bring double-tap, wheel, pinch, bounded pan, adjacent loaded photos and vertical dismissal. Native touch testing and mixed photo/video navigation remain. |
+| Speech | Partially Implemented | Reader, synthesis.worker and browserFeatures support opt-in local eSpeak NG WASM or local system voices, playback cancellation, cached pack removal and script-based routing. Arabic-script text maps to Persian in automatic mode. No linguistic detection or naturalness rating. LocalSpeech can transfer a TinyASR transcript into the recording caption. |
+| Web A | Partially Implemented | Exact upstream paths and boundaries in [UPSTREAM-NOTICE](services/loom_server/web/UPSTREAM-NOTICE.md). Remaining checklist below includes editor layers, camera switching, real device tests, live dictation and closed-app push. |
+
+### 0.8.4 validation
+
+- Verified · Production Web build, version preflight, 24 Vitest checks and 10 Chromium Playwright cases against a local Loom Node. The call case used signaling only. The media tests used simulated camera and microphone input. No physical device coverage.
+- Verified · 360px recording review, encrypted Saved Messages with Persian captions, attachment removal, photo zoom, on-demand Persian synthesis and offline replay after caching. A rapid Back action after rotation originally closed the entire chat. Registering panel history synchronously in useHistoryBack passed three repetitions and the final full suite.
+- Not Tested · Naturalness of Persian speech and real mobile audio routing. The local Go toolchain was unavailable for Linux packaging. See the [package workflow](https://github.com/0800x/Loom/actions/workflows/packages.yml) for hosted builds.
 
 ## Scope and next action
 
@@ -27,7 +45,7 @@ Exact source revisions, paths and licensing are in [UPSTREAM-NOTICE.md](services
 | 4 Settings, profile and contacts | Partially Implemented | SearchInput in MessengerLayout, SettingsModal and NewContactModal. Contact IDs, composition guard, keyboard navigation, Persian focus test. Complete profile, privacy, devices, sounds, folders, language, storage, groups, account switcher transitions and Node/DTN controls. |
 | 5 Mobile | Partially Implemented | useHistoryBack, windowSize, Modal, App, main.tsx, styles and ConversationView. Chat, attachment, recording, editor tool, emoji, panel, modal and Settings stack, safe areas, keyboard viewport, orientation and draft restoration. Verify platform Back, iOS edge gestures, physical keyboards, sheets, overlays, touch targets, scrolling, fullscreen and standalone layouts. |
 | 6 Interaction and theme | Partially Implemented | Suppress browser tap overlay on interactive elements, retain focus-visible. Device color changes follow system mode until manually overridden. Audit remaining ripples, shadows, legacy palette, per-account appearance and backgrounds. |
-| 7 Speech | Partially Implemented | src/speech, scripts/install-speech.mjs and browserFeatures. Optional same-origin verified English/Persian TinyASR pack, worker, manual language, removal, local voice selection. Pending genuine Persian speech quality, video codecs, live dictation, automatic language detection, independent open-source TTS, memory profiling, optional server and Manager support. No remote speech fallback. |
+| 7 Speech | Partially Implemented | src/speech, scripts/install-speech.mjs and browserFeatures. Optional same-origin verified English/Persian TinyASR pack, worker, manual language, removal, local voice selection. Pending genuine Persian speech quality, video codecs, live dictation, automatic language detection, additional natural voices, memory profiling, optional server and Manager support. No remote speech fallback. |
 | 8 PWA | Partially Implemented | Manifest and offline/static caching retained. Install prompt, iOS instructions, generic open-page alerts, badge, focus on click and update notification without automatic reload. Closed-app push, actions, chat deep links, standalone installs and platform testing pending. |
 | 9 Account setup | Partially Implemented | Upstream auth form geometry only. Existing node selection, registration, recovery and account isolation preserved. Finish upstream login panels, profile/avatar setup and error/loading transitions. |
 | 10 Landing | Partially Implemented | ../src/http/landing_page.ts and node_status_script.ts. Responsive 12-column hero, SVG links, staggered entrance, scroll-driven WebGL quad and static reduced-motion fallback. GPU and low-end profiling pending. |

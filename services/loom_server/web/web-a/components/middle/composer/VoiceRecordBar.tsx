@@ -1,7 +1,7 @@
 // Adapted from Ajaxy/telegram-tt@5ccf8da (GPL-3.0-or-later). See UPSTREAM-NOTICE.md.
 import { useEffect, useRef } from 'react';
 import { Icon } from '../../../../src/components/ui/Icon';
-import LiveWaveformRenderer, { livePeaks } from '../../../util/voiceRecording/liveWaveformRenderer';
+import LiveWaveformRenderer, { livePeaks, profilePeaks } from '../../../util/voiceRecording/liveWaveformRenderer';
 import styles from './VoiceRecordBar.module.scss';
 
 const MILLISECONDS_IN_SECOND = 1000, HUNDREDTH_IN_MS = 10, MINUTE = 60, HOUR = 3600;
@@ -27,7 +27,15 @@ export function VoiceRecordBar({ stream, elapsed, isPaused, onCancel, onToggle, 
     const renderer = new LiveWaveformRenderer(canvas);
     const observer = new ResizeObserver(([entry]) => renderer.handleResize(entry.contentRect.width, entry.contentRect.height));
     observer.observe(canvas);
-    livePeaks.set(stream, peak => renderer.pushPeak(peak));
+    const profile = profilePeaks.get(stream) || [];
+    if (profile.length) renderer.setPeaks(profile);
+    profilePeaks.set(stream, profile);
+    livePeaks.set(stream, peak => {
+      if (!isPaused && profile.length < 6400) {
+        profile.push(peak);
+        renderer.pushPeak(peak);
+      }
+    });
     const interval = setInterval(() => {
       if (timerRef.current) timerRef.current.textContent = formatVoiceRecordDuration(elapsed());
     }, 30);
@@ -37,7 +45,7 @@ export function VoiceRecordBar({ stream, elapsed, isPaused, onCancel, onToggle, 
       observer.disconnect();
       renderer.destroy();
     };
-  }, [stream, elapsed]);
+  }, [stream, elapsed, isPaused]);
 
   return (
     <div className={styles.root} data-testid="voice-record-bar">

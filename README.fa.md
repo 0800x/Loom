@@ -44,6 +44,8 @@
 
 ## دانلود بتای ۰.۸.۳ · ساخت ۷۴
 
+**در حال توسعه روی main** · در [وب ۰.۸.۴](services/loom_server/web/README.md#084-development-on-main) می‌توانید ضبط را داخل گفتگو بازبینی کنید، عکس را بزرگ کنید و چند پیوست را پیش از ارسال مدیریت کنید. برای خواندن متن فارسی یا انگلیسی از بخش Settings → Security & data گزینهٔ Read aloud on this device را فعال کنید. اولین پخش با eSpeak NG حدود ۱۸ مگابایت از نود می‌گیرد. لینک‌های زیر هنوز مربوط به ۰.۸.۳ هستند.
+
 | پلتفرم | فایل نصب | امضا |
 | --- | --- | --- |
 | Android | [ARM64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-arm64-v8a.apk) · [ARMv7](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-armeabi-v7a.apk) · [x86_64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-x86_64.apk) | امضای انتشار |

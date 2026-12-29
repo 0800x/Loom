@@ -231,8 +231,7 @@ export function GroupChat({
               }}
             />
           )}
-          <form
-            className="composer-main"
+          <form hidden={!!file} className="composer-main"
             onSubmit={async (e) => {
               e.preventDefault();
               if (busy || file || !text.trim()) return;
