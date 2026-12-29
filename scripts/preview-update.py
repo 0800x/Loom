@@ -53,6 +53,24 @@ def fetch(url, limit):
         return data
 
 
+def download_archive(url, archive, expected):
+    digest = hashlib.sha256()
+    size = 0
+    req = urllib.request.Request(url, headers={'User-Agent': 'Loom-Node-Update'})
+    print('Downloading update...', flush=True)
+    with urllib.request.urlopen(req, timeout=60) as response, archive.open('xb') as out:
+        require(response.url.startswith('https://'), 'Expected HTTPS')
+        while chunk := response.read(1 << 20):
+            size += len(chunk)
+            require(size <= 320 << 20, 'Oversized archive')
+            digest.update(chunk)
+            out.write(chunk)
+            if size % (8 << 20) == 0:
+                print(f'Downloaded {size >> 20} MiB', flush=True)
+    require(digest.hexdigest() == expected, 'Unexpected archive SHA256')
+    print('Archive verified. Checking installation...', flush=True)
+
+
 def verify(data, expected):
     require(hashlib.sha256(data).hexdigest() == expected, 'Unexpected archive SHA256')
 
@@ -107,10 +125,7 @@ def main(mode, expected_tag=None):
     with tempfile.TemporaryDirectory(dir='/var/tmp') as folder:
         root = Path(folder)
         archive = root / 'update.zip'
-        data = fetch(f'https://github.com/0800x/Loom/releases/download/{tag}/{name}', 320 << 20)
-        verify(data, digest[7:])
-        archive.write_bytes(data)
-        del data
+        download_archive(f'https://github.com/0800x/Loom/releases/download/{tag}/{name}', archive, digest[7:])
         with zipfile.ZipFile(archive) as bundle:
             names = bundle.namelist()
             require(len(set(names)) == len(names) and all(re.fullmatch('[a-zA-Z0-9_.-]+', n)

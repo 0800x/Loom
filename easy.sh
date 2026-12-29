@@ -11,13 +11,14 @@ case "$(uname -sm)" in
   *) echo 'Requires Linux x86_64 or aarch64.' >&2; exit 1 ;;
 esac
 download() {
-  curl --proto '=https' --proto-redir '=https' -fLsS --retry 2 "$base/$1" -o "$2"
+  echo "Downloading $1" >&2
+  curl --connect-timeout 20 --speed-limit 1024 --speed-time 90 --max-time 1800 --progress-bar --proto '=https' --proto-redir '=https' -fLS --retry 2 "$base/$1" -o "$2"
 }
 case "${1:-easy}" in
   upgrade|upgrade-track)
     [[ $EUID == 0 && -f /opt/loom-node/deploy/.env ]] || { echo 'Requires sudo and an existing Docker Node in /opt/loom-node.' >&2; exit 1; }
     exec 9>/run/lock/loom-node-update.lock
-    flock -n 9 || { echo 'Another update is running.' >&2; exit 1; }
+    flock -n 9 || { echo 'Another update holds the lock. Check sudo lslocks | grep loom. Leave Node running and wait for the updater to exit.' >&2; exit 1; }
     for cmd in docker curl flock sha256sum; do
       command -v "$cmd" >/dev/null || { echo "Missing command: $cmd" >&2; exit 1; }
     done
@@ -35,6 +36,18 @@ case "${1:-easy}" in
       [[ -f /etc/loom/update-policy && $(cat /etc/loom/update-policy) == publisher && -f /usr/local/bin/loom && ! -L /usr/local/bin/loom ]] || { echo 'Publisher policy and the standard Loom CLI are required. Use upgrade for a one-time installation.' >&2; exit 1; }
       command -v python3 >/dev/null
     fi
+    deploy=/opt/loom-node/deploy
+    compose=(docker compose --env-file "$deploy/.env" -f "$deploy/docker-compose.production.yml")
+    for overlay in storage-legacy turn group-calls; do
+      extra="$deploy/docker-compose.$overlay.yml"
+      [[ ! -f $extra ]] || compose+=(-f "$extra")
+    done
+    echo 'Checking current Node health...'
+    cid=$("${compose[@]}" ps -q loom-node)
+    if [[ -z $cid || $(docker inspect -f '{{.State.Health.Status}}' "$cid") != healthy ]]; then
+      echo 'Node must be healthy before upgrading. If stopped, run loom start. Check sudo loom doctor and retry when healthy.' >&2
+      exit 1
+    fi
     work=$(mktemp -d /root/loom-0.8.3.XXXXXXXX)
     echo "Keep for rollback: $work"
     cd "$work"
@@ -42,6 +55,7 @@ case "${1:-easy}" in
     echo "$pin  upgrade.zip" | sha256sum -c -
     if command -v unzip >/dev/null; then unzip -q upgrade.zip; else python3 -I -m zipfile -e upgrade.zip .; fi
     [[ $(cat version.txt) == "$version" && $(cat revision.txt) == "6f13b34fe7b7c423081118241df0ab595c6bbab5" ]] || { echo 'Unexpected build identity.' >&2; exit 1; }
+    echo 'Archive verified. Installing Node and waiting for health checks...'
     bash node-candidate.sh --install
     if [[ $1 == upgrade-track && ! -f /etc/loom/preview-updates ]]; then bash node-candidate.sh --enable-preview-updates; fi
     ;;
