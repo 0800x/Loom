@@ -834,7 +834,7 @@ export function ConversationView({
                   </button>
                 )}
                 {!selectedFile && !editingMessage && !text.trim() ? (
-                  <Recorder choose={chooseFiles} error={(e) => session.setError(e)} />
+                  <Recorder key={conversationId} choose={chooseFiles} error={(e) => session.setError(e)} />
                 ) : (
                   <button
                     type="submit"

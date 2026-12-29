@@ -22,6 +22,7 @@ function safeFilename(raw: unknown, fallback: string): string {
 }
 
 function mimeFor(media: Record<string, unknown>, name: string): string {
+  if (media.kind === 'video_note' && (media.mime === 'video/webm' || media.mime === 'video/mp4')) return media.mime;
   if (typeof media.mime === 'string' && /^image\/(jpeg|png|webp|gif)$/.test(media.mime)) return media.mime;
   if (mediaKind(media) === 'audio')
     return audioType(name) || (name.endsWith('.webm') ? 'audio/webm' : 'audio/mpeg');
@@ -49,7 +50,7 @@ function mimeFor(media: Record<string, unknown>, name: string): string {
     (ext && map[ext]) ||
     (media.kind === 'image'
       ? 'image/jpeg'
-      : media.kind === 'video'
+      : media.kind === 'video' || media.kind === 'video_note'
         ? 'video/mp4'
         : media.kind === 'audio'
           ? 'audio/ogg'
@@ -137,7 +138,7 @@ export function MediaAttachment({ message, session }: { message: VisibleMessage;
     media.name,
     kind === 'image'
       ? `photo-${id?.slice(4, 10)}.jpg`
-      : kind === 'video'
+      : kind === 'video' || kind === 'video_note'
         ? `video-${id?.slice(4, 10)}.mp4`
         : 'loom-file',
   );
@@ -250,11 +251,13 @@ export function MediaAttachment({ message, session }: { message: VisibleMessage;
     );
   }
 
-  if (kind === 'video') {
+  if (kind === 'video' || kind === 'video_note') {
     return (
       <div className="media-block">
         {url ? (
-          <video className="media-image" src={url} controls autoPlay playsInline />
+          <video className="media-image" src={url} controls autoPlay playsInline
+            style={kind === 'video_note' ? { borderRadius: '50%', aspectRatio: '1', objectFit: 'cover', width: 'min(16rem, 60vw)' } : undefined}
+            onError={() => { setUrl(null); setError('Playback failed'); }} />
         ) : (
           <button
             type="button"
@@ -346,5 +349,6 @@ export async function attachmentFile(m: VisibleMessage, session: LoomSession) {
   const raw = await session.api.downloadAttachment(id);
   const data = await decryptMediaBytes(raw, String(media.key ?? ''), Number(media.bytes ?? 0));
   const file = new File([data], name, { type: mimeFor(media, name) });
-  return mediaKind(media) === 'audio' && !isMusic(media) ? recording(file) : file;
+  return mediaKind(media) === 'video_note' || (mediaKind(media) === 'audio' && !isMusic(media))
+    ? recording(file, Number(media.durationMs)) : file;
 }

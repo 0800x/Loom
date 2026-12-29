@@ -1,4 +1,5 @@
 /** @jsxImportSource ./lib/teact */
+import { livePeaks } from './util/voiceRecording/liveWaveformRenderer';
 import ColumnResize from './components/middle/ColumnResize';
 import DrawPanel from './components/ui/mediaEditor/panels/DrawPanel';
 import TextFormatter from './components/ui/textInput/TextFormatter';
@@ -69,6 +70,7 @@ function monitor(stream: MediaStream, listener: (peak: number) => void) {
     let peak = 0;
     for (const v of samples) peak = Math.max(peak, Math.abs(v));
     listener(peak);
+    livePeaks.get(stream)?.(peak);
   }, 50);
   return () => {
     clearInterval(timer);

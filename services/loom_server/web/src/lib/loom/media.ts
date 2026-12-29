@@ -35,7 +35,13 @@ const ext = (name: unknown) =>
     .split('.')
     .pop()!;
 const recordings = new WeakSet<File>();
-export function recording(file: File) {
+const durations = new WeakMap<File, number>();
+export function isVideoNote(file: File) {
+  return recordings.has(file) && file.type.startsWith('video/');
+}
+export function recordingDuration(file: File) { return durations.get(file); }
+export function recording(file: File, ms?: number) {
+  if (ms && Number.isFinite(ms) && ms > 0) durations.set(file, Math.round(ms));
   recordings.add(file);
   return file;
 }
@@ -77,7 +83,7 @@ export async function inspectMedia(file: File) {
   else if (b[0] === 255 && b[1] === 216 && b[2] === 255) mime = 'image/jpeg';
   else if (tag.startsWith('RIFF') && tag.slice(8, 12) === 'WEBP') mime = 'image/webp';
   const kind = ['audio', 'video', 'image'].find((k) => mime.startsWith(k + '/')) || 'file';
-  return { mime, kind, music: kind === 'audio' && !recordings.has(file) };
+  return { mime, kind: isVideoNote(file) && kind === 'video' ? 'video_note' : kind, music: kind === 'audio' && !recordings.has(file) };
 }
 
 // Read only local metadata. Unsupported codecs should never block sending.

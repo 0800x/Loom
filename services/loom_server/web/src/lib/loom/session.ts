@@ -1,4 +1,4 @@
-import {mediaKind,isMusic,inspectMedia,audioDuration} from './media';
+import {mediaKind,isMusic,inspectMedia,recordingDuration,audioDuration} from './media';
 import {
   DIRECT_PROTOCOL, SELF_PROTOCOL, createDeviceBundle, createDeviceLinkIds,
   createDeviceKeyMaterial, createNewIdentity, decodeMessageContent, decryptDirectEnvelope, decryptMediaBytes,
@@ -142,6 +142,9 @@ export class LoomSession {
   private baseMessages = new Map<string, Map<string, VisibleMessage>>();
   private folds = new Map<string, FoldState>();
   private outbox: OutboxItem[] = [];
+  // Plaintext previews live only in memory until the encrypted queue takes over.
+  private preparing = new Map<string, VisibleMessage>();
+  private prepareTail = Promise.resolve();
   private pendingContent = new Map<string, MessageContentDocument>();
   private deliveryByClient = new Map<string, VisibleMessage['delivery']>();
   private bundleCache = new Map<string, DeviceBundle>();
@@ -451,6 +454,8 @@ export class LoomSession {
   private resetInMemoryState(): void {
     this.groupPreviews.clear();
     this.groupDetails = {};
+    this.preparing.clear();
+    this.prepareTail = Promise.resolve();
     this.pendingContent.clear();
     this.peerNames.clear();
     this.peerCache.clear();
@@ -520,6 +525,7 @@ export class LoomSession {
     this.retryTimer=undefined;
     this.lastTypingSent.clear();
     this.closed = true;
+    this.syncPromise = this.outboxPromise = null;
     this.syncAgain = false;
     if (this.ws) { try { this.ws.close(1000, 'session closed'); } catch { /* ignore */ } this.ws = null; }
     this.wsOpen = false;
@@ -560,6 +566,9 @@ export class LoomSession {
   }
 
   private async runSyncLoop(): Promise<void> {
+    const owner = this.vault;
+    if (!owner) return;
+    const stale = () => this.closed || owner !== this.vault;
     this.syncStatus = 'syncing';
     this.emit();
     let pages = 0;
@@ -569,30 +578,40 @@ export class LoomSession {
         let hasMore = false;
         do {
           const page = await this.api.sync(this.cursor, 200);
+          if (stale()) return;
           hasMore = page.hasMore;
           const stored: StoredSyncEvent[] = page.events.map((ev) => ({
             accountId: this.vault!.accountId, order: ev.order, eventId: ev.eventId, kind: ev.kind, payload: ev.payload,
           }));
           await this.store.putEvents(this.vault!.accountId, stored);
+          if (stale()) return;
           for (const item of stored) {
             if (item.order <= this.lastEventOrder || this.processedEventIds.has(item.eventId)) continue;
             await this.applyStoredEvent(item);
+            if (stale()) return;
           }
           this.cursor = page.nextCursor || null;
           if (this.vault) await this.store.kvSet(`cursor:${this.vault.accountId}`, this.cursor ?? '');
-          if (++pages > 100) break; // Bound single foreground pass; schedule another if still behind.
-        } while (hasMore && pages <= 100);
-        if (pages > 100) this.syncAgain = true;
+          if (stale()) return;
+          if (++pages >= 100) break; // Bound single foreground pass; schedule another if still behind.
+        } while (hasMore);
+        if (pages >= 100) {
+          this.syncAgain ||= hasMore;
+          break;
+        }
       } while (this.syncAgain && !this.closed);
 
       const list = await this.api.listConversations();
+      if (stale()) return;
       this.conversations = list;
       void this.resolveConversationNames();
       this.scheduleOutboxFlush();
       this.syncStatus = this.wsOpen ? 'realtime' : 'idle';
       this.emit();
-      if (pages > 100) setTimeout(() => void this.syncNow(), 100);
+      // Also catch notifications that arrived during listConversations().
+      if (this.syncAgain) setTimeout(() => { if (!stale()) void this.syncNow(); }, 100);
     } catch (err) {
+      if (stale()) return;
       this.syncStatus = this.wsOpen ? 'realtime' : 'offline';
       if (err instanceof LoomApiError && err.status === 401) {
         this.setError('Session expired and could not be refreshed. Your encrypted local cache is unchanged; please sign in again.');
@@ -641,6 +660,7 @@ export class LoomSession {
     const id = String(payload.id ?? clientId);
     if (!conversationId || !clientId || !payload.ciphertext || !payload.protocolVersion) return;
 
+    const owner = this.vault;
     const own = this.vault != null && senderAddress.toLowerCase() === this.vault.address.toLowerCase();
     this.foldFor(conversationId).typing.delete(senderAddress.toLowerCase());
     const base: VisibleMessage = {
@@ -684,6 +704,7 @@ export class LoomSession {
       base.error = errorText(err);
     }
 
+    if (this.closed || owner !== this.vault) return;
     if (base.type === 'system' || base.content.control) {
       const control = base.content.control;
       if(control?.op==='typing'){
@@ -862,20 +883,50 @@ export class LoomSession {
     if (!this.vault) throw new Error('Not signed in');
     if (type !== 'system' && !plaintext.trim()) throw new Error('Message cannot be empty');
     if (this.conversationKind(conversationId) === 'group') throw new Error('MLS group messaging is not yet supported in Loom Web.');
-    const clientId = `c-${Date.now()}-${toBase64Url(randomBytes(12))}`;
-    const { ciphertext, protocolVersion } = await this.buildEnvelope(conversationId, plaintext, replyToMessageId);
-    const item: OutboxItem = {
-      conversationId, clientId, type, ciphertext, protocolVersion, replyToMessageId,
-      metadata: {}, queuedAt: Date.now(), attempts: 0,
-    };
+    const owner = this.vault;
+    const queuedAt = Date.now();
+    const clientId = `c-${queuedAt}-${toBase64Url(randomBytes(12))}`;
     this.lastTypingSent.delete(conversationId);
-    this.outbox.push(item);
-    if (type !== 'system') this.pendingContent.set(clientId, previewDoc);
-    this.deliveryByClient.set(clientId, 'queued');
-    this.outboxCount = this.outbox.filter((entry) => !entry.permanentError).length;
-    await this.store.kvSet(`outbox:${this.vault.accountId}`, this.outbox);
+    if (type !== 'system') {
+      this.preparing.set(clientId, {
+        id: 'local:' + clientId, clientId, conversationId, senderAddress: owner.address,
+        serverOrder: 0, sortTime: queuedAt, createdAt: new Date(queuedAt).toISOString(),
+        type, replyToMessageId, content: previewDoc, readable: true, outgoing: true,
+        delivery: 'queued', reactions: [], ownReaction: null, edited: false, pending: true,
+      });
+    }
+    // Preserve submission order even when peer resolution takes a network round trip.
+    const prepare = this.prepareTail.then(async () => {
+      if (this.closed || owner !== this.vault) throw new Error('Session changed');
+      const envelope = await this.buildEnvelope(conversationId, plaintext, replyToMessageId);
+      if (this.closed || owner !== this.vault) throw new Error('Session changed');
+      const item: OutboxItem = {
+        conversationId, clientId, type, ...envelope, replyToMessageId,
+        metadata: {}, queuedAt, attempts: 0,
+      };
+      this.outbox.push(item);
+      if (type !== 'system') this.pendingContent.set(clientId, previewDoc);
+      this.deliveryByClient.set(clientId, 'queued');
+      this.preparing.delete(clientId);
+      try {
+        await this.persistOutbox();
+      } catch (err) {
+        this.outbox = this.outbox.filter(entry => entry !== item);
+        this.outboxCount = this.outbox.filter(entry => !entry.permanentError).length;
+        this.pendingContent.delete(clientId);
+        this.deliveryByClient.delete(clientId);
+        throw err;
+      }
+    });
+    this.prepareTail = prepare.catch(() => {});
     this.emit();
-    void this.flushOutbox();
+    try {
+      await prepare;
+    } finally {
+      this.preparing.delete(clientId);
+      this.emit();
+    }
+    if (owner === this.vault) this.scheduleOutboxFlush();
     return clientId;
   }
 
@@ -894,7 +945,7 @@ export class LoomSession {
     const maxMedia = Math.min(128 * 1024 * 1024, this.serverInfo.limits.maxMediaBytes || 32 * 1024 * 1024);
     if (file.size < 1 || file.size > maxMedia) throw new Error(`File size must be between 1 byte and ${(maxMedia / 1048576).toFixed(1)} MiB`);
     const {mime,kind,music}=await inspectMedia(file);
-    const duration = kind === "audio" ? audioDuration(file,mime) : undefined;
+    const duration = recordingDuration(file) ?? (kind === "audio" ? audioDuration(file,mime) : undefined);
     const dimensions = kind === 'image' ? await imageDimensions(file).catch(() => ({})) : {};
     const encrypted = await encryptMediaBytes(new Uint8Array(await file.arrayBuffer()));
     const receipt = await this.api.uploadEncryptedAttachment({
@@ -906,6 +957,7 @@ export class LoomSession {
       key: encrypted.key,
       bytes: file.size,
       ...(kind==='audio'?{music,durationMs:await duration}:{}),
+      ...(kind==='video_note'?{mime,durationMs:await duration}:{}),
       ...dimensions,
       ...(kind === 'file' || kind === 'audio' ? { name: file.name.slice(0, 200) } : {}),
       ...((kind === 'image' && ['image/gif', 'image/webp', 'image/png', 'image/jpeg'].includes(mime)) ? { mime } : {}),
@@ -956,16 +1008,18 @@ export class LoomSession {
   }
 
   async sendTyping(conversationId: string): Promise<void> {
-    if (this.conversationKind(conversationId) !== 'direct') return;
+    if (!this.vault || !this.wsOpen || this.outboxCount || this.preparing.size ||
+        this.activeConversationId !== conversationId || this.conversationKind(conversationId) !== 'direct' ||
+        (typeof document !== 'undefined' && document.hidden)) return;
     const last = this.lastTypingSent.get(conversationId) ?? 0;
     if (Date.now() - last < 3_500) return;
     const started=Date.now();this.lastTypingSent.set(conversationId, started);
-    if(!this.wsOpen||this.outboxCount)return;
+
     const generation=this.vault;
     try {
       // Typing indicators expire before an offline queue could deliver them.
       const envelope=await this.buildEnvelope(conversationId,encodeMessageContent({text:'',control:{op:'typing'}}),null);
-      if(!this.wsOpen||generation!==this.vault||this.outboxCount||Date.now()-started>1200||this.lastTypingSent.get(conversationId)!==started)return;
+      if(this.activeConversationId!==conversationId||(typeof document!=='undefined'&&document.hidden)||!this.wsOpen||generation!==this.vault||this.outboxCount||Date.now()-started>1200||this.lastTypingSent.get(conversationId)!==started)return;
       await this.api.sendOpaqueMessage({...envelope,conversationId,clientId:'c-'+started+'-'+toBase64Url(randomBytes(12)),type:'system',replyToMessageId:null,metadata:{}});
     } catch { /* ephemeral */ }
   }
@@ -1015,15 +1069,31 @@ export class LoomSession {
         });
         if(this.closed||owner!==this.vault)return;
         sent=true;
+        const content = this.pendingContent.get(item.clientId);
         this.pendingContent.delete(item.clientId);
-        this.deliveryByClient.set(item.clientId, 'sent');
+        const current = this.deliveryByClient.get(item.clientId);
+        if (current !== 'read' && current !== 'delivered') this.deliveryByClient.set(item.clientId, 'sent');
+        // Keep the bubble visible while waiting for the authoritative sync echo.
+        const awaitingEcho = item.type !== 'system' && !this.baseMessages.get(item.conversationId)?.has(item.clientId);
+        if (awaitingEcho && content && receipt.messageId && owner) {
+          const messages = this.baseMessages.get(item.conversationId) ?? new Map<string, VisibleMessage>();
+          messages.set(item.clientId, {
+            id: receipt.messageId, clientId: item.clientId, conversationId: item.conversationId,
+            senderAddress: owner.address, serverOrder: receipt.serverOrder, createdAt: receipt.createdAt,
+            sortTime: Date.parse(receipt.createdAt) || item.queuedAt, type: item.type,
+            replyToMessageId: item.replyToMessageId, content, readable: true, outgoing: true,
+            delivery: 'sent', reactions: [], ownReaction: null, edited: false,
+          });
+          this.baseMessages.set(item.conversationId, messages);
+        }
+        const provisional = this.baseMessages.get(item.conversationId)?.get(item.clientId);
         this.outbox=this.outbox.filter(entry=>entry!==item);
         i -= 1;
         await this.persistOutbox();
-        if(item.type!=='system'&&receipt.serverOrder&&!this.baseMessages.get(item.conversationId)?.has(item.clientId)){
+        if(awaitingEcho && receipt.serverOrder){
           // A half-open socket may miss its own delivery notification.
           setTimeout(()=>{
-            if(this.vault===owner&&!this.closed&&!this.baseMessages.get(item.conversationId)?.has(item.clientId))void this.syncNow();
+            if(this.vault===owner&&!this.closed&&this.baseMessages.get(item.conversationId)?.get(item.clientId)===provisional)void this.syncNow();
           },1500);
         }
       } catch (err) {
@@ -1098,6 +1168,9 @@ export class LoomSession {
         readable: true, outgoing: true, delivery: this.deliveryByClient.get(item.clientId) ?? (item.permanentError ? 'failed' : 'queued'),
         reactions: [], ownReaction: null, edited: false, pending: true, error: item.lastError,
       });
+    }
+    for (const msg of this.preparing.values()) {
+      if (msg.conversationId === conversationId) out.push(msg);
     }
     out.sort((a, b) => (a.serverOrder || Number.MAX_SAFE_INTEGER) - (b.serverOrder || Number.MAX_SAFE_INTEGER) || a.sortTime - b.sortTime);
     return out;
@@ -1177,6 +1250,7 @@ export class LoomSession {
   }
 
   async selectConversation(conversationId: string | null): Promise<void> {
+    if (this.activeConversationId !== conversationId) this.lastTypingSent.clear();
     this.activeConversationId = conversationId;
     this.emit();
     if (!conversationId) return;
@@ -1341,6 +1415,9 @@ export class LoomSession {
         if (this.ws !== ws) return;
         this.wsOpen = true;
         this.reconnectAttempt = 0;
+        if (this.retryTimer) clearTimeout(this.retryTimer);
+        this.retryTimer = undefined;
+        this.scheduleOutboxFlush();
         this.syncStatus = 'realtime';
         this.emit();
         void this.syncNow();
@@ -1425,4 +1502,3 @@ export function errorText(error: unknown): string {
   };
   return map[code] ?? code;
 }
-

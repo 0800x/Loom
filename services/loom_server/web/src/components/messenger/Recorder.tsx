@@ -1,78 +1,164 @@
-import { WebA } from './WebA';
-import { recording as markRecording } from '../../lib/loom/media';
 import { useEffect, useRef, useState } from 'react';
+import { WebA } from './WebA';
+import { recording } from '../../lib/loom/media';
 import { Icon } from '../ui/Icon';
-export function Recorder({
-  choose,
-  error,
-}: {
-  choose: (files: File[]) => void;
-  error: (msg: string) => void;
-}) {
-  const [recording, set] = useState(false),
-    rec = useRef<MediaRecorder | null>(null),
-    alive = useRef(true);
+import { RoundVideoRecorder } from '../../../web-a/components/middle/composer/RoundVideoRecorder';
+import { VoiceRecordBar } from '../../../web-a/components/middle/composer/VoiceRecordBar';
+import { VIDEO_CONSTRAINTS, videoStream } from '../../../web-a/util/videoRecording/videoRecording';
+
+type Capture = {
+  recorder: MediaRecorder;
+  elapsed: () => number;
+  progress: () => number;
+  toggle: () => void;
+  finish: () => void;
+};
+
+export function Recorder({ choose, error }: { choose: (files: File[]) => void; error: (msg: string) => void }) {
+  const request = useRef<AbortController | null>(null);
+  const [capture, setCapture] = useState<Capture>();
+  const [mode, setMode] = useState<'voice' | 'video'>();
+  const [paused, setPaused] = useState(false);
+  const [locked, setLocked] = useState(false);
+  const drag = useRef<{ x: number; y: number; start: number } | null>(null);
+  const finishing = useRef(false);
+
+  function cancel() {
+    request.current?.abort();
+    request.current = null;
+    setCapture(undefined);
+    setMode(undefined);
+    setPaused(false);
+    setLocked(false);
+    drag.current = null;
+  }
+
   useEffect(() => {
-    alive.current = true;
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && request.current) { e.stopPropagation(); cancel(); }
+    };
+    window.addEventListener('keydown', escape, true);
     return () => {
-      alive.current = false;
-      const r = rec.current;
-      if (r) {
-        r.onstop = null;
-        r.stream.getTracks().forEach((t) => t.stop());
-      }
+      window.removeEventListener('keydown', escape, true);
+      request.current?.abort();
     };
   }, []);
-  async function toggle() {
-    if (rec.current) {
-      if (rec.current.state === 'recording') rec.current.stop();
-      return;
-    }
-    let stream: MediaStream | undefined;
+
+  async function start(video: boolean) {
+    if (request.current) return;
+    finishing.current = false;
+    const controller = request.current = new AbortController();
+    const { signal } = controller;
+    setMode(video ? 'video' : 'voice');
+    const fail = (message: string) => {
+      if (signal.aborted) return;
+      cancel();
+      error(message);
+    };
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (!alive.current || rec.current) {
-        stream.getTracks().forEach((t) => t.stop());
-        return;
-      }
-      const r = (rec.current = new MediaRecorder(stream));
+      const raw = await navigator.mediaDevices.getUserMedia({ audio: true, video: video && VIDEO_CONSTRAINTS });
+      const stopTracks = () => raw.getTracks().forEach(t => t.stop());
+      if (signal.aborted) return stopTracks();
+      signal.addEventListener('abort', stopTracks, { once: true });
+      raw.getTracks().forEach(t => t.addEventListener('ended', () => fail('Recording interrupted. Try again.'), { signal }));
+      const stream = video ? await videoStream(raw, signal) : raw;
+      if (signal.aborted) return;
+      const recorder = new MediaRecorder(stream, video ? { videoBitsPerSecond: 1500000 } : {});
       const parts: Blob[] = [];
-      r.ondataavailable = (e) => parts.push(e.data);
-      r.onstop = () => {
-        rec.current = null;
-        set(false);
-        r.stream.getTracks().forEach((t) => t.stop());
-        const mime = r.mimeType.split(';')[0];
-        if (alive.current && parts.length)
-          choose([
-            markRecording(
-              new File(parts, 'Voice.' + (mime.includes('mp4') ? 'm4a' : mime.split('/')[1]), { type: mime }),
-            ),
-          ]);
+      const limit = video ? 60000 : 300000;
+      let since = performance.now(), total = 0, finished = false;
+      const elapsed = () => total + (recorder.state === 'recording' ? performance.now() - since : 0);
+      const finish = () => {
+        if (recorder.state === 'inactive') return;
+        total = elapsed();
+        finished = true;
+        recorder.stop();
       };
-      r.start();
-      set(true);
-      setTimeout(() => {
-        if (r.state === 'recording') r.stop();
-      }, 300000);
-    } catch {
-      stream?.getTracks().forEach((t) => t.stop());
-      rec.current = null;
-      error('Microphone unavailable. Check your browser permissions.');
+      const toggle = () => {
+        if (recorder.state === 'paused') {
+          since = performance.now();
+          recorder.resume();
+          setPaused(false);
+        } else if (recorder.state === 'recording') {
+          total = elapsed();
+          recorder.pause();
+          setPaused(true);
+        }
+      };
+      const timer = setInterval(() => { if (elapsed() >= limit) finish(); }, 100);
+      signal.addEventListener('abort', () => {
+        clearInterval(timer);
+        if (recorder.state !== 'inactive') recorder.stop();
+      }, { once: true });
+      recorder.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
+      recorder.onerror = () => fail('Recording failed. Check your device and try again.');
+      recorder.onstop = () => {
+        if (signal.aborted) return;
+        if (!finished || !parts.length) return fail('Recording interrupted or empty. Try again.');
+        const mime = (recorder.mimeType || parts[0].type).split(';')[0];
+        const ext = mime.endsWith('mp4') && !video ? 'm4a' : mime.split('/')[1];
+        const file = new File(parts, (video ? 'Video.' : 'Voice.') + ext, { type: mime });
+        cancel();
+        choose([recording(file, total)]);
+      };
+      recorder.start();
+      setCapture({ recorder, elapsed, progress: () => Math.min(1, elapsed() / limit), toggle, finish });
+
+    } catch (e) {
+      fail(e instanceof DOMException && e.name === 'NotAllowedError'
+        ? 'Allow microphone' + (video ? ' and camera' : '') + ' access in your browser and retry.'
+        : 'Recording unavailable. Check your browser and input devices.');
     }
   }
-  return (
-    <button
-      type="button"
-      className={'send-button' + (recording ? ' recording' : '')}
-      onClick={() => void toggle()}
-      aria-label={recording ? 'Finish recording' : 'Record voice message'}
-    >
-      {recording && rec.current ? (
-        <WebA kind="levels" stream={rec.current.stream} />
-      ) : (
-        <Icon name="microphone" size={25} />
-      )}
-    </button>
-  );
+
+  return <>
+    {capture && <VoiceRecordBar stream={capture.recorder.stream} elapsed={capture.elapsed} isPaused={paused}
+      locked={locked} onCancel={cancel} onToggle={capture.toggle} />}
+    {mode === 'video' && capture && <RoundVideoRecorder previewStream={capture.recorder.stream}
+      getProgress={capture.progress} isPaused={paused} />}
+    {mode && !capture && <button type="button" className="menu-item cancel-recording" onClick={cancel}>Cancel recording</button>}
+    {(['video', 'voice'] as const).map(kind => {
+      const video = kind === 'video';
+      if (mode && mode !== kind) return null;
+      return <button key={kind} type="button" style={{ touchAction: 'none', userSelect: 'none' }}
+        className={mode ? 'send-button recording' : video ? 'ui-icon-btn' : 'send-button'}
+        aria-label={mode ? 'Finish recording' : 'Record ' + kind + ' message'}
+        aria-busy={!!mode && !capture}
+        title="Tap to record. Hold and slide up to lock or left to cancel."
+        onContextMenu={e => e.preventDefault()}
+        onPointerDown={e => {
+          if (!e.isPrimary || e.button !== 0) return;
+          finishing.current = !!capture;
+          if (mode) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          drag.current = { x: e.clientX, y: e.clientY, start: performance.now() };
+          void start(video);
+        }}
+        onPointerMove={e => {
+          const point = drag.current;
+          if (!point || !e.isPrimary) return;
+          if (point.x - e.clientX > 72) cancel();
+          else if (point.y - e.clientY > 60) { drag.current = null; setLocked(true); }
+        }}
+        onPointerCancel={() => { if (drag.current) cancel(); }}
+        onPointerUp={e => {
+          if (!e.isPrimary || e.button !== 0) return;
+          const point = drag.current;
+          drag.current = null;
+          if (point && performance.now() - point.start > 350) {
+
+            if (capture) capture.finish();
+            else cancel();
+          } else if (finishing.current) capture?.finish();
+        }}
+        onClick={e => {
+          if (e.detail !== 0) return;
+          if (capture) capture.finish();
+          else void start(video);
+        }}>
+        {capture ? <WebA kind="levels" stream={capture.recorder.stream} /> :
+          <Icon name={video ? 'round-video' : 'microphone'} size={25} />}
+      </button>;
+    })}
+  </>;
 }
