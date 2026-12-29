@@ -1,3 +1,4 @@
+import { SearchInput } from '../../../web-a/components/ui/SearchInput';
 import { useUnreadAlerts } from "../../lib/browserFeatures";
 import useHistoryBack from "../../../web-a/hooks/useHistoryBack";
 import { registerSlot } from '../../lib/loom/accounts';
@@ -219,29 +220,7 @@ export function MessengerLayout({ session }: { session: LoomSession }) {
               )}
             </div>
 
-            <div className="search-input">
-              <input
-                placeholder="Search"
-                dir="auto" enterKeyHint="search" autoComplete="off"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                aria-label="Search chats and messages"
-              />
-              {search ? (
-                <button
-                  type="button"
-                  className="search-clear"
-                  aria-label="Clear search"
-                  onClick={() => setSearch('')}
-                >
-                  <Icon name="close" size={16} />
-                </button>
-              ) : (
-                <span className="search-leading">
-                  <Icon name="search" size={19} />
-                </span>
-              )}
-            </div>
+            <SearchInput placeholder="Search" label="Search chats and messages" value={search} onChange={setSearch} resultsItemSelector="#LeftColumn .chat-list button" />
             <button
               className="ui-icon-btn"
               title="Lock Loom"

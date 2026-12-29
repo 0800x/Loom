@@ -142,10 +142,7 @@ export function ConversationView({
 
   useEffect(() => {
     scrollToBottom(false);
-    inputRef.current?.focus();
-    return () => {
-      drafts.set(conversationId, text);
-    };
+    if (!matchMedia('(pointer: coarse)').matches) inputRef.current?.focus();
   }, [conversationId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {

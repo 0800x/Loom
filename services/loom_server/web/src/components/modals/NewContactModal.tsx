@@ -1,3 +1,4 @@
+import { SearchInput } from '../../../web-a/components/ui/SearchInput';
 import { useState, type FormEvent } from 'react';
 import type { LoomSession } from '../../lib/loom/session';
 import { errorText } from '../../lib/loom/session';
@@ -58,7 +59,7 @@ export function NewContactModal({
     .sort((a, b) => a.displayName.localeCompare(b.displayName))
     .filter((c) => {
       const q = search.trim().replace(/^@/, '').toLowerCase();
-      return !q || c.displayName.toLowerCase().includes(q) || c.address.toLowerCase().includes(q);
+      return !q || c.identityId.toLowerCase().includes(q) || c.displayName.toLowerCase().includes(q) || c.address.toLowerCase().includes(q);
     });
 
   return (
@@ -115,14 +116,7 @@ export function NewContactModal({
       <div className="modal-section">
         <h4>Contacts ({session.contacts.length})</h4>
         {session.contacts.length > 0 && (
-          <div className="search-input" style={{ marginBottom: '0.5rem' }}>
-            <input
-              placeholder="Filter contacts"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              aria-label="Filter contacts"
-            />
-          </div>
+          <SearchInput placeholder="Filter contacts" value={search} onChange={setSearch} resultsItemSelector=".contact-directory .contact-info" />
         )}
         {filteredContacts.length === 0 ? (
           <p style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>

@@ -1,3 +1,4 @@
+import { SearchInput } from '../../../web-a/components/ui/SearchInput';
 import { BrowserFeatures } from "../../lib/browserFeatures";
 import { followSystem, usesSystem } from '../../lib/theme';
 import useHistoryBack from "../../../web-a/hooks/useHistoryBack";
@@ -139,12 +140,7 @@ export function SettingsModal({
                 <span>{session.vault?.address}</span>
               </button>
             </div>
-            <input
-              type="search"
-              placeholder="Search settings"
-              value={query}
-              onChange={(e) => search(e.target.value)}
-            />
+            <SearchInput placeholder="Search settings" value={query} onChange={search} resultsItemSelector=".settings-list button" />
             <div className={'settings-list ' + styles.menuSection}>
               {(
                 [

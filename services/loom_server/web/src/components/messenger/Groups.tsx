@@ -236,14 +236,16 @@ export function GroupChat({
             onSubmit={async (e) => {
               e.preventDefault();
               if (busy || file || !text.trim()) return;
+              const submitted = text;
+              write('');
               wait(true);
               fail('');
               try {
-                await withMLS(session, (m) => m.send(id, { text: text.trim() }));
-                write('');
+                await withMLS(session, (m) => m.send(id, { text: submitted.trim() }));
                 pick(null);
                 await refresh();
               } catch (e) {
+                write(current => current || submitted);
                 fail(String(e));
               } finally {
                 wait(false);
@@ -269,7 +271,6 @@ export function GroupChat({
               value={text}
               placeholder="Message"
               aria-label="Group message"
-              disabled={busy}
               onChange={(e) => write(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {

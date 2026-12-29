@@ -526,3 +526,35 @@ test('Preserve contact focus and retry one encrypted message after losing connec
   await a.close();
   await b.close();
 });
+
+test('Mobile back stack, Persian search, device theme and draft restoration', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await registerThroughUi(page, 'mira_lane', 'Mira Lane', 'LoomDemoPassword!2');
+  await confirmBackupAndCreate(page);
+  const saved = page.getByRole('button', { name: 'Open chat Saved Messages' });
+  await saved.click();
+  const field = page.getByLabel('Message text');
+  await field.fill('قرار فردا');
+  await page.goBack();
+  await expect(page.locator('#Main')).not.toHaveClass(/chat-open/);
+  const search = page.getByLabel('Search chats and messages');
+  await search.fill('قرار');
+  await expect(search).toBeFocused();
+  await search.fill('Saved');
+  await search.press('ArrowDown');
+  await expect(saved).toBeFocused();
+  await page.getByLabel('Clear search').click();
+  await page.getByLabel('Main menu').click();
+  await page.getByText('Settings', { exact: true }).click();
+  await page.getByText('Appearance', { exact: true }).click();
+  await page.getByText('Use device theme').click();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(page.locator('body')).toHaveClass(/theme-dark/);
+  await page.goBack();
+  await expect(page.getByPlaceholder('Search settings')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('.modal-card')).toHaveCount(0);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await saved.click();
+  await expect(field).toHaveValue('قرار فردا');
+});
