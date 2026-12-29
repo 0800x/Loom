@@ -1,3 +1,7 @@
+import PlayerSeekLine from '../../../web-a/components/middle/panes/PlayerSeekLine';
+import {
+  registerMediaSession, clearMediaSession, buildMediaMetadata, updateMetadata, setPlaybackState, setPositionState,
+} from '../../../web-a/util/mediaSession';
 import { AudioPlayer } from '../../../web-a/components/middle/panes/AudioPlayer';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -216,6 +220,47 @@ export function Player({ children, session }: { children: ReactNode; session: Lo
     if (ended && i === queue.length && !repeat) return;
     void start(queue[(i + queue.length) % queue.length], queue);
   }
+  function resume() {
+    const el = audio.current;
+    if (el?.src && el.paused && !loading) {
+      const token = serial.current;
+      void el.play().catch(() => {
+        if (token === serial.current) session.setNotice('Press play to resume audio');
+      });
+    }
+  }
+  useEffect(() => {
+    if (!track || !navigator.mediaSession) return;
+    registerMediaSession(undefined, {
+      play: resume,
+      pause: () => audio.current?.pause(),
+      stop: close,
+      previoustrack: queue.length > 1 ? () => move(-1) : undefined,
+      nexttrack: queue.length > 1 ? () => move(1) : undefined,
+      seekbackward: ({ seekOffset }) => seek((audio.current?.currentTime ?? 0) - (seekOffset ?? 10)),
+      seekforward: ({ seekOffset }) => seek((audio.current?.currentTime ?? 0) + (seekOffset ?? 10)),
+      seekto: ({ seekTime }) => { if (seekTime !== undefined) seek(seekTime); },
+    });
+  }, [track, loading, duration, queue, shuffle, repeat, speed]);
+  useEffect(() => {
+    if (!track || !navigator.mediaSession) return;
+    // Keep private voice-message sender addresses off the lock screen.
+    updateMetadata(buildMediaMetadata({
+      title: tags.title,
+      artist: tags.artist === track.senderAddress ? 'Loom' : tags.artist,
+      artwork: tags.cover ? [{ src: tags.cover }] : undefined,
+    }));
+  }, [track, tags]);
+  useEffect(() => {
+    if (track) setPlaybackState(playing ? 'playing' : 'paused');
+  }, [track, playing]);
+  useEffect(() => {
+    if (track && duration > 0) setPositionState({ position: time, duration, playbackRate: speed });
+  }, [track, time, duration, speed]);
+  useEffect(() => {
+    if (track) return clearMediaSession;
+  }, [track]);
+
   const host = document.getElementById('MiddleColumn');
   return (
     <State.Provider value={{ track, playing, loading, tags, time, duration, start, toggle, seek }}>
@@ -281,14 +326,13 @@ export function Player({ children, session }: { children: ReactNode; session: Lo
               </div>
             }
           >
-            {' '}
-            <input
-              type="range"
-              aria-label="Track position"
-              step=".1"
-              value={time}
-              max={duration || 1}
-              onChange={(e) => seek(+e.target.value)}
+            <PlayerSeekLine
+              key={key(track)}
+              time={time}
+              duration={duration}
+              audio={audio.current}
+              onSeek={seek}
+              resume={resume}
             />
           </AudioPlayer>,
           host,

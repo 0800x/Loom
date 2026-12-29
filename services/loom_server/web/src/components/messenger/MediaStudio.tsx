@@ -1,3 +1,4 @@
+import useEditHistory from '../../../web-a/components/ui/mediaEditor/hooks/useEditHistory';
 import { renderActionsToCanvas } from '../../../web-a/components/ui/mediaEditor/render/drawActions';
 import type { DrawTool } from '../../../web-a/types/mediaEditor';
 import { WebA } from './WebA';
@@ -8,7 +9,7 @@ import {
   type AdjustmentsProgram,
 } from '../../../web-a/components/ui/mediaEditor/render/adjustments/adjustmentsProgram';
 import type { Adjustments } from '../../../web-a/types/mediaEditor';
-import { mediaType } from '../../lib/loom/media';
+import { mediaType, isVideoNote } from '../../lib/loom/media';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../ui/Icon';
@@ -112,7 +113,6 @@ export function MediaStudio({
 }) {
   const [url, setUrl] = useState(''),
     [img, load] = useState<HTMLImageElement>(),
-    [edit, set] = useState(initial),
     [caption, write] = useState('');
   const [tool, selectTool] = useState<DrawTool>('pen');
   const [tab, open] = useState(''),
@@ -128,8 +128,9 @@ export function MediaStudio({
     setProgram(renderer);
     return () => renderer?.dispose();
   }, [img]);
-  const history = useRef<Edit[]>([]),
-    stroke = useRef<Mark | null>(null),
+  const { doc: edit, canUndo, canRedo, commit, undo, redo, reset, getDoc, preview } = useEditHistory(initial);
+  const sliding = useRef(false);
+  const stroke = useRef<Mark | null>(null),
     canvas = useRef<HTMLCanvasElement>(null);
   const mime = mediaType(file);
   const image = /^image\/(png|jpeg|webp)$/.test(mime),
@@ -149,9 +150,15 @@ export function MediaStudio({
     if (img && canvas.current) paint(canvas.current, img, edit, program);
   }, [edit, img, program]);
   function update(change: Partial<Edit>) {
-    history.current.push(edit);
-    if (history.current.length > 40) history.current.shift();
-    set({ ...edit, ...change });
+    if (progress !== null) return;
+    const doc = { ...getDoc(), ...change };
+    if (sliding.current) preview(doc);
+    else commit(doc);
+  }
+  function finishSlide() {
+    if (!sliding.current) return;
+    sliding.current = false;
+    commit(getDoc());
   }
   function point(e: PointerEvent<HTMLCanvasElement>): Point {
     const r = e.currentTarget.getBoundingClientRect();
@@ -180,7 +187,17 @@ export function MediaStudio({
     <div
       className="studio-shade"
       onKeyDown={(e) => {
-        if (e.key === 'Escape' && progress === null) close();
+        if (progress !== null || e.nativeEvent.isComposing) return;
+        if (e.key === 'Escape') close();
+        if (!(e.ctrlKey || e.metaKey) || (e.target as Element).matches('input:not([type=range]), textarea')) return;
+        if (e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          if (e.shiftKey) redo();
+          else undo();
+        } else if (e.key.toLowerCase() === 'y') {
+          e.preventDefault();
+          redo();
+        }
       }}
     >
       <section
@@ -206,17 +223,23 @@ export function MediaStudio({
               <button
                 className="ui-icon-btn"
                 aria-label="Undo"
-                disabled={!history.current.length}
-                onClick={() => set(history.current.pop()!)}
+                disabled={!canUndo || progress !== null}
+                onClick={undo}
               >
                 <Icon name="undo" />
               </button>
               <button
+                className="ui-icon-btn"
+                aria-label="Redo"
+                disabled={!canRedo || progress !== null}
+                onClick={redo}
+              >
+                <Icon name="redo" />
+              </button>
+              <button
                 className="btn btn-text"
-                onClick={() => {
-                  set(initial);
-                  history.current = [];
-                }}
+                disabled={progress !== null}
+                onClick={() => reset(initial)}
               >
                 Reset
               </button>
@@ -229,7 +252,7 @@ export function MediaStudio({
               ref={canvas}
               style={{ touchAction: tab === 'Draw' || tab === 'Text' ? 'none' : 'auto' }}
               onPointerDown={(e) => {
-                if (!img || !['Text', 'Draw'].includes(tab) || !e.isPrimary) return;
+                if (progress !== null || !img || !['Text', 'Draw'].includes(tab) || !e.isPrimary) return;
                 if (tab === 'Text' && !label) return;
                 const m = { tool, color, size, text: tab === 'Text' ? label : '', points: [point(e)] };
                 if (!m.text) {
@@ -247,7 +270,9 @@ export function MediaStudio({
               onLostPointerCapture={() => (stroke.current = null)}
             />
           ) : video ? (
-            <video controls playsInline src={url} />
+            <video controls playsInline src={url} style={isVideoNote(file) ? {
+              borderRadius: '50%', width: 'min(80vw, 48dvh, 360px)', aspectRatio: '1', objectFit: 'cover',
+            } : undefined} />
           ) : mime === 'image/gif' ? (
             <img src={url} alt={file.name} />
           ) : mediaType(file).startsWith('audio/') ? (
@@ -256,7 +281,16 @@ export function MediaStudio({
             <Icon name="document" size={54} />
           )}
         </div>
-        <fieldset disabled={progress !== null}>
+        <fieldset
+          disabled={progress !== null}
+          onPointerDownCapture={(e) => {
+            if ((e.target as Element).matches('.RangeSlider__input')) sliding.current = true;
+          }}
+          onPointerUpCapture={finishSlide}
+          onPointerCancelCapture={finishSlide}
+          onLostPointerCapture={finishSlide}
+          onBlurCapture={finishSlide}
+        >
           {image && (
             <>
               <div className="studio-tools">
