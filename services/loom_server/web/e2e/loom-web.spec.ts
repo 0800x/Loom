@@ -1050,9 +1050,15 @@ test('Notification routing selects a ready account tab and cold links restore th
   expect(await route(0)).toBe('');
   await expect(page.getByLabel('Message text')).toBeVisible();
   await expect(other.getByLabel('Message text')).toHaveCount(0);
+  // The pending bubble is optimistic. Closing this tab before the Node
+  // accepts the note would turn the cold-link check into an outbox race.
+  const accepted = page.waitForResponse(r => r.url().endsWith('/api/v1/messages')
+    && r.request().method() === 'POST' && r.ok());
   await page.getByLabel('Message text').fill('Notification test note');
   await page.getByRole('button', { name: 'Send message' }).click();
+  await accepted;
   await expect(page.locator('.bubble-text')).toHaveText('Notification test note');
+  await expect(page.locator('.meta-tick[title="Sending"], .meta-tick[title="Queued on this device"]')).toHaveCount(0);
   await page.close();
   expect(await route(0, 'dismiss')).toBe('');
   const link = await route(0);
@@ -1060,6 +1066,7 @@ test('Notification routing selects a ready account tab and cold links restore th
   await other.close();
   const cold = await context.newPage();
   await cold.goto(link);
+  await expect(cold.getByLabel('Message text')).toBeVisible();
   await expect(cold.locator('.bubble-text')).toHaveText('Notification test note');
   await expect.poll(() => cold.evaluate(() => location.hash)).toBe('');
 });
