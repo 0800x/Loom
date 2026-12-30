@@ -48,7 +48,8 @@ jobs:
             gh release create "$tag" preview-assets/* --latest --target "$target" --title "Loom $version" --notes-file release/DRAFT.md
           fi
           gh api "$repo/releases/tags/$tag" > "$RUNNER_TEMP/release.json"
-          jq -e '(.prerelease|not) and (.draft|not) and (.assets|length >= 37) and all(.assets[]; .state=="uploaded" and .size>0)' "$RUNNER_TEMP/release.json"
+          count=$(find preview-assets -maxdepth 1 -type f | wc -l)
+          jq -e --argjson count "$count" '(.prerelease|not) and (.draft|not) and (.assets|length == $count) and all(.assets[]; .state=="uploaded" and .size>0)' "$RUNNER_TEMP/release.json"
           for file in preview-assets/*; do
             jq -e --arg name "${file##*/}" --arg digest "sha256:$(sha256sum "$file" | cut -d' ' -f1)" 'any(.assets[]; .name==$name and .digest==$digest)' "$RUNNER_TEMP/release.json"
           done

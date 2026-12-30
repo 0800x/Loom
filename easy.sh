@@ -2,12 +2,12 @@
 # Loom LAN setup or one-time upgrade of a healthy Docker Node.
 set -euo pipefail
 umask 077
-version=0.8.3
-tag=v0.8.3
+version=0.8.4
+tag=v0.8.4
 base="https://github.com/0800x/Loom/releases/download/$tag"
 case "$(uname -sm)" in
-  'Linux x86_64') arch=amd64; pin=15310a5dd108451c726d885cba61a114ad265e337944043d6bc1caafac156871 ;;
-  'Linux aarch64') arch=arm64; pin=05b392565d310dbfb34b6fc29136c022dda3e98161976057f00d0f0c7a2bd2ca ;;
+  'Linux x86_64') arch=amd64; pin=2ca697bdb5302054628526a7b35deda19dc299aa33b62491ca3cf33429757bf3 ;;
+  'Linux aarch64') arch=arm64; pin=dfd6a1b0004d47373cee35e45f4a30153af55f6df24ea8004cb8d8a4c9fd3774 ;;
   *) echo 'Requires Linux x86_64 or aarch64.' >&2; exit 1 ;;
 esac
 download() {
@@ -48,7 +48,7 @@ case "${1:-easy}" in
       echo 'Node must be healthy before upgrading. If stopped, run loom start. Check sudo loom doctor and retry when healthy.' >&2
       exit 1
     fi
-    work=$(mktemp -d /root/loom-0.8.3.XXXXXXXX)
+    work=$(mktemp -d /root/loom-0.8.4.XXXXXXXX)
     echo "Keep for rollback: $work"
     cd "$work"
     download "Loom-Node-0.10.26-Manager-0.8.21-linux-$arch.zip" upgrade.zip

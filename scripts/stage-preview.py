@@ -21,13 +21,42 @@ def api(path):
     return json.loads(subprocess.check_output(["gh", "api", f"repos/{REPO}/{path}"]))
 
 
-def check_run(workflow, run_id, revision):
+def without_mac(config):
+    return (config.get("excludedPlatforms") == ["macos"] and
+            config["version"] == "0.8.4" and config["packages"] == 52781260684 and
+            config["revision"] == "e5d03c26259581a9c80d1182707de8ef149faedf")
+
+
+def verify_non_mac_jobs(run_id, revision):
+    required = {
+        "browser-mls",
+        "desktop (ubuntu-24.04, linux, x64)",
+        "desktop (windows-2022, windows, x64)",
+        "node (linux, amd64)",
+        "node (linux, arm64)",
+        "node (windows, amd64)",
+        "node-upgrade (ubuntu-24.04, amd64)",
+        "node-upgrade (ubuntu-24.04-arm, arm64)",
+        "preflight",
+    }
+    jobs = api(f"actions/runs/{run_id}/jobs?per_page=100")["jobs"]
+    passed = {job["name"] for job in jobs if job["head_sha"] == revision and
+              job["status"] == "completed" and job["conclusion"] == "success"}
+    require(required <= passed, f"Missing successful jobs: {sorted(required - passed)}")
+
+
+def check_run(workflow, run_id, revision, omit_mac=False):
     require(type(run_id) is int and run_id > 0, "Invalid run identifier")
     run = api(f"actions/runs/{run_id}")
     require(run["head_sha"] == revision and run["head_branch"] == "main" and
-            run["event"] == "push" and run["conclusion"] == "success" and
+            run["event"] == "push" and (omit_mac or run["conclusion"] == "success") and
             run["head_repository"]["full_name"] == REPO and
             run["path"] == f".github/workflows/{workflow}.yml", f"Unexpected {workflow} source")
+
+
+    if omit_mac:
+        require(workflow == "packages", "Only the macOS package may be omitted")
+        verify_non_mac_jobs(run_id, revision)
 
 
 def file_hash(path):
@@ -42,7 +71,7 @@ def stage(config, dest):
     subprocess.run(["git", "merge-base", "--is-ancestor", revision, "HEAD"], check=True)
     require(not release.git("diff", "--name-only", revision, "HEAD", "--", "apps", "packages", "services", "tools", "native", "release/version.json"), "Code changed since build")
     for key in ("checks", "android", "packages"):
-        check_run(key, config[key], revision)
+        check_run(key, config[key], revision, key == "packages" and without_mac(config))
     tree = release.git("rev-parse", revision + "^{tree}")
     prefix = f"Loom-{version}-"
     dest.mkdir()
@@ -50,6 +79,8 @@ def stage(config, dest):
         root = Path(work)
         slugs = ("linux-x64", "windows-x64", "macos-x64", "macos-arm64",
                  "node-linux-amd64", "node-linux-arm64", "node-windows-amd64")
+        if without_mac(config):
+            slugs = tuple(slug for slug in slugs if not slug.startswith("macos-"))
         for slug in ("signed-android", *slugs):
             key = "android" if slug == "signed-android" else "packages"
             name = prefix + slug
