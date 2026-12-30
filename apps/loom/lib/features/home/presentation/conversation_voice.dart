@@ -117,7 +117,8 @@ class _VoiceMessageState extends State<_VoiceMessage> {
                       duration: widget.duration,
                       foreground: widget.mine ? context.loom.textPrimary : null,
                       title:
-                          widget.title ?? tr(context, 'Voice message', 'پیام صوتی'),
+                          widget.title ??
+                          tr(context, 'Voice message', 'پیام صوتی'),
                       subtitle: '',
                       embedded: widget.music,
                       waveform: widget.waveform,
@@ -518,7 +519,9 @@ class _RoundVideoMessageState extends State<_RoundVideoMessage>
               ClipOval(child: frame),
               if (Platform.isAndroid)
                 PositionedDirectional(
-                  bottom: 0, end: 0, child: _SpeechButton(widget.bytes),
+                  bottom: 0,
+                  end: 0,
+                  child: _SpeechButton(widget.bytes),
                 ),
             ],
           )

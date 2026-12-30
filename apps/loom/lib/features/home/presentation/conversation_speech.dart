@@ -42,7 +42,8 @@ class _SpeechPanel extends StatefulWidget {
   State<_SpeechPanel> createState() => _SpeechPanelState();
 }
 
-class _SpeechPanelState extends State<_SpeechPanel> with WidgetsBindingObserver {
+class _SpeechPanelState extends State<_SpeechPanel>
+    with WidgetsBindingObserver {
   static const _channel = MethodChannel('loom/tinyasr');
   Directory? _dir;
   HttpClient? _client;
@@ -63,14 +64,16 @@ class _SpeechPanelState extends State<_SpeechPanel> with WidgetsBindingObserver 
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     LoomAppLock.instance.addListener(_locked);
-    unawaited(_run(() async {
-      final support = await getApplicationSupportDirectory();
-      final dir = Directory('${support.path}/tinyasr-v1');
-      _dir = dir;
-      _installed = _speechFiles.keys.every(
-        (name) => File('${dir.path}/$name').existsSync(),
-      );
-    }));
+    unawaited(
+      _run(() async {
+        final support = await getApplicationSupportDirectory();
+        final dir = Directory('${support.path}/tinyasr-v1');
+        _dir = dir;
+        _installed = _speechFiles.keys.every(
+          (name) => File('${dir.path}/$name').existsSync(),
+        );
+      }),
+    );
   }
 
   void _locked() {
@@ -121,8 +124,11 @@ class _SpeechPanelState extends State<_SpeechPanel> with WidgetsBindingObserver 
       await task();
     } catch (_) {
       if (_active) {
-        _status = tr(context, 'Speech unavailable. Check the pack, microphone and Android WebView.',
-            'تبدیل گفتار ممکن نشد. بسته، میکروفون و WebView را بررسی کنید.');
+        _status = tr(
+          context,
+          'Speech unavailable. Check the pack, microphone and Android WebView.',
+          'تبدیل گفتار ممکن نشد. بسته، میکروفون و WebView را بررسی کنید.',
+        );
       }
     } finally {
       _timer?.cancel();
@@ -154,13 +160,19 @@ class _SpeechPanelState extends State<_SpeechPanel> with WidgetsBindingObserver 
         if (!_active) return;
         setState(() => _status = item.key);
         final request = await client.getUrl(Uri.parse(item.value.$1));
-        final response = await request.close().timeout(const Duration(seconds: 60));
+        final response = await request.close().timeout(
+          const Duration(seconds: 60),
+        );
         if (response.statusCode != 200 ||
-            response.redirects.any((r) => r.location.hasScheme && !r.location.isScheme('https'))) {
+            response.redirects.any(
+              (r) => r.location.hasScheme && !r.location.isScheme('https'),
+            )) {
           throw const HttpException('Download failed');
         }
         final data = BytesBuilder(copy: false);
-        await for (final chunk in response.timeout(const Duration(seconds: 45))) {
+        await for (final chunk in response.timeout(
+          const Duration(seconds: 45),
+        )) {
           if (!_active) return;
           if (data.length + chunk.length > 40 * 1024 * 1024) {
             throw const FormatException('Pack too large');
@@ -169,7 +181,9 @@ class _SpeechPanelState extends State<_SpeechPanel> with WidgetsBindingObserver 
         }
         final bytes = data.takeBytes();
         final hash = await Sha256().hash(bytes);
-        final hex = hash.bytes.map((n) => n.toRadixString(16).padLeft(2, '0')).join();
+        final hex = hash.bytes
+            .map((n) => n.toRadixString(16).padLeft(2, '0'))
+            .join();
         if (hex != item.value.$2) throw const FormatException('Invalid pack');
         if (!_active) return;
         final path = '${dir.path}/${item.key}';
@@ -196,12 +210,18 @@ class _SpeechPanelState extends State<_SpeechPanel> with WidgetsBindingObserver 
   }
 
   Future<String> _invoke(String command, [Object? data]) async =>
-      await _channel.invokeMethod<String>(command, data)
-          .timeout(const Duration(seconds: 120)) ?? '';
+      await _channel
+          .invokeMethod<String>(command, data)
+          .timeout(const Duration(seconds: 120)) ??
+      '';
 
   Future<void> _recognize() async {
     if ((widget.clip?.length ?? 0) > 24 * 1024 * 1024) {
-      _status = tr(context, 'Clip exceeds 24 MB', 'حجم فایل بیشتر از ۲۴ مگابایت است');
+      _status = tr(
+        context,
+        'Clip exceeds 24 MB',
+        'حجم فایل بیشتر از ۲۴ مگابایت است',
+      );
       return;
     }
     _text = await _invoke('open', {'lang': _lang, 'clip': widget.clip});
@@ -210,9 +230,13 @@ class _SpeechPanelState extends State<_SpeechPanel> with WidgetsBindingObserver 
       final mic = AudioRecorder();
       _mic = mic;
       if (!await mic.hasPermission() || !_active) throw StateError('Mic');
-      final stream = await mic.startStream(const RecordConfig(
-        encoder: AudioEncoder.pcm16bits, sampleRate: 16000, numChannels: 1,
-      ));
+      final stream = await mic.startStream(
+        const RecordConfig(
+          encoder: AudioEncoder.pcm16bits,
+          sampleRate: 16000,
+          numChannels: 1,
+        ),
+      );
       if (!_active) return;
       setState(() => _recording = true);
       _timer = Timer(const Duration(minutes: 2), _stop);
@@ -237,50 +261,83 @@ class _SpeechPanelState extends State<_SpeechPanel> with WidgetsBindingObserver 
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Row(children: [
-            Expanded(child: Text('Telegram TinyASR', style: Theme.of(context).textTheme.titleLarge)),
-            IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(LoomIcons.close)),
-          ]),
-          Text(tr(context,
-              'English + Persian · 32.9 MB from GitHub and Hugging Face. Audio stays on this device.',
-              'فارسی و انگلیسی · ۳۲٫۹ مگابایت از گیت‌هاب و هاگینگ فیس. صدا روی دستگاه می‌ماند.')),
-          if (_installed)
-            SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(value: 'fa', label: Text('فارسی')),
-                ButtonSegment(value: 'en', label: Text('English')),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Telegram TinyASR',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(LoomIcons.close),
+                ),
               ],
-              selected: {_lang},
-              onSelectionChanged: _busy ? null : (s) => setState(() {
-                _lang = s.single;
-                _text = '';
-              }),
             ),
-          if (_status.isNotEmpty) Text(_status),
-          if (_busy) const LinearProgressIndicator(),
-          if (_text.isNotEmpty) SelectableText(_text),
-          if (_recording)
-            FilledButton(onPressed: _stop, child: Text(tr(context, 'Stop', 'توقف'))),
-          if (!_busy && _dir != null)
-            Wrap(spacing: 8, children: [
-              if (_installed && _text.isNotEmpty && live)
-                FilledButton(onPressed: () => Navigator.pop(context, _text),
-                    child: Text(tr(context, 'Insert', 'درج متن'))),
+            Text(
+              tr(
+                context,
+                'English + Persian · 32.9 MB from GitHub and Hugging Face. Audio stays on this device.',
+                'فارسی و انگلیسی · ۳۲٫۹ مگابایت از گیت‌هاب و هاگینگ فیس. صدا روی دستگاه می‌ماند.',
+              ),
+            ),
+            if (_installed)
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'fa', label: Text('فارسی')),
+                  ButtonSegment(value: 'en', label: Text('English')),
+                ],
+                selected: {_lang},
+                onSelectionChanged: _busy
+                    ? null
+                    : (s) => setState(() {
+                        _lang = s.single;
+                        _text = '';
+                      }),
+              ),
+            if (_status.isNotEmpty) Text(_status),
+            if (_busy) const LinearProgressIndicator(),
+            if (_text.isNotEmpty) SelectableText(_text),
+            if (_recording)
               FilledButton(
-                onPressed: () => _run(_installed ? _recognize : _install),
-                child: Text(!_installed ? tr(context, 'Download pack', 'دانلود بسته')
-                    : live ? tr(context, 'Dictate', 'دیکته') : tr(context, 'Transcribe', 'تبدیل به متن')),
+                onPressed: _stop,
+                child: Text(tr(context, 'Stop', 'توقف')),
               ),
-              TextButton(
-                onPressed: () => _run(() async {
-                  if (await _dir!.exists()) await _dir!.delete(recursive: true);
-                  _installed = false;
-                }),
-                child: Text(tr(context, 'Remove pack', 'حذف بسته')),
+            if (!_busy && _dir != null)
+              Wrap(
+                spacing: 8,
+                children: [
+                  if (_installed && _text.isNotEmpty && live)
+                    FilledButton(
+                      onPressed: () => Navigator.pop(context, _text),
+                      child: Text(tr(context, 'Insert', 'درج متن')),
+                    ),
+                  FilledButton(
+                    onPressed: () => _run(_installed ? _recognize : _install),
+                    child: Text(
+                      !_installed
+                          ? tr(context, 'Download pack', 'دانلود بسته')
+                          : live
+                          ? tr(context, 'Dictate', 'دیکته')
+                          : tr(context, 'Transcribe', 'تبدیل به متن'),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => _run(() async {
+                      if (await _dir!.exists())
+                        await _dir!.delete(recursive: true);
+                      _installed = false;
+                    }),
+                    child: Text(tr(context, 'Remove pack', 'حذف بسته')),
+                  ),
+                ],
               ),
-            ]),
-        ]),
+          ],
+        ),
       ),
     );
   }

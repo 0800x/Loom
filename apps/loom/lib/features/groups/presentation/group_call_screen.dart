@@ -757,16 +757,23 @@ class _LoomGroupCallScreenState extends State<LoomGroupCallScreen> {
                           emoji: calls.encryptionEmoji ?? const [],
                         ),
                       ),
-                    if (LoomProjection.supported && call.kind == 'video' &&
+                    if (LoomProjection.supported &&
+                        call.kind == 'video' &&
                         (calls.own?.camera == true || calls.sharingScreen))
                       TextButton.icon(
                         onPressed: calls.media?.connected == true
                             ? () => unawaited(calls.toggleScreen())
                             : null,
-                        icon: Icon(calls.sharingScreen ? Icons.stop_screen_share : Icons.screen_share),
-                        label: Text(calls.sharingScreen
-                            ? tr(context, 'Stop sharing', 'توقف اشتراک')
-                            : tr(context, 'Share screen', 'اشتراک صفحه')),
+                        icon: Icon(
+                          calls.sharingScreen
+                              ? LoomIcons.stop_circle_outlined
+                              : LoomIcons.devices_outlined,
+                        ),
+                        label: Text(
+                          calls.sharingScreen
+                              ? tr(context, 'Stop sharing', 'توقف اشتراک')
+                              : tr(context, 'Share screen', 'اشتراک صفحه'),
+                        ),
                       ),
                     Expanded(
                       child: LoomGroupCallSurface(

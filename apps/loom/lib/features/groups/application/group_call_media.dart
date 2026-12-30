@@ -286,8 +286,10 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
       await _stopProjection();
       return;
     }
-    bool allowed() => !_closed && connected && _policy?.participants
-        .any((p) => p.id == _own && p.camera) == true;
+    bool allowed() =>
+        !_closed &&
+        connected &&
+        _policy?.participants.any((p) => p.id == _own && p.camera) == true;
     if (!allowed() || !await LoomProjection.start()) return;
     _projecting = true;
     try {
@@ -474,12 +476,18 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
     final screen = videos
         ?.where((p) => p.source == lk.TrackSource.screenShareVideo)
         .firstOrNull;
-    final track = screen?.track ??
-        videos?.where((p) => p.source == lk.TrackSource.camera).firstOrNull?.track;
+    final track =
+        screen?.track ??
+        videos
+            ?.where((p) => p.source == lk.TrackSource.camera)
+            .firstOrNull
+            ?.track;
     return track != null
         ? lk.VideoTrackRenderer(
             track,
-            fit: screen == null ? lk.VideoViewFit.cover : lk.VideoViewFit.contain,
+            fit: screen == null
+                ? lk.VideoViewFit.cover
+                : lk.VideoViewFit.contain,
             mirrorMode: lk.VideoViewMirrorMode.off,
           )
         : null;
