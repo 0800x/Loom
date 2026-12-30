@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generate product labels from release/version.json. --check fails on drift."""
-import json,sys
+import json,re,sys
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 v=json.loads((root/'release/version.json').read_text())
@@ -13,6 +13,13 @@ for name in ('package.json','package-lock.json'):
  data['version']=v['version']
  if 'packages' in data:data['packages']['']['version']=v['version']
  outputs[rel]=json.dumps(data,ensure_ascii=False,indent=2)+'\n'
+# Signing runs without a checkout. Generate its fixed label as part of the version bump.
+for workflow,pattern in [('android',r'(?m)^(          LOOM_VERSION=)[0-9][^\s]*$'),
+                         ('packages',r"(?m)^(  LOOM_VERSION: ')[^']+(?='$)")]:
+ rel=f'.github/workflows/{workflow}.yml'
+ content,count=re.subn(pattern,lambda m:m[1]+v['version'],(root/rel).read_text())
+ if count!=1:sys.exit('Expected one release label in '+rel)
+ outputs[rel]=content
 for name,content in outputs.items():
  p=root/name
  if '--check' in sys.argv:
