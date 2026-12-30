@@ -1,5 +1,8 @@
 ## 0.8.5 development on main
 
+- Group calls on Web now mount a muted local camera preview, prioritize the shared screen and reconcile encrypted remote tracks on reconnect and tab return. TypeScript, Vite and 46 Vitest checks passed, including two simulated media lifecycle checks. An actual LiveKit call between Android and Web remains unverified.
+- The preceding Web build passed 16 Chromium scenarios against a local Node with LOOM_SIGNALING_ONLY=1. These include the mobile album retry and split-stream playback with injected tracks. They do not establish device or relay interoperability.
+
 - [Previous CI checks](https://github.com/0800x/Loom/actions/runs/52819684677) passed for contracts, Flutter, Web and the validation suite. The separate manager job was skipped.
 - Docker web builds now include the SHA-256 verified TinyASR files by default. Existing installations require a new image. A pre-seeded pack can be reused offline. Web voice messages start transcription after language selection and offer repair after cache eviction. Waveform bins span the whole recording, and transcript text no longer overlaps timestamps.
 - Web build and 44 Vitest checks passed. Chromium at 360 × 780 recorded a synthetic Persian sentence, sent it to Saved Messages, installed all three files from a local Loom Node, showed Persian output and recovered after deleting the model cache. Reproduce with node scripts/test-persian-speech.mjs in services/loom_server/web after a speech-enabled build. Some words were inaccurate. Docker image execution, Android WebView and physical devices were not tested.

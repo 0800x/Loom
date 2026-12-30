@@ -1,3 +1,4 @@
+import { roomMedia } from '../../lib/loom/roomMedia';
 import { groupCode, nativeFrameMaterial } from '../../lib/loom/callIdentity';
 import panel from '../../../web-a/components/calls/group/GroupCall.module.scss';
 import participant from '../../../web-a/components/calls/group/GroupCallParticipant.module.scss';
@@ -82,6 +83,7 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
       window.removeEventListener('loom-room-refresh', load);
     };
   }, [enabled, id, status, lobby]);
+  const cleanupMedia = useRef<(() => void) | null>(null);
   const media = useRef<HTMLDivElement>(null);
   const active = useRef<{
     room?: Room;
@@ -104,6 +106,8 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
     clearInterval(a.timer);
     if (a.participantId)
       void request('leave', { callId: a.callId, participantId: a.participantId }).catch(() => {});
+    cleanupMedia.current?.();
+    cleanupMedia.current = null;
     if (a.room) void a.room.disconnect().finally(() => a.worker?.terminate());
     else a.worker?.terminate();
     media.current?.replaceChildren();
@@ -239,6 +243,26 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
         adaptiveStream: true,
         publishDefaults: { videoCodec: 'vp8' },
       }));
+      if (!media.current) throw Error('Missing media panel');
+      const tracks = roomMedia(media.current);
+      function syncMedia() {
+        if (active.current !== a) return;
+        tracks.sync(room);
+        share(room.localParticipant.isScreenShareEnabled);
+        V(room.localParticipant.isCameraEnabled);
+        M(room.localParticipant.isMicrophoneEnabled);
+      }
+      function restorePlayback() {
+        if (active.current !== a || document.hidden || room.state !== 'connected') return;
+        refreshSubscriptions();
+        syncMedia();
+        void resume(room);
+      }
+      document.addEventListener('visibilitychange', restorePlayback);
+      cleanupMedia.current = () => {
+        document.removeEventListener('visibilitychange', restorePlayback);
+        tracks.clear();
+      };
       function refreshSubscriptions() {
         if (active.current !== a || !room.localParticipant.permissions?.canSubscribe) return;
         for (const peer of room.remoteParticipants.values()) {
@@ -250,17 +274,17 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
       function playback() {
         if (active.current === a) block(!room.canPlaybackAudio || !room.canPlaybackVideo);
       }
-      function sharingChanged() {
-        if (active.current === a) share(room.localParticipant.isScreenShareEnabled);
-      }
       room
         .on(lk.RoomEvent.AudioPlaybackStatusChanged, playback)
         .on(lk.RoomEvent.VideoPlaybackStatusChanged, playback)
-        .on(lk.RoomEvent.LocalTrackPublished, sharingChanged)
-        .on(lk.RoomEvent.LocalTrackUnpublished, sharingChanged)
+        .on(lk.RoomEvent.LocalTrackPublished, syncMedia)
+        .on(lk.RoomEvent.LocalTrackUnpublished, syncMedia)
         .on(lk.RoomEvent.ParticipantPermissionsChanged, refreshSubscriptions)
         .on(lk.RoomEvent.TrackPublished, refreshSubscriptions)
-        .on(lk.RoomEvent.Reconnected, refreshSubscriptions)
+        .on(lk.RoomEvent.Reconnected, restorePlayback)
+        .on(lk.RoomEvent.TrackMuted, syncMedia)
+        .on(lk.RoomEvent.TrackUnmuted, syncMedia)
+        .on(lk.RoomEvent.ParticipantDisconnected, syncMedia)
         .on(lk.RoomEvent.ActiveSpeakersChanged, (people) => {
           if (active.current === a) speakers(people.map((p) => p.identity));
         })
@@ -271,12 +295,11 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
             session.setError('Unencrypted track rejected');
             return;
           }
-          const element = track.attach();
-          if (element instanceof HTMLVideoElement) element.playsInline = true;
-          media.current?.append(element);
+          syncMedia();
           void resume(room);
         })
-        .on(lk.RoomEvent.TrackUnsubscribed, (t) => t.detach().forEach((el) => el.remove()))
+        // LiveKit emits unsubscribe before clearing the publication track.
+        .on(lk.RoomEvent.TrackUnsubscribed, () => queueMicrotask(syncMedia))
         .on(lk.RoomEvent.Disconnected, () => {
           if (active.current === a) leave();
         });
@@ -291,6 +314,7 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
         return;
       }
       refreshSubscriptions();
+      syncMedia();
       void resume(room);
       set('Connected');
     } catch (e) {

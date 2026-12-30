@@ -178,6 +178,15 @@
     video {
       width: 100%;
       max-height: 220px;
+      &[data-source="self"] {
+        transform: scaleX(-1);
+      }
+      &[data-source="screen_share"] {
+        grid-column: 1 / -1;
+        order: -1;
+        max-height: 48dvh;
+        object-fit: contain;
+      }
     }
   }
   .speaker-row {
