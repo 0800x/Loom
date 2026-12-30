@@ -46,7 +46,6 @@
     --left-offset: -100%;
     --closed-offset: 100vw;
     #LeftColumn {
-      --left-column-glass-tint: 100%;
       top: 0;
       bottom: 0;
       left: env(safe-area-inset-left);
@@ -56,9 +55,11 @@
       margin: 0;
       border-radius: 0;
       box-shadow: none;
-      background: var(--pane);
+      background: transparent;
       &::before {
-        backdrop-filter: none;
+        background: color-mix(in srgb, var(--pane) max(86%, var(--glass-tint)), transparent);
+        -webkit-backdrop-filter: var(--glass-filter);
+        backdrop-filter: var(--glass-filter);
         box-shadow: none;
       }
     }
@@ -84,5 +85,14 @@
   #Main.messenger-root :is(#LeftColumn, #MiddleColumn, #RightColumn) {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+
+@media (max-width: 600px) and (prefers-reduced-transparency: reduce) {
+  #Main.messenger-root #LeftColumn::before {
+    background: var(--pane);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }

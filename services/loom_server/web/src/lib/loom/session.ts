@@ -1,3 +1,4 @@
+import { PrivateCache } from './privateCache';
 import { currentSlot as pushSlot } from './accounts';
 import {mediaKind,isMusic,inspectMedia,recordingDuration,audioDuration} from './media';
 import {
@@ -110,6 +111,7 @@ export function messagePreview(content: MessageContentDocument, readable = true)
 }
 
 export class LoomSession {
+  private privateCache?: PrivateCache;
   readonly api = new LoomApi();
   readonly store: LoomBrowserStore;
 
@@ -407,13 +409,14 @@ export class LoomSession {
     });
 
     this.resetInMemoryState();
-    this.contacts = (await this.store.kvGet<StoredContact[]>(`contacts:${vault.accountId}`)) ?? [];
-    this.pins = (await this.store.kvGet<Record<string, { identityId: string; publicKey: string }>>(`pins:${vault.accountId}`)) ?? {};
-    const cachedBundles = (await this.store.kvGet<DeviceBundle[]>(`bundles:${vault.accountId}`)) ?? [];
+    const cache = this.privateCache = new PrivateCache(this.store, vault, () => !this.closed && this.vault === vault);
+    this.contacts = (await cache.read<StoredContact[]>('contacts')) ?? [];
+    this.pins = (await cache.read<Record<string, { identityId: string; publicKey: string }>>('pins')) ?? {};
+    const cachedBundles = (await cache.read<DeviceBundle[]>('bundles')) ?? [];
     for (const b of cachedBundles) this.bundleCache.set(b.deviceId, b);
     this.outbox = (await this.store.kvGet<OutboxItem[]>(`outbox:${vault.accountId}`)) ?? [];
     this.outboxCount = this.outbox.filter((item) => !item.permanentError).length;
-    const names = (await this.store.kvGet<Record<string, string>>(`names:${vault.accountId}`)) ?? {};
+    const names = (await cache.read<Record<string, string>>('names')) ?? {};
     this.peerNames = new Map(Object.entries(names));
     for (const contact of this.contacts) this.peerNames.set(contact.address.toLowerCase(), contact.displayName);
     this.cursor = await this.store.kvGet<string>(`cursor:${vault.accountId}`);
@@ -493,6 +496,7 @@ export class LoomSession {
     this.stopRuntime();
     this.api.setAuth(null);
     this.vault = null;
+    this.privateCache = undefined;
     if (typeof window !== 'undefined') window.dispatchEvent(new Event('loom-session-cleared'));
     this.historicalKeys = [];
     this.selfProfile = null;
@@ -833,11 +837,11 @@ export class LoomSession {
     }
     if (!pin) {
       this.pins[key] = { identityId: resolved.identityId, publicKey: resolved.identityPublicKey };
-      if (this.vault) await this.store.kvSet(`pins:${this.vault.accountId}`, this.pins);
+      if (this.vault) await this.privateCache!.write('pins', this.pins);
     }
     this.peerCache.set(key, { value: resolved, expiresAt: Date.now() + 120_000 });
     this.peerNames.set(key, resolved.displayName);
-    if (this.vault) await this.store.kvSet(`names:${this.vault.accountId}`, Object.fromEntries(this.peerNames));
+    if (this.vault) await this.privateCache!.write('names', Object.fromEntries(this.peerNames));
     for (const b of resolved.devices) this.bundleCache.set(b.deviceId, b);
     await this.persistBundleCache();
     return resolved;
@@ -846,7 +850,7 @@ export class LoomSession {
   private async persistBundleCache(): Promise<void> {
     if (!this.vault) return;
     const all = [...this.bundleCache.values()].slice(-512);
-    await this.store.kvSet(`bundles:${this.vault.accountId}`, all);
+    await this.privateCache!.write('bundles', all);
   }
 
   private async resolveConversationNames(): Promise<void> {
@@ -1311,9 +1315,9 @@ export class LoomSession {
     };
     if (existing) this.contacts = this.contacts.map((c) => c.address.toLowerCase() === address.toLowerCase() ? contact : c);
     else this.contacts = [...this.contacts, contact].sort((a, b) => a.displayName.localeCompare(b.displayName));
-    await this.store.kvSet(`contacts:${this.vault.accountId}`, this.contacts);
+    await this.privateCache!.write('contacts', this.contacts);
     this.peerNames.set(address.toLowerCase(), contact.displayName);
-    await this.store.kvSet(`names:${this.vault.accountId}`, Object.fromEntries(this.peerNames));
+    await this.privateCache!.write('names', Object.fromEntries(this.peerNames));
     if (openChat) await this.openChatWith(address);
     this.emit();
     return contact;
@@ -1322,7 +1326,7 @@ export class LoomSession {
   async removeContact(address: string): Promise<void> {
     if (!this.vault) return;
     this.contacts = this.contacts.filter((c) => c.address.toLowerCase() !== address.toLowerCase());
-    await this.store.kvSet(`contacts:${this.vault.accountId}`, this.contacts);
+    await this.privateCache!.write('contacts', this.contacts);
     this.emit();
   }
 

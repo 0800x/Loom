@@ -1,0 +1,38 @@
+import { expect, it } from 'vitest';
+import { PrivateCache } from '../src/lib/loom/privateCache';
+import { MemoryStore, type StoredVault } from '../src/lib/loom/storage';
+import { randomBytes, toBase64 } from '../src/lib/loom/encoding';
+
+const vault = {accountId:'alice', identityEntropy:toBase64(randomBytes(32))} as StoredVault;
+
+it('migrates existing contacts on read and restores large lists after reopening', async () => {
+  const store = new MemoryStore();
+  const data = Array.from({length:4000},(_,i) => ({address:'bob'+i, displayName:'نام آزمایشی'}));
+  await store.kvSet('contacts:alice',data);
+  expect(await new PrivateCache(store,vault,()=>true).read('contacts')).toEqual(data);
+  const row = await store.kvGet<{body:ArrayBuffer}>('contacts:alice');
+  expect(row?.body).toBeInstanceOf(ArrayBuffer);
+  expect(new TextDecoder().decode(row!.body)).not.toContain('bob3999');
+  expect(await new PrivateCache(store,vault,()=>true).read('contacts')).toEqual(data);
+});
+
+it('preserves write order and rejects swapped records and a different identity',async()=>{
+  const store = new MemoryStore();
+  const cache = new PrivateCache(store,vault,()=>true);
+  await Promise.all([cache.write('names',{a:'Alice'}),cache.write('names',{b:'Bob'})]);
+  expect(await cache.read('names')).toEqual({b:'Bob'});
+  await store.kvSet('pins:alice',await store.kvGet('names:alice'));
+  await expect(cache.read('pins')).rejects.toThrow();
+  const other = new PrivateCache(store,{...vault,identityEntropy:toBase64(randomBytes(32))},()=>true);
+  await expect(other.read('names')).rejects.toThrow();
+});
+
+it('never recreates data after logout',async()=>{
+  const store = new MemoryStore();
+  let active = true;
+  const cache = new PrivateCache(store,vault,()=>active);
+  const pending = cache.write('bundles',[]);
+  active = false;
+  await pending;
+  expect(await store.kvGet('bundles:alice')).toBeNull();
+});

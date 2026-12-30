@@ -209,6 +209,13 @@ export function Calls({ session }: { session: LoomSession }) {
           clearTimeout(c.timer);
           show('Connected');
         }
+        if (pc.connectionState === 'disconnected') {
+          clearTimeout(c.timer);
+          show('Reconnecting…');
+          c.timer = window.setTimeout(() => {
+            if (current.current === c && pc.connectionState !== 'connected') end('end', 'Media connection lost');
+          }, 15000);
+        }
         if (pc.connectionState === 'failed') end('end', 'Media connection failed');
       };
       const ice: RTCIceCandidateInit[] = [];
@@ -265,6 +272,7 @@ export function Calls({ session }: { session: LoomSession }) {
         end('', f.kind === 'call.end' ? '' : f.kind.slice(5));
       if (f.kind === 'call.ringing' && !c.pc?.remoteDescription) show('Ringing…');
       if (f.kind === 'call.answer' && c.pc?.signalingState === 'have-local-offer') {
+        show('Connecting…');
         await c.pc.setRemoteDescription({ type: 'answer', sdp: f.sdp });
         for (const i of c.pending.splice(0)) await c.pc.addIceCandidate(i);
       }

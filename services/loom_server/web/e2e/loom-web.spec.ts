@@ -276,9 +276,85 @@ test('OpenMLS Welcome and authenticated group round trip', async ({ browser }) =
   await b.close();
 });
 
+// For loopback-only runners, point the test at a disposable local TURN server.
+// Only the rtc-config response and display picker are replaced. Media travels
+// between real peer connections using the app's signaling and playback code.
+async function useTestRelay(page: Page) {
+  const port = Number(process.env.LOOM_TEST_TURN_PORT);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('Invalid test TURN port');
+  await page.route('**/api/v1/calls/rtc-config', route => route.fulfill({ json: { iceServers: [{
+    urls: 'turn:127.0.0.1:' + port, username: process.env.LOOM_TEST_TURN_USER, credential: process.env.LOOM_TEST_TURN_PASSWORD,
+  }] } }));
+  await page.addInitScript(() => {
+    window.RTCPeerConnection = class extends RTCPeerConnection {
+      constructor(config?: RTCConfiguration) {
+        super({ ...config, iceTransportPolicy: 'relay' });
+        Object.assign(window, { testCall: this });
+      }
+    };
+    navigator.mediaDevices.getDisplayMedia = async () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 480;
+      canvas.height = 240;
+      const ctx = canvas.getContext('2d')!;
+      const stream = canvas.captureStream(12);
+      const timer = setInterval(() => {
+        if (stream.active) {
+          ctx.fillStyle = '#ff00ff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        } else clearInterval(timer);
+      }, 80);
+      return stream;
+    };
+  });
+}
+
+async function expectAudio(page: Page) {
+  await expect.poll(() => page.evaluate(async () => {
+    const report = await (window as any).testCall.getStats();
+    return [...report.values()].some(s => s.type === 'inbound-rtp' && s.kind === 'audio' && s.bytesReceived > 0);
+  })).toBe(true);
+}
+
+if (process.env.LOOM_TEST_TURN_PORT) test('Two-way relayed video and share switch back to camera', async ({ browser }) => {
+  const a = await browser.newPage(), b = await browser.newPage();
+  for (const [page, name] of [[a, 'relay_video_a'], [b, 'relay_video_b']] as const) {
+    await useTestRelay(page);
+    await registerThroughUi(page, name, name, 'LoomDemoPassword!2');
+    await confirmBackupAndCreate(page);
+  }
+  await openDirectChat(a, 'relay_video_b');
+  await openDirectChat(b, 'relay_video_a');
+  await a.getByLabel('Video call', {exact:true}).click();
+  await b.getByText('Answer', {exact:true}).click();
+  for (const page of [a,b]) {
+    await expect(page.locator('.call-panel')).toContainText('Connected');
+    await expectAudio(page);
+    await expect.poll(() => page.locator('.call-panel video:not(.self-video)').evaluate((el: HTMLVideoElement) =>
+      el.videoWidth > 0 && !el.paused && el.currentTime > 0)).toBe(true);
+  }
+  const remote = b.locator('.call-panel video:not(.self-video)');
+  const shared = () => remote.evaluate((el: HTMLVideoElement) => {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(el, 0, 0, 1, 1);
+    const [r,g,b] = ctx.getImageData(0,0,1,1).data;
+    return r > 210 && g < 40 && b > 210;
+  });
+  await a.getByText('Share screen', {exact:true}).click();
+  await expect.poll(shared).toBe(true);
+  await a.getByText('Stop sharing', {exact:true}).click();
+  await expect.poll(shared).toBe(false);
+  await a.getByText('End', {exact:true}).click();
+  await expect(b.locator('.call-panel')).toHaveCount(0);
+  await a.close();
+  await b.close();
+});
+
 test('WebRTC call and browser lock', async ({ browser }) => {
   const a = await browser.newPage(),
     b = await browser.newPage();
+  if (process.env.LOOM_TEST_TURN_PORT) await Promise.all([a,b].map(useTestRelay));
   let answered = false;
   a.on('websocket', (ws) =>
     ws.on('framereceived', (frame) => {
@@ -298,6 +374,7 @@ test('WebRTC call and browser lock', async ({ browser }) => {
   await b.getByText('Answer', { exact: true }).click({ timeout: 12000 });
   await expect.poll(() => answered).toBe(true);
   if (!process.env.LOOM_SIGNALING_ONLY) await expect(a.locator('.call-panel')).toContainText('Connected');
+  if (process.env.LOOM_TEST_TURN_PORT) await Promise.all([a,b].map(expectAudio));
   await b.getByText('End', { exact: true }).click();
   await expect(a.locator('.call-panel')).toHaveCount(0);
   await a.getByLabel('Main menu').click();

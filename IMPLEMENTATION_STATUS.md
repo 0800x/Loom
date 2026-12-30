@@ -24,10 +24,12 @@ Client and Web labels advance together. Node 0.10.26, Terminal Manager 0.8.21 an
 
 ## Latest 0.8.4 checkpoint on main
 
-- The web production build and 39 unit/integration tests passed locally, including local Node messaging, attachment round trips and call comparison codes. The mobile recording, album and Back flow passed independently in Chromium.
+- The web production build and 42 unit/integration tests passed locally, including local Node messaging, attachment round trips and call comparison codes. The mobile recording, album and Back flow passed independently in Chromium.
 - The web composer supports tap to switch and hold to record, live local dictation, desktop hover and touch emoji controls, saved GIFs and a two-step group wizard. The Android speech pack remembers language and opt-in. Node packaging supports pinned speech assets.
 - Independent album drafts, cancellation, image layers, playlist controls, camera switch, screen sharing and push subscription paths need physical device validation. The Windows bundle and installed shortcuts need a Windows smoke test.
-- Flutter requires SQLCipher for message history. The web remembered vault uses Web Crypto. Browser metadata remains outside that vault. Logout revokes media URLs. The web LiveKit key provider now uses the native PBKDF2 input convention. Test bidirectional encrypted media between Android and web before release. The direct message ratchet migration remains pending.
+- Flutter requires SQLCipher for message history. The web remembered vault uses Web Crypto. Contact records, identity pins, device bundles and display names migrate to individually sealed cache entries on first read. Event ordering, IDs and other browser metadata remain outside the vault. Logout revokes media URLs. The web LiveKit key provider now uses the native PBKDF2 input convention. Test bidirectional encrypted media between Android and web before release. The direct message ratchet migration remains pending.
+- Verified two Chromium peers with a temporary local TURN relay, synthetic cameras and microphones. Each received audio bytes and rendered video. The receiver displayed the test screen stream and returned to the camera. The loopback-only host could not establish direct media without TURN. This does not test LiveKit or Android.
+- To repeat the relay checks, set LOOM_TEST_TURN_PORT, LOOM_TEST_TURN_USER and LOOM_TEST_TURN_PASSWORD for a disposable TURN listener on 127.0.0.1 and run npm run test:e2e in services/loom_server/web. The test substitutes the ICE configuration and screen picker.
 - No new release or download links. Verify package builds and actual push delivery with the browser closed before publication.
 
 ## Earlier checklist
