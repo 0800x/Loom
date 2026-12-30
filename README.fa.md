@@ -1,214 +1,665 @@
-<div align="center">
-<img src="assets/brand/png/loom-app-icon-1024.png" width="72" alt="Loom" />
+<div align="center" dir="rtl">
 
-# لوم
+<img src="assets/brand/png/loom-app-icon-1024.png" width="90" height="90" alt="Loom" />
 
-**پیام‌رسان وب، اندروید و دسکتاپ روی سرور خودتان**
+<h1>لوم (Loom)</h1>
 
-[![0.8.3 Beta](https://img.shields.io/badge/0.8.3-beta-087F74)](https://github.com/0800x/Loom/releases/tag/v0.8.3)
-[![Checks](https://img.shields.io/github/actions/workflow/status/0800x/Loom/checks.yml?branch=main&label=checks)](https://github.com/0800x/Loom/actions/workflows/checks.yml)
-[![Downloads](https://img.shields.io/github/downloads/0800x/Loom/total?color=087F74&label=downloads)](https://github.com/0800x/Loom/releases)
-[![Stars](https://img.shields.io/github/stars/0800x/Loom?color=4462AA)](https://github.com/0800x/Loom/stargazers)
+<p><strong>پیام‌رسان خصوصی و خودمیزبان برای وب، اندروید و دسکتاپ؛ کارآمد روی شبکهٔ داخلی و اینترنت.</strong></p>
 
-[English](README.md)　·　[Android](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-arm64-v8a.apk)　·　[Windows](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-windows-x64-installer.exe)　·　[macOS](#download)　·　[Linux](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-linux-x64.tar.gz)　·　[Node](docs/node-setup.fa.md)　·　[تلگرام](https://t.me/LoomMessanger)
+<p dir="ltr">
+  <a href="https://github.com/0800x/Loom/releases/tag/v0.8.3"><img src="https://img.shields.io/badge/Release-0.8.3_Beta_(Build_74)-087F74?style=for-the-badge" alt="0.8.3 Beta" /></a>
+  <a href="https://github.com/0800x/Loom/actions/workflows/checks.yml"><img src="https://img.shields.io/github/actions/workflow/status/0800x/Loom/checks.yml?branch=main&label=Checks&style=for-the-badge" alt="Checks" /></a>
+  <a href="https://github.com/0800x/Loom/commits/main"><img src="https://img.shields.io/github/last-commit/0800x/Loom?color=4462AA&label=Last_Commit&style=for-the-badge" alt="Last Commit" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0--only-087F74?style=for-the-badge" alt="License GPL-3.0-only" /></a>
+</p>
+
+<p dir="ltr">
+  <a href="https://github.com/0800x/Loom/releases"><img src="https://img.shields.io/github/downloads/0800x/Loom/total?color=087F74&label=Downloads&style=for-the-badge" alt="Downloads" /></a>
+  <a href="https://github.com/0800x/Loom/stargazers"><img src="https://img.shields.io/github/stars/0800x/Loom?color=4462AA&label=Stars&style=for-the-badge" alt="Stars" /></a>
+  <a href="https://github.com/0800x/Loom/network/members"><img src="https://img.shields.io/github/forks/0800x/Loom?color=087F74&label=Forks&style=for-the-badge" alt="Forks" /></a>
+  <a href="https://github.com/0800x/Loom/issues"><img src="https://img.shields.io/github/issues/0800x/Loom?color=4462AA&label=Issues&style=for-the-badge" alt="Issues" /></a>
+  <a href="https://github.com/0800x/Loom"><img src="https://hits.sh/github.com/0800x/Loom.svg?style=for-the-badge&label=Views&color=087F74" alt="Repository Views" /></a>
+</p>
+
+<p dir="ltr">
+  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/flutter/flutter-original.svg" width="20" height="20" title="Flutter" alt="Flutter" />&nbsp;&nbsp;
+  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/rust/rust-original.svg" width="20" height="20" title="Rust" alt="Rust" />&nbsp;&nbsp;
+  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/wasm/wasm-original.svg" width="20" height="20" title="WebAssembly (OpenMLS)" alt="WebAssembly" />&nbsp;&nbsp;
+  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nodejs/nodejs-original.svg" width="20" height="20" title="Node.js" alt="Node.js" />&nbsp;&nbsp;
+  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/docker/docker-original.svg" width="20" height="20" title="Docker" alt="Docker" />&nbsp;&nbsp;
+  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/postgresql/postgresql-original.svg" width="20" height="20" title="PostgreSQL" alt="PostgreSQL" />&nbsp;&nbsp;
+  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/sqlite/sqlite-original.svg" width="20" height="20" title="SQLite" alt="SQLite" />
+</p>
+
+<p dir="rtl">
+  <a href="#download">دانلود کلاینت‌ها</a> &nbsp;·&nbsp;
+  <a href="#host-a-home-node">راه‌اندازی و دانلود سرور</a> &nbsp;·&nbsp;
+  <a href="#first-conversation">شروع سریع</a> &nbsp;·&nbsp;
+  <a href="#loom-web">نسخه وب</a> &nbsp;·&nbsp;
+  <a href="#security-boundaries">محدودیت‌های امنیتی</a> &nbsp;·&nbsp;
+  <a href="https://t.me/LoomMessanger">انجمن تلگرام</a> &nbsp;·&nbsp;
+  <a href="README.md">English</a>
+</p>
 
 </div>
 
-**لوم در مرورگر** · با فعال کردن وب، دکمهٔ اجرای لوم بدون نصب به صفحهٔ اصلی نود اضافه می‌شود. مسیر ورود `/web/` است. در مرورگرهای سازگار می‌توانید پیش از ارسال ویدیو، ابتدا و انتهای کلیپ را روی نوار زمان تنظیم کنید. وب و دکمهٔ حمایت مالی در حالت پیش‌فرض خاموش‌اند.
+---
 
-**نصب پیام‌رسان** · [دانلود برنامه](#download) و [شروع گفتگو](#اولین-گفتگو)
+<h2 dir="rtl"><img src="https://api.iconify.design/lucide/network.svg?color=%23087F74" width="22" height="22" align="absmiddle" alt="" />&nbsp; لوم چیست؟</h2>
 
-**راه‌اندازی سرور جدید** · [شبکهٔ داخلی یا سرور عمومی](docs/node-setup.fa.md) و [تماس گروهی](docs/group-calls.md)
-
-**ارتقای سرور فعلی** · [به‌روزرسانی و بازگشت به نسخهٔ قبلی در لینوکس](release/node-upgrade.fa.md)
-
-<p align="center">
-  <img src="docs/screenshots/web-a/loom-desktop.jpg" width="72%" alt="گفتگو در نسخهٔ وب با پوستهٔ تیره" />
-  <img src="docs/screenshots/web-a/loom-mobile.jpg" width="20%" alt="نمای روشن در عرض موبایل" />
+<p dir="rtl">
+با <strong>لوم (Loom)</strong> پیام‌رسان اختصاصی خودتان را روی سرور شخصی‌تان اجرا کنید. دو گوشی متصل به یک شبکهٔ وای‌فای می‌توانند از طریق یک لپ‌تاپ یا سرور خانگی در حال اجرای <strong>Home Node</strong> پیام‌های رمزگذاری‌شده ردوبدل کنند؛ حتی اگر اینترنت مودم به‌طور کامل قطع باشد. برای ارتباط داخل شبکه، داشتن یک آدرس محلی ثابت و روشن ماندن سرور کافی است، و برای ارتباط از بیرون شبکه تنها به یک مسیر دسترس‌پذیر به سرور مقصد نیاز دارید.
 </p>
 
-## لوم در یک نگاه
+<p align="center" dir="ltr">
+  <img src="docs/screenshots/web-a/loom-desktop.jpg" width="72%" alt="گفتگو در نسخه وب با پوسته تیره" />
+  <img src="docs/screenshots/web-a/loom-mobile.jpg" width="21%" alt="نمای روشن در عرض موبایل" />
+</p>
+<p align="center" dir="rtl">
+  <sub><strong>نسخهٔ وب لوم روی شاخهٔ <code>main</code></strong> — گفتگوی رمزگذاری‌شده بین دو حساب آزمایشی از طریق نود محلی (حالت تیره دسکتاپ و روشن موبایل).</sub>
+</p>
 
-| قابلیت | وضعیت بتای ۰.۸.۳ |
-| --- | --- |
-| گفتگو | پیام مستقیم رمزگذاری‌شده، گروه‌های MLS و صف ارسال هنگام قطعی |
-| رسانه | ضبط صدا و ویدیو، ویرایش عکس و برش محلی ویدیو در مرورگرهای سازگار |
-| اتصال | در شبکهٔ محلی دسترسی به نود کافی است. مرورگر اتصال رادیویی DTN ندارد. |
-| تماس | سیگنالینگ آزمایش شده است. انتقال صدا و تصویر بین دستگاه‌های واقعی هنوز نیاز به بررسی دارد. |
+<h3 dir="rtl">وضعیت قابلیت‌ها در نسخهٔ بتای <code>0.8.3</code></h3>
 
-[وضعیت پیاده‌سازی و آزمون‌ها](IMPLEMENTATION_STATUS.md) · [مجوزها و منابع Web A](services/loom_server/web/UPSTREAM-NOTICE.md)
+<table dir="rtl" width="100%">
+  <thead>
+    <tr>
+      <th align="right">بخش</th>
+      <th align="right">امکانات آماده در بتای ۰.۸.۳</th>
+      <th align="right">محدودیت‌های فعلی</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="right" nowrap><img src="https://api.iconify.design/lucide/message-square-lock.svg?color=%23087F74" width="16" height="16" align="absmiddle" alt="" />&nbsp; <strong>پیام‌رسانی</strong></td>
+      <td align="right">گفتگوی مستقیم رمزگذاری‌شده، گروه‌های <strong>MLS</strong> و صف نگه‌داری پیام هنگام قطعی</td>
+      <td align="right">رسیدن بسته به سرور به معنی تحویل به گوشی نیست؛ علامت ساعت یعنی انتظار ارسال و رسید مقصد تحویل نهایی را تأیید می‌کند.</td>
+    </tr>
+    <tr>
+      <td align="right" nowrap><img src="https://api.iconify.design/lucide/clapperboard.svg?color=%23087F74" width="16" height="16" align="absmiddle" alt="" />&nbsp; <strong>رسانه</strong></td>
+      <td align="right">ضبط صدا و ویدیو، ویرایش عکس و برش ابتدا و انتهای کلیپ روی نوار زمان</td>
+      <td align="right">پشتیبانی از کدک‌ها و ویرایش ویدیو به امکانات مرورگر کاربر وابسته است.</td>
+    </tr>
+    <tr>
+      <td align="right" nowrap><img src="https://api.iconify.design/lucide/wifi.svg?color=%23087F74" width="16" height="16" align="absmiddle" alt="" />&nbsp; <strong>اتصال</strong></td>
+      <td align="right">نود خانگی در شبکهٔ محلی بدون نیاز به اینترنت کار می‌کند</td>
+      <td align="right">نسخهٔ مرورگر اتصال رادیویی DTN و اعلان در حالت بسته‌بودن صفحه ندارد.</td>
+    </tr>
+    <tr>
+      <td align="right" nowrap><img src="https://api.iconify.design/lucide/phone-call.svg?color=%23087F74" width="16" height="16" align="absmiddle" alt="" />&nbsp; <strong>تماس</strong></td>
+      <td align="right">سیگنالینگ تماس در آزمون‌های خودکار با موفقیت آزمایش شده است</td>
+      <td align="right">پایداری انتقال زندهٔ صدا و تصویر بین دستگاه‌های فیزیکی هنوز نیاز به بررسی عملی دارد.</td>
+    </tr>
+  </tbody>
+</table>
 
-وقتی ارتباط قطع می‌شود، پیام در صف گوشی می‌ماند. اگر سرور در دسترس باشد، می‌تواند پیام را تا زمان اتصال مخاطب نگه دارد. علامت ساعت یعنی پیام هنوز منتظر ارسال است. برای اطمینان از تحویل، رسید مقصد را بررسی کنید.
+<table dir="rtl" width="100%">
+  <tr>
+    <td align="right">
+      <img src="https://api.iconify.design/lucide/info.svg?color=%232F81F7" width="17" height="17" align="absmiddle" alt="" />&nbsp; <strong>نکته</strong><br />
+      برای مشاهدهٔ جزئیات کامل پیاده‌سازی و نتایج آزمون‌ها به <a href="IMPLEMENTATION_STATUS.md"><strong>گزارش وضعیت پیاده‌سازی</strong></a> و <a href="services/loom_server/web/UPSTREAM-NOTICE.md"><strong>مجوزها و منابع Web A</strong></a> سر بزنید.
+    </td>
+  </tr>
+</table>
+
+---
 
 <a id="download"></a>
 
-## دانلود بتای ۰.۸.۳ · ساخت ۷۴
+<h2 dir="rtl"><img src="https://api.iconify.design/lucide/download.svg?color=%23087F74" width="22" height="22" align="absmiddle" alt="" />&nbsp; دانلود کلاینت‌ها · بتای <code>0.8.3</code> (بیلد ۷۴)</h2>
 
-**در حال توسعه روی main** · در [وب ۰.۸.۴](services/loom_server/web/README.md#084-development-on-main) می‌توانید ضبط را داخل گفتگو بازبینی کنید، عکس را بزرگ کنید و چند پیوست را پیش از ارسال مدیریت کنید. برای خواندن متن فارسی یا انگلیسی از بخش Settings → Security & data گزینهٔ Read aloud on this device را فعال کنید. اولین پخش با eSpeak NG حدود ۱۸ مگابایت از نود می‌گیرد. لینک‌های زیر هنوز مربوط به ۰.۸.۳ هستند.
+<table dir="rtl" width="100%">
+  <tr>
+    <td align="right">
+      <img src="https://api.iconify.design/lucide/lightbulb.svg?color=%233FB950" width="17" height="17" align="absmiddle" alt="" />&nbsp; <strong>پیشنهاد · در حال توسعه روی شاخهٔ <code>main</code></strong><br />
+      در <a href="services/loom_server/web/README.md#084-development-on-main">وب ۰.۸.۴</a> می‌توانید فایل ضبط‌شده را داخل گفتگو بازبینی کنید، عکس را بزرگ کنید، چند پیوست را هم‌زمان مدیریت کنید و متن فارسی یا انگلیسی را روی دستگاه به گفتار تبدیل کنید (<code dir="ltr">Settings → Security &amp; data → Read aloud on this device</code>؛ پخش نخست با <code dir="ltr">eSpeak NG</code> حدود ۱۸ مگابایت از نود دریافت می‌کند). فایل‌های زیر مربوط به نسخهٔ <strong><code>0.8.3</code></strong> هستند.
+    </td>
+  </tr>
+</table>
 
-| پلتفرم | فایل نصب | امضا |
-| --- | --- | --- |
-| Android | [ARM64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-arm64-v8a.apk) · [ARMv7](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-armeabi-v7a.apk) · [x86_64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-x86_64.apk) | امضای انتشار |
-| Windows | [x64 · EXE](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-windows-x64-installer.exe) · [Portable ZIP](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-windows-x64-portable.zip) | بدون امضا |
-| macOS | [Apple Silicon](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-macos-arm64-adhoc.dmg) · [Intel](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-macos-x64-adhoc.dmg) | امضای محلی، بدون تأیید اپل |
-| Linux | [x64 · tar.gz](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-linux-x64.tar.gz) | بدون امضا |
+<table dir="rtl" width="100%">
+  <thead>
+    <tr>
+      <th align="right">پلتفرم</th>
+      <th align="right">بسته‌های قابل دانلود</th>
+      <th align="right">وضعیت امضا</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="right" nowrap><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/android/android-original.svg" width="20" height="20" align="absmiddle" alt="Android" />&nbsp; <strong>اندروید (Android)</strong></td>
+      <td align="right">
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-arm64-v8a.apk"><img src="https://api.iconify.design/lucide/smartphone.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>ARM64</strong> (<code>.apk</code>)</a> &nbsp;·&nbsp;
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-armeabi-v7a.apk"><img src="https://api.iconify.design/lucide/smartphone.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>ARMv7</strong> (<code>.apk</code>)</a> &nbsp;·&nbsp;
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-x86_64.apk"><img src="https://api.iconify.design/lucide/cpu.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>x86_64</strong> (<code>.apk</code>)</a>
+      </td>
+      <td align="right" nowrap><img src="https://api.iconify.design/lucide/badge-check.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" />&nbsp; امضای انتشار</td>
+    </tr>
+    <tr>
+      <td align="right" nowrap><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/windows8/windows8-original.svg" width="20" height="20" align="absmiddle" alt="Windows" />&nbsp; <strong>ویندوز (Windows)</strong></td>
+      <td align="right">
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-windows-x64-installer.exe"><img src="https://api.iconify.design/lucide/hard-drive-download.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" /> <strong>نصب‌کننده x64</strong> (<code>.exe</code>)</a> &nbsp;·&nbsp;
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-windows-x64-portable.zip"><img src="https://api.iconify.design/lucide/file-archive.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" /> <strong>نسخه پرتابل</strong> (<code>.zip</code>)</a>
+      </td>
+      <td align="right" nowrap><img src="https://api.iconify.design/lucide/shield-off.svg?color=%23888888" width="15" height="15" align="absmiddle" alt="" />&nbsp; بدون امضا</td>
+    </tr>
+    <tr>
+      <td align="right" nowrap><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/apple/apple-original.svg" width="20" height="20" align="absmiddle" alt="macOS" />&nbsp; <strong>مک (macOS)</strong></td>
+      <td align="right">
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-macos-arm64-adhoc.dmg"><img src="https://api.iconify.design/lucide/disc.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>Apple Silicon</strong> (<code>.dmg</code>)</a> &nbsp;·&nbsp;
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-macos-x64-adhoc.dmg"><img src="https://api.iconify.design/lucide/disc.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>Intel x64</strong> (<code>.dmg</code>)</a>
+      </td>
+      <td align="right" nowrap><img src="https://api.iconify.design/lucide/shield-alert.svg?color=%23888888" width="15" height="15" align="absmiddle" alt="" />&nbsp; امضای محلی (تأییدنشده توسط اپل)</td>
+    </tr>
+    <tr>
+      <td align="right" nowrap><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/linux/linux-original.svg" width="20" height="20" align="absmiddle" alt="Linux" />&nbsp; <strong>لینوکس (Linux)</strong></td>
+      <td align="right">
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-linux-x64.tar.gz"><img src="https://api.iconify.design/lucide/package.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" /> <strong>آرشیو x64</strong> (<code>.tar.gz</code>)</a>
+      </td>
+      <td align="right" nowrap><img src="https://api.iconify.design/lucide/shield-off.svg?color=%23888888" width="15" height="15" align="absmiddle" alt="" />&nbsp; بدون امضا</td>
+    </tr>
+  </tbody>
+</table>
 
-[همهٔ فایل‌های انتشار](https://github.com/0800x/Loom/releases/tag/v0.8.3) · [SHA256SUMS](https://github.com/0800x/Loom/releases/download/v0.8.3/SHA256SUMS)
-
-**سرور شبکهٔ داخلی**　[ستاپ ویندوز](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-windows-x64-setup.exe) · [لینوکس x64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-linux-amd64-easy.tar.gz) · [لینوکس ARM64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-linux-arm64-easy.tar.gz)
-
-### اجزای مخزن
-
-| بخش | سورس و بیلدها |
-| --- | --- |
-| [Messenger](apps/loom) | [Android](https://github.com/0800x/Loom/actions/workflows/android.yml) · [Windows / macOS / Linux](https://github.com/0800x/Loom/actions/workflows/packages.yml) |
-| [Home Node](services/loom_server) · 0.10.26 | [Linux x64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-linux-amd64-source-bundle.tar.gz) · [ARM64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-linux-arm64-source-bundle.tar.gz) · [Windows](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-windows-amd64-source-bundle.zip) |
-| [Manager](tools/loom_node_manager) · 0.8.21 | [Linux x64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-manager-linux-amd64) · [ARM64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-manager-linux-arm64) · [Windows](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-manager-windows-amd64.exe) |
-| [Node UI](apps/loom_node_ui) | سورس فلاتر |
-| [Shared packages](packages) | [CI](https://github.com/0800x/Loom/actions/workflows/checks.yml) · [Docs](docs/README.md) |
-
-**[ارتقای سرور لینوکسی موجود](release/node-upgrade.fa.md)** · [amd64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-Node-0.10.26-Manager-0.8.21-linux-amd64.zip) · [arm64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-Node-0.10.26-Manager-0.8.21-linux-arm64.zip)
-
-**قبل از ارتقا نسخهٔ پشتیبان بگیرید.** برنامه را روی نسخهٔ قبلی نصب کنید. عبارت بازیابی به‌تنهایی تاریخچهٔ گفتگو را برنمی‌گرداند.
-
-## اولین گفتگو
-
-۱. کد QR سروری را که به آن اعتماد دارید اسکن کنید یا نشانی آن را وارد کنید. اثر انگشت سرور را با مدیر آن تطبیق دهید.
-
-۲. اطلاعات بازیابی را در جای امنی نگه دارید. مخاطب را با کد QR یا نشانی کامل اضافه کنید.
-
-۳. یک پیام کوتاه بفرستید و دریافتش را روی دستگاه مقصد بررسی کنید.
-
-## گالری وب و نصب PWA
-
-<img align="right" width="168" src="docs/screenshots/web-a/navigation.gif" alt="حرکت بین گفتگوها و تغییر پوسته" />
-
-<p align="center">
-  <img src="docs/screenshots/web-a/group.jpg" width="48%" alt="Group chat" />
-  <img src="docs/screenshots/web-a/player.jpg" width="48%" alt="Music player" />
+<p dir="ltr" align="right">
+  <a href="https://github.com/0800x/Loom/releases/tag/v0.8.3"><img src="https://img.shields.io/badge/All_Release_Files-v0.8.3-087F74?style=for-the-badge&logo=github" alt="تمام فایل‌های انتشار" /></a>
+  <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/SHA256SUMS"><img src="https://img.shields.io/badge/Verify-SHA256SUMS-4462AA?style=for-the-badge&logo=gnuprivacyguard&logoColor=white" alt="SHA256SUMS" /></a>
 </p>
 
-در مدیر نود از بخش **Services → Web client** وب را فعال کنید. در مرورگر به مسیر `/web/` روی آدرس HTTPS همان نود بروید. گواهی و هویت سرور را با مدیر بررسی کنید. در مرورگرهای سازگار از گزینهٔ نصب یا افزودن به صفحهٔ اصلی استفاده کنید.
+<table dir="rtl" width="100%">
+  <tr>
+    <td align="right">
+      <img src="https://api.iconify.design/lucide/alert-circle.svg?color=%23A371F7" width="17" height="17" align="absmiddle" alt="" />&nbsp; <strong>مهم · قصد به‌روزرسانی نسخهٔ قبلی را دارید؟</strong><br />
+      پیش از ارتقا نسخهٔ پشتیبان بگیرید و نسخهٔ جدید را مستقیماً روی برنامهٔ فعلی نصب کنید تا داده‌های محلی حفظ شوند. عبارت بازیابی ۲۴ کلمه‌ای تنها <strong>هویت</strong> شما را برمی‌گرداند و نمی‌تواند تاریخچهٔ گفتگو یا وضعیت ازدست‌رفتهٔ گروه‌های MLS را بازسازی کند.
+    </td>
+  </tr>
+</table>
 
-دکمهٔ بازگشت ابتدا ابزار ویرایش و سپس پیش‌نمایش را می‌بندد. اعلان عمومی پیام فقط هنگام باز بودن صفحه کار می‌کند. بستهٔ تبدیل گفتار به متن فارسی و انگلیسی اختیاری است.
+---
 
-<br clear="right" />
+<a id="first-conversation"></a>
 
-<details>
-<summary>گالری اندروید از نسخهٔ ۰.۶.۱۴</summary>
+<h2 dir="rtl"><img src="https://api.iconify.design/lucide/rocket.svg?color=%23087F74" width="22" height="22" align="absmiddle" alt="" />&nbsp; اولین گفتگو در ۳ گام</h2>
 
-e.fa.md)
+<ol dir="rtl">
+  <li><strong>اتصال به سرور مطمئن:</strong> کد QR سرور مورد اعتماد را اسکن کنید یا نشانی آن را وارد نمایید و اثر انگشت گواهی را از طریق یک کانال مطمئن با مدیر سرور تطبیق دهید.</li>
+  <li><strong>ثبت‌نام و ذخیرهٔ کلید بازیابی:</strong> حساب بسازید (با نشانی شبیه <code dir="ltr">@sam:chat.example.org</code>) و اطلاعات بازیابی را در جای امن و آفلاین نگه دارید.</li>
+  <li><strong>افزودن مخاطب و بررسی تحویل:</strong> مخاطب را با کد QR یا نشانی کامل اضافه کرده و پیام کوتاهی بفرستید؛ سپس اتصال مخاطب را قطع و پیام دیگری ارسال کنید تا پس از اتصال دوباره، تحویل صف‌شده را روی دستگاه مقصد ببینید.</li>
+</ol>
 
-<p align="center">
-  <a href="docs/screenshots/0.6.14/music-header.png"><img src="docs/screenshots/0.6.14/music-header.png" width="32%" alt="Music in Chats" /></a>
-  <a href="docs/screenshots/0.6.14/dark-conversation.png"><img src="docs/screenshots/0.6.14/dark-conversation.png" width="32%" alt="Conversation" /></a>
-  <a href="docs/screenshots/0.6.14/contacts.png"><img src="docs/screenshots/0.6.14/contacts.png" width="32%" alt="Search contacts" /></a>
-  <br/>
-  <a href="docs/screenshots/0.6.14/live-location.png"><img src="docs/screenshots/0.6.14/live-location.png" width="32%" alt="Live duration selector" /></a>
-  <a href="docs/screenshots/0.6.14/gallery.png"><img src="docs/screenshots/0.6.14/gallery.png" width="32%" alt="Gallery picker" /></a>
-  <a href="docs/screenshots/0.6.14/oled-settings.png"><img src="docs/screenshots/0.6.14/oled-settings.png" width="32%" alt="OLED settings" /></a>
+---
+
+<a id="loom-web"></a>
+
+<h2 dir="rtl"><img src="https://api.iconify.design/lucide/globe.svg?color=%23087F74" width="22" height="22" align="absmiddle" alt="" />&nbsp; لوم در مرورگر (<code>Web 0.8.3</code>) و نصب PWA</h2>
+
+<img src="docs/screenshots/web-a/navigation.gif" align="left" width="184" alt="حرکت بین گفتگوها و تغییر پوسته در نسخه وب" />
+
+<p dir="rtl">
+پس از فعال‌کردن وب در بخش <strong>Services → Web client</strong> مدیر نود، دکمهٔ اجرای بدون نصب لوم به صفحهٔ اصلی سرور اضافه می‌شود و در مسیر <code dir="ltr">/web/</code> روی نشانی HTTPS همان نود در دسترس قرار می‌گیرد (وب و دکمهٔ حمایت مالی به‌طور پیش‌فرض خاموش‌اند). گواهی و هویت سرور را با مدیر چک کنید و در مرورگرهای سازگار از گزینهٔ نصب یا افزودن به صفحهٔ اصلی (<strong>PWA</strong>) استفاده نمایید.
 </p>
 
-پیش‌نمایش‌های فلاتر با حساب‌های ساختگی و نقشه</details>
+<ul dir="rtl">
+  <li><strong>کنترل و جستجو:</strong> دکمهٔ بازگشت ابتدا ابزار ویرایش و سپس پیش‌نمایش یا صفحهٔ تنظیمات را می‌بندد. در جستجو با کلید <code>↓</code> مستقیماً روی اولین نتیجه بروید.</li>
+  <li><strong>ضبط و برش ویدیو:</strong> روی میکروفن یا دوربین بزنید؛ با کشیدن به چپ لغو و با کشیدن به بالا قفل می‌شود. پیش از ارسال می‌توانید کلیپ را بازبینی کرده و ابتدا و انتهای ویدیو را روی نوار زمان ببرید.</li>
+  <li><strong>اعلان و خواندن متن:</strong> در بخش <strong>Settings → Security &amp; data</strong>، اعلان عمومی پیام (بدون نمایش نام فرستنده و متن، فقط هنگام باز بودن تب) و بستهٔ اختیاری تبدیل گفتار فارسی و انگلیسی قابل فعال‌سازی است.</li>
+</ul>
 
-## در این نسخه امتحان کنید
+<table dir="rtl" width="100%">
+  <tr>
+    <td align="right">
+      <img src="https://api.iconify.design/lucide/shield-alert.svg?color=%23F85149" width="17" height="17" align="absmiddle" alt="" />&nbsp; <strong>احتیاط امنیتی</strong><br />
+      در نسخهٔ وب، <strong>کدی که کلیدهای رمزنگاری شما را مدیریت می‌کند توسط سرور نود ارسال می‌شود</strong>؛ بنابراین تنها روی نودهایی از نسخهٔ وب استفاده کنید که به گردانندهٔ آن‌ها اعتماد کامل دارید.
+    </td>
+  </tr>
+</table>
 
-- **پروفایل** در موبایل آلبوم را داخل لوم انتخاب کنید و پیش‌نمایش گرد عکس را ببینید.
-- **قفل** رمز چهار یا شش رقمی را روی صفحه‌کلید گرد بزنید. در صورت اشتباه روی همان صفحه دوباره امتحان کنید.
-- **تماس گروهی** دکمهٔ ورود روی بنر شما را با دوربین و میکروفن خاموش وارد همان تماس می‌کند. [راهنمای سرویس رسانه](docs/group-calls.md)
-- **دسکتاپ** عرض فهرست را با کشیدن جداکننده تغییر دهید. دوبار کلیک آن را بازنشانی می‌کند. با Ctrl+K جست‌وجو، با Ctrl+N گفتگوی تازه و با Ctrl+, تنظیمات را باز کنید. در مک از Command استفاده کنید.
-- **ظاهر** هشت تم تازه، حالت نمایش و رنگ اصلی را با هم تغییر می‌دهند. پس‌زمینه حفظ می‌شود. در تنظیمات پوشه‌ها پیش‌نمایش تب‌ها و ترتیبشان را ببینید.
+<br clear="left" />
 
-- **مخاطبین** انگشتتان را روی حروف سمت راست بکشید یا نام و نشانی را جستجو کنید. با پیمایش به بالا دکمهٔ افزودن برمی‌گردد.
-- **گروه‌ها** در گروه روی گوشی تلفن بزنید. مدیر می‌تواند شروع تماس را برای همه فعال کند. ورود اختیاری است و میکروفن و دوربین در ابتدا خاموش‌اند.
+<h3 dir="rtl">امکانات نسخهٔ وب</h3>
 
-[نمای پخش‌کننده و صف موسیقی دسکتاپ](docs/screenshots/0.6.14/desktop-light-music-player-en.png)
+<table dir="rtl" width="100%">
+  <thead>
+    <tr>
+      <th align="right">امکانات</th>
+      <th align="right">نحوهٔ استفاده و عملکرد</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="right" nowrap><img src="https://api.iconify.design/lucide/users.svg?color=%234462AA" width="16" height="16" align="absmiddle" alt="" />&nbsp; <strong>چند حساب کاربری</strong></td>
+      <td align="right"><strong>منوی اصلی ← Add account.</strong> تا ۴ نشست در پایگاه‌داده‌های مجزای مرورگر ذخیره می‌شوند؛ با جابه‌جایی، صفحه بارگذاری مجدد می‌شود و تنها نشست فعال در آن تب اجراست.</td>
+    </tr>
+    <tr>
+      <td align="right" nowrap><img src="https://api.iconify.design/lucide/history.svg?color=%234462AA" width="16" height="16" align="absmiddle" alt="" />&nbsp; <strong>تاریخچه و جستجو</strong></td>
+      <td align="right">در گفتگوی مستقیم برای بارگذاری پیام‌های قدیمی‌تر به بالا اسکرول کنید. جستجو در گروه روی ۵۰۰ پیام اخیر ذخیره‌شده در مرورگر انجام می‌شود.</td>
+    </tr>
+    <tr>
+      <td align="right" nowrap><img src="https://api.iconify.design/lucide/shield-check.svg?color=%234462AA" width="16" height="16" align="absmiddle" alt="" />&nbsp; <strong>گروه‌های MLS</strong></td>
+      <td align="right"><strong>منوی اصلی ← New group.</strong> اعضا باید دستگاه MLS روی همان نود داشته باشند. از سرصفحهٔ گروه به اعضا، لینک دعوت، درخواست‌ها و مجوز تماس دسترسی دارید (تأیید نهایی دعوت‌نامه‌ها توسط ادمین با کلاینت بومی انجام می‌شود).</td>
+    </tr>
+    <tr>
+      <td align="right" nowrap><img src="https://api.iconify.design/lucide/video.svg?color=%234462AA" width="16" height="16" align="absmiddle" alt="" />&nbsp; <strong>تماس دوطرفه و گروهی</strong></td>
+      <td align="right">از سرصفحهٔ گفتگو تماس صوتی یا تصویری برقرار کنید؛ در نودهای دارای سرویس رسانهٔ گروهی، با زدن <strong>Group call</strong> با میکروفن و دوربین خاموش وارد اتاق شوید.</td>
+    </tr>
+    <tr>
+      <td align="right" nowrap><img src="https://api.iconify.design/lucide/sliders-horizontal.svg?color=%234462AA" width="16" height="16" align="absmiddle" alt="" />&nbsp; <strong>تنظیمات محلی</strong></td>
+      <td align="right"><strong>Settings → Appearance</strong> برای رنگ و پس‌زمینه؛ <strong>Security &amp; data</strong> برای قفل مرورگر؛ <strong>Data and storage</strong> برای بررسی صف ارسال و همگام‌سازی تاریخچه.</td>
+    </tr>
+  </tbody>
+</table>
 
-- **موسیقی** در تنظیمات ← ظاهر، جای پخش‌کننده را روی «بالا» بگذارید. نام لوم کنار آهنگ می‌ماند. آهنگ دانلودشده در صورت وجود نسخهٔ محلی از حافظه پخش می‌شود. در دسکتاپ پنجره را بازتر کنید تا صف پخش را ببینید.
-- **موقعیت و رسانه** کلید زنده را روی نقشه تغییر دهید. پیش‌نمایش عکس‌های جدید را قبل از دانلود فایل اصلی بررسی کنید.
-- **گیف و ایموجی** روی یک گیف نگه دارید و «ذخیره به‌عنوان گیف» را بزنید. متن شما باید در کادر بماند. برای گیف جدید ابتدا پیش‌نمایش را بررسی کنید.
-- **گفتگو** از دکمهٔ تلفن برای تماس صوتی و منوی سه‌نقطه برای جستجو یا تماس تصویری استفاده کنید. انتخاب آهنگ، ویرایش عکس و باز کردن موقعیت در نقشه را هم امتحان کنید.
+<p align="center" dir="ltr">
+  <img src="docs/screenshots/web-a/group.jpg" width="48%" alt="گفتگوی گروهی در نسخه وب" />
+  <img src="docs/screenshots/web-a/player.jpg" width="48%" alt="پخش‌کننده موسیقی در نسخه وب" />
+</p>
+<p align="center" dir="rtl">
+  <sub>اجزای رابط کاربری از <a href="services/loom_server/web/UPSTREAM-NOTICE.md">Telegram Web A</a> اقتباس شده‌اند، اما تمام حساب‌ها، قالب پیام‌ها، گروه‌های MLS و تماس‌ها اختصاصی لوم هستند (امکان ورود به تلگرام وجود ندارد).</sub>
+</p>
 
-<a id="architecture"></a>
+<details dir="rtl">
+<summary><img src="https://api.iconify.design/lucide/images.svg?color=%23087F74" width="16" height="16" align="absmiddle" alt="" />&nbsp; <strong>گالری رابط کاربری بومی اندروید و دسکتاپ (نسخهٔ ۰.۶.۱۴ با داده‌های آزمایشی)</strong></summary>
 
-## مسیر پیام
+<br />
 
-در اندروید، دستگاه‌های نزدیک و سازگار می‌توانند بسته‌های رمزگذاری‌شده را جابه‌جا کنند. پذیرش بسته توسط یک واسطه به معنی تحویل به مخاطب نیست. گفتگوی مستقیم بین دو سرور به تأیید مسیر از طرف هر دو مدیر نیاز دارد.
+<p align="center" dir="ltr">
+  <a href="docs/screenshots/0.6.14/music-header.png"><img src="docs/screenshots/0.6.14/music-header.png" width="32%" alt="موسیقی در گفتگوها" /></a>
+  <a href="docs/screenshots/0.6.14/dark-conversation.png"><img src="docs/screenshots/0.6.14/dark-conversation.png" width="32%" alt="محیط گفتگو" /></a>
+  <a href="docs/screenshots/0.6.14/contacts.png"><img src="docs/screenshots/0.6.14/contacts.png" width="32%" alt="جستجوی مخاطبین" /></a>
+  <br />
+  <a href="docs/screenshots/0.6.14/live-location.png"><img src="docs/screenshots/0.6.14/live-location.png" width="32%" alt="موقعیت مکانی زنده" /></a>
+  <a href="docs/screenshots/0.6.14/gallery.png"><img src="docs/screenshots/0.6.14/gallery.png" width="32%" alt="انتخابگر گالری" /></a>
+  <a href="docs/screenshots/0.6.14/oled-settings.png"><img src="docs/screenshots/0.6.14/oled-settings.png" width="32%" alt="تنظیمات در پوسته OLED" /></a>
+</p>
+<p align="center" dir="rtl">
+  <sub>پیش‌نمایش‌های فلاتر با حساب‌های ساختگی و نقشه &nbsp;·&nbsp; <a href="docs/screenshots/0.6.14/desktop-light-music-player-en.png">نمای پخش‌کننده و صف موسیقی دسکتاپ</a></sub>
+</p>
 
-## محدودیت‌ها و گزارش مشکل
+</details>
 
-این نسخه آزمایشی است. اطلاعات بازیابی به‌تنهایی تاریخچهٔ گفتگو را برنمی‌گرداند. بعضی سرویس‌ها هنوز به سرور اولیه وابسته‌اند. تماس به ارتباط زنده نیاز دارد و ارسال از طریق دستگاه‌های نزدیک به مجوز، سخت‌افزار و مسیر ارتباطی وابسته است. بررسی اختیاری آپدیت مستقیماً به گیت‌هاب وصل می‌شود.
+<details dir="rtl">
+<summary><img src="https://api.iconify.design/lucide/sparkles.svg?color=%234462AA" width="16" height="16" align="absmiddle" alt="" />&nbsp; <strong>قابلیت‌هایی که می‌توانید در نسخهٔ بومی امتحان کنید</strong></summary>
 
-اگر برنامه بسته شد یا پیام در صف ماند، از **تنظیمات ← دربارهٔ لوم** گزارش تشخیصی را کپی کنید. فقط گزارش پاک‌سازی‌شده و مراحل بازتولید را بفرستید. متن گفتگو، نشانی حساب و اطلاعات بازیابی را منتشر نکنید.
+<br />
 
-لوم هنوز ممیزی امنیتی مستقل ندارد. مدیر سرور می‌تواند زمان فعالیت و اطلاعات مسیریابی را ببیند. پیام مستقیم فعلاً محرمانگی پیشرو ندارد. عبارت بازیابی هم وضعیت رمزنگاری ازدست‌رفتهٔ گروه را برنمی‌گرداند. برای آزمایش از گفتگوهای غیرحساس استفاده کنید.
+<ul dir="rtl">
+  <li><strong>پروفایل و قفل برنامه:</strong> در موبایل آلبوم را از داخل لوم انتخاب کنید و برش گرد عکس را ببینید. رمز ۴ یا ۶ رقمی را روی صفحه‌کلید دایره‌ای بزنید و در صورت خطا روی همان صفحه دوباره امتحان کنید.</li>
+  <li><strong>تماس و گروه‌ها:</strong> در گروه روی آیکون تلفن بزنید (مدیر می‌تواند شروع تماس را برای همه باز کند). دکمهٔ ورود روی بنر شما را با دوربین و میکروفن خاموش وارد تماس می‌کند (<a href="docs/group-calls.md">راهنمای سرویس رسانه</a>).</li>
+  <li><strong>دسکتاپ و شخصی‌سازی:</strong> عرض فهرست گفتگوها را با کشیدن جداکننده تغییر دهید (دوبار کلیک آن را بازنشانی می‌کند). از <code dir="ltr">Ctrl+K</code> برای جستجو، <code dir="ltr">Ctrl+N</code> برای گفتگوی جدید و <code dir="ltr">Ctrl+,</code> برای تنظیمات استفاده کنید (در مک با <code dir="ltr">Command</code>). هشت تم تازه حالت نمایش و رنگ اصلی را با حفظ پس‌زمینه تغییر می‌دهند.</li>
+  <li><strong>مخاطبین و گفتگو:</strong> انگشت خود را روی نوار حروف سمت راست بکشید یا نام و نشانی را جستجو کنید. از دکمهٔ تلفن برای تماس صوتی و منوی سه‌نقطه برای جستجو یا تماس تصویری استفاده کنید.</li>
+  <li><strong>موسیقی، موقعیت و رسانه:</strong> جای پخش‌کنندهٔ موسیقی را در تنظیمات ظاهر روی «بالا» بگذارید؛ آهنگ‌های دانلودشده از حافظه پخش می‌شوند و در پنجرهٔ بازتر دسکتاپ صف پخش دیده می‌شود. کلید موقعیت زنده را روی نقشه امتحان کنید، پیش‌نمایش عکس‌های جدید را پیش از دانلود ببینید و با نگه داشتن روی گیف، «ذخیره به‌عنوان گیف» را بزنید.</li>
+</ul>
 
-## راه‌اندازی سرور
+</details>
 
-### شبکهٔ داخلی با IP و HTTPS
+---
 
-بستهٔ سبک نسخهٔ 0.10.26 برای شبکهٔ خصوصی است. Node.js، دیتابیس SQLite و ابزار ساخت گواهی همراه بسته‌اند. فایل‌ها را قبل از قطعی اینترنت بگیرید. برای کارکرد پیام‌رسان باید مسیر شبکه بین دستگاه‌ها و سرور برقرار بماند.
+<a id="host-a-home-node"></a>
 
-**ویندوز ۶۴ بیتی** · [نصب‌کنندهٔ سرور](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-windows-x64-setup.exe) امضای دیجیتال ندارد. هش فایل را با [فهرست انتشار](https://github.com/0800x/Loom/releases/download/v0.8.3/SHA256SUMS) مقایسه کنید. پس از نصب از منوی Start گزینهٔ Loom Home Node → Loom Manager را اجرا کنید.
+<h2 dir="rtl"><img src="https://api.iconify.design/lucide/server.svg?color=%23087F74" width="22" height="22" align="absmiddle" alt="" />&nbsp; راه‌اندازی سرور و دانلود بسته‌های نود</h2>
 
-**لینوکس x64 و ARM64** · با کاربر عادی روی توزیع جدید مبتنی بر glibc با Bash و curl و tar و coreutils اجرا کنید.
+<p dir="rtl">بسته به زیرساخت و نیاز خود، یکی از مدل‌های زیر را انتخاب کنید:</p>
+
+<table dir="rtl" width="100%">
+  <thead>
+    <tr>
+      <th align="right">روش استقرار</th>
+      <th align="right">مناسب چه زمانی است؟</th>
+      <th align="right">راهنماها</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="right" nowrap><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/sqlite/sqlite-original.svg" width="18" height="18" align="absmiddle" alt="SQLite" />&nbsp; <strong>سرور سبک شبکهٔ داخلی (ویندوز / لینوکس)</strong></td>
+      <td align="right">سرور کم‌حجم با SQLite، Node.js و ابزار ساخت گواهی؛ بدون داکر و بدون دانلود هنگام نصب آفلاین (تماس و فدراسیون غیرفعال‌اند).</td>
+      <td align="right" nowrap><a href="docs/node-setup.fa.md">راهنمای فارسی</a> · <a href="docs/node-setup.md">English</a></td>
+    </tr>
+    <tr>
+      <td align="right" nowrap><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/docker/docker-original.svg" width="18" height="18" align="absmiddle" alt="Docker" />&nbsp; <strong>استقرار کامل لینوکس (Docker)</strong></td>
+      <td align="right">سرور کامل با PostgreSQL، ذخیرهٔ اشیا، ارتباط بین سرورها (فدراسیون) و سرویس تماس گروهی LiveKit.</td>
+      <td align="right" nowrap><a href="services/loom_server/deploy/README.md">راهنمای استقرار</a> · <a href="docs/group-calls.md">تماس گروهی</a></td>
+    </tr>
+    <tr>
+      <td align="right" nowrap><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/linux/linux-original.svg" width="18" height="18" align="absmiddle" alt="Linux" />&nbsp; <strong>ارتقای سرور لینوکسی موجود</strong></td>
+      <td align="right">به‌روزرسانی امن و بازگشت به نسخهٔ قبلی با حفظ هویت رمزنگاری‌شدهٔ سرور.</td>
+      <td align="right" nowrap><a href="release/node-upgrade.fa.md">ارتقا و بازگشت</a> · <a href="docs/node-manager.md">مدیریت نود</a></td>
+    </tr>
+  </tbody>
+</table>
+
+<h3 dir="rtl"><img src="https://api.iconify.design/lucide/hard-drive.svg?color=%234462AA" width="18" height="18" align="absmiddle" alt="" />&nbsp; دانلود سرور شبکهٔ داخلی و نصب آفلاین</h3>
+
+<p dir="rtl">پیش از انتقال فایل‌ها به شبکهٔ خصوصی، هش را با <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/SHA256SUMS"><code>SHA256SUMS</code></a> مقایسه کنید:</p>
+
+<table dir="rtl" width="100%">
+  <thead>
+    <tr>
+      <th align="right">سیستم‌عامل و معماری</th>
+      <th align="right">بستهٔ نصب آسان (<code>Easy</code>)</th>
+      <th align="right">بستهٔ مستقل کاملاً آفلاین (<code>Offline</code>)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="right" nowrap><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/windows8/windows8-original.svg" width="18" height="18" align="absmiddle" alt="Windows" />&nbsp; <strong>ویندوز ۶۴ بیتی (x64)</strong></td>
+      <td align="right"><a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-windows-x64-setup.exe"><img src="https://api.iconify.design/lucide/hard-drive-download.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" /> <strong>نصب‌کننده سرور</strong> (<code>.exe</code>)</a></td>
+      <td align="right"><a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-windows-x64-setup.exe"><img src="https://api.iconify.design/lucide/hard-drive-download.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" /> <strong>نصب‌کننده آفلاین</strong> (<code>.exe</code>)</a></td>
+    </tr>
+    <tr>
+      <td align="right" nowrap><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/linux/linux-original.svg" width="18" height="18" align="absmiddle" alt="Linux" />&nbsp; <strong>لینوکس amd64 / x64</strong></td>
+      <td align="right"><a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-linux-amd64-easy.tar.gz"><img src="https://api.iconify.design/lucide/package.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>بسته Easy لینوکس x64</strong> (<code>.tar.gz</code>)</a></td>
+      <td align="right"><a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-linux-amd64-offline.zip"><img src="https://api.iconify.design/lucide/file-archive.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>بسته آفلاین amd64</strong> (<code>.zip</code>)</a></td>
+    </tr>
+    <tr>
+      <td align="right" nowrap><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/linux/linux-original.svg" width="18" height="18" align="absmiddle" alt="Linux ARM64" />&nbsp; <strong>لینوکس ARM64</strong></td>
+      <td align="right"><a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-linux-arm64-easy.tar.gz"><img src="https://api.iconify.design/lucide/package.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>بسته Easy لینوکس ARM64</strong> (<code>.tar.gz</code>)</a></td>
+      <td align="right"><a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-linux-arm64-offline.zip"><img src="https://api.iconify.design/lucide/file-archive.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>بسته آفلاین arm64</strong> (<code>.zip</code>)</a></td>
+    </tr>
+  </tbody>
+</table>
+
+<h3 dir="rtl"><img src="https://api.iconify.design/lucide/layers.svg?color=%234462AA" width="18" height="18" align="absmiddle" alt="" />&nbsp; بسته‌های سورس سرور، مدیر نود و آرشیوهای ارتقا</h3>
+
+<table dir="rtl" width="100%">
+  <thead>
+    <tr>
+      <th align="right">بخش</th>
+      <th align="right">سورس و فایل‌های سرور</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="right" nowrap><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nodejs/nodejs-original.svg" width="17" height="17" align="absmiddle" alt="Node.js" />&nbsp; <a href="services/loom_server"><strong>Home Node</strong></a> (<code>0.10.26</code>)</td>
+      <td align="right">
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-linux-amd64-source-bundle.tar.gz"><img src="https://api.iconify.design/lucide/package.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>لینوکس x64</strong> (<code>.tar.gz</code>)</a> &nbsp;·&nbsp;
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-linux-arm64-source-bundle.tar.gz"><img src="https://api.iconify.design/lucide/package.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>لینوکس ARM64</strong> (<code>.tar.gz</code>)</a> &nbsp;·&nbsp;
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-windows-amd64-source-bundle.zip"><img src="https://api.iconify.design/lucide/file-archive.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" /> <strong>ویندوز</strong> (<code>.zip</code>)</a>
+      </td>
+    </tr>
+    <tr>
+      <td align="right" nowrap><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/rust/rust-original.svg" width="17" height="17" align="absmiddle" alt="Rust" />&nbsp; <a href="tools/loom_node_manager"><strong>Node Manager</strong></a> (<code>0.8.21</code>)</td>
+      <td align="right">
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-manager-linux-amd64"><img src="https://api.iconify.design/lucide/terminal.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>لینوکس x64</strong></a> &nbsp;·&nbsp;
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-manager-linux-arm64"><img src="https://api.iconify.design/lucide/terminal.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>لینوکس ARM64</strong></a> &nbsp;·&nbsp;
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-manager-windows-amd64.exe"><img src="https://api.iconify.design/lucide/terminal-square.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" /> <strong>ویندوز</strong> (<code>.exe</code>)</a>
+      </td>
+    </tr>
+    <tr>
+      <td align="right" nowrap><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/docker/docker-original.svg" width="17" height="17" align="absmiddle" alt="Docker" />&nbsp; <a href="release/node-upgrade.fa.md"><strong>بسته‌های ارتقای سرور لینوکس</strong></a></td>
+      <td align="right">
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-Node-0.10.26-Manager-0.8.21-linux-amd64.zip"><img src="https://api.iconify.design/lucide/arrow-up-circle.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>ارتقای amd64</strong> (<code>.zip</code>)</a> &nbsp;·&nbsp;
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-Node-0.10.26-Manager-0.8.21-linux-arm64.zip"><img src="https://api.iconify.design/lucide/arrow-up-circle.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>ارتقای arm64</strong> (<code>.zip</code>)</a>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h3 dir="rtl">نصب سریع و آفلاین در شبکهٔ داخلی</h3>
+
+<h4 dir="rtl">الف) نصب سریع آنلاین (پیش از قطع اینترنت)</h4>
+
+<ul dir="rtl">
+  <li><strong>ویندوز ۶۴ بیتی:</strong> فایل نصبی را اجرا کنید (امضای دیجیتال ندارد؛ حتماً هش را با <code>SHA256SUMS</code> چک کنید) و از منوی Start گزینهٔ <code dir="ltr">Loom Home Node → Loom Manager</code> را اجرا نمایید.</li>
+  <li><strong>لینوکس x64 و ARM64:</strong> با کاربر عادی روی توزیع جدید مبتنی بر <code dir="ltr">glibc</code> (دارای <code dir="ltr">Bash</code>، <code dir="ltr">curl</code>، <code dir="ltr">tar</code> و <code dir="ltr">coreutils</code>) دستور زیر را بزنید:</li>
+</ul>
+
+<div dir="ltr">
 
 ```bash
 bash -c 'set -e; f=$(mktemp); curl -fsSL --connect-timeout 20 --max-time 90 --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/d1c1b0804e5b8dd4255324668fdf76f05d1c5ff5/easy.sh -o "$f"; echo "17442e3d9de286cd6e51883bc58244ef21ee6f3bd78a983e90310681bf7ba95f  $f" | sha256sum -c -; bash "$f" easy; rm -f "$f"' && "$HOME/.local/bin/loom-easy"
 ```
 
-برای نصب آفلاین، آرشیو لینوکس را از قبل بررسی و در پوشه‌ای خصوصی و خالی استخراج کنید و داخل آن `./node --experimental-strip-types easy.mjs` را اجرا کنید.
+</div>
 
-۱. یک IPv4 خصوصی ثابت انتخاب کنید و آن را در روتر رزرو کنید. پورت TCP شمارهٔ 7483 را فقط برای دستگاه‌های مورد اعتماد باز کنید. پنجرهٔ سرور باید باز بماند.
+<p dir="rtl"><em>(برای نصب آفلاین بستهٔ <code>easy</code>، آرشیو لینوکس را از قبل بررسی و در پوشه‌ای خالی استخراج کنید و سپس <code dir="ltr">./node --experimental-strip-types easy.mjs</code> را اجرا نمایید.)</em></p>
 
-۲. در صفحهٔ انتخاب سرور، نشانی نمایش‌داده‌شده مثل `192.168.1.20:7483` را وارد کنید. «وارد کردن گواهی HTTPS محلی» را بزنید و فقط فایل Loom-public.pem را بگیرید. کل اثر انگشت SHA-256 را از راهی مطمئن با سرور تطبیق دهید و سپس تأیید کنید. private.pem را هرگز به کسی ندهید. نصب گواهی روی سیستم‌عامل لازم نیست.
+<h4 dir="rtl">ب) نصب کاملاً آفلاین نود مستقل (<code>Standalone</code>)</h4>
 
-۳. بعد از درخواست ثبت‌نام، روی سرور P و Enter را بزنید. هویت درخواست‌کننده را بررسی کنید. برای تأیید نفر اول `a 1` و برای رد `r 1` را بزنید. I مشخصات اتصال را نشان می‌دهد و Q سرور را می‌بندد.
+<p dir="rtl">روی ویندوز نصب‌کننده را اجرا کنید. در لینوکس با <code dir="ltr">glibc</code> جدید، فایل ZIP آفلاین را در پوشه‌ای خصوصی استخراج کرده و با کاربر عادی اجرا کنید (پنجرهٔ ترمینال باید باز بماند):</p>
 
-۴. برای ارتقا ابتدا سرور را ببندید و از کل پوشهٔ داده و کلیدها در `%LOCALAPPDATA%\LoomNodeData` یا `~/.local/share/loom-node-easy` پشتیبان بگیرید. نسخهٔ جدید را با همان کاربر نصب کنید. دستور اجرای مجدد لینوکس `~/.local/bin/loom-easy` است. پیش از انقضای گواهی، سرور را ببندید و از Renew certificate یا `~/.local/bin/loom-easy --renew` استفاده کنید. گواهی جدید روی همهٔ کلاینت‌ها باید دوباره تأیید شود.
+<div dir="ltr">
 
-### مدیریت سرور
+```sh
+bash setup.sh --web-on
+```
 
-| کار | کنسول نسخهٔ سبک ویندوز و لینوکس | مدیر نسخهٔ کامل لینوکس |
-| --- | --- | --- |
-| ثبت‌نام | P | Registration |
-| آمار آپلود هر کاربر | U برای ۵۰۰ حساب اخیر | انتخاب کاربر در Users |
-| سقف فایل رمزگذاری‌شده | L از ۱ تا ۲۰۴۸ مگابایت دودویی، سپس خروج با Q و اجرای مجدد | انتخاب اندازه در Storage و تأیید |
-| بررسی تماس گروهی | نیاز به استقرار کامل دارد | Calls → Check group media service |
+</div>
 
-از نود 0.10.15 تعداد و حجم فایل‌های رمزگذاری‌شدهٔ آپلودشده به تفکیک حساب ثبت می‌شود. فایل‌های قبلی، دانلود و ترافیک پیام‌ها در این عدد نیستند. آپلود موفق تکراری هم شمرده می‌شود. محدودیت کلاینت یا پراکسی ممکن است کمتر باشد.
+<ul dir="rtl">
+  <li><strong>وب و دامنهٔ شبکه:</strong> با <code dir="ltr">--web-off</code> دسترسی به کلاینت‌های بومی محدود می‌شود (و در کنسول با کلید <strong>W</strong> تغییر می‌کند). این نود با SQLite کار می‌کند، فاقد LiveKit است و نمی‌تواند نصب داکر را ارتقا دهد.</li>
+  <li><strong>آدرس ثابت و گواهی HTTPS (پورت <code>7483</code>):</strong> یک IPv4 خصوصی ثابت در روتر رزرو کنید (برای نام دامنهٔ محلی، مثلاً <code dir="ltr">192.168.1.20 loom.home.arpa</code> وارد کرده و DNS محلی را وصل کنید). تنها فایل <code dir="ltr">Loom-public.pem</code> را از پوشهٔ <code>Share</code> با فلش مطمئن به دستگاه‌ها بدهید و پیش از تأیید در <strong>Import local HTTPS certificate</strong>، کل اثر انگشت SHA-256 را با سرور تطبیق دهید. <strong><code dir="ltr">private.pem</code> را هرگز از سرور خارج نکنید.</strong></li>
+  <li><strong>تأیید ثبت‌نام در کنسول:</strong> پس از درخواست ثبت‌نام روی سرور <code>P</code> و <code>Enter</code> بزنید؛ برای تأیید نفر اول <code dir="ltr">a 1</code> و برای رد <code dir="ltr">r 1</code> را وارد کنید (<code>I</code> مشخصات اتصال را نمایش می‌دهد و <code>Q</code> سرور را می‌بندد).</li>
+  <li><strong>پشتیبان‌گیری و تمدید گواهی:</strong> پیش از ارتقا سرور را ببندید و از <code dir="ltr">%LOCALAPPDATA%\LoomNodeData</code> (ویندوز) یا <code dir="ltr">~/.local/share/loom-node-easy</code> (لینوکس) بکاپ بگیرید. برای تمدید گواهی از <code>Renew certificate</code> یا <code dir="ltr">~/.local/bin/loom-easy --renew</code> استفاده کنید (گواهی جدید باید روی کلاینت‌ها دوباره تأیید شود).</li>
+</ul>
 
-### ارتقای سرور قبلی لینوکس
+<h3 dir="rtl">مدیریت سرور (مقایسهٔ نسخهٔ سبک و کامل)</h3>
 
-برای تماس، [رسانهٔ گروهی](docs/group-calls.md) و ارتباط بین سرورها از استقرار کامل استفاده کنید. در نصب سبک تماس و فدراسیون غیرفعال‌اند. این نصب سرور مستقلی می‌سازد و حساب‌های Docker را منتقل نمی‌کند.
+<table dir="rtl" width="100%">
+  <thead>
+    <tr>
+      <th align="right">عملیات</th>
+      <th align="right">کنسول نسخهٔ سبک (ویندوز و لینوکس)</th>
+      <th align="right">مدیر نسخهٔ کامل لینوکس</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="right" nowrap><img src="https://api.iconify.design/lucide/user-plus.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" />&nbsp; <strong>ثبت‌نام</strong></td>
+      <td align="right">کلید <code>P</code></td>
+      <td align="right">بخش <code>Registration</code></td>
+    </tr>
+    <tr>
+      <td align="right" nowrap><img src="https://api.iconify.design/lucide/bar-chart-3.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" />&nbsp; <strong>آمار آپلود کاربران</strong></td>
+      <td align="right">کلید <code>U</code> (برای ۵۰۰ حساب اخیر)</td>
+      <td align="right">انتخاب کاربر در <code>Users</code></td>
+    </tr>
+    <tr>
+      <td align="right" nowrap><img src="https://api.iconify.design/lucide/hard-drive-upload.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" />&nbsp; <strong>سقف حجم فایل رمزگذاری‌شده</strong></td>
+      <td align="right">کلید <code>L</code> (۱ تا ۲۰۴۸ مگابایت دودویی، سپس خروج با <code>Q</code> و اجرای مجدد)</td>
+      <td align="right">انتخاب اندازه در <code>Storage</code> و تأیید</td>
+    </tr>
+    <tr>
+      <td align="right" nowrap><img src="https://api.iconify.design/lucide/phone-call.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" />&nbsp; <strong>بررسی تماس گروهی</strong></td>
+      <td align="right">نیاز به استقرار کامل دارد</td>
+      <td align="right"><span dir="ltr">Calls → Check group media service</span></td>
+    </tr>
+  </tbody>
+</table>
 
-برای ارتقای خودکار با یک دستور، با یا بدون فعال بودن کانال بتا، در نصب سالم Docker Compose v2 در /opt/loom-node ابتدا از داده و تنظیمات بکاپ بگیرید و مدیر را ببندید. ابزارهای curl، unzip یا Python 3، flock و sha256sum لازم‌اند. سرویس لحظه‌ای ری‌استارت می‌شود. پوشهٔ چاپ‌شده را برای [بازگشت](release/node-upgrade.fa.md) نگه دارید.
+<p dir="rtl"><sub>از نود <code>0.10.15</code> به بعد، تعداد و حجم فایل‌های رمزگذاری‌شدهٔ آپلودشده به تفکیک حساب ثبت می‌شود (فایل‌های قبلی، دانلودها و ترافیک متنی در این آمار لحاظ نمی‌شوند).</sub></p>
 
-**نود را روشن نگه دارید.** قبل از ارتقا از داده‌ها و تنظیمات پشتیبان بگیرید. اگر نود را متوقف کرده‌اید، `loom start` را اجرا کنید و با `sudo loom doctor` سلامت آن را بررسی کنید. برای بررسی قفل از `sudo lslocks | grep loom` استفاده کنید. قفل را حذف نکنید و هم‌زمان دو آپدیت اجرا نکنید.
+<a id="upgrade"></a>
 
-مسیر `Keep for rollback` پیش از دانلود چاپ می‌شود. در اسکریپت قدیمی حجم `upgrade.zip` را در همان پوشه بررسی کنید. نسخهٔ زیر پیشرفت دانلود را نشان می‌دهد. در صورت قطع دانلود، بعد از خروج آپدیتر دوباره اجرا کنید.
+<details dir="rtl">
+<summary><img src="https://api.iconify.design/lucide/refresh-cw.svg?color=%23087F74" width="16" height="16" align="absmiddle" alt="" />&nbsp; <strong>ارتقای یک‌دستوری سرور Docker Compose v2 در <code dir="ltr">/opt/loom-node</code></strong></summary>
+
+<br />
+
+<table dir="rtl" width="100%">
+  <tr>
+    <td align="right">
+      <img src="https://api.iconify.design/lucide/octagon-alert.svg?color=%23F85149" width="17" height="17" align="absmiddle" alt="" />&nbsp; <strong>احتیاط پیش از ارتقا</strong><br />
+      <strong>نود را روشن نگه دارید و پیش از ارتقا از داده‌ها و تنظیمات بکاپ بگیرید.</strong> اگر نود متوقف است، <code dir="ltr">loom start</code> بزنید و با <code dir="ltr">sudo loom doctor</code> سلامت آن را چک کنید (ابزارهای <code dir="ltr">curl</code>، <code dir="ltr">unzip</code> یا Python 3، <code dir="ltr">flock</code> و <code dir="ltr">sha256sum</code> لازم‌اند). برای بررسی قفل از <code dir="ltr">sudo lslocks | grep loom</code> استفاده کنید و منتظر پایان آپدیتر بمانید؛ قفل را دستی پاک نکنید و هم‌زمان دو آپدیت اجرا نکنید. مسیر <code dir="ltr">Keep for rollback</code> پیش از دانلود چاپ می‌شود؛ آن را برای <a href="release/node-upgrade.fa.md">بازگشت به نسخهٔ قبلی</a> نگه دارید.
+    </td>
+  </tr>
+</table>
+
+<div dir="ltr">
 
 ```bash
 sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --connect-timeout 20 --max-time 90 --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/d1c1b0804e5b8dd4255324668fdf76f05d1c5ff5/easy.sh -o "$f"; echo "17442e3d9de286cd6e51883bc58244ef21ee6f3bd78a983e90310681bf7ba95f  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
 ```
 
-برای فعال کردن دریافت بتاهای بعدی با دستور آپدیت، فقط اگر سیاست فعلی publisher است و Python 3 و CLI استاندارد دارید، قبل از اجرا `upgrade;` را به `upgrade-track;` تغییر دهید. برای تأیید دستی از [راهنمای مرحله‌ای](release/node-upgrade.fa.md) استفاده کنید.
+</div>
 
-[نصب سرور، دامنه و به‌روزرسانی](docs/node-setup.fa.md) · [مستندات](docs/README.md) · [مجوز](LICENSE) · [حمایت از پروژه](https://nowpayments.io/donation/loom)
+<p dir="rtl"><em>(برای دریافت بتاهای بعدی با همین دستور — در صورت داشتن Python 3 و CLI استاندارد — عبارت <code dir="ltr">upgrade;</code> را به <code dir="ltr">upgrade-track;</code> تغییر دهید.)</em></p>
 
-[راهنمای مسیرهای ارسال](docs/messenger-guide.md) · [ساخت از سورس](README.md#build-from-source) · [آمار بازدید برای مدیران مخزن](https://github.com/0800x/Loom/graphs/traffic)
+</details>
 
-## نصب آفلاین نود مستقل
+---
 
-[ویندوز x64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-windows-x64-setup.exe) · [لینوکس amd64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-linux-amd64-offline.zip) · [لینوکس arm64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-linux-arm64-offline.zip)
+<a id="architecture"></a>
 
-در ویندوز نصب‌کننده را اجرا کنید. در لینوکس با glibc جدید، فایل ZIP را استخراج کنید و با کاربر عادی `bash setup.sh` را اجرا کنید. ترمینال باید باز بماند. این نود با SQLite و بدون دانلود یا داکر اجرا می‌شود. LiveKit داخل بسته نیست و برای ارتقای نصب داکر باید از راهنمای ارتقا استفاده کنید.
+<h2 dir="rtl"><img src="https://api.iconify.design/lucide/wrench.svg?color=%23087F74" width="22" height="22" align="absmiddle" alt="" />&nbsp; مسیریابی پیام‌ها و عیب‌یابی</h2>
 
-در اجرای اول IP شبکهٔ داخلی را انتخاب کنید. برای افزودن نام، مثلاً `192.168.1.20 loom.home.arpa` را وارد کنید و DNS محلی را به همان IP وصل کنید. سرور گواهی یک‌ساله می‌سازد. فقط `Loom-public.pem` را از Share با فلش مطمئن منتقل کنید. هرگز `private.pem` را نفرستید. در لوم گزینهٔ **Import local HTTPS certificate** را بزنید و پیش از تأیید، کل اثر انگشت SHA-256 را با کنسول سرور تطبیق دهید. آدرس HTTPS و پورت باید با آدرس ثبت‌شده یکی باشد. پورت پیش‌فرض ۷۴۸۳ است.
+<h3 dir="rtl">پیام‌ها چگونه جابه‌جا می‌شوند؟</h3>
 
+<p dir="rtl">
+در <strong>نسخهٔ وب</strong>، پیام‌های مستقیم پیش از ورود به صف پایدار <code>IndexedDB</code> در مرورگر رمزگذاری می‌شوند و عملیات گروه‌ها در ماژول محلی <strong>OpenMLS WebAssembly</strong> انجام می‌گیرد. در <strong>اندروید</strong>، دستگاه‌های نزدیک و سازگار می‌توانند بسته‌های رمزگذاری‌شده را میان خود جابه‌جا کنند (وابسته به مجوزها، سخت‌افزار و مسیر ارتباطی)، اما پذیرش بسته توسط واسطه به معنی تحویل نهایی به گیرنده نیست و گفتگوی مستقیم بین دو سرور نیاز به تأیید مسیر از سوی مدیران هر دو سرور دارد.
+</p>
 
-## مشارکت و مجوز
+<h3 dir="rtl">اگر ارسال پیام متوقف شد:</h3>
 
-در [گزارش خطا](https://github.com/0800x/Loom/issues) نسخهٔ برنامه و نود، سیستم‌عامل، نوع اتصال و مراحل بازتولید را بنویسید. کلیدها، عبارت بازیابی و متن خصوصی را حذف کنید.
+<table dir="rtl" width="100%">
+  <thead>
+    <tr>
+      <th align="right">نشانهٔ خطا</th>
+      <th align="right">اولین بررسی</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="right" nowrap><img src="https://api.iconify.design/lucide/clock.svg?color=%234462AA" width="16" height="16" align="absmiddle" alt="" />&nbsp; <strong>علامت ساعت روی پیام وب باقی می‌ماند</strong></td>
+      <td align="right">دسترس‌پذیری نود را بررسی کرده و تب مرورگر را باز نگه دارید. پیام‌های رمزگذاری‌شده از <code>IndexedDB</code> دوباره تلاش می‌کنند، اما مخاطب جدید یا فهرست دستگاه منقضی‌شده ابتدا به استعلام آنلاین کلید نیاز دارد.</td>
+    </tr>
+    <tr>
+      <td align="right" nowrap><img src="https://api.iconify.design/lucide/paperclip.svg?color=%234462AA" width="16" height="16" align="absmiddle" alt="" />&nbsp; <strong>متن می‌رود اما فایل پیوست خطا می‌دهد</strong></td>
+      <td align="right">سقف حجم آپلود و فضای خالی دیسک سرور را چک کنید؛ فایل رمزگذاری‌شده باید پیش از ارجاع در پیام به‌طور کامل آپلود شود.</td>
+    </tr>
+    <tr>
+      <td align="right" nowrap><img src="https://api.iconify.design/lucide/folder-x.svg?color=%234462AA" width="16" height="16" align="absmiddle" alt="" />&nbsp; <strong>مرورگر جدید تاریخچهٔ گروه را ندارد</strong></td>
+      <td align="right">از یکی از مدیران گروه بخواهید این دستگاه را به گروه MLS اضافه کند؛ همگام‌سازی پیام‌های مستقیم قادر به بازسازی پیام خوش‌آمدگویی MLS نیست.</td>
+    </tr>
+    <tr>
+      <td align="right" nowrap><img src="https://api.iconify.design/lucide/phone-off.svg?color=%234462AA" width="16" height="16" align="absmiddle" alt="" />&nbsp; <strong>چت گروهی کار می‌کند اما تماس برقرار نمی‌شود</strong></td>
+      <td align="right">وضعیت سرویس رسانهٔ گروهی، مسیر وب‌سوکت <code>/conference</code> و پورت‌های رسانه را بررسی کنید (<a href="docs/group-calls.md">راهنمای تماس گروهی</a>).</td>
+    </tr>
+  </tbody>
+</table>
 
-[مجوز GPL-3.0-only](LICENSE) · [پدیدآورندگان](COPYRIGHT) · [منابع و تغییرات Web A](services/loom_server/web/UPSTREAM-NOTICE.md)
+<p dir="ltr" align="right">
+  <a href="docs/messenger-guide.md"><img src="https://img.shields.io/badge/Guide-مسیرهای_ارسال-087F74?style=for-the-badge" alt="راهنمای مسیرهای ارسال" /></a>
+  <a href="docs/delivery-v2.md"><img src="https://img.shields.io/badge/Architecture-Delivery_v2-4462AA?style=for-the-badge" alt="معماری تحویل پیام" /></a>
+  <a href="docs/compatibility.md"><img src="https://img.shields.io/badge/Matrix-Compatibility-087F74?style=for-the-badge" alt="سازگاری" /></a>
+</p>
+
+---
+
+<a id="security-boundaries"></a>
+
+<h2 dir="rtl"><img src="https://api.iconify.design/lucide/shield-alert.svg?color=%23087F74" width="22" height="22" align="absmiddle" alt="" />&nbsp; محدودیت‌های امنیتی نسخهٔ آزمایشی</h2>
+
+<table dir="rtl" width="100%">
+  <tr>
+    <td align="right">
+      <img src="https://api.iconify.design/lucide/alert-triangle.svg?color=%23D29922" width="17" height="17" align="absmiddle" alt="" />&nbsp; <strong>هشدار امنیتی نسخهٔ بتا — برای آزمایش از گفتگوهای غیرحساس استفاده کنید</strong><br />
+      لوم هنوز ممیزی امنیتی مستقل از سوی شخص ثالث نداشته است؛ گردانندهٔ سرور می‌تواند زمان فعالیت و اطلاعات مسیریابی را مشاهده کند؛ پیام مستقیم فعلاً محرمانگی پیشرو (Forward Secrecy) و Post-Compromise Security ندارد و عبارت بازیابی تاریخچهٔ گفتگو یا وضعیت رمزنگاری ازدست‌رفتهٔ گروه را برنمی‌گرداند. بررسی اختیاری آپدیت در کلاینت مستقیماً به گیت‌هاب متصل می‌شود.
+    </td>
+  </tr>
+</table>
+
+<table dir="rtl" width="100%">
+  <thead>
+    <tr>
+      <th align="right">سند فنی</th>
+      <th align="right">مسیر</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="right" nowrap><img src="https://api.iconify.design/lucide/file-warning.svg?color=%234462AA" width="16" height="16" align="absmiddle" alt="" />&nbsp; <strong>مدل تهدید (Threat Model)</strong></td>
+      <td align="right"><a href="docs/threat-model.md"><code>docs/threat-model.md</code></a></td>
+    </tr>
+    <tr>
+      <td align="right" nowrap><img src="https://api.iconify.design/lucide/lock.svg?color=%234462AA" width="16" height="16" align="absmiddle" alt="" />&nbsp; <strong>راهنمای امنیت و عملیات سرور</strong></td>
+      <td align="right"><a href="docs/security-and-operations.md"><code>docs/security-and-operations.md</code></a></td>
+    </tr>
+    <tr>
+      <td align="right" nowrap><img src="https://api.iconify.design/lucide/key-round.svg?color=%234462AA" width="16" height="16" align="absmiddle" alt="" />&nbsp; <strong>مشخصات گروه‌های MLS v1</strong></td>
+      <td align="right"><a href="docs/groups-mls-v1.md"><code>docs/groups-mls-v1.md</code></a></td>
+    </tr>
+    <tr>
+      <td align="right" nowrap><img src="https://api.iconify.design/lucide/headset.svg?color=%234462AA" width="16" height="16" align="absmiddle" alt="" />&nbsp; <strong>معماری تماس‌ها</strong></td>
+      <td align="right"><a href="docs/calling.md"><code>docs/calling.md</code></a></td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+<h2 dir="rtl"><img src="https://api.iconify.design/lucide/git-pull-request.svg?color=%23087F74" width="22" height="22" align="absmiddle" alt="" />&nbsp; گزارش خطا، ساخت از سورس و مشارکت</h2>
+
+<p dir="rtl">
+اگر برنامه بسته شد یا پیام در صف ماند، گزارش تشخیصی را از <strong>تنظیمات ← دربارهٔ لوم</strong> کپی کنید و در <a href="https://github.com/0800x/Loom/issues"><strong>ثبت خطا (Issues)</strong></a> همراه با نسخهٔ برنامه و نود، سیستم‌عامل، نوع اتصال و کوتاه‌ترین مراحل بازتولید بفرستید. <strong>پیش از ارسال، متن گفتگو، نشانی حساب، کلیدها، توکن‌ها و عبارت بازیابی را پاک کنید.</strong>
+</p>
+
+<details dir="rtl">
+<summary><img src="https://api.iconify.design/lucide/folder-tree.svg?color=%23087F74" width="16" height="16" align="absmiddle" alt="" />&nbsp; <strong>ساختار مخزن، ساخت از سورس و گردش‌کارهای CI</strong></summary>
+
+<br />
+
+<table dir="rtl" width="100%">
+  <thead>
+    <tr>
+      <th align="right">بخش</th>
+      <th align="right">سورس و گردش‌کارها</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="right" nowrap><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/flutter/flutter-original.svg" width="15" height="15" align="absmiddle" alt="Flutter" />&nbsp; <a href="apps/loom"><strong>پیام‌رسان (Messenger)</strong></a></td>
+      <td align="right"><a href="https://github.com/0800x/Loom/actions/workflows/android.yml">بیلد اندروید</a> &nbsp;·&nbsp; <a href="https://github.com/0800x/Loom/actions/workflows/packages.yml">بیلد ویندوز / مک / لینوکس</a> &nbsp;·&nbsp; <a href="README.md#build-from-source">راهنمای ساخت از سورس</a></td>
+    </tr>
+    <tr>
+      <td align="right" nowrap><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/flutter/flutter-original.svg" width="15" height="15" align="absmiddle" alt="Flutter" />&nbsp; <a href="apps/loom_node_ui"><strong>رابط گرافیکی نود (Node UI)</strong></a></td>
+      <td align="right">سورس فلاتر</td>
+    </tr>
+    <tr>
+      <td align="right" nowrap><img src="https://api.iconify.design/lucide/boxes.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" />&nbsp; <a href="packages"><strong>پکیج‌های مشترک</strong></a></td>
+      <td align="right"><a href="https://github.com/0800x/Loom/actions/workflows/checks.yml">آزمون‌های CI</a> &nbsp;·&nbsp; <a href="docs/README.md">فهرست مستندات</a> &nbsp;·&nbsp; <a href="https://github.com/0800x/Loom/graphs/traffic">آمار بازدید مدیران مخزن</a></td>
+    </tr>
+  </tbody>
+</table>
+
+</details>
+
+<p dir="ltr" align="right">
+  <a href="docs/node-setup.fa.md"><img src="https://img.shields.io/badge/Setup-نصب_سرور_و_دامنه-087F74?style=for-the-badge" alt="نصب سرور و دامنه" /></a>
+  <a href="docs/README.md"><img src="https://img.shields.io/badge/Docs-مستندات-4462AA?style=for-the-badge&logo=readthedocs&logoColor=white" alt="مستندات" /></a>
+  <a href="https://t.me/LoomMessanger"><img src="https://img.shields.io/badge/Community-تلگرام-087F74?style=for-the-badge&logo=telegram&logoColor=white" alt="تلگرام" /></a>
+  <a href="https://nowpayments.io/donation/loom"><img src="https://img.shields.io/badge/Support-حمایت_از_پروژه-4462AA?style=for-the-badge" alt="حمایت از پروژه" /></a>
+</p>
+
+<details dir="rtl">
+<summary><img src="https://api.iconify.design/lucide/wallet.svg?color=%234462AA" width="16" height="16" align="absmiddle" alt="" />&nbsp; <strong>حمایت اختیاری از پروژه با تتر (USDT)</strong></summary>
+
+<br />
+
+<table dir="rtl" width="100%">
+  <thead>
+    <tr>
+      <th align="right">شبکه</th>
+      <th align="right">نشانی کیف پول پروژه</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="right" nowrap><strong>BNB Smart Chain (BEP-20)</strong></td>
+      <td align="right"><code dir="ltr">0x5D303A4DF69C5058c70E0ECf3280BDA600824685</code></td>
+    </tr>
+    <tr>
+      <td align="right" nowrap><strong>Ethereum (ERC-20)</strong></td>
+      <td align="right"><code dir="ltr">0x5D303A4DF69C5058c70E0ECf3280BDA600824685</code></td>
+    </tr>
+  </tbody>
+</table>
+
+</details>
+
+---
+
+<div align="center" dir="rtl">
+
+<a href="LICENSE">مجوز GPL-3.0-only</a> &nbsp;·&nbsp; <a href="COPYRIGHT">پدیدآورندگان و حقوق نشر</a> &nbsp;·&nbsp; <a href="services/loom_server/web/UPSTREAM-NOTICE.md">منابع و تغییرات Web A</a>
+
+</div>
