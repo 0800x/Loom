@@ -24,7 +24,6 @@ import '../../notifications/application/message_notifications.dart';
 import '../../notifications/application/notification_preferences.dart';
 import '../../messaging/presentation/local_message_cleanup_screen.dart';
 import '../../messaging/application/messaging_session_controller.dart';
-import '../../security/application/db_encryption.dart';
 import '../../security/presentation/app_lock_gate.dart';
 
 enum LoomSettingsSection {
@@ -1531,57 +1530,20 @@ class _StorageBreakdown {
   final int mediaCache;
 }
 
-/// Data & Storage row that surfaces the live SQLCipher at-rest state and
-/// deep-links to the Security screen where the one-way toggle lives.
-class _DbEncryptionStatusRow extends StatefulWidget {
+class _DbEncryptionStatusRow extends StatelessWidget {
   const _DbEncryptionStatusRow();
 
   @override
-  State<_DbEncryptionStatusRow> createState() => _DbEncryptionStatusRowState();
-}
-
-class _DbEncryptionStatusRowState extends State<_DbEncryptionStatusRow> {
-  Future<bool>? _enabled;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _enabled ??= LoomDbEncryption.preferenceEnabled();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FutureBuilder<bool>(
-      future: _enabled,
-      builder: (context, snapshot) {
-        final enabled = snapshot.data;
-        final subtitle = enabled == null
-            ? tr(
-                context,
-                'Encrypted local message history',
-                'تاریخچهٔ محلی رمزگذاری‌شده',
-              )
-            : enabled
-            ? tr(
-                context,
-                'Enabled · messages are encrypted at rest',
-                'فعال · پیام‌ها در حالت سکون رمزگذاری می‌شوند',
-              )
-            : tr(
-                context,
-                'Disabled · messages are stored in plaintext',
-                'غیرفعال · پیام‌ها به‌صورت متنی ذخیره می‌شوند',
-              );
-        return LoomSettingsRow(
-          icon: LoomIcons.lock_outline_rounded,
-          title: tr(context, 'Database encryption', 'رمزگذاری پایگاه داده'),
-          subtitle: subtitle,
-          showDivider: false,
-          onTap: () => Navigator.of(context).pushNamed('/security'),
-        );
-      },
-    );
-  }
+  Widget build(BuildContext context) => LoomSettingsRow(
+    icon: LoomIcons.lock_outline_rounded,
+    title: tr(context, 'Database encryption', 'رمزگذاری پایگاه داده'),
+    subtitle: tr(
+      context,
+      'SQLCipher is required for local message history',
+      'رمزگذاری تاریخچهٔ محلی پیام‌ها با SQLCipher الزامی است',
+    ),
+    showDivider: false,
+  );
 }
 
 class _ReleaseControls extends StatefulWidget {

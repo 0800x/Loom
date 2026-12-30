@@ -14,6 +14,14 @@ import { Modal } from '../ui/Modal';
 const urlCache = new Map<string, string>();
 const inflight = new Map<string, Promise<string>>();
 const MAX_CACHE = 64;
+let cacheOwner: LoomSession['vault'];
+function clearMedia() {
+  for (const url of urlCache.values()) URL.revokeObjectURL(url);
+  urlCache.clear();
+  inflight.clear();
+  cacheOwner = null;
+}
+if (typeof window !== 'undefined') window.addEventListener('loom-session-cleared', clearMedia);
 
 function safeFilename(raw: unknown, fallback: string): string {
   if (typeof raw !== 'string' || !raw.trim()) return fallback;
@@ -82,6 +90,12 @@ export function getBlobUrl(
 ): Promise<string> {
   const key = String(media.key ?? '');
   const expected = Number(media.bytes ?? 0);
+  const owner = session.vault;
+  if (!owner) return Promise.reject(Error('Session closed'));
+  if (cacheOwner !== owner) {
+    clearMedia();
+    cacheOwner = owner;
+  }
   const cacheKey = `${id}:${key}`;
   const cached = urlCache.get(cacheKey);
   if (cached) return Promise.resolve(cached);
@@ -91,6 +105,10 @@ export function getBlobUrl(
   const task = (async () => {
     const encrypted = await session.api.downloadAttachment(id);
     const clear = await decryptMediaBytes(encrypted, key, expected);
+    if (owner !== session.vault || owner !== cacheOwner) {
+      clear.fill(0);
+      throw Error('Session changed');
+    }
     const blob = new Blob([clear], { type: mimeFor(media, name) });
     const objectUrl = URL.createObjectURL(blob);
     urlCache.set(cacheKey, objectUrl);

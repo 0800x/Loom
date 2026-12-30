@@ -1,3 +1,4 @@
+import {callCode} from '../../lib/loom/callIdentity';
 import { Avatar } from '../ui/Avatar';
 import { useEffect, useRef, useState } from 'react';
 import type { LoomSession } from '../../lib/loom/session';
@@ -350,6 +351,7 @@ export function Calls({ session }: { session: LoomSession }) {
   }, [phase]);
   const c = current.current;
   if (!c) return null;
+  const code=callCode(c.pc?.localDescription?.sdp,c.pc?.remoteDescription?.sdp);
   return (
     <section className={'call-panel' + (mini ? ' minimized' : '')} role="dialog" aria-label="Call">
       {phase === 'Connected' && (
@@ -368,6 +370,7 @@ export function Calls({ session }: { session: LoomSession }) {
         {phase === 'Connected' && Math.floor(elapsed / 60) + ':' + String(elapsed % 60).padStart(2, '0')} ·{' '}
         {c.video ? 'Video' : 'Voice'}
       </p>
+      {phase==='Connected' && code && <small dir="ltr" title="Compare with the other caller">Compare · {code}</small>}
       <audio autoPlay ref={audio} />
       <video autoPlay muted playsInline ref={remote} hidden={!c.video} />
       <video

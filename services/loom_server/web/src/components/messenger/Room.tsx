@@ -1,3 +1,4 @@
+import { groupCode, nativeFrameMaterial } from '../../lib/loom/callIdentity';
 import panel from '../../../web-a/components/calls/group/GroupCall.module.scss';
 import participant from '../../../web-a/components/calls/group/GroupCallParticipant.module.scss';
 import { LoomApiError } from '../../lib/loom/api';
@@ -31,6 +32,7 @@ type Snapshot = {
   participants: Participant[];
 };
 export function GroupRoom({ session, id }: { session: LoomSession; id: string }) {
+  const [code, setCode] = useState('');
   const [sharing, share] = useState(false),
     [blocked, block] = useState(false);
   async function resume(r: Room) {
@@ -107,6 +109,7 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
     media.current?.replaceChildren();
     block(false);
     share(false);
+    setCode('');
     set('');
     preview(undefined);
     speakers([]);
@@ -136,13 +139,20 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
       }
       const key = await withMLS(session, (m) => m.callKey(id, c.id, c.epoch));
       if (active.current !== a) return;
-      const provider = new lk.ExternalE2EEKeyProvider({
+      class NativeKeyProvider extends lk.ExternalE2EEKeyProvider {
+        async install(bytes: Uint8Array<ArrayBuffer>) {
+          this.onSetEncryptionKey(await nativeFrameMaterial(bytes));
+        }
+      }
+      const provider = new NativeKeyProvider({
         ratchetWindowSize: 0,
         failureTolerance: 0,
         keyringSize: 1,
       });
-      await provider.setKey(key.buffer);
-      key.fill(0);
+      try {
+        setCode(groupCode(c.id,key));
+        await provider.install(key);
+      } finally { key.fill(0); }
       if (active.current !== a) return;
       const joined = await request('join', { callId: c.id });
       if (active.current !== a) {
@@ -417,7 +427,8 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
                   {sharing ? 'Stop sharing' : 'Share screen'}
                 </button>
               )}
-            <div className="room-video" ref={media} />
+            {ready && code && <small dir="ltr" title="Compare this code with other participants">Compare · {code}</small>}
+            <div className="room-video"  ref={media} />
             <div className={panel.participants}>
               {call?.participants.map((p) => {
                 const live = speaking.includes(p.id);

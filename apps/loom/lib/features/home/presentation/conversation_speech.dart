@@ -18,6 +18,22 @@ const _speechFiles = <String, (String, String)>{
 // Enable the extra PCM feed only after the user installs the local model.
 final _liveSpeechLanguage = ValueNotifier<String?>(null);
 
+void _restoreLiveLanguage(Directory dir) {
+  try {
+    final preference = File('${dir.path}/live.lang');
+    final lang = preference.existsSync() ? preference.readAsStringSync() : '';
+    _liveSpeechLanguage.value =
+        (lang == 'fa' || lang == 'en') &&
+            _speechFiles.keys.every(
+              (name) => File('${dir.path}/$name').existsSync(),
+            )
+        ? lang
+        : null;
+  } on FileSystemException {
+    _liveSpeechLanguage.value = null;
+  }
+}
+
 Future<String?> _showTinyAsr(BuildContext context, [Uint8List? clip]) =>
     showModalBottomSheet<String>(
       context: context,
@@ -79,11 +95,19 @@ class _SpeechPanelState extends State<_SpeechPanel>
         final support = await getApplicationSupportDirectory();
         final dir = Directory('${support.path}/tinyasr-v1');
         _dir = dir;
+        _restoreLiveLanguage(dir);
+        _lang = _liveSpeechLanguage.value ?? _lang;
         _installed = _speechFiles.keys.every(
           (name) => File('${dir.path}/$name').existsSync(),
         );
       }),
     );
+  }
+
+  Future<void> _saveLanguage(String? lang) async {
+    final preference = File('${_dir!.path}/live.lang');
+    await preference.writeAsString(lang ?? '', flush: true);
+    _liveSpeechLanguage.value = lang;
   }
 
   void _locked() {
@@ -208,7 +232,7 @@ class _SpeechPanelState extends State<_SpeechPanel>
         await File('$path.part').rename(path);
       }
       _installed = true;
-      _liveSpeechLanguage.value = _lang;
+      await _saveLanguage(_lang);
       _status = '';
     } finally {
       client.close(force: true);
@@ -327,9 +351,7 @@ class _SpeechPanelState extends State<_SpeechPanel>
                 value: _liveSpeechLanguage.value != null,
                 onChanged: _busy
                     ? null
-                    : (v) => setState(
-                        () => _liveSpeechLanguage.value = v ? _lang : null,
-                      ),
+                    : (v) => _run(() => _saveLanguage(v ? _lang : null)),
               ),
             if (_installed)
               SegmentedButton<String>(
@@ -340,10 +362,11 @@ class _SpeechPanelState extends State<_SpeechPanel>
                 selected: {_lang},
                 onSelectionChanged: _busy
                     ? null
-                    : (s) => setState(() {
+                    : (s) => _run(() async {
                         _lang = s.single;
-                        if (_liveSpeechLanguage.value != null)
-                          _liveSpeechLanguage.value = _lang;
+                        if (_liveSpeechLanguage.value != null) {
+                          await _saveLanguage(_lang);
+                        }
                         _text = '';
                       }),
               ),

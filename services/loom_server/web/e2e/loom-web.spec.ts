@@ -633,6 +633,8 @@ test('Mobile recording review and offline Persian read aloud', async ({page}) =>
   await page.getByRole('button',{name:'Send 2',exact:true}).click();
   await expect(page.locator('.file-name').filter({hasText:'three.txt'})).toBeVisible();
   await expect(page.locator('.file-name').filter({hasText:'two.txt'})).toHaveCount(0);
+  await expect(page.locator(".studio-shade")).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => history.state.index)).toBe(1);
   await page.goBack();
   await page.getByLabel('Main menu').click();
   await page.getByText('Settings', {exact:true}).click();
@@ -768,4 +770,41 @@ test('Touch symbols open by tap and allow category selection', async ({ browser 
   await trigger.tap();
   await expect(picker).not.toBeVisible();
   await page.close();
+});
+
+test('Remembered account is sealed and map providers load only on request', async ({page})=>{
+  const tiles:string[]=[];
+  await page.route('**/tiles/**',route=>{
+    tiles.push(new URL(route.request().url()).pathname);
+    return route.fulfill({contentType:'image/gif',body:Buffer.from('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==','base64')});
+  });
+  await page.context().grantPermissions(['geolocation']);
+  await page.context().setGeolocation({latitude:35.72,longitude:51.41});
+  await registerThroughUi(page,'map_reader','Map reader','LoomDemoPassword!2');
+  await confirmBackupAndCreate(page);
+  const sealed = await page.evaluate(async () => new Promise<boolean>((resolve,reject)=>{
+    const req=indexedDB.open('loom-web-client-v1');
+    req.onerror=()=>reject(req.error);
+    req.onsuccess=()=>{
+      const rows=req.result.transaction('vault').objectStore('vault').getAll();
+      rows.onsuccess=()=>{
+        const v=rows.result[0];
+        resolve(v?.sealed instanceof ArrayBuffer && v.deviceKey?.extractable===false && !v.accessToken && !v.identityEntropy);
+        req.result.close();
+      };
+    };
+  }));
+  expect(sealed).toBe(true);
+  await page.reload();
+  await page.getByRole('button',{name:'Open chat Saved Messages'}).click();
+  await page.getByLabel('Attach file or location').click();
+  await page.getByText('Share location',{exact:true}).click();
+  await expect(page.getByLabel('Latitude')).toHaveValue('35.720000');
+  expect(tiles).toHaveLength(0);
+  await page.getByRole('button',{name:'Snapp Maps'}).click();
+  await expect.poll(()=>tiles.some(path=>path.startsWith('/tiles/snapp/'))).toBe(true);
+  await page.getByRole('button',{name:'Node / OSM'}).click();
+  await expect.poll(()=>tiles.some(path=>path.startsWith('/tiles/14/'))).toBe(true);
+  await page.getByRole('button',{name:'Send location'}).click();
+  await expect(page.locator('.location-card')).toContainText('35.72000');
 });

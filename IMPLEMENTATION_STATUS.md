@@ -11,26 +11,26 @@ Client and Web labels advance together. Node 0.10.26, Terminal Manager 0.8.21 an
 | Area | State | Implementation and limits |
 | --- | --- | --- |
 | Recording review | Implemented | Recorder, MediaStudio and RecordingReview use VoiceRecordBar and LiveWaveformRenderer in the composer. Media stays in memory. Device codecs, Safari, switching cameras and A/V sync on real phones need coverage. |
-| Attachments | Partially Implemented | AttachmentModalItem, PreviewPlayback and MediaStudio add removal, sequential encrypted sends and playback controls. Only the first item receives edits and caption. These are separate messages, without album grouping. |
+| Attachments | Partially Implemented | AttachmentModalItem, PreviewPlayback and MediaStudio add removal, sequential encrypted sends and playback controls. Each item has independent edits and a caption. These are separate messages, without album grouping. |
 | Viewer | Partially Implemented | MediaViewerSlides and MediaAttachment bring double-tap, wheel, pinch, bounded pan, adjacent loaded photos and vertical dismissal. Native touch testing and mixed photo/video navigation remain. |
 | Speech | Partially Implemented | Reader, synthesis.worker and browserFeatures support opt-in local eSpeak NG WASM or local system voices, playback cancellation, cached pack removal and script-based routing. Arabic-script text maps to Persian in automatic mode. No linguistic detection or naturalness rating. LocalSpeech can transfer a TinyASR transcript into the recording caption. |
 | Web A | Partially Implemented | Exact upstream paths and boundaries in [UPSTREAM-NOTICE](services/loom_server/web/UPSTREAM-NOTICE.md). Remaining checklist below includes editor layers, camera switching, real device tests, live dictation and closed-app push. |
 
-### 0.8.4 validation
+### Initial 0.8.4 validation
 
 - Verified · Production Web build, version preflight, 24 Vitest checks and 10 Chromium Playwright cases against a local Loom Node. The call case used signaling only. The media tests used simulated camera and microphone input. No physical device coverage.
 - Verified · 360px recording review, encrypted Saved Messages with Persian captions, attachment removal, photo zoom, on-demand Persian synthesis and offline replay after caching. A rapid Back action after rotation originally closed the entire chat. Registering panel history synchronously in useHistoryBack passed three repetitions and the final full suite.
 - Not Tested · Naturalness of Persian speech and real mobile audio routing. The local Go toolchain was unavailable for Linux packaging. See the [package workflow](https://github.com/0800x/Loom/actions/workflows/packages.yml) for hosted builds.
 
-## Scope and next action
+## Latest 0.8.4 checkpoint on main
 
-Current task is mobile parity with Telegram Web A. Next, isolate the upstream
-MediaEditor drawing and layer model behind the existing MediaStudio file and
-caption interface. Exercise crop, drawing, undo and export on a real image before
-porting the album viewer. Keep edits in memory and use the existing Loom upload
-and encryption path.
+- The web production build and 39 unit/integration tests passed locally, including local Node messaging, attachment round trips and call comparison codes. The mobile recording, album and Back flow passed independently in Chromium.
+- The web composer supports tap to switch and hold to record, live local dictation, desktop hover and touch emoji controls, saved GIFs and a two-step group wizard. The Android speech pack remembers language and opt-in. Node packaging supports pinned speech assets.
+- Independent album drafts, cancellation, image layers, playlist controls, camera switch, screen sharing and push subscription paths need physical device validation. The Windows bundle and installed shortcuts need a Windows smoke test.
+- Flutter requires SQLCipher for message history. The web remembered vault uses Web Crypto. Browser metadata remains outside that vault. Logout revokes media URLs. The web LiveKit key provider now uses the native PBKDF2 input convention. Test bidirectional encrypted media between Android and web before release. The direct message ratchet migration remains pending.
+- No new release or download links. Verify package builds and actual push delivery with the browser closed before publication.
 
-## Checklist
+## Earlier checklist
 
 Paths below are relative to services/loom_server/web unless otherwise indicated.
 Exact source revisions, paths and licensing are in [UPSTREAM-NOTICE.md](services/loom_server/web/UPSTREAM-NOTICE.md).

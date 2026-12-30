@@ -103,6 +103,10 @@ class _NativeVoiceBackend implements VoiceRecorderBackend {
       '${temp.path}/loom_media_record',
     ).create(recursive: true);
     _folder = await root.createTemp('voice_');
+    if (Platform.isAndroid) {
+      final support = await getApplicationSupportDirectory();
+      _restoreLiveLanguage(Directory('${support.path}/tinyasr-v1'));
+    }
     final lang = _liveSpeechLanguage.value;
     transcript.value = null;
     if (Platform.isAndroid && lang != null) {

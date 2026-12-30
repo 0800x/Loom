@@ -493,6 +493,7 @@ export class LoomSession {
     this.stopRuntime();
     this.api.setAuth(null);
     this.vault = null;
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('loom-session-cleared'));
     this.historicalKeys = [];
     this.selfProfile = null;
     this.contacts = [];
@@ -506,6 +507,9 @@ export class LoomSession {
       if (accountId) {
         await this.store.clearEvents(accountId);
         await this.store.kvDelete(`outbox:${accountId}`);
+        for (const name of ['contacts','names','pins','bundles']) {
+          await this.store.kvDelete(`${name}:${accountId}`);
+        }
         await this.store.kvDelete(`savedGifs:${accountId}`);
         await this.store.kvDelete(`cursor:${accountId}`);
       }

@@ -112,7 +112,8 @@ function deferHistoryOperation(historyOperation: HistoryOperation) {
     return;
   }
   if (!deferredHistoryOperations.length) {
-    requestMeasure(applyDeferredHistoryOperations);
+    if (IS_IOS) requestMeasure(applyDeferredHistoryOperations);
+    else queueMicrotask(applyDeferredHistoryOperations);
   }
 
   deferredHistoryOperations.push(historyOperation);
