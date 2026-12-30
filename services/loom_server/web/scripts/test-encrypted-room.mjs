@@ -37,9 +37,18 @@ try {
       const { encryptedRoom, frameProvider, enableFrames } = await import('/web/src/lib/loom/roomEncryption.ts');
       const { mediaPolicy, reconcileSubscriptions, roomMedia } = await import('/web/src/lib/loom/roomMedia.ts');
       const host = document.createElement('section');
+      // A full-size local preview can push the other video outside the viewport.
+      // LiveKit adaptive stream then correctly pauses the off-screen track.
+      const css = document.createElement('style');
+      css.textContent = 'section { display:grid; grid-template-columns:repeat(2, 360px) } video { width:100%; height:220px }';
+      document.head.append(css);
       document.body.replaceChildren(host);
       const tracks = roomMedia(host);
       window.failed = false;
+      let decodedBeforeFailure = 0;
+      host.addEventListener('loadeddata', e => {
+        if (e.target.dataset.source !== 'self') decodedBeforeFailure++;
+      }, true);
       const { room } = encryptedRoom(await frameProvider(Uint8Array.from(bytes)), () => {
         window.failed = true;
         tracks.clear();
@@ -64,7 +73,8 @@ try {
       window.sample = async () => {
         const video = host.querySelector('video[data-source=camera]');
         const audio = host.querySelector('audio');
-        const result = { failed: window.failed, frames: video?.getVideoPlaybackQuality().totalVideoFrames || 0,
+        const initial = video?.getVideoPlaybackQuality().totalVideoFrames || 0;
+        const result = { decodedBeforeFailure, failed: window.failed, frames: video?.getVideoPlaybackQuality().totalVideoFrames || 0,
           width: video?.videoWidth || 0, energy: 0, encrypted: room.isE2EEEnabled };
         if (audio?.srcObject) {
           const ctx = new AudioContext();
@@ -79,6 +89,7 @@ try {
           }
           await ctx.close();
         }
+        result.advanced = (video?.getVideoPlaybackQuality().totalVideoFrames || 0) - initial;
         return result;
       };
     }, { id, jwt: await token.toJwt(), bytes: [...(id === 'different' ? randomBytes(32) : key)] });
@@ -87,9 +98,9 @@ try {
   const results = await Promise.all(pages.map(page => page.evaluate(() => window.sample())));
   console.log(results);
   for (const r of results.slice(0, 2)) {
-    assert(r.encrypted && !r.failed && r.frames > 5 && r.width > 0 && r.energy > 0.001);
+    assert(r.encrypted && !r.failed && r.advanced > 5 && r.frames > 5 && r.width > 0 && r.energy > 0.001);
   }
-  assert(results[2].failed && !results[2].frames && !results[2].energy);
+  assert(results[2].decodedBeforeFailure === 0 && results[2].failed && !results[2].frames && !results[2].energy);
 } finally {
   await browser?.close();
   await server?.close();

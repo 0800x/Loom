@@ -60,17 +60,26 @@ export async function withMLS<T>(session: LoomSession, work: (m: MLS) => Promise
       modulePromise = undefined;
       throw e;
     }));
-    const root = await crypto.subtle.importKey('raw', un64(v.agreementSecret), 'HKDF', false, ['deriveBits']);
+    const secret = un64(v.agreementSecret);
+    let root: CryptoKey;
+    try {
+      root = await crypto.subtle.importKey('raw', secret, 'HKDF', false, ['deriveBits']);
+    } finally {
+      secret.fill(0);
+    }
     const derive = (info: string) =>
       crypto.subtle.deriveBits(
         { name: 'HKDF', salt: utf8(v.deviceId), hash: 'SHA-256', info: utf8(info) },
         root,
         256,
       );
-    const key = await crypto.subtle.importKey('raw', await derive('Loom Web group journal v1'), 'AES-GCM', false, [
-      'encrypt',
-      'decrypt',
-    ]);
+    const material = new Uint8Array(await derive('Loom Web group journal v1'));
+    let key: CryptoKey;
+    try {
+      key = await crypto.subtle.importKey('raw', material, 'AES-GCM', false, ['encrypt', 'decrypt']);
+    } finally {
+      material.fill(0);
+    }
     const name = 'mls1:' + v.deviceId;
     const saved = await session.store.kvGet<{ iv: Uint8Array<ArrayBuffer>; data: ArrayBuffer }>(name);
     const j: Journal = saved
@@ -84,9 +93,16 @@ export async function withMLS<T>(session: LoomSession, work: (m: MLS) => Promise
       check(session.vault === v);
       await session.store.kvSet(name, { iv, data });
     };
-    const m = new MLS(session, j, save, call, Array.from(new Uint8Array(await derive('Loom Web MLS snapshot v1'))));
-    await m.flush();
-    return work(m);
+    const raw = new Uint8Array(await derive('Loom Web MLS snapshot v1'));
+    const snapshot = Array.from(raw);
+    raw.fill(0);
+    try {
+      const m = new MLS(session, j, save, call, snapshot);
+      await m.flush();
+      return await work(m);
+    } finally {
+      snapshot.fill(0);
+    }
   });
 }
 class MLS {
@@ -102,21 +118,16 @@ class MLS {
   }
   private run(operation: string, group = '', args: object = {}) {
     const { state, generation } = this.j;
-    const response = JSON.parse(
-      this.call(
-        utf8(
-          JSON.stringify({
-            operation,
-            group: bytes(group),
-            device: bytes(this.v.deviceId),
-            key: this.key,
-            state,
-            generation,
-            ...args,
-          }),
-        ),
-      ),
-    );
+    const input = utf8(JSON.stringify({
+      operation, group: bytes(group), device: bytes(this.v.deviceId),
+      key: this.key, state, generation, ...args,
+    }));
+    let response;
+    try {
+      response = JSON.parse(this.call(input));
+    } finally {
+      input.fill(0);
+    }
     this.j.state = response.state;
     this.j.generation = response.generation;
     return response.result;
@@ -324,8 +335,13 @@ class MLS {
     await this.sync(group);
     check(this.j.groups[group].epoch === epoch && /^[0-9a-f-]{36}$/.test(call), 'Group call changed');
     const result = this.run('exportCallKey', group, { epoch, bytes: bytes('Loom-GroupCall-v1:' + call) });
-    check(result.bytes.length === 32);
-    return Uint8Array.from(result.bytes as number[]);
+    const exported: number[] = result.bytes;
+    try {
+      check(exported.length === 32);
+      return Uint8Array.from(exported);
+    } finally {
+      exported.fill(0);
+    }
   }
   async send(group: string, doc: MessageContentDocument) {
     await this.sync(group);
