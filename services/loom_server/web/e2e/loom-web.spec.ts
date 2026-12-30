@@ -985,3 +985,81 @@ if (process.env.LOOM_TEST_MIC_WAV) test('Persian voice note uses the verified Ti
   await expect(clip.getByRole('status')).toHaveText(/[آ-ی]/, {timeout: 45000});
   expect(downloads).toHaveLength(6);
 });
+
+test('Notification routing selects a ready account tab and cold links restore the chat', async ({ context, page }) => {
+  await registerThroughUi(page, 'notify_one', 'Inbox One', 'LoomDemoPassword!2');
+  const list = page.waitForResponse(r => r.url().endsWith('/api/v1/conversations') && r.ok());
+  await confirmBackupAndCreate(page);
+  const chat = (await (await list).json()).conversations.find((c: {kind:string}) => c.kind === 'self').id;
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  const other = await context.newPage();
+  await other.addInitScript(() => sessionStorage.setItem('loom.web.account', '1'));
+  await registerThroughUi(other, 'notify_two', 'Inbox Two', 'LoomDemoPassword!2');
+  await confirmBackupAndCreate(other);
+  await other.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await other.bringToFront();
+
+  // A synthetic click lacks OS activation. Stub the activation-gated
+  // window methods. The worker, MessageChannels, tabs and Node are real.
+  const worker = context.serviceWorkers().find(w => w.url().endsWith('/web/sw.js'))!;
+  const notifications = await worker.evaluate(async () => {
+    const sw = self as any;
+    const show = sw.registration.showNotification;
+    const shown: Array<{tag: string; body: string}> = [];
+    try {
+      sw.registration.showNotification = async (_: string, options: NotificationOptions) => {
+        shown.push({tag: options.tag!, body: options.body!});
+      };
+      for (const slot of [0, 1, 4, '1']) {
+        const tasks: Promise<unknown>[] = [];
+        sw.dispatchEvent(Object.assign(new Event('push'), {
+          data: { json: () => ({ slot, chat: 'opaque-id', text: 'private' }) },
+          waitUntil: (task: Promise<unknown>) => tasks.push(task),
+        }));
+        await Promise.all(tasks);
+      }
+      return shown;
+    } finally { sw.registration.showNotification = show; }
+  });
+  expect(notifications).toEqual([
+    { tag: 'loom-inbox-0', body: 'New messages' },
+    { tag: 'loom-inbox-1', body: 'New messages' },
+  ]);
+  const route = (slot: number, action = 'open') => worker.evaluate(async ({ slot, chat, action }) => {
+    const sw = self as any;
+    const proto = sw.WindowClient.prototype;
+    const focus = proto.focus;
+    const open = sw.clients.openWindow;
+    let launched = '';
+    try {
+      proto.focus = async function () { return this; };
+      sw.clients.openWindow = async (url: string) => { launched = url; };
+      const tasks: Promise<unknown>[] = [];
+      sw.dispatchEvent(Object.assign(new Event('notificationclick'), {
+        notification: { data: { slot, chat }, close() {} },
+        action,
+        waitUntil: (task: Promise<unknown>) => tasks.push(task),
+      }));
+      await Promise.all(tasks);
+      return launched;
+    } finally {
+      proto.focus = focus;
+      sw.clients.openWindow = open;
+    }
+  }, { slot, chat, action });
+  expect(await route(0)).toBe('');
+  await expect(page.getByLabel('Message text')).toBeVisible();
+  await expect(other.getByLabel('Message text')).toHaveCount(0);
+  await page.getByLabel('Message text').fill('Notification test note');
+  await page.getByRole('button', { name: 'Send message' }).click();
+  await expect(page.locator('.bubble-text')).toHaveText('Notification test note');
+  await page.close();
+  expect(await route(0, 'dismiss')).toBe('');
+  const link = await route(0);
+  expect(link).toBe('/web/#' + new URLSearchParams({chat, slot: '0'}));
+  await other.close();
+  const cold = await context.newPage();
+  await cold.goto(link);
+  await expect(cold.locator('.bubble-text')).toHaveText('Notification test note');
+  await expect.poll(() => cold.evaluate(() => location.hash)).toBe('');
+});

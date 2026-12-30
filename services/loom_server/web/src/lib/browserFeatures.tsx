@@ -26,7 +26,7 @@ export function useUnreadAlerts(unread: number) {
       void (unread ? navigator.setAppBadge(unread) : navigator.clearAppBadge()).catch(() => {});
     if (increased && document.hidden)
       void navigator.serviceWorker.getRegistration().then(reg => reg?.showNotification('Loom', {
-        tag: 'loom-inbox', body: 'New messages', icon: '/web/brand/icon-192.png',
+        tag: 'loom-unread-' + currentSlot(), body: 'New messages', icon: '/web/brand/icon-192.png',
       })).catch(() => {});
   }, [unread]);
   useEffect(() => () => {
@@ -52,6 +52,11 @@ export function useChatLinks(session:LoomSession) {
       void session.selectConversation(id).catch(() => session.setError('Chat unavailable'));
     };
     const clicked=(event:MessageEvent) => {
+      if (!event.source || event.source !== navigator.serviceWorker.controller) return;
+      if (event.data?.kind === 'loom-inbox-probe') {
+        event.ports[0]?.postMessage(currentSlot());
+        return;
+      }
       if(event.data?.kind!=='open-chat' || !String(event.data.hash).startsWith('#chat=')) return;
       history.replaceState(history.state,'',event.data.hash);
       open();

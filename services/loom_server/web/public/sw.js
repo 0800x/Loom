@@ -33,24 +33,63 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
+function validTarget(data) {
+  return [0, 1, 2, 3].includes(data?.slot) && typeof data.chat === 'string'
+    && data.chat.length > 0 && data.chat.length <= 200;
+}
+
 self.addEventListener('push', event => {
   let data;
-  try { data = event.data?.json(); } catch { /* malformed push */ }
-  if (![0,1,2,3].includes(data?.slot) || typeof data.chat !== 'string' || data.chat.length > 200) return;
+  try { data = event.data?.json(); } catch { return; }
+  if (!validTarget(data)) return;
   event.waitUntil(self.registration.showNotification('Loom', {
-    tag: 'loom-inbox', body:'New messages', icon:'/web/brand/icon-192.png',
-    data:{chat:data.chat,slot:data.slot},
+    tag: 'loom-inbox-' + data.slot, body: 'New messages', icon: '/web/brand/icon-192.png',
+    data: { chat: data.chat, slot: data.slot },
+    actions: [{ action: 'open', title: 'Open chat' }, { action: 'dismiss', title: 'Dismiss' }],
   }));
 });
+
+// A locked, loading or old tab cannot receive a chat link. Probe without
+// sending a conversation identifier and keep the click activation short.
+function readySlot(client) {
+  return new Promise(resolve => {
+    const { port1, port2 } = new MessageChannel();
+    const finish = slot => {
+      clearTimeout(timer);
+      port1.close();
+      resolve(slot);
+    };
+    const timer = setTimeout(() => finish(null), 350);
+    port1.onmessage = event => finish(event.data);
+    try {
+      client.postMessage({ kind: 'loom-inbox-probe' }, [port2]);
+    } catch { finish(null); }
+  });
+}
+
+async function openInbox(data) {
+  const windows = (await self.clients.matchAll({ type: 'window' }))
+    .filter(client => new URL(client.url).pathname.startsWith('/web/'));
+  if (!validTarget(data)) {
+    if (windows.length) {
+      try { return await windows[0].focus(); } catch { /* tab closed */ }
+    }
+    return self.clients.openWindow('/web/');
+  }
+  const hash = '#' + new URLSearchParams({ chat: data.chat, slot: String(data.slot) });
+  const slots = await Promise.all(windows.map(readySlot));
+  for (const [index, client] of windows.entries()) {
+    if (slots[index] !== data.slot) continue;
+    try {
+      await client.focus();
+      client.postMessage({ kind: 'open-chat', hash });
+      return;
+    } catch { /* try another tab or launch the app */ }
+  }
+  return self.clients.openWindow('/web/' + hash);
+}
+
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  event.waitUntil((async () => {
-    const data=event.notification.data;
-    const hash=data?.chat ? '#'+new URLSearchParams({chat:data.chat,slot:String(data.slot)}) : '';
-    const windows = await self.clients.matchAll({ type: 'window' });
-    const app = windows.find(client => new URL(client.url).pathname.startsWith('/web/'));
-    if (!app) return self.clients.openWindow('/web/'+hash);
-    if (hash) app.postMessage({kind:'open-chat',hash});
-    return app.focus();
-  })());
+  if (event.action !== 'dismiss') event.waitUntil(openInbox(event.notification.data));
 });
