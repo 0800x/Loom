@@ -569,10 +569,8 @@ export function ConversationView({
               )}
               {renderAlbums(displayed, (message, index) => {
                 const next = displayed[index + 1];
-                const showDay = index === 0 || !isSameDay(displayed[index - 1].createdAt, message.createdAt);
                 return (
                   <div key={message.clientId} style={{ display: 'contents' }}>
-                    {showDay && <div className="date-divider">{dayLabel(message.createdAt)}</div>}
                     <MessageBubble
                       message={message}
                       next={next}
@@ -614,7 +612,9 @@ export function ConversationView({
                     />
                   </div>
                 );
-              })}
+              }, (message, index) => index === 0 || !isSameDay(displayed[index - 1].createdAt, message.createdAt)
+                ? <div key={'date-' + message.clientId} className="date-divider">{dayLabel(message.createdAt)}</div>
+                : null)}
             </div>
           </div>
 

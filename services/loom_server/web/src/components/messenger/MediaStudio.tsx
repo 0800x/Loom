@@ -142,18 +142,22 @@ async function exportImage(file: File, edit: Edit) {
 
 export function MediaStudio(props: StudioProps) {
   const [selected, select] = useState(props.file);
+  // A retry can start on another tile. Keep the original encrypted album
+  // identity and the next unsent index above the keyed editor.
+  const [batchState] = useState(() => ({id: crypto.randomUUID(), sent: 0, count: 0}));
   const [error, fail] = useState('');
   const [drafts] = useState(() => new Map<File, Draft>());
   const [frames] = useState<LayerFrames>(() => ({}));
   useEffect(() => () => closeLayerFrames(frames), [frames]);
   const file = props.files?.includes(selected) ? selected : props.file;
   const [ids] = useState(() => new Map((props.files ?? [props.file]).map((f,i) => [f,i])));
-  return <StudioItem key={ids.get(file)} {...props} file={file} {...{select, drafts, frames, error, fail}} />;
+  return <StudioItem key={ids.get(file)} {...props} file={file} {...{select, drafts, frames, error, fail, batchState}} />;
 }
 
 function StudioItem({
-  file, close, send, files, update: updateFiles, drafts, frames, select, error, fail,
+  file, close, send, files, update: updateFiles, drafts, frames, select, error, fail, batchState,
 }: StudioProps & {
+  batchState: {id: string; sent: number; count: number};
   drafts: Map<File, Draft>; frames: LayerFrames; select(file: File): void; error: string; fail(value: string): void;
 }) {
   const draft = drafts.get(file);
@@ -204,7 +208,7 @@ function StudioItem({
     if (img && canvas.current) paint(canvas.current, img, edit, program);
   }, [edit, img, program]);
   function update(change: Partial<Edit>) {
-    if (progress !== null) return;
+    if (progress !== null || exporting.current) return;
     const doc = { ...getDoc(), ...change };
     if (sliding.current) preview(doc);
     else commit(doc);
@@ -275,14 +279,14 @@ function StudioItem({
     };
   }
   async function submit() {
-    if (progress !== null) return;
+    if (progress !== null || exporting.current) return;
     player.current?.pause();
     report(0);
     fail('');
     const controller = exporting.current = new AbortController();
     const { signal } = controller;
     const batch = files ?? [file];
-    const albumId = crypto.randomUUID();
+    if (!batchState.sent) batchState.count = batch.length;
     let sent = 0;
     try {
       for (const source of batch) {
@@ -294,7 +298,10 @@ function StudioItem({
         else if (item && item.edit !== initial) output = await exportImage(source, item.edit);
         signal.throwIfAborted();
         await send(output, item?.caption ?? '', n => report((sent + scale + n * (1 - scale)) / count),
-          signal, count > 1 ? { albumId, albumIndex: sent, albumCount: count } : undefined);
+          signal, batchState.count > 1 ? {
+            albumId: batchState.id, albumIndex: batchState.sent, albumCount: batchState.count,
+          } : undefined);
+        batchState.sent++;
         sent++;
       }
       close();

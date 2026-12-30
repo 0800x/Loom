@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { LoomApi } from '../src/lib/loom/api';
 import type { VisibleMessage } from '../src/lib/loom/session';
-import { renderAlbums } from '../web-a/components/middle/message/Album';
+import { photoLayout, renderAlbums } from '../web-a/components/middle/message/Album';
 import { createAxisSnap, getLayerHalfExtents } from '../web-a/components/ui/mediaEditor/canvas/snapLayer';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -50,4 +50,24 @@ it('snaps a dragged layer to center and computes rotated bounds in display pixel
     x:0,y:0,scale:1,rotation:90},{width:400,height:300},.5);
   expect(bounds.width).toBeCloseTo(25);
   expect(bounds.height).toBeCloseTo(50);
+});
+
+
+it('fits two to ten images in the Web A mosaic without overlap or invalid bounds', () => {
+  for (let count = 2; count <= 10; count++) {
+    const photos = Array.from({length:count}, (_, i) => ({
+      readable:true, reactions:[], content:{attachment:{kind:'image',width:i%2 ? 800 : 600,height:700}},
+    } as unknown as VisibleMessage));
+    const layout = photoLayout(photos)!;
+    expect(layout.items).toHaveLength(count);
+    for (const [i, {rect:a}] of layout.items.entries()) {
+      for (const {rect:b} of layout.items.slice(i+1)) {
+        const overlap = Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x);
+        const vertical = Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y);
+        expect(Math.min(overlap,vertical)).toBeLessThan(0.001);
+      }
+    }
+    photos[0].content.text = 'Keep this caption visible';
+    expect(photoLayout(photos)).toBeUndefined();
+  }
 });

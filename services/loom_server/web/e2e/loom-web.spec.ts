@@ -263,6 +263,13 @@ test('OpenMLS Welcome and authenticated group round trip', async ({ browser }) =
   await b.getByLabel('Send group message').click();
   await expect(a.locator('.sender-stack .bubble-text')).toHaveCount(2);
   await expect(a.locator('.sender-name')).toHaveCount(1);
+  await a.locator('.composer input[type=file]').setInputFiles([
+    'public/brand/icon-192.png', 'public/brand/icon-512.png', 'public/brand/favicon-32.png',
+  ]);
+  await a.getByRole('button', { name: 'Send 3', exact: true }).click();
+  const tiles = b.locator('.sender-stack .loom-album.mosaic img.media-image');
+  await expect(tiles).toHaveCount(3);
+  await expect(tiles.first()).toBeVisible();
   await a.getByLabel('Open conversation info').click();
   await expect(a.locator('.group-settings .member-row')).toHaveCount(2);
   await a.screenshot({ path: join(SHOTS, 'group.jpg'), quality: 88 });
@@ -884,4 +891,45 @@ test('Remembered account is sealed and map providers load only on request', asyn
   await expect.poll(()=>tiles.some(path=>path.startsWith('/tiles/14/'))).toBe(true);
   await page.getByRole('button',{name:'Send location'}).click();
   await expect(page.locator('.location-card')).toContainText('35.72000');
+});
+
+test('Mobile album keeps its identity after a partial upload and fits the chat after reload',async ({page})=>{
+  await page.setViewportSize({width:360,height:780});
+  await registerThroughUi(page,'album_mobile','Album Mobile','LoomDemoPassword!2');
+  await confirmBackupAndCreate(page);
+  await page.getByRole('button',{name:'Open chat Saved Messages'}).click();
+  let requests=0;
+  await page.route('**/api/v1/attachments',route=>{
+    requests++;
+    return requests===2 ? route.fulfill({status:413,json:{error:'test_limit'}}) : route.continue();
+  });
+  const files=await page.evaluate(()=>[ [80,140], [140,80], [100,100] ].map(([w,h],i)=>{
+    const canvas=document.createElement('canvas');
+    canvas.width=w; canvas.height=h;
+    const ctx=canvas.getContext('2d')!;
+    ctx.fillStyle=['#157ba8','#efbe54','#fb7058'][i];
+    ctx.fillRect(0,0,w,h);
+    return canvas.toDataURL().split(',')[1];
+  }));
+  await page.locator('.composer input[type=file]').setInputFiles(files.map((data,i)=>({
+    name:'photo'+i+'.png',mimeType:'image/png',buffer:Buffer.from(data,'base64'),
+  })));
+  await page.getByRole('button',{name:'Send 3',exact:true}).click();
+  await expect(page.locator('.studio [role=alert]')).toContainText('Sent 1 of 3');
+  await page.getByRole('button',{name:'Send 2',exact:true}).click();
+  const album=page.getByRole('group',{name:'Album of 3 items'});
+  await expect(album.locator('.album-tile img.media-image')).toHaveCount(3);
+  expect(requests).toBe(4);
+  await expect(page.locator('.message-row.own')).toHaveCount(3);
+  await expect(page.locator('.message-row.own[data-message-id^="local:"]')).toHaveCount(0);
+  await page.reload();
+  await page.getByRole('button',{name:'Open chat Saved Messages'}).click();
+  await expect(album.locator('.album-tile img.media-image')).toHaveCount(3);
+  const bounds=await album.boundingBox();
+  expect(bounds!.x+bounds!.width).toBeLessThanOrEqual(360);
+  expect(bounds!.height).toBeGreaterThan(100);
+  await album.locator('img.media-image').nth(1).click();
+  await expect(page.getByLabel('Next photo')).toBeEnabled();
+  await page.getByLabel('Next photo').click();
+  await expect(page.getByLabel('Next photo')).toBeDisabled();
 });

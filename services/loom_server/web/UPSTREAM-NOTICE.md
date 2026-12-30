@@ -157,3 +157,14 @@ The React adaptations follow Ajaxy/telegram-tt at `205684bc643666f9b8897a705d88a
 
 - `src/components/left/newChat/NewChatStep1.tsx`, `NewChatStep2.tsx` and `NewChat.scss` supply the left-column member picker, title, member review and floating action. Contact resolution and creation use Loom MLS.
 - `src/components/ui/ResponsiveHoverButton.tsx` and `src/components/middle/composer/{SymbolMenuButton,SymbolMenuFooter,EmojiCategoryPill}.tsx` supply pointer activation, category strip and tab actions. The layout uses `SymbolMenu.scss`, `EmojiPicker.scss` and `GifPicker.module.scss`. Loom provides a local emoji subset and encrypted GIF attachment bookmarks. It does not query Telegram for GIFs or sticker packs.
+
+## Photo album geometry
+
+The GPL-3.0-or-later Web A revision pinned above supplies
+`src/components/middle/message/helpers/calculateAlbumLayout.ts`. The copy
+under `web-a/components/middle/message/helpers/` keeps the layout algorithm
+and replaces the dimensions type and clamp imports with local definitions.
+The Loom adapter in `web-a/components/middle/message/Album.tsx` uses the
+normalized rectangles as in upstream `src/components/middle/message/Album.tsx`.
+It groups consecutive decrypted attachments and retains Loom message actions,
+sender boundaries and search anchors. Captioned and mixed albums use stacked rows.
