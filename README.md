@@ -1,159 +1,266 @@
 <div align="center">
-<img src="assets/brand/png/loom-app-icon-1024.png" width="72" alt="Loom" />
+
+<img src="assets/brand/png/loom-app-icon-1024.png" width="90" height="90" alt="Loom" />
 
 # Loom
 
-**A messenger you can run on your own network.**
+**A private, self-hosted messenger engineered to run on your own network—with or without internet access.**
 
-[![0.8.3 Beta](https://img.shields.io/badge/0.8.3-beta-087F74)](https://github.com/0800x/Loom/releases/tag/v0.8.3)
-[![Checks](https://img.shields.io/github/actions/workflow/status/0800x/Loom/checks.yml?branch=main&label=checks)](https://github.com/0800x/Loom/actions/workflows/checks.yml)
-[![Downloads](https://img.shields.io/github/downloads/0800x/Loom/total?color=087F74&label=downloads)](https://github.com/0800x/Loom/releases)
-[![Stars](https://img.shields.io/github/stars/0800x/Loom?color=4462AA)](https://github.com/0800x/Loom/stargazers)
+<p>
+  <a href="https://github.com/0800x/Loom/releases/tag/v0.8.3"><img src="https://img.shields.io/badge/Release-0.8.3_Beta_(Build_74)-087F74?style=for-the-badge" alt="0.8.3 Beta" /></a>
+  <a href="https://github.com/0800x/Loom/actions/workflows/checks.yml"><img src="https://img.shields.io/github/actions/workflow/status/0800x/Loom/checks.yml?branch=main&label=Checks&style=for-the-badge" alt="Checks" /></a>
+  <a href="https://github.com/0800x/Loom/commits/main"><img src="https://img.shields.io/github/last-commit/0800x/Loom?color=4462AA&label=Last_Commit&style=for-the-badge" alt="Last Commit" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0--only-087F74?style=for-the-badge" alt="License GPL-3.0-only" /></a>
+</p>
 
-[Download](#download)　·　[Open in a browser](#loom-web)　·　[Host a node](#host-a-home-node)　·　[Build](#build-from-source)　·　[فارسی](README.fa.md)
+<p>
+  <a href="https://github.com/0800x/Loom/releases"><img src="https://img.shields.io/github/downloads/0800x/Loom/total?color=087F74&label=Downloads&style=for-the-badge" alt="Downloads" /></a>
+  <a href="https://github.com/0800x/Loom/stargazers"><img src="https://img.shields.io/github/stars/0800x/Loom?color=4462AA&label=Stars&style=for-the-badge" alt="Stars" /></a>
+  <a href="https://github.com/0800x/Loom/network/members"><img src="https://img.shields.io/github/forks/0800x/Loom?color=087F74&label=Forks&style=for-the-badge" alt="Forks" /></a>
+  <a href="https://github.com/0800x/Loom/issues"><img src="https://img.shields.io/github/issues/0800x/Loom?color=4462AA&label=Issues&style=for-the-badge" alt="Issues" /></a>
+  <a href="https://github.com/0800x/Loom"><img src="https://hits.sh/github.com/0800x/Loom.svg?style=for-the-badge&label=Views&color=087F74" alt="Repository Views" /></a>
+</p>
+
+<p>
+  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/flutter/flutter-original.svg" width="20" height="20" title="Flutter" alt="Flutter" />&nbsp;&nbsp;
+  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/rust/rust-original.svg" width="20" height="20" title="Rust" alt="Rust" />&nbsp;&nbsp;
+  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/wasm/wasm-original.svg" width="20" height="20" title="WebAssembly (OpenMLS)" alt="WebAssembly" />&nbsp;&nbsp;
+  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nodejs/nodejs-original.svg" width="20" height="20" title="Node.js" alt="Node.js" />&nbsp;&nbsp;
+  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/docker/docker-original.svg" width="20" height="20" title="Docker" alt="Docker" />&nbsp;&nbsp;
+  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/postgresql/postgresql-original.svg" width="20" height="20" title="PostgreSQL" alt="PostgreSQL" />&nbsp;&nbsp;
+  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/sqlite/sqlite-original.svg" width="20" height="20" title="SQLite" alt="SQLite" />
+</p>
+
+<p>
+  <a href="#download">Client Downloads</a> &nbsp;·&nbsp;
+  <a href="#host-a-home-node">Server &amp; Node Downloads</a> &nbsp;·&nbsp;
+  <a href="#first-conversation">Quick Start</a> &nbsp;·&nbsp;
+  <a href="#loom-web">Loom Web</a> &nbsp;·&nbsp;
+  <a href="#security-boundaries">Security</a> &nbsp;·&nbsp;
+  <a href="#build-from-source">Build</a> &nbsp;·&nbsp;
+  <a href="README.fa.md">فارسی</a>
+</p>
 
 </div>
 
-Two phones on the same Wi-Fi can exchange messages through a laptop running Loom, even if the router has lost its internet connection. Give the laptop a stable local address and keep it awake. To reach someone outside that network, you need a route to their node.
+---
+
+## <img src="https://api.iconify.design/lucide/network.svg?color=%23087F74" width="22" height="22" align="absmiddle" alt="" />&nbsp; Overview
+
+Two phones on the same Wi-Fi network can exchange end-to-end encrypted messages through a laptop running a **Loom Home Node**—even if the router has completely lost its internet connection. Assign the node a stable local address and keep it awake for LAN messaging, or expose a network route to reach contacts across external nodes.
 
 <p align="center">
   <img src="docs/screenshots/web-a/loom-desktop.jpg" width="72%" alt="Conversation in Loom Web with the dark theme" />
-  <img src="docs/screenshots/web-a/loom-mobile.jpg" width="20%" alt="The same conversation at phone width in light mode" />
+  <img src="docs/screenshots/web-a/loom-mobile.jpg" width="21%" alt="The same conversation at phone width in light mode" />
+</p>
+<p align="center">
+  <sub><b>Loom Web on <code>main</code></b> — Two test accounts exchanging encrypted messages through a local Home Node (Desktop Dark &amp; Mobile Light).</sub>
 </p>
 
-<sub>Loom Web on main · Two test accounts exchanging encrypted messages through a local Home Node.</sub>
+### Beta Capability Matrix (`0.8.3`)
+
+| Domain | Available Today | Current Boundaries |
+| :--- | :--- | :--- |
+| <img src="https://api.iconify.design/lucide/message-square-lock.svg?color=%23087F74" width="16" height="16" align="absmiddle" alt="" />&nbsp; **Messaging** | Encrypted direct messages, **MLS** group chats, and persistent queued delivery | Node acceptance alone does not confirm delivery; wait for a device receipt. |
+| <img src="https://api.iconify.design/lucide/clapperboard.svg?color=%23087F74" width="16" height="16" align="absmiddle" alt="" />&nbsp; **Media** | Voice &amp; video recording, inline photo editing, and local browser video trimming | Playback and recording codec availability varies by browser engine. |
+| <img src="https://api.iconify.design/lucide/wifi.svg?color=%23087F74" width="16" height="16" align="absmiddle" alt="" />&nbsp; **Connectivity** | Reachable Home Node works seamlessly on an offline LAN | Browser client lacks DTN radio relay and closed-app push notifications. |
+| <img src="https://api.iconify.design/lucide/phone-call.svg?color=%23087F74" width="16" height="16" align="absmiddle" alt="" />&nbsp; **Calls** | Automated signaling tests verified for 1-on-1 and group rooms | Live audio/video transport across physical devices still requires verification. |
+
+> [!NOTE]
+> Review the full engineering matrix and automated test results in the [**Implementation &amp; Test Report**](IMPLEMENTATION_STATUS.md).
+
+---
 
 <a id="download"></a>
 
-## Download · 0.8.3 Beta · Build 74
+## <img src="https://api.iconify.design/lucide/download.svg?color=%23087F74" width="22" height="22" align="absmiddle" alt="" />&nbsp; Client Downloads · `0.8.3 Beta` (Build 74)
 
-**In development on main** · [Web 0.8.4](services/loom_server/web/README.md#084-development-on-main) adds inline recording review, photo zoom, multiple attachment selection and optional on-device Persian and English speech. The downloads below are for 0.8.3.
+> [!TIP]
+> **In development on `main`:** [Web 0.8.4](services/loom_server/web/README.md#084-development-on-main) introduces inline recording review, photo zoom, multi-attachment selection, and optional on-device Persian and English speech. All client packages below target **`0.8.3`**.
 
-| Device | Package | Signing |
-| --- | --- | --- |
-| Android | [ARM64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-arm64-v8a.apk) · [ARMv7](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-armeabi-v7a.apk) · [x86_64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-x86_64.apk) | Release signed |
-| Windows | [x64 · EXE](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-windows-x64-installer.exe) · [Portable ZIP](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-windows-x64-portable.zip) | Unsigned |
-| macOS | [Apple Silicon](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-macos-arm64-adhoc.dmg) · [Intel](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-macos-x64-adhoc.dmg) | Ad hoc, unnotarized |
-| Linux | [x64 · tar.gz](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-linux-x64.tar.gz) | Unsigned |
+| Platform | Available Packages | Signing Status |
+| :--- | :--- | :--- |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/android/android-original.svg" width="20" height="20" align="absmiddle" alt="Android" />&nbsp; **Android** | <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-arm64-v8a.apk"><img src="https://api.iconify.design/lucide/smartphone.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <b>ARM64</b> (<code>.apk</code>)</a> &nbsp;·&nbsp; <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-armeabi-v7a.apk"><img src="https://api.iconify.design/lucide/smartphone.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <b>ARMv7</b> (<code>.apk</code>)</a> &nbsp;·&nbsp; <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-x86_64.apk"><img src="https://api.iconify.design/lucide/cpu.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <b>x86_64</b> (<code>.apk</code>)</a> | <img src="https://api.iconify.design/lucide/badge-check.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" />&nbsp; Release signed |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/windows8/windows8-original.svg" width="20" height="20" align="absmiddle" alt="Windows" />&nbsp; **Windows** | <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-windows-x64-installer.exe"><img src="https://api.iconify.design/lucide/hard-drive-download.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" /> <b>x64 Installer</b> (<code>.exe</code>)</a> &nbsp;·&nbsp; <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-windows-x64-portable.zip"><img src="https://api.iconify.design/lucide/file-archive.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" /> <b>Portable</b> (<code>.zip</code>)</a> | <img src="https://api.iconify.design/lucide/shield-off.svg?color=%23888888" width="15" height="15" align="absmiddle" alt="" />&nbsp; Unsigned |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/apple/apple-original.svg" width="20" height="20" align="absmiddle" alt="macOS" />&nbsp; **macOS** | <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-macos-arm64-adhoc.dmg"><img src="https://api.iconify.design/lucide/disc.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <b>Apple Silicon</b> (<code>.dmg</code>)</a> &nbsp;·&nbsp; <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-macos-x64-adhoc.dmg"><img src="https://api.iconify.design/lucide/disc.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <b>Intel x64</b> (<code>.dmg</code>)</a> | <img src="https://api.iconify.design/lucide/shield-alert.svg?color=%23888888" width="15" height="15" align="absmiddle" alt="" />&nbsp; Ad-hoc, unnotarized |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/linux/linux-original.svg" width="20" height="20" align="absmiddle" alt="Linux" />&nbsp; **Linux** | <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-linux-x64.tar.gz"><img src="https://api.iconify.design/lucide/package.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" /> <b>x64 Archive</b> (<code>.tar.gz</code>)</a> | <img src="https://api.iconify.design/lucide/shield-off.svg?color=%23888888" width="15" height="15" align="absmiddle" alt="" />&nbsp; Unsigned |
 
-[All release files](https://github.com/0800x/Loom/releases/tag/v0.8.3) · [SHA256SUMS](https://github.com/0800x/Loom/releases/download/v0.8.3/SHA256SUMS)
+<p>
+  <a href="https://github.com/0800x/Loom/releases/tag/v0.8.3"><img src="https://img.shields.io/badge/All_Release_Files-v0.8.3-087F74?style=for-the-badge&logo=github" alt="All release files" /></a>
+  <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/SHA256SUMS"><img src="https://img.shields.io/badge/Verify-SHA256SUMS-4462AA?style=for-the-badge&logo=gnuprivacyguard&logoColor=white" alt="SHA256SUMS" /></a>
+</p>
 
-**Updating an existing client?** Install over the existing copy and keep its data. Your recovery words restore your identity. They cannot reconstruct missing message history or lost group state.
+> [!IMPORTANT]
+> **Updating an existing client?** Install directly over your existing copy and keep its local data directory intact. Your 24 recovery words restore your cryptographic **identity** only—they cannot reconstruct missing message history or lost MLS group state.
 
-## What works in this beta
+---
 
-| Area | Available today | Limits |
-| --- | --- | --- |
-| Messaging | Encrypted direct messages, MLS groups and queued delivery | A device receipt confirms delivery. Node acceptance alone does not. |
-| Media | Voice and video recording, photo editing and local video trimming | Codec support varies by browser. |
-| Connectivity | A reachable Home Node works on a LAN without internet | No browser DTN radio transport or closed-app push. |
-| Calls | Automated signaling tests passed | Live audio and video between physical devices still need verification. |
+<a id="first-conversation"></a>
 
-[Implementation and test report](IMPLEMENTATION_STATUS.md) · [Upgrade an existing Node](#upgrade) · [Browser installation](#loom-web)
+## <img src="https://api.iconify.design/lucide/rocket.svg?color=%23087F74" width="22" height="22" align="absmiddle" alt="" />&nbsp; First Conversation
 
-## First conversation
-
-1. Ask the operator for the node address or QR code. Check the fingerprint with them through another trusted channel.
-2. Create an account and keep the 24 recovery words somewhere private. A full Loom address looks like `@sam:chat.example.org`.
-3. Add a contact by address. Send a message, then take the recipient offline and send another. When they reconnect, check the message on their device. A node accepting an envelope and a device receiving it are separate events.
+1. **Connect to a Trusted Node:** Ask your node operator for the server address or QR code, and verify its certificate fingerprint out-of-band over a trusted channel.
+2. **Create Your Account:** Register an identity (formatted like `@sam:chat.example.org`) and store your **24 recovery words** offline in a private location.
+3. **Verify Queued Delivery:** Add a contact by full handle and send a message. Take the recipient device offline, send a second message, and reconnect them to verify delivery—remembering that node envelope acceptance and device delivery receipt are distinct events.
 
 <p align="center">
   <img src="docs/screenshots/0.6.14/dark-conversation.png" width="30%" alt="Conversation on Android" />
   <img src="docs/screenshots/0.6.14/gallery.png" width="30%" alt="Choosing media" />
   <img src="docs/screenshots/0.6.14/oled-settings.png" width="30%" alt="Settings in the OLED theme" />
 </p>
+<p align="center">
+  <sub><b>Native Flutter Interface</b> (0.6.14 gallery preview with fictional accounts) — Conversation thread, media picker, and OLED dark theme.</sub>
+</p>
 
-<sub>Flutter interface from the 0.6.14 gallery, with fictional accounts.</sub>
+---
 
-## Loom Web
+<a id="loom-web"></a>
 
-<img src="docs/screenshots/web-a/navigation.gif" align="right" width="178" alt="Opening a conversation, going back and changing the theme" />
+## <img src="https://api.iconify.design/lucide/globe.svg?color=%23087F74" width="22" height="22" align="absmiddle" alt="" />&nbsp; Loom Web (`0.8.3`)
 
-**Web 0.8.3** · [Implementation status](IMPLEMENTATION_STATUS.md) · [Upstream sources](services/loom_server/web/UPSTREAM-NOTICE.md)
+<img src="docs/screenshots/web-a/navigation.gif" align="right" width="184" alt="Opening a conversation, going back and changing the theme" />
 
-Open a chat and use Back to return to the list. Use the same gesture to leave a settings page. In the search field, press ↓ to move focus to the first result.
+Open **Try Loom in your browser** on a trusted node, or navigate directly to `https://your-node/web/` once the operator enables web hosting. You can install the client as a standalone **PWA** from your browser prompt or inside **Settings → Security &amp; data**.
 
-Select the microphone or camera to start recording. Drag left to cancel or up to lock. Review the clip before sending. For supported videos, drag the timeline handles to trim the clip in your browser. Playback controls depend on browser support.
+- **Navigation &amp; Keyboard:** Open any chat and use **Back** (or the same gesture in settings) to return. In the search box, press `↓` to move focus directly to the first matching result.
+- **Voice, Video &amp; Trimming:** Tap the microphone or camera to record; drag **left** to cancel or **up** to lock hands-free recording. Review clips before sending and drag timeline handles to trim supported videos right inside the browser.
+- **Privacy-Preserving Alerts &amp; Speech:** Under **Settings → Security &amp; data**, enable generic in-tab alerts (containing zero sender names or message previews) or select a local voice to read messages aloud. Closed-app push notifications are not available in browser mode.
 
-Under **Settings → Security & data**, you can install the app when the browser offers it, enable generic message alerts while the page is running, or select a local voice for reading messages. Alerts contain no sender or message text. Closed-app push is unavailable.
+> [!CAUTION]
+> In browser mode, the **node server supplies the JavaScript code** that handles your cryptographic keys. Only run Loom Web from nodes operated by someone you explicitly trust.
 
 <br clear="right" />
 
-Open **Try Loom in your browser** on a trusted node, or visit `https://your-node/web/`. The operator must enable browser access. Use the browser’s install option to keep the PWA on your home screen. The server supplies the code that handles your keys, so choose the operator carefully.
+### Web Client Capabilities
 
-| In the current source | Where to find it |
-| --- | --- |
-| Accounts | Main menu → Add account. Up to four remembered sessions use separate browser databases. Switching reloads the page. Only the open session runs in that tab. |
-| History | Scroll up in a direct chat to load older local messages. Search inside a group covers the most recent 500 messages retained by this browser. |
-| Groups | Main menu → New group. Members need an MLS device on the same node. Open the group header for members, invite links, requests and call permissions. An admin using a native client completes approved MLS invitations. |
-| Calls | Start voice or video from a chat header. On a node with group media enabled, open Group call to start or join a room. Participants enter muted with video off. |
-| Local settings | Settings → Appearance for chat colors, wallpaper and motion. Security & data for the browser passcode. Data and storage for the queue and history resync. |
+| Feature | Usage &amp; Technical Behavior |
+| :--- | :--- |
+| <img src="https://api.iconify.design/lucide/users.svg?color=%234462AA" width="16" height="16" align="absmiddle" alt="" />&nbsp; **Multi-Account** | **Main menu → Add account.** Up to **4** remembered sessions stored in isolated browser databases. Switching accounts reloads the page; only the active session runs in that tab. |
+| <img src="https://api.iconify.design/lucide/history.svg?color=%234462AA" width="16" height="16" align="absmiddle" alt="" />&nbsp; **History &amp; Search** | Scroll up in direct chats to load older local messages. In-group search indexes the most recent **500** messages retained by the browser. |
+| <img src="https://api.iconify.design/lucide/shield-check.svg?color=%234462AA" width="16" height="16" align="absmiddle" alt="" />&nbsp; **MLS Groups** | **Main menu → New group.** All participants require an MLS device on the same node. Open the group header for members, invite links, join requests, and call permissions. An admin using a native client completes approved MLS invitations. |
+| <img src="https://api.iconify.design/lucide/video.svg?color=%234462AA" width="16" height="16" align="absmiddle" alt="" />&nbsp; **1-on-1 &amp; Group Calls** | Start voice or video calls from any chat header. On nodes with group media enabled, open **Group call** to create or join a room (participants enter muted with video disabled). |
+| <img src="https://api.iconify.design/lucide/sliders-horizontal.svg?color=%234462AA" width="16" height="16" align="absmiddle" alt="" />&nbsp; **Local Controls** | **Settings → Appearance** for chat palettes, wallpapers, and motion; **Security &amp; data** for the browser passcode; **Data and storage** for outbox queue inspection and history resync. |
 
 <p align="center">
   <img src="docs/screenshots/web-a/group.jpg" width="48%" alt="Group chat" />
   <img src="docs/screenshots/web-a/player.jpg" width="48%" alt="Music player" />
 </p>
+<p align="center">
+  <sub>Adapted from <a href="services/loom_server/web/UPSTREAM-NOTICE.md">Telegram Web A</a> UI components — backed exclusively by Loom accounts, formats, MLS groups, and calling services (cannot sign in to Telegram).</sub>
+</p>
 
-The browser client adapts components from [Telegram Web A](services/loom_server/web/UPSTREAM-NOTICE.md). Accounts, message formats, group membership and calls use Loom services. It cannot sign in to Telegram.
+---
 
-## Host a Home Node
+<a id="host-a-home-node"></a>
 
-| Deployment | Pick this when | Instructions |
-| --- | --- | --- |
-| Standalone Windows or Linux | You want a small LAN server with SQLite and file storage. No Docker or internet downloads during offline setup. | [English](docs/node-setup.md) · [فارسی](docs/node-setup.fa.md) |
-| Full Linux deployment | You need the group media service, PostgreSQL and object storage. | [Deployment](services/loom_server/deploy/README.md) · [Call configuration](docs/group-calls.md) |
-| Existing Linux server | You need to upgrade without replacing the node identity. | [Backup and rollback](release/node-upgrade.md) · [Manager](docs/node-manager.md) |
+## <img src="https://api.iconify.design/lucide/server.svg?color=%23087F74" width="22" height="22" align="absmiddle" alt="" />&nbsp; Host a Home Node &amp; Server Downloads
 
-<a id="upgrade"></a>
+Select the deployment model matching your infrastructure:
 
-### Upgrade a healthy Linux Docker Node in /opt/loom-node
+| Deployment Tier | Recommended Use Case | Documentation |
+| :--- | :--- | :--- |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/sqlite/sqlite-original.svg" width="18" height="18" align="absmiddle" alt="SQLite" />&nbsp; **Standalone (Windows / Linux)** | Lightweight LAN server backed by SQLite and local file storage. Zero Docker or internet required during offline setup. | [English](docs/node-setup.md) · [فارسی](docs/node-setup.fa.md) |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/docker/docker-original.svg" width="18" height="18" align="absmiddle" alt="Docker" />&nbsp; **Full Linux Stack (Docker)** | Production or community server with PostgreSQL, object storage, and the LiveKit group media service. | [Deploy Guide](services/loom_server/deploy/README.md) · [Call Configuration](docs/group-calls.md) |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/linux/linux-original.svg" width="18" height="18" align="absmiddle" alt="Linux" />&nbsp; **Existing Linux Server** | In-place upgrades without rotating or losing the node's cryptographic identity. | [Backup &amp; Rollback](release/node-upgrade.md) · [Node Manager](docs/node-manager.md) |
 
-**Keep the Node running.** Back up configuration and data first. If stopped, run `loom start` and confirm health with `sudo loom doctor`. For a busy lock, inspect `sudo lslocks | grep loom`. Wait for the updater to exit. Never remove the lock or start a concurrent install.
+### <img src="https://api.iconify.design/lucide/hard-drive.svg?color=%234462AA" width="18" height="18" align="absmiddle" alt="" />&nbsp; Offline Standalone Server Packages
 
-The rollback path prints before download. Older scripts download silently. Check the size of `upgrade.zip` in that directory. The command below shows progress and times out stalled transfers. Retry after the previous process exits.
+Verify each archive against [`SHA256SUMS`](https://github.com/0800x/Loom/releases/download/v0.8.3/SHA256SUMS) before transferring it onto a private or air-gapped network:
 
-```bash
-sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --connect-timeout 20 --max-time 90 --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/d1c1b0804e5b8dd4255324668fdf76f05d1c5ff5/easy.sh -o "$f"; echo "17442e3d9de286cd6e51883bc58244ef21ee6f3bd78a983e90310681bf7ba95f  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
-```
+| Server OS &amp; Architecture | Standalone Offline Installer / Bundle | Notes |
+| :--- | :--- | :--- |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/windows8/windows8-original.svg" width="18" height="18" align="absmiddle" alt="Windows" />&nbsp; **Windows x64** | <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-windows-x64-setup.exe"><img src="https://api.iconify.design/lucide/hard-drive-download.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" /> <b>Node Setup Installer</b> (<code>.exe</code>)</a> | Run setup executable directly |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/linux/linux-original.svg" width="18" height="18" align="absmiddle" alt="Linux" />&nbsp; **Linux amd64** | <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-linux-amd64-offline.zip"><img src="https://api.iconify.design/lucide/file-archive.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <b>Offline Server Bundle</b> (<code>.zip</code>)</a> | Extract &amp; run `setup.sh` on recent `glibc` |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/linux/linux-original.svg" width="18" height="18" align="absmiddle" alt="Linux ARM64" />&nbsp; **Linux arm64** | <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-linux-arm64-offline.zip"><img src="https://api.iconify.design/lucide/file-archive.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <b>Offline Server Bundle</b> (<code>.zip</code>)</a> | Extract &amp; run `setup.sh` on recent `glibc` |
 
-### Offline installation
-
-[Windows x64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-windows-x64-setup.exe) · [Linux amd64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-linux-amd64-offline.zip) · [Linux arm64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-linux-arm64-offline.zip)
-
-Check the archive against the release `SHA256SUMS` before moving it onto the private network. On Windows run the installer. On Linux extract the ZIP into a private directory on a recent glibc system and run this as your regular user.
+On **Linux**, extract the ZIP into a private directory and execute as your regular user:
 
 ```sh
 bash setup.sh --web-on
 ```
 
-Use `--web-off` for native clients only. In the LAN console press **W** to change web hosting. The standalone package does not include LiveKit and cannot upgrade a Docker installation.
+- **Web Hosting Toggle:** Pass `--web-off` for native-only access, or press **`W`** inside the LAN console at any time to toggle Loom Web hosting.
+- **Addressing &amp; TLS Certificates:** Bind a static LAN IP or local DNS hostname (default HTTPS port: **`7483`**). Distribute **only** `Loom-public.pem` from `Share` and verify its full SHA-256 fingerprint before trusting it on client devices—keep `private.pem` strictly on the server.
+- **Scope Note:** The standalone package excludes LiveKit group media and cannot upgrade an existing Docker deployment.
 
-Choose a stable IP or a name your local DNS can resolve. The default HTTPS port is **7483**. Transfer only `Loom-public.pem` from Share. Compare the entire SHA-256 fingerprint with the operator before importing it. Keep `private.pem` on the server. Browsers have their own certificate trust settings.
+### <img src="https://api.iconify.design/lucide/layers.svg?color=%234462AA" width="18" height="18" align="absmiddle" alt="" />&nbsp; Operator Server Bundles, Node Manager &amp; Upgrade Archives
 
-### When delivery stalls
+| Component | Source &amp; Downloadable Server Artifacts |
+| :--- | :--- |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nodejs/nodejs-original.svg" width="17" height="17" align="absmiddle" alt="Node.js" />&nbsp; **[Home Node](services/loom_server)** (`0.10.26`) | <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-linux-amd64-source-bundle.tar.gz"><img src="https://api.iconify.design/lucide/package.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <b>Linux x64</b> (<code>.tar.gz</code>)</a> &nbsp;·&nbsp; <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-linux-arm64-source-bundle.tar.gz"><img src="https://api.iconify.design/lucide/package.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <b>Linux ARM64</b> (<code>.tar.gz</code>)</a> &nbsp;·&nbsp; <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-windows-amd64-source-bundle.zip"><img src="https://api.iconify.design/lucide/file-archive.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" /> <b>Windows</b> (<code>.zip</code>)</a> |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/rust/rust-original.svg" width="17" height="17" align="absmiddle" alt="Rust" />&nbsp; **[Node Manager](tools/loom_node_manager)** (`0.8.21`) | <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-manager-linux-amd64"><img src="https://api.iconify.design/lucide/terminal.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <b>Linux x64</b></a> &nbsp;·&nbsp; <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-manager-linux-arm64"><img src="https://api.iconify.design/lucide/terminal.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <b>Linux ARM64</b></a> &nbsp;·&nbsp; <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-manager-windows-amd64.exe"><img src="https://api.iconify.design/lucide/terminal-square.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" /> <b>Windows</b> (<code>.exe</code>)</a> |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/docker/docker-original.svg" width="17" height="17" align="absmiddle" alt="Docker" />&nbsp; **[Linux Node Upgrade Bundles](release/node-upgrade.md)** | <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-Node-0.10.26-Manager-0.8.21-linux-amd64.zip"><img src="https://api.iconify.design/lucide/arrow-up-circle.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <b>amd64 Upgrade</b> (<code>.zip</code>)</a> &nbsp;·&nbsp; <a href="https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-Node-0.10.26-Manager-0.8.21-linux-arm64.zip"><img src="https://api.iconify.design/lucide/arrow-up-circle.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <b>arm64 Upgrade</b> (<code>.zip</code>)</a> |
 
-| Symptom | First check |
-| --- | --- |
-| A clock stays on a web message | Check that the node is reachable. Keep the tab open. An already encrypted direct message can retry from IndexedDB. A new recipient or expired device list may require an online key lookup first. |
-| Text works but an attachment fails | Check the node upload limit and storage. The encrypted file must finish uploading before the message can reference it. |
-| A new browser has no group history | Ask an admin to add this device to the MLS group. Resyncing direct messages cannot recreate a missing MLS Welcome. |
-| Group chat works but calls fail | Check the group media service, the `/conference` WebSocket route and media ports. See [group calls](docs/group-calls.md). |
+<a id="upgrade"></a>
 
-Android Nearby can forward messages opportunistically between compatible devices. The browser retries through a reachable node while the app runs. It cannot relay through nearby phones or guarantee delivery while closed. [Delivery design](docs/delivery-v2.md) · [Compatibility](docs/compatibility.md)
+<details>
+<summary><img src="https://api.iconify.design/lucide/refresh-cw.svg?color=%23087F74" width="16" height="16" align="absmiddle" alt="" />&nbsp; <b>Upgrade a Healthy Linux Docker Node in <code>/opt/loom-node</code></b></summary>
 
-## Security boundaries
+<br />
 
-**Beta limitations.** Loom has no independent security audit. Operators can observe timing and routing metadata. The current direct-message protocol lacks forward secrecy and post-compromise security. MLS groups require a shared node, and recovery words cannot recover lost group state. Group calls require the optional media service. Use non-critical conversations for testing.
+> [!CAUTION]
+> **Keep the node running and back up configuration and data before upgrading.**
+> - If stopped, run `loom start` and verify health with `sudo loom doctor`.
+> - For a busy lock, inspect `sudo lslocks | grep loom` and wait for the active updater to exit. **Never** delete the lock manually or launch concurrent installs.
+> - Confirm the printed rollback path before downloading and inspect the size of `upgrade.zip` in that directory. The pinned command below enforces strict timeouts, shows progress, and verifies SHA-256 integrity.
 
-[Threat model](docs/threat-model.md) · [Operator guide](docs/security-and-operations.md) · [MLS groups](docs/groups-mls-v1.md) · [Calling](docs/calling.md)
+```bash
+sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --connect-timeout 20 --max-time 90 --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/d1c1b0804e5b8dd4255324668fdf76f05d1c5ff5/easy.sh -o "$f"; echo "17442e3d9de286cd6e51883bc58244ef21ee6f3bd78a983e90310681bf7ba95f  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
+```
 
-### How messages move
+</details>
 
-The browser encrypts direct messages before they enter the persistent outbox. The UI can display a temporary in-memory preview while encryption finishes. The node routes envelopes and encrypted attachments. Browser groups use the local OpenMLS WebAssembly module. Browser delivery needs a reachable node.
+---
 
-## Build from source
+## <img src="https://api.iconify.design/lucide/wrench.svg?color=%23087F74" width="22" height="22" align="absmiddle" alt="" />&nbsp; Message Flow &amp; Diagnostics
 
-Use Flutter 3.47.0 to match CI. Native libraries require Rust. Android also needs Java, the SDK and NDK.
+### How Envelopes Move
+
+In **Loom Web**, direct messages are encrypted locally before entering the persistent `IndexedDB` outbox (while an in-memory preview renders immediately in the UI). The Home Node routes opaque envelopes and encrypted attachments, while group cryptography executes inside the local **OpenMLS WebAssembly** module. While **Android Nearby** can opportunistically relay envelopes between nearby phones offline, browser clients require a reachable node while the tab remains open.
+
+### When Delivery Stalls
+
+| Observed Symptom | Diagnostic Steps |
+| :--- | :--- |
+| <img src="https://api.iconify.design/lucide/clock.svg?color=%234462AA" width="16" height="16" align="absmiddle" alt="" />&nbsp; **Clock icon persists on a web message** | Confirm the node is reachable and keep the browser tab open. Already-encrypted DMs retry from `IndexedDB`; a new recipient or expired device list requires an online key lookup first. |
+| <img src="https://api.iconify.design/lucide/paperclip.svg?color=%234462AA" width="16" height="16" align="absmiddle" alt="" />&nbsp; **Text sends, attachments fail** | Check the node upload size limit and available disk storage. Encrypted attachments must complete upload before the message can reference them. |
+| <img src="https://api.iconify.design/lucide/folder-x.svg?color=%234462AA" width="16" height="16" align="absmiddle" alt="" />&nbsp; **New browser lacks group history** | Ask a group admin to add the new device to the MLS group. Direct-message history resync cannot reconstruct a missing MLS Welcome. |
+| <img src="https://api.iconify.design/lucide/phone-off.svg?color=%234462AA" width="16" height="16" align="absmiddle" alt="" />&nbsp; **Group chat works, calls fail** | Verify the group media service status, `/conference` WebSocket proxy route, and UDP/TCP media ports. See [Group Calls](docs/group-calls.md). |
+
+<p>
+  <a href="docs/delivery-v2.md"><img src="https://img.shields.io/badge/Architecture-Delivery_v2-087F74?style=for-the-badge" alt="Delivery Design" /></a>
+  <a href="docs/compatibility.md"><img src="https://img.shields.io/badge/Matrix-Compatibility-4462AA?style=for-the-badge" alt="Compatibility" /></a>
+</p>
+
+---
+
+<a id="security-boundaries"></a>
+
+## <img src="https://api.iconify.design/lucide/shield-alert.svg?color=%23087F74" width="22" height="22" align="absmiddle" alt="" />&nbsp; Security Boundaries
+
+> [!WARNING]
+> **Beta Security Limitations — Use non-critical conversations for testing.**
+> - **Audit Status:** Loom has **not** yet received an independent third-party security audit.
+> - **Metadata Exposure:** Node operators can observe connection timing and routing metadata.
+> - **DM Protocol Properties:** The current direct-message protocol lacks forward secrecy and post-compromise security.
+> - **Group State &amp; Media:** MLS groups require a shared Home Node, recovery words cannot restore lost group state, and group calls depend on the optional media service.
+
+| Technical Specification | Document |
+| :--- | :--- |
+| <img src="https://api.iconify.design/lucide/file-warning.svg?color=%234462AA" width="16" height="16" align="absmiddle" alt="" />&nbsp; **Threat Model** | [docs/threat-model.md](docs/threat-model.md) |
+| <img src="https://api.iconify.design/lucide/lock.svg?color=%234462AA" width="16" height="16" align="absmiddle" alt="" />&nbsp; **Operator Security &amp; Operations** | [docs/security-and-operations.md](docs/security-and-operations.md) |
+| <img src="https://api.iconify.design/lucide/key-round.svg?color=%234462AA" width="16" height="16" align="absmiddle" alt="" />&nbsp; **MLS Groups v1 Specification** | [docs/groups-mls-v1.md](docs/groups-mls-v1.md) |
+| <img src="https://api.iconify.design/lucide/headset.svg?color=%234462AA" width="16" height="16" align="absmiddle" alt="" />&nbsp; **Calling Architecture** | [docs/calling.md](docs/calling.md) |
+
+---
+
+<a id="build-from-source"></a>
+
+## <img src="https://api.iconify.design/lucide/code-2.svg?color=%23087F74" width="22" height="22" align="absmiddle" alt="" />&nbsp; Build from Source
+
+### <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/flutter/flutter-original.svg" width="18" height="18" align="absmiddle" alt="Flutter" />&nbsp; Native Client (`Flutter 3.47.0` + `Rust`)
+
+Use **Flutter `3.47.0`** to match CI. Compiling native cryptographic libraries requires **Rust**; Android builds additionally require **Java**, the **Android SDK**, and **NDK**.
 
 ```sh
 git clone https://github.com/0800x/Loom.git
@@ -164,7 +271,9 @@ flutter test
 flutter run
 ```
 
-For the web client start at the repository root with Node.js 24 and Rust. The first step builds OpenMLS for browsers. A UI-only build can succeed without it, but group operations need the generated WebAssembly files.
+### <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nodejs/nodejs-original.svg" width="18" height="18" align="absmiddle" alt="Node.js" />&nbsp; Web Client (`Node.js 24` + `Rust` + `WebAssembly`)
+
+Start from the repository root. Step 1 compiles **OpenMLS** into WebAssembly for browsers—UI-only builds succeed without it, but MLS group operations require the generated `.wasm` artifacts.
 
 ```sh
 bash scripts/web-mls.sh
@@ -176,38 +285,51 @@ npm run build
 npm test
 ```
 
-See the [web development guide](services/loom_server/web/README.md) for running against a local node. Use `bash scripts/validate.sh` at the repository root for the wider suite.
+See the [**Web Development Guide**](services/loom_server/web/README.md) to run against a local Home Node, or execute `bash scripts/validate.sh` from the repository root for the wider test suite.
 
 <details>
-<summary>Source map and operator downloads</summary>
+<summary><img src="https://api.iconify.design/lucide/folder-tree.svg?color=%23087F74" width="16" height="16" align="absmiddle" alt="" />&nbsp; <b>Full Repository Architecture &amp; CI Workflows</b></summary>
 
-| Component | Source and builds |
-| --- | --- |
-| [Web client](services/loom_server/web) | [Web A source and adaptations](services/loom_server/web/web-a) |
-| [Messenger](apps/loom) | [Android](https://github.com/0800x/Loom/actions/workflows/android.yml) · [Windows / macOS / Linux](https://github.com/0800x/Loom/actions/workflows/packages.yml) |
-| [Home Node](services/loom_server) · 0.10.26 | [Linux x64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-linux-amd64-source-bundle.tar.gz) · [ARM64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-linux-arm64-source-bundle.tar.gz) · [Windows](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-node-windows-amd64-source-bundle.zip) |
-| [Manager](tools/loom_node_manager) · 0.8.21 | [Linux x64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-manager-linux-amd64) · [ARM64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-manager-linux-arm64) · [Windows](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-0.8.3-manager-windows-amd64.exe) |
-| [Node UI](apps/loom_node_ui) | Flutter source |
-| [Shared packages](packages) | [CI](https://github.com/0800x/Loom/actions/workflows/checks.yml) · [Docs](docs/README.md) |
+<br />
 
-**[Upgrade an existing Linux Node](release/node-upgrade.md)** · [amd64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-Node-0.10.26-Manager-0.8.21-linux-amd64.zip) · [arm64](https://github.com/0800x/Loom/releases/download/v0.8.3/Loom-Node-0.10.26-Manager-0.8.21-linux-arm64.zip)
+| Component | Source &amp; Build Workflows |
+| :--- | :--- |
+| <img src="https://api.iconify.design/lucide/globe.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" />&nbsp; **[Web Client](services/loom_server/web)** | [Web A Source &amp; Adaptations](services/loom_server/web/web-a) |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/flutter/flutter-original.svg" width="15" height="15" align="absmiddle" alt="Flutter" />&nbsp; **[Messenger App](apps/loom)** | [Android Workflow](https://github.com/0800x/Loom/actions/workflows/android.yml) · [Windows / macOS / Linux Workflow](https://github.com/0800x/Loom/actions/workflows/packages.yml) |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/flutter/flutter-original.svg" width="15" height="15" align="absmiddle" alt="Flutter" />&nbsp; **[Node UI](apps/loom_node_ui)** | Flutter source |
+| <img src="https://api.iconify.design/lucide/boxes.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" />&nbsp; **[Shared Packages](packages)** | [CI Checks](https://github.com/0800x/Loom/actions/workflows/checks.yml) · [Documentation Index](docs/README.md) |
 
 </details>
 
-## Contribute
+---
 
-[Report a bug](https://github.com/0800x/Loom/issues) with the app and node versions, platform, network route, and the shortest steps that reproduce it. Remove private messages, addresses and tokens from logs. Never share recovery words or private keys.
+## <img src="https://api.iconify.design/lucide/git-pull-request.svg?color=%23087F74" width="22" height="22" align="absmiddle" alt="" />&nbsp; Contribute &amp; Support
 
-[Documentation](docs/README.md) · [Community](https://t.me/LoomMessanger) · [Support Loom](https://nowpayments.io/donation/loom) · [Donation destinations](services/loom_server/src/config/project_support.json)
+When filing a [**Bug Report**](https://github.com/0800x/Loom/issues), include your app and node versions, OS/browser platform, network topology, and the minimal steps to reproduce. Always scrub private messages, handles, tokens, recovery words, and private keys from logs.
+
+<p>
+  <a href="docs/README.md"><img src="https://img.shields.io/badge/Docs-Full_Index-087F74?style=for-the-badge&logo=readthedocs&logoColor=white" alt="Documentation" /></a>
+  <a href="https://t.me/LoomMessanger"><img src="https://img.shields.io/badge/Community-Telegram-4462AA?style=for-the-badge&logo=telegram&logoColor=white" alt="Community" /></a>
+  <a href="https://nowpayments.io/donation/loom"><img src="https://img.shields.io/badge/Support-NOWPayments-087F74?style=for-the-badge" alt="Support Loom" /></a>
+  <a href="services/loom_server/src/config/project_support.json"><img src="https://img.shields.io/badge/Config-Donation_Destinations-4462AA?style=for-the-badge" alt="Donation Destinations" /></a>
+</p>
 
 <details>
-<summary>Optional support via USDT</summary>
+<summary><img src="https://api.iconify.design/lucide/wallet.svg?color=%234462AA" width="16" height="16" align="absmiddle" alt="" />&nbsp; <b>Optional Support via USDT</b></summary>
 
-| Network | Project wallet |
-| --- | --- |
-| BNB Smart Chain (BEP-20) | `0x5D303A4DF69C5058c70E0ECf3280BDA600824685` |
-| Ethereum (ERC-20) | `0x5D303A4DF69C5058c70E0ECf3280BDA600824685` |
+<br />
+
+| Network | Project Wallet Address |
+| :--- | :--- |
+| **BNB Smart Chain (BEP-20)** | `0x5D303A4DF69C5058c70E0ECf3280BDA600824685` |
+| **Ethereum (ERC-20)** | `0x5D303A4DF69C5058c70E0ECf3280BDA600824685` |
 
 </details>
 
-[GPL-3.0-only](LICENSE) · [Copyright and third-party notices](COPYRIGHT)
+---
+
+<div align="center">
+
+Licensed under [**GPL-3.0-only**](LICENSE) &nbsp;·&nbsp; [**Copyright and Third-Party Notices**](COPYRIGHT)
+
+</div>
