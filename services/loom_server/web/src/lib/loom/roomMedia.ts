@@ -1,4 +1,37 @@
-import type { Room, Track } from 'livekit-client';
+import type { RemoteTrackPublication, Room, Track } from 'livekit-client';
+
+import { Encryption_Type } from '@livekit/protocol';
+
+type Admission = {
+  id: string;
+  state: string;
+  subscribe: boolean;
+  microphone: boolean;
+  camera: boolean;
+};
+
+export function mediaPolicy(room: Room, participants: Admission[], self: string) {
+  const admitted = new Map(participants.filter(p => p.state === 'connected').map(p => [p.id, p]));
+  return (identity: string, pub: RemoteTrackPublication) => {
+    const peer = admitted.get(identity);
+    if (!room.isE2EEEnabled || !room.localParticipant.permissions?.canSubscribe ||
+        !admitted.get(self)?.subscribe || !peer || identity === self ||
+        !pub.isEncrypted || pub.trackInfo?.encryption !== Encryption_Type.GCM) return false;
+    const mime = pub.mimeType?.toLowerCase();
+    if (pub.source === 'microphone') return peer.microphone === true && mime === 'audio/opus';
+    return peer.camera === true && (pub.source === 'camera' || pub.source === 'screen_share') &&
+      (mime === 'video/vp8' || mime === 'video/h264');
+  };
+}
+
+export function reconcileSubscriptions(room: Room, allowed: ReturnType<typeof mediaPolicy>) {
+  for (const peer of room.remoteParticipants.values()) {
+    for (const pub of peer.trackPublications.values()) {
+      const want = allowed(peer.identity, pub);
+      if (want !== pub.isDesired || (want && !pub.isSubscribed)) pub.setSubscribed(want);
+    }
+  }
+}
 
 export function roomMedia(host: HTMLElement) {
   const mounted = new Map<Track, HTMLMediaElement>();
@@ -11,7 +44,7 @@ export function roomMedia(host: HTMLElement) {
     clear() {
       mounted.forEach((element, track) => remove(track, element));
     },
-    sync(room: Room) {
+    sync(room: Room, allowed: ReturnType<typeof mediaPolicy>) {
       const wanted = new Map<Track, string>();
       for (const pub of room.localParticipant.trackPublications.values()) {
         if (pub.source === 'camera' && !pub.isMuted && pub.track?.kind === 'video')
@@ -19,7 +52,7 @@ export function roomMedia(host: HTMLElement) {
       }
       for (const peer of room.remoteParticipants.values()) {
         for (const pub of peer.trackPublications.values()) {
-          if (pub.isEncrypted && pub.isSubscribed && pub.track)
+          if (allowed(peer.identity, pub) && pub.isSubscribed && pub.track)
             wanted.set(pub.track, pub.source);
         }
       }

@@ -1,12 +1,12 @@
-import { roomMedia } from '../../lib/loom/roomMedia';
-import { groupCode, nativeFrameMaterial } from '../../lib/loom/callIdentity';
+import { mediaPolicy, reconcileSubscriptions, roomMedia } from '../../lib/loom/roomMedia';
+import { groupCode } from '../../lib/loom/callIdentity';
 import panel from '../../../web-a/components/calls/group/GroupCall.module.scss';
 import participant from '../../../web-a/components/calls/group/GroupCallParticipant.module.scss';
 import { LoomApiError } from '../../lib/loom/api';
 import { Avatar } from '../ui/Avatar';
 import { useEffect, useRef, useState } from 'react';
 import type { Room } from 'livekit-client';
-import workerURL from 'livekit-client/e2ee-worker?url';
+
 import { withMLS } from '../../lib/loom/mls';
 import type { LoomSession } from '../../lib/loom/session';
 import { Icon } from '../ui/Icon';
@@ -17,6 +17,7 @@ type Participant = {
   accountId: string;
   deviceId: string;
   role: string;
+  subscribe: boolean;
   microphone: boolean;
   camera: boolean;
   name: string;
@@ -131,7 +132,9 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
     set('Connecting…');
     showLobby(false);
     try {
-      const lk = await import('livekit-client');
+      const [lk, { frameProvider, encryptedRoom, enableFrames }] = await Promise.all([
+        import('livekit-client'), import('../../lib/loom/roomEncryption'),
+      ]);
       if (!lk.isE2EESupported()) throw Error('Use a browser with encrypted media support.');
       if (active.current !== a) return;
       let c: Snapshot = (await request('')).call;
@@ -142,20 +145,11 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
         c = (await request('start', { kind, mode: admin ? mode : 'open' })).call;
       }
       const key = await withMLS(session, (m) => m.callKey(id, c.id, c.epoch));
-      if (active.current !== a) return;
-      class NativeKeyProvider extends lk.ExternalE2EEKeyProvider {
-        async install(bytes: Uint8Array<ArrayBuffer>) {
-          this.onSetEncryptionKey(await nativeFrameMaterial(bytes));
-        }
-      }
-      const provider = new NativeKeyProvider({
-        ratchetWindowSize: 0,
-        failureTolerance: 0,
-        keyringSize: 1,
-      });
+      let provider;
       try {
-        setCode(groupCode(c.id,key));
-        await provider.install(key);
+        if (active.current !== a) return;
+        setCode(groupCode(c.id, key));
+        provider = await frameProvider(key);
       } finally { key.fill(0); }
       if (active.current !== a) return;
       const joined = await request('join', { callId: c.id });
@@ -176,6 +170,7 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
         url.hash
       )
         throw Error('Invalid conference endpoint');
+      let policy: Snapshot;
       function authorize(next: Snapshot) {
         const self = next?.participants.find((p) => p.id === joined.participantId);
         if (
@@ -183,15 +178,19 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
           next.phase !== 'active' ||
           next.epoch !== c.epoch ||
           !self ||
+          !['joining', 'connected'].includes(self.state) ||
           self.accountId !== session.vault?.accountId ||
           self.deviceId !== session.vault.deviceId
         )
           throw Error('Call ended');
+        policy = next;
         update(next);
         own(self);
         if (!self.microphone && a.room?.localParticipant.isMicrophoneEnabled) {
           M(false);
-          void a.room.localParticipant.setMicrophoneEnabled(false);
+          void a.room.localParticipant.setMicrophoneEnabled(false).catch(() => {
+            if (active.current === a) leave();
+          });
         }
         if (!self.camera && a.room?.localParticipant.isScreenShareEnabled) {
           void a.room.localParticipant.setScreenShareEnabled(false).catch(() => {
@@ -200,7 +199,9 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
         }
         if (!self.camera && a.room?.localParticipant.isCameraEnabled) {
           V(false);
-          void a.room.localParticipant.setCameraEnabled(false);
+          void a.room.localParticipant.setCameraEnabled(false).catch(() => {
+            if (active.current === a) leave();
+          });
         }
       }
       authorize(joined.call);
@@ -237,17 +238,19 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
           checking = false;
         }
       }, 2500);
-      a.worker = new Worker(workerURL, { type: 'module' });
-      const room = (a.room = new lk.Room({
-        encryption: { keyProvider: provider, worker: a.worker },
-        adaptiveStream: true,
-        publishDefaults: { videoCodec: 'vp8' },
-      }));
+      const { worker, room } = encryptedRoom(provider, () => {
+        if (active.current !== a) return;
+        leave();
+        session.setError('Media encryption failed. Call closed.');
+      });
+      a.worker = worker;
+      a.room = room;
+      const allowed = () => mediaPolicy(room, policy.participants, joined.participantId);
       if (!media.current) throw Error('Missing media panel');
       const tracks = roomMedia(media.current);
       function syncMedia() {
         if (active.current !== a) return;
-        tracks.sync(room);
+        tracks.sync(room, allowed());
         share(room.localParticipant.isScreenShareEnabled);
         V(room.localParticipant.isCameraEnabled);
         M(room.localParticipant.isMicrophoneEnabled);
@@ -264,12 +267,9 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
         tracks.clear();
       };
       function refreshSubscriptions() {
-        if (active.current !== a || !room.localParticipant.permissions?.canSubscribe) return;
-        for (const peer of room.remoteParticipants.values()) {
-          for (const pub of peer.trackPublications.values()) {
-            if (pub.isEncrypted && !pub.isSubscribed) pub.setSubscribed(true);
-          }
-        }
+        if (active.current !== a) return;
+        reconcileSubscriptions(room, allowed());
+        syncMedia();
       }
       function playback() {
         if (active.current === a) block(!room.canPlaybackAudio || !room.canPlaybackVideo);
@@ -303,7 +303,7 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
         .on(lk.RoomEvent.Disconnected, () => {
           if (active.current === a) leave();
         });
-      await room.setE2EEEnabled(true);
+      await enableFrames(room);
       if (active.current !== a) return;
       await room.connect(url.toString(), joined.token, {
         autoSubscribe: false,
@@ -316,6 +316,7 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
       refreshSubscriptions();
       syncMedia();
       void resume(room);
+      if (!room.isE2EEEnabled) throw Error('Media encryption unavailable');
       set('Connected');
     } catch (e) {
       if (active.current === a) {
@@ -371,7 +372,7 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
           <div className={panel.panelHeaderText}>
             <strong className={panel.title}>{group?.title || 'Group call'}</strong>
             <span className={panel.subtitle}>
-              {status || 'Join with camera and microphone off'}
+              {ready ? 'Connected · Media E2EE enabled' : status || 'Join with camera and microphone off'}
               {call ? ' · ' + call.participants.length + ' participants' : ''}
             </span>
           </div>

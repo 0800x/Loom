@@ -28,6 +28,15 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm run build
           npm test
+      - name: Check encrypted audio and video through a local LiveKit SFU
+        working-directory: services/loom_server/web
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          curl --retry 3 -fsSL https://github.com/livekit/livekit/releases/download/v1.13.9/livekit_1.13.9_linux_amd64.tar.gz -o "$RUNNER_TEMP/livekit.tgz"
+          echo "0b7fa208b662d09cfdeae8c06cf4c481aead0556086558b48250501e2e2d6e20  $RUNNER_TEMP/livekit.tgz" | sha256sum -c
+          tar -C "$RUNNER_TEMP" -xf "$RUNNER_TEMP/livekit.tgz" livekit-server
+          LIVEKIT_BIN="$RUNNER_TEMP/livekit-server" PLAYWRIGHT_CHROMIUM_PATH="$(command -v google-chrome)" node scripts/test-encrypted-room.mjs
   contracts:
     runs-on: ubuntu-24.04
     steps:

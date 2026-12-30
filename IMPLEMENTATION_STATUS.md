@@ -1,5 +1,10 @@
 ## 0.8.5 development on main
 
+- [x] Web group calls wait for local SDK encryption acknowledgement and check the Node roster, current source permissions, GCM and codecs before subscribing and rendering. Leave on encryption failure. Fixed cancellation cleanup of the MLS exporter bytes.
+- [x] Local Node 192 tests, Web 47 tests, MLS 6 tests, Manager Go tests, setup and preview updater tests passed. Web production compilation passed. Chromium acknowledged the LiveKit worker.
+- [ ] Run scripts/test-encrypted-room.mjs from the Web directory with LIVEKIT_BIN and PLAYWRIGHT_CHROMIUM_PATH. The local sandbox denied LiveKit netlink access. The fixture tests SDK media with synthetic inputs and a test roster/key. It does not cover the gateway, MLS negotiation or physical clients.
+- [ ] Release remains blocked on end-to-end media and revocation tests, platform coverage, storage migration and security review, remaining UI ports, deployment tests, documentation and signed builds. 0.8.4 remains the published package baseline.
+
 - Group calls on Web now mount a muted local camera preview, prioritize the shared screen and reconcile encrypted remote tracks on reconnect and tab return. TypeScript, Vite and 46 Vitest checks passed, including two simulated media lifecycle checks. An actual LiveKit call between Android and Web remains unverified.
 - The preceding Web build passed 16 Chromium scenarios against a local Node with LOOM_SIGNALING_ONLY=1. These include the mobile album retry and split-stream playback with injected tracks. They do not establish device or relay interoperability.
 

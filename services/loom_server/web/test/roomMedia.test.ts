@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import type { Room } from 'livekit-client';
-import { roomMedia } from '../src/lib/loom/roomMedia';
+import { mediaPolicy, reconcileSubscriptions, roomMedia } from '../src/lib/loom/roomMedia';
 
 function fixture() {
   const host = { append: vi.fn() };
@@ -20,7 +20,7 @@ function fixture() {
   const room = { localParticipant: { trackPublications: [camera, mic] }, remoteParticipants };
   const tracks = roomMedia(host as unknown as HTMLElement);
   return { host, camera, mic, audio, screen, plain, remoteParticipants, tracks,
-    sync: () => tracks.sync(room as unknown as Room) };
+    sync: () => tracks.sync(room as unknown as Room, (_, pub) => pub.isEncrypted) };
 }
 
 test('mounts a muted self preview, remote sound and encrypted share without echo or duplicates', () => {
@@ -55,4 +55,45 @@ test('repairs detached playback and cleans up on camera mute, unsubscribe, exit 
   tracks.clear();
   tracks.clear();
   expect(camera.element.remove).toHaveBeenCalledTimes(2);
+});
+
+test('checks current admission, source, SDK grant, cipher and codec at subscribe and playback', () => {
+  const { audio, tracks } = fixture();
+  const pub = Object.assign(audio, {
+    trackInfo: { encryption: 1 }, mimeType: 'audio/opus', isDesired: false,
+    setSubscribed: vi.fn((on: boolean) => { pub.isDesired = on; }),
+  });
+  const peer = { id: 'peer', state: 'connected', subscribe: true, microphone: true, camera: true };
+  const self = { ...peer, id: 'self' };
+  const localParticipant = { permissions: { canSubscribe: true }, trackPublications: [] };
+  const state = { isE2EEEnabled: true, localParticipant,
+    remoteParticipants: [{ identity: peer.id, trackPublications: [pub] }] };
+  const room = state as unknown as Room;
+  const refresh = () => {
+    const allow = mediaPolicy(room, [peer, self], self.id);
+    reconcileSubscriptions(room, allow);
+    tracks.sync(room, allow);
+  };
+  refresh();
+  expect(pub.setSubscribed).toHaveBeenLastCalledWith(true);
+  expect(pub.track.attach).toHaveBeenCalledOnce();
+  peer.microphone = false;
+  refresh();
+  expect(pub.setSubscribed).toHaveBeenLastCalledWith(false);
+  expect(pub.track.detach).toHaveBeenCalledOnce();
+  peer.microphone = true;
+  for (const [object, field, invalid] of [
+    [self, 'subscribe', false], [peer, 'state', 'joining'], [state, 'isE2EEEnabled', false],
+    [localParticipant.permissions, 'canSubscribe', false], [pub, 'mimeType', 'audio/unknown'],
+    [pub.trackInfo, 'encryption', 2], [pub, 'source', 'screen_share_audio'],
+  ] as const) {
+    const original = Reflect.get(object, field);
+    Reflect.set(object, field, invalid);
+    refresh();
+    expect(pub.isDesired).toBe(false);
+    expect(pub.track.attach).toHaveBeenCalledOnce();
+    Reflect.set(object, field, original);
+  }
+  refresh();
+  expect(pub.track.attach).toHaveBeenCalledTimes(2);
 });
