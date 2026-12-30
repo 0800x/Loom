@@ -6,7 +6,9 @@ COPY web/package.json web/package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund --registry="$LOOM_NPM_REGISTRY"
 COPY web/ ./
 # Build script type-checks, bundles with Vite base `/web/`, and writes .gz files.
-RUN npm run build
+# Include the pinned local speech pack in Docker upgrades as well as Easy bundles.
+ARG LOOM_BUNDLE_SPEECH=1
+RUN LOOM_BUNDLE_SPEECH="$LOOM_BUNDLE_SPEECH" npm run build
 
 FROM ${LOOM_DOCKER_PREFIX}node:22.16.0-bookworm-slim@sha256:048ed02c5fd52e86fda6fbd2f6a76cf0d4492fd6c6fee9e2c463ed5108da0e34
 WORKDIR /app

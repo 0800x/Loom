@@ -1,5 +1,9 @@
 ## 0.8.5 development on main
 
+- [Previous CI checks](https://github.com/0800x/Loom/actions/runs/52819684677) passed for contracts, Flutter, Web and the validation suite. The separate manager job was skipped.
+- Docker web builds now include the SHA-256 verified TinyASR files by default. Existing installations require a new image. A pre-seeded pack can be reused offline. Web voice messages start transcription after language selection and offer repair after cache eviction. Waveform bins span the whole recording, and transcript text no longer overlaps timestamps.
+- Web build and 44 Vitest checks passed. Chromium at 360 × 780 recorded a synthetic Persian sentence, sent it to Saved Messages, installed all three files from a local Loom Node, showed Persian output and recovered after deleting the model cache. Reproduce with node scripts/test-persian-speech.mjs in services/loom_server/web after a speech-enabled build. Some words were inaccurate. Docker image execution, Android WebView and physical devices were not tested.
+
 - Easy Home Node exposes its public TLS leaf at `/Loom-public.pem` on its local HTTPS listener. The landing page explains independent fingerprint comparison in four languages. The console retains the local file and SHA-256 for initial enrollment. If the browser does not trust the endpoint, use the operator's shared PEM. A download never grants trust.
 - Six local landing checks passed, including absence of the route on plain HTTP with a forwarded HTTPS header. The Easy self-test passed on loopback with an OpenSSL-generated test leaf covering the IP and local DNS. An untrusted request failed, and the trusted response matched just the leaf. The Go issuer, Windows installer and native enrollment were not run in this environment.
 - Fixed Flutter transcript navigation after async work and formatted all three edited Dart files. The previous CI failure involved both lifecycle checks and formatting.

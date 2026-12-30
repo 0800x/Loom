@@ -9,7 +9,7 @@ import { createPortal } from 'react-dom';
 import { Icon } from '../ui/Icon';
 import { formatBytes } from '../../lib/clipboard';
 import type { LoomSession, VisibleMessage } from '../../lib/loom/session';
-import { isMusic, mediaKind } from '../../lib/loom/media';
+import { isMusic, mediaKind, voiceBars } from '../../lib/loom/media';
 import { attachmentFile } from './MediaAttachment';
 
 type Track = VisibleMessage;
@@ -48,6 +48,7 @@ export function AudioRow({ message: m, session }: { message: Track; session: Loo
     group = useContext(GroupQueue),
     a = m.content.attachment!,
     music = isMusic(a);
+  const peaks = music ? [] : voiceBars(a.waveform);
   const active = key(player.track) === key(m),
     tags = active ? player.tags : info(m);
   const duration = active ? player.duration : Number(a.durationMs || 0) / 1000;
@@ -81,8 +82,8 @@ export function AudioRow({ message: m, session }: { message: Track; session: Loo
       <div className="audio-info">
          {music ? <strong dir="auto">{tags.title}</strong> :
           <div className="voice-bars" aria-hidden="true">
-            {Array.isArray(a.waveform) && a.waveform.length ? a.waveform.slice(0, 100).map((peak, i) =>
-              <i key={i} style={{height: (3 + 21 * Math.min(1, Math.abs(Number(peak) || 0))) + 'px'}} />)
+            {peaks.length ? peaks.map((peak, i) =>
+              <i key={i} style={{height: (3 + 21 * peak) + 'px'}} />)
               : <span>Voice message</span>}
           </div>}
         {active && duration > 0 ? (

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { inspectMedia, recording, isMusic, mediaKind } from '../src/lib/loom/media';
+import { voiceBars, inspectMedia, recording, isMusic, mediaKind } from '../src/lib/loom/media';
 import { messagePreview } from '../src/lib/loom/session';
 describe('Music vs recorder', () => {
   it('uses the native music flag for uploads, including generic MIME types', async () => {
@@ -22,4 +22,15 @@ describe('Music vs recorder', () => {
     expect(mediaKind({ kind: 'file', name: 'song.MP3' })).toBe('audio');
     expect(messagePreview({ text: '', attachment: { kind: 'audio', name: 'Track.mp3' } })).toBe('Track.mp3');
   });
+});
+
+it('keeps quiet starts and loud endings across an entire recording', () => {
+  const values = Array(6400).fill(0);
+  values[0] = .2;
+  values[6399] = .4;
+  const bars = voiceBars(voiceBars(values, 100));
+  expect(bars).toHaveLength(32);
+  expect(bars[0]).toBe(.5);
+  expect(bars[31]).toBe(1);
+  expect(voiceBars([NaN, Infinity, {}, '1'])).toEqual([0, 0, 0, 0]);
 });

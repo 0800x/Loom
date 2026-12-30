@@ -946,3 +946,42 @@ test('Mobile album keeps its identity after a partial upload and fits the chat a
   await page.getByLabel('Next photo').click();
   await expect(page.getByLabel('Next photo')).toBeDisabled();
 });
+
+if (process.env.LOOM_TEST_MIC_WAV) test('Persian voice note uses the verified TinyASR pack locally', async ({page}) => {
+  await page.setViewportSize({width: 360, height: 780});
+  await registerThroughUi(page, 'persian_note', 'Persian note', 'LoomDemoPassword!2');
+  await confirmBackupAndCreate(page);
+  await page.getByRole('button', {name:'Open chat Saved Messages'}).click();
+  await page.getByLabel('Record voice message').hover();
+  await page.mouse.down();
+  await expect(page.getByTestId('voice-record-bar')).toBeVisible();
+  await page.waitForTimeout(6200);
+  await page.mouse.up();
+  const clip = page.locator('.voice-clip');
+  const downloads: string[] = [];
+  page.on('request', req => {
+    if (req.url().includes('/web/speech/')) downloads.push(new URL(req.url()).pathname);
+  });
+  await clip.getByRole('button', {name:'Transcribe', exact:true}).click();
+  await clip.getByRole('button', {name:'فارسی'}).click();
+  await expect(clip.locator('.asr-setup')).toHaveCount(0);
+  expect(downloads.sort()).toEqual(['/web/speech/asr.wasm','/web/speech/en-fa.tzf.gz','/web/speech/silero_vad.onnx.gz']);
+  await expect(clip.getByRole('status')).toHaveText(/[آ-ی]/, {timeout: 45000});
+  expect(downloads).toHaveLength(3);
+  const bars = clip.locator('.voice-bars i');
+  await expect(bars).toHaveCount(32);
+  expect(await bars.evaluateAll(nodes => nodes.every(node => node.getBoundingClientRect().width >= 1))).toBe(true);
+  const meta = page.locator('.bubble:has(.voice-clip) .message-meta');
+  const transcript = (await clip.getByRole('status').boundingBox())!;
+  expect((await meta.boundingBox())!.y).toBeGreaterThanOrEqual(transcript.y + transcript.height - 1);
+  const toggle = (await clip.locator('.asr-toggle').boundingBox())!;
+  const menu = (await page.locator('.bubble:has(.voice-clip) .bubble-menu-trigger').boundingBox())!;
+  expect(toggle.x + toggle.width).toBeLessThanOrEqual(menu.x);
+  await page.screenshot({path:join(SHOTS,'persian-transcript.png')});
+  await clip.getByRole('button', {name:'Hide transcript'}).click();
+  await page.evaluate(() => caches.delete('loom-speech-72d3693'));
+  await clip.getByRole('button', {name:'Transcribe', exact:true}).click();
+  await clip.getByRole('button', {name:'Repair speech pack'}).click();
+  await expect(clip.getByRole('status')).toHaveText(/[آ-ی]/, {timeout: 45000});
+  expect(downloads).toHaveLength(6);
+});

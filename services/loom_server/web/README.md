@@ -98,17 +98,30 @@ python3 scripts/verify-cross-language.py
   message plaintext is never written to IndexedDB (only raw server ciphertext events
   the encrypted MLS journal and the encrypted outbox are persisted).
 
-### Optional speech pack for operators
+### Speech pack for operators
 
-Run `node scripts/install-speech.mjs` from this web package before `npm run build`
-to serve TinyASR from your own node. The default build contains no model.
-The three public files total about 33 MB. To retire the pack, omit the generated
-public/speech directory on the next clean build. The pinned source revisions
-and license are in UPSTREAM-NOTICE.md. Review upgrades manually, update the URLs
-and digests together, change the worker cache version and retest both languages.
+The Node Docker build now bundles the Persian and English TinyASR pack by
+default. The three files total about 33 MB. Enable Loom Web to serve them at
+`/web/speech/`. This change requires a new Node image. For a build without
+models, remove generated `public/speech/` files and pass the Docker build
+argument `LOOM_BUNDLE_SPEECH=0`.
 
-In Settings → Security & data select English or Persian to fetch the pack.
-Use Transcribe on a voice or round video message. Results are temporary.
+For a standalone Web build use `LOOM_BUNDLE_SPEECH=1 npm run build`.
+To pre-stage the models for a disconnected build, run
+`node scripts/install-speech.mjs` on a connected machine first and transfer
+`public/speech/` with the source. The build rechecks SHA-256 before reusing
+each file. Keep source revisions and digests together in `src/speech/assets.json`.
+See UPSTREAM-NOTICE.md for the model license.
+
+With Chromium available, run `node scripts/test-persian-speech.mjs` after
+building with the pack. Set `PLAYWRIGHT_CHROMIUM_PATH` if needed. This test
+records a synthetic Persian sentence through the browser's fake microphone,
+checks inline output, clears the speech cache and tests recovery. It does
+not measure real microphone quality or transcription accuracy.
+
+Select English or Persian in Settings → Security & data or tap →A on a voice
+message and choose a language to install and transcribe. Repair speech pack
+restores missing browser files from the same node. Results are temporary.
 Recognition uses a local worker and a browser decoder. Clips over five minutes
 or 24 MiB are rejected. Device codecs vary. Close the chat to release the worker.
 Switch Off to hide transcription or remove the shared pack for all browser accounts.

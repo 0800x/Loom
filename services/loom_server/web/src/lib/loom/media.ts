@@ -112,3 +112,18 @@ export async function audioDuration(file: File, mime: string): Promise<number | 
     URL.revokeObjectURL(url);
   }
 }
+
+// Preserve peaks across the whole clip, even on narrow screens.
+export function voiceBars(samples: unknown, limit = 32): number[] {
+  if (!Array.isArray(samples) || !samples.length) return [];
+  const length = Math.min(samples.length, 6400);
+  const bins = Array<number>(Math.min(limit, length)).fill(0);
+  for (let i = 0; i < length; i++) {
+    const value = samples[i];
+    if (typeof value !== 'number' || !Number.isFinite(value)) continue;
+    const bin = Math.floor(i * bins.length / length);
+    bins[bin] = Math.max(bins[bin], Math.abs(value));
+  }
+  const max = Math.max(.001, ...bins);
+  return bins.map(value => Math.round(100 * value / max) / 100);
+}

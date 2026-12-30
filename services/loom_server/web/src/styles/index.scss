@@ -1103,7 +1103,7 @@ body.theme-dark {
   margin: 2px 0;
   accent-color: currentColor;
 }
-#Main .bubble:has(.Audio) .message-meta {
+#Main .bubble:has(.Audio):not(:has(.voice-transcript [role=status]:not(:empty), .voice-transcript .asr-setup, .bubble-text:not(:empty))) .message-meta {
   margin-top: -18px;
 }
 .web-player {
@@ -1413,8 +1413,8 @@ body.theme-dark {
 .voice-clip {
   position: relative;
   .Audio.inline { padding-right: 44px; width: min(18rem, 61vw); box-sizing: border-box; }
-  .voice-bars { display: flex; align-items: center; gap: 2px; height: 26px; overflow: hidden; }
-  .voice-bars i { flex: 1; border-radius: 2px; background: currentColor; }
+  .voice-bars { display: flex; align-items: center; gap: min(1.5%, 2px); height: 26px; overflow: hidden; }
+  .voice-bars i { flex: 1; min-width: 1px; max-width: 4px; border-radius: 2px; background: currentColor; }
   .asr-toggle { position: absolute; top: 5px; right: 0; }
 }
 .voice-transcript {
@@ -1424,5 +1424,16 @@ body.theme-dark {
     min-width: 38px; min-height: 34px; font-size: 15px; font-weight: 600;
   }
   [role=status]:not(:empty) { margin-top: 8px; line-height: 1.65; text-align: start; overflow-wrap: anywhere; }
-  .modal-section { max-width: min(18rem,61vw); white-space: normal; }
+  .asr-setup {
+    max-width: min(18rem,61vw); white-space: normal; margin: 8px 0;
+    padding: 10px; border-radius: 14px; background: color-mix(in srgb, currentColor 7%, transparent);
+    p { margin: 4px 0 8px; font-size: .85rem; line-height: 1.4; }
+    button { padding: 8px 12px; margin-inline-end: 6px; border: 0; border-radius: 16px;
+      color: var(--color-background); background: var(--color-text); }
+  }
+}
+
+.bubble:has(.bubble-menu-trigger) .voice-clip {
+  .Audio.inline { padding-right: 66px; }
+  .asr-toggle { right: 22px; }
 }

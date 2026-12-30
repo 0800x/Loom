@@ -37,7 +37,7 @@ function useTask() {
   return {start, status, busy, report, stop: () => {cancel(); setBusy(false); report('');}};
 }
 
-export function SpeechSettings() {
+export function SpeechSettings({onReady}: {onReady?: (lang: string) => void} = {}) {
   const task = useTask();
   const [language, choose] = useState(localStorage.getItem(key()) || '');
   if (!available()) return <p>Local transcription unavailable in this browser.</p>;
@@ -45,7 +45,18 @@ export function SpeechSettings() {
     localStorage.setItem(key(), lang);
     choose(lang);
     window.dispatchEvent(new Event('loom-speech'));
+    if (lang) onReady?.(lang);
   }
+  if (onReady) return <section className="asr-setup">
+    <strong>Local transcription</strong>
+    <p>Download 33 MB from this node. Audio stays on this device.</p>
+    {task.busy ? <button type="button" onClick={task.stop}>Cancel</button> :
+      ['fa', 'en'].map(lang => <button key={lang} type="button"
+        onClick={() => task.start({install:true}, () => save(lang))}>
+        {lang === 'fa' ? 'فارسی' : 'English'}
+      </button>)}
+    <div role="status">{task.status}</div>
+  </section>;
   return <section className="modal-section">
     <h4>Local transcription</h4>
     <p>English and Persian · 32.9 MB from this node. The pack is shared by accounts on this browser. Audio stays here.</p>
@@ -88,7 +99,7 @@ export function Transcript({source, insert}: {source: () => Promise<Blob>; inser
   }, []);
   const [setup, openSetup] = useState(false);
   if (!available() || (insert && !language)) return null;
-  async function transcribe() {
+  async function transcribe(lang = language) {
     try {
       setDecoding(true);
       task.report('Decoding…');
@@ -97,10 +108,10 @@ export function Transcript({source, insert}: {source: () => Promise<Blob>; inser
       const decoder = new OfflineAudioContext(1, 1, 16000);
       const decoded = await decoder.decodeAudioData(await audio.arrayBuffer());
       if (decoded.duration > 300) throw Error('Choose a clip under five minutes');
-      if (!alive.current || language !== localStorage.getItem(key())) return;
+      if (!alive.current || lang !== localStorage.getItem(key())) return;
       const pcm = decoded.getChannelData(0).slice();
       task.report('Transcribing…');
-      task.start({lang:language, pcm}, result => show(result || 'No speech detected'), [pcm.buffer]);
+      task.start({lang, pcm}, result => show(result || 'No speech detected'), [pcm.buffer]);
     } catch (e) {
       task.report(e instanceof Error ? e.message : 'Audio decoding unavailable');
     } finally { setDecoding(false); }
@@ -109,10 +120,15 @@ export function Transcript({source, insert}: {source: () => Promise<Blob>; inser
   return <div className="voice-transcript" onClick={e => e.stopPropagation()}>
     <button type="button" className="asr-toggle" aria-label={label} title={label}
       aria-expanded={!!text || setup} disabled={decoding}
-      onClick={task.busy ? task.stop : !language ? () => openSetup(!setup) : text ? () => show('') : transcribe}>
+      onClick={task.busy ? task.stop : !language ? () => openSetup(!setup) : text ? () => show('') : () => transcribe()}>
       <span dir="ltr">{task.busy || decoding ? '…' : text ? '↑' : '→A'}</span>
     </button>
-    {setup && !language && <SpeechSettings />}
+    {setup && !language && <SpeechSettings onReady={lang => {
+      openSetup(false);
+      void transcribe(lang);
+    }} />}
+    {language && !task.busy && !decoding && /speech pack/i.test(task.status) &&
+      <button type="button" onClick={() => task.start({install:true}, () => void transcribe())}>Repair speech pack</button>}
     <div role="status" dir="auto">{task.status || text}</div>
     {text && insert && text !== 'No speech detected' && <button type="button" onClick={() => insert(text)}>Use as caption</button>}
   </div>;
