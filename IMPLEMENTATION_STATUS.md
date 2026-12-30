@@ -1,5 +1,9 @@
 ## 0.8.5 development on main
 
+- Easy Home Node exposes its public TLS leaf at `/Loom-public.pem` on its local HTTPS listener. The landing page explains independent fingerprint comparison in four languages. The console retains the local file and SHA-256 for initial enrollment. If the browser does not trust the endpoint, use the operator's shared PEM. A download never grants trust.
+- Six local landing checks passed, including absence of the route on plain HTTP with a forwarded HTTPS header. The Easy self-test passed on loopback with an OpenSSL-generated test leaf covering the IP and local DNS. An untrusted request failed, and the trusted response matched just the leaf. The Go issuer, Windows installer and native enrollment were not run in this environment.
+- Fixed Flutter transcript navigation after async work and formatted all three edited Dart files. The previous CI failure involved both lifecycle checks and formatting.
+
 - [0.8.4 release verification](https://github.com/0800x/Loom/actions/runs/52789907309) succeeded for 32 assets. macOS was excluded for this revision only. The package matrix still includes macOS for subsequent coordinated builds.
 - Web and Flutter voice gestures now send on ordinary release and retain review after locking. Android voice notes display returned TinyASR text below the player. Web transcription offers pack setup from the message and shows recorded peaks. Web calls reattach streams on visibility and call panel changes.
 - Local Web build, 43 unit/integration tests and four targeted Chromium cases passed. Tests covered ordinary release, locked review, simulated transcription, separate media tracks and call signaling. No physical device, Flutter compiler, real group E2EE or production speech pack verification in this pass. Offline IP enrollment and further call diagnostics remain open.

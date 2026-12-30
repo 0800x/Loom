@@ -96,10 +96,24 @@ async function run(){
  const copy=join(root,'.public-'+Date.now());
  writeFileSync(copy,cert,{mode:0o600,flag:'wx'});renameSync(copy,share);
  if(dns)console.log('  Local DNS must map '+dns+' to '+host+' on client devices.');
- const info=()=>console.log('\n  Online   '+config.publicBaseUrl+'\n  Data     '+root+'\n  Share    '+share+'\n  SHA256   '+leaf.fingerprint256+'\n  Expires  '+leaf.validTo+'\n\n  Import ONLY Loom-public.pem in Loom. Verify the fingerprint separately.');
+ const info=()=>console.log('\n  Online   '+config.publicBaseUrl+'\n  Data     '+root+'\n  Public   '+config.publicBaseUrl+'/Loom-public.pem\n  Share    '+share+'\n  SHA256   '+leaf.fingerprint256+'\n  Expires  '+leaf.validTo+'\n\n  Import ONLY Loom-public.pem in Loom. Verify the fingerprint separately.');
  const webInfo=()=>console.log('  Loom Web   '+(config.webEnabled?config.publicBaseUrl+'/web/':'Off')+'    [W] Change');
  info();webInfo();
  if(test){
+  // A certificate sent by this server is not itself a trust anchor.
+  await new Promise((ok,fail)=>get('https://'+host+':'+port+'/Loom-public.pem',
+   {ca:[],rejectUnauthorized:true,agent:false,timeout:5000},r=>{
+    r.resume();fail(Error('Untrusted local TLS accepted'));
+   }).on('timeout',()=>fail(Error('TLS timeout'))).on('error',e=>{
+    if(e.code==='DEPTH_ZERO_SELF_SIGNED_CERT')ok();else fail(e);
+   }));
+  await new Promise((ok,fail)=>get('https://'+host+':'+port+'/Loom-public.pem',{ca:cert,timeout:5000},r=>{
+   let text='';r.on('data',d=>text+=d);r.on('end',()=>{
+    if(r.statusCode===200 && r.headers['cache-control']==='no-store' &&
+       text.trim()===leaf.toString().trim() && !text.includes('PRIVATE KEY'))ok();
+    else fail(Error('Public certificate mismatch'));
+   });
+  }).on('timeout',()=>fail(Error('Certificate timeout'))).on('error',fail));
   await new Promise((ok,fail)=>get('https://'+host+':'+port+'/web/',{ca:cert,timeout:5000,servername:dns||undefined},r=>{
    let text='';r.on('data',d=>text+=d);r.on('end',()=>r.statusCode===200&&text.includes('/web/assets/')?ok():fail(Error('Web bundle missing')));
   }).on('timeout',()=>fail(Error('Web timeout'))).on('error',fail));

@@ -43,6 +43,9 @@ test('public root serves the Loom landing page while API routes remain JSON', as
     assert.match(landing.headers.get('content-security-policy') ?? '', /default-src 'none'/);
 
     const body = await landing.text();
+    assert.doesNotMatch(body, /Loom-public\.pem/);
+    const pem = await fetch(`${base}/Loom-public.pem`, {headers:{'X-Forwarded-Proto':'https'}});
+    assert.equal(pem.status, 404);
     assert.match(body, /Loom Node/);
     assert.match(body, /node\.example\.test/);
     assert.match(body, /Operator approval/);
@@ -159,7 +162,9 @@ test('every translated element has a translation in all four languages', () => {
   assert.ok(marker, 'localization dictionary must be embedded in the self-hosted script');
   const dictionary = JSON.parse(marker[1]) as Record<string, Record<string, string>>;
   assert.deepEqual(Object.keys(dictionary).sort(), ['en','fa','ru','zh']);
-  const page = renderLandingPage(config('/tmp'), {status:'operational',usersRegistered:2,usersConnected:1,uptimeSeconds:120,sampledAt:'2026-10-08T16:00:00.000Z',resources:{processRssBytes:1000000,processHeapBytes:500000}}, 'https://node.example.test', {nodeId:'test',fingerprint:'test'});
+  const page = renderLandingPage(config('/tmp'), {status:'operational',usersRegistered:2,usersConnected:1,uptimeSeconds:120,sampledAt:'2026-10-08T16:00:00.000Z',resources:{processRssBytes:1000000,processHeapBytes:500000}}, 'https://node.example.test', {nodeId:'test',fingerprint:'test'}, true);
+  assert.ok(page.includes('href="/Loom-public.pem"'));
+  assert.ok(page.includes('data-i18n="verifyLeaf"'));
   const used = [...page.matchAll(/data-i18n="([a-zA-Z]+)"/g), ...page.matchAll(/data-i18n-(?:aria|alt)="([a-zA-Z]+)"/g)].map(m => m[1]);
   for (const lang of ['en','fa','zh','ru']) for (const key of used) {
     assert.ok(dictionary[lang][key], 'missing '+lang+' translation for '+key);

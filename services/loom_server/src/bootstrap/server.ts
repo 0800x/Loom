@@ -11,7 +11,7 @@ import { validateProfileUpdate } from '../profile/profile.ts';
 import { createServer as createHttpsServer } from 'node:https';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { join } from 'node:path';
-import { timingSafeEqual } from 'node:crypto';
+import { X509Certificate, timingSafeEqual } from 'node:crypto';
 import { runningBuildCommit, serverVersion } from '../build_info.ts';
 import type { Duplex } from 'node:stream';
 import { WebSocketServer } from 'ws';
@@ -200,6 +200,7 @@ export class LoomNodeServer {
   private readonly accountRealtime: LoomAccountRealtimeService;
   private readonly server: Server;
   private readonly consoleOnly: boolean;
+  private readonly publicLeaf?: Buffer;
   private readonly lanDiscovery: LoomLanDiscoveryResponder;
   private readonly tileCache: LoomTileCacheService;
   private readonly snappTiles: LoomTileCacheService;
@@ -249,6 +250,12 @@ export class LoomNodeServer {
     this.localRouting = new LocalRoutingWorker(this.store, this.federationService, this.config.publicDomain, () => this.accountRealtime.notifyCommitted());
     this.webSockets = new WebSocketServer({ noServer: true, maxPayload: 768 * 1024, perMessageDeflate: false });
     if (localTLS && config.mode !== 'easy') throw new Error('Local TLS is only available for Easy nodes');
+    if (localTLS) {
+      // Serialize one parsed leaf only. Never serve a PEM bundle or read a path supplied by a client.
+      const leaf = new X509Certificate(localTLS.cert);
+      if (leaf.ca) throw new Error('Easy TLS requires a leaf certificate');
+      this.publicLeaf = Buffer.from(leaf.toString() + '\n');
+    }
     const handle = (req:IncomingMessage,res:ServerResponse) => {
       if (req.method !== 'GET' && req.method !== 'HEAD') {
         res.once('finish', () => this.accountRealtime.notifyCommitted());
@@ -520,7 +527,17 @@ export class LoomNodeServer {
         await this.groupCalls.webhook(Buffer.concat(parts).toString('utf8'),request.headers.authorization??'');
         return json(response,200,{ok:true});
       }
-      if (method === 'GET' && url.pathname === '/') return landingPage(response, this.config, await this.publicStatus(), this.shareUrl(), this.identity.publicInfo());
+      if (method === 'GET' && url.pathname === '/') return landingPage(response, this.config, await this.publicStatus(), this.shareUrl(), this.identity.publicInfo(), !!this.publicLeaf);
+      if (method === 'GET' && url.pathname === '/Loom-public.pem' && this.publicLeaf) {
+        response.writeHead(200, {
+          'content-type': 'application/x-pem-file',
+          'content-disposition': 'attachment; filename="Loom-public.pem"',
+          'content-length': String(this.publicLeaf.length),
+          'cache-control': 'no-store',
+          'x-content-type-options': 'nosniff',
+        });
+        return response.end(this.publicLeaf);
+      }
       const groupLink = /^\/g\/([A-Za-z0-9_-]{43})$/.exec(url.pathname);
       if (method === 'GET' && groupLink) {
         const node = new URL('/', this.config.publicBaseUrl).toString();
