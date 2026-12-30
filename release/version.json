@@ -3,6 +3,8 @@
   "version": "0.8.4",
   "channel": "beta",
   "releaseBranch": "main",
+  "githubTag": "v0.8.4",
+  "prerelease": false,
   "published": false,
   "androidBuild": 75,
   "components": {
