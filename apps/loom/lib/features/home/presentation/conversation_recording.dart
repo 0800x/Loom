@@ -1,6 +1,95 @@
 part of 'messenger_shell.dart';
 
 class _NativeVoiceBackend implements VoiceRecorderBackend {
+  final transcript = ValueNotifier<String?>(null);
+  static const _asr = MethodChannel('loom/tinyasr');
+  File? _wav;
+  Future<void>? _done;
+  int _epoch = 0;
+  bool _disposed = false;
+
+  Future<void> _recordPcm(
+    Stream<Uint8List> samples,
+    File file,
+    String lang,
+    int epoch,
+  ) async {
+    final output = await file.open(mode: FileMode.write);
+    try {
+      await output.writeFrom(Uint8List(44));
+      var total = 0;
+      var active = true;
+      final pending = typed.BytesBuilder(copy: false);
+      Future<void> decode() async {
+        try {
+          await _asr.invokeMethod<String>('open', {'lang': lang});
+          while (_epoch == epoch && active) {
+            if (pending.length < 3200) {
+              await Future<void>.delayed(const Duration(milliseconds: 80));
+              continue;
+            }
+            final text = await _asr.invokeMethod<String>(
+              'push',
+              pending.takeBytes(),
+            );
+            if (_epoch == epoch && !_disposed) transcript.value = text ?? '';
+          }
+          if (_epoch == epoch) {
+            if (pending.isNotEmpty) {
+              await _asr.invokeMethod<String>('push', pending.takeBytes());
+            }
+            final text = await _asr.invokeMethod<String>('finish');
+            if (_epoch == epoch && !_disposed) transcript.value = text;
+          }
+        } catch (_) {
+          if (_epoch == epoch && !_disposed) transcript.value = null;
+        }
+      }
+
+      final decoding = decode();
+      try {
+        await for (final bytes in samples) {
+          if (epoch != _epoch) break;
+          await output.writeFrom(bytes);
+          total += bytes.length;
+          if (pending.length + bytes.length <= 256 * 1024) pending.add(bytes);
+        }
+      } finally {
+        active = false;
+      }
+      if (epoch != _epoch) return;
+      final header = typed.ByteData(44);
+      void u32(int i, int n) => header.setUint32(i, n, typed.Endian.little);
+      void u16(int i, int n) => header.setUint16(i, n, typed.Endian.little);
+      u32(4, total + 36);
+      u32(16, 16);
+      u16(20, 1);
+      u16(22, 1);
+      u32(24, 16000);
+      u32(28, 32000);
+      u16(32, 2);
+      u16(34, 16);
+      u32(40, total);
+      final raw = header.buffer.asUint8List();
+      raw.setAll(0, 'RIFF'.codeUnits);
+      raw.setAll(8, 'WAVEfmt '.codeUnits);
+      raw.setAll(36, 'data'.codeUnits);
+
+      await output.setPosition(0);
+      await output.writeFrom(raw);
+      await decoding.timeout(const Duration(seconds: 2), onTimeout: () {});
+    } finally {
+      await output.close();
+    }
+  }
+
+  Future<void> _cancelLive() async {
+    _epoch++;
+    try {
+      await _asr.invokeMethod<void>('cancel');
+    } catch (_) {}
+  }
+
   AudioRecorder? _recorder;
   Directory? _folder;
   AudioRecorder get recorder => _recorder ??= AudioRecorder();
@@ -14,6 +103,25 @@ class _NativeVoiceBackend implements VoiceRecorderBackend {
       '${temp.path}/loom_media_record',
     ).create(recursive: true);
     _folder = await root.createTemp('voice_');
+    final lang = _liveSpeechLanguage.value;
+    transcript.value = null;
+    if (Platform.isAndroid && lang != null) {
+      final stream = await recorder.startStream(
+        const RecordConfig(
+          encoder: AudioEncoder.pcm16bits,
+          sampleRate: 16000,
+          numChannels: 1,
+        ),
+      );
+      final file = File('${_folder!.path}/voice.wav');
+      _wav = file;
+      transcript.value = '';
+      _done = _recordPcm(stream, file, lang, ++_epoch).whenComplete(() async {
+        if (_wav == file && !_disposed) await _cancelLive();
+      });
+      unawaited(_done!.catchError((Object _) {}));
+      return;
+    }
     final file = File('${_folder!.path}/voice.m4a');
     await recorder.start(
       const RecordConfig(
@@ -48,13 +156,25 @@ class _NativeVoiceBackend implements VoiceRecorderBackend {
   @override
   Future<File?> stop() async {
     final path = await recorder.stop();
+    if (_wav != null) {
+      final file = _wav;
+      await _done;
+      _wav = null;
+      _done = null;
+      return file;
+    }
     return path == null ? null : File(path);
   }
 
   @override
   Future<void> cancel() async {
+    if (_wav != null) {
+      _wav = null;
+      await _cancelLive();
+    }
     try {
       await _recorder?.cancel();
+      await _done;
     } catch (_) {}
     try {
       await _folder?.delete(recursive: true);
@@ -64,6 +184,9 @@ class _NativeVoiceBackend implements VoiceRecorderBackend {
 
   @override
   Future<void> dispose() async {
+    _disposed = true;
+    if (_wav != null) await _cancelLive();
+    transcript.dispose();
     await _recorder?.dispose();
   }
 }
@@ -268,6 +391,7 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
   final _recordActionKey = GlobalKey();
   final _attachmentKey = GlobalKey();
   String? _lastVisualState;
+  final _backend = _NativeVoiceBackend();
   late final VoiceDraftController _audio, _videoDraft;
   late final _VideoNoteBackend _camera;
   VoiceDraftController get _voice => _video ? _videoDraft : _audio;
@@ -288,7 +412,7 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
       duration: LoomMotion.base,
       reverseDuration: LoomMotion.fast,
     );
-    _audio = VoiceDraftController(_NativeVoiceBackend())..addListener(_changed);
+    _audio = VoiceDraftController(_backend)..addListener(_changed);
     _camera = _VideoNoteBackend();
     _videoDraft = VoiceDraftController(
       _camera,
@@ -1009,6 +1133,40 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (Platform.isAndroid && active && !_video)
+            ValueListenableBuilder<String?>(
+              valueListenable: _backend.transcript,
+              builder: (context, text, _) => text == null
+                  ? const SizedBox.shrink()
+                  : Container(
+                      margin: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: p.surfaceElevated.withValues(alpha: .94),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: p.primary.withValues(alpha: .65),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: p.primary.withValues(alpha: .18),
+                            blurRadius: 14,
+                          ),
+                        ],
+                      ),
+                      child: Text(
+                        text.isEmpty
+                            ? tr(context, 'Listening…', 'در حال شنیدن…')
+                            : text,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+            ),
           if (_voice.error != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),

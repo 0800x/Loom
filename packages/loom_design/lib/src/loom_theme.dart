@@ -538,12 +538,21 @@ abstract final class LoomTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: p.surfaceElevated,
-        contentTextStyle: TextStyle(color: p.textPrimary),
+        backgroundColor: Color.alphaBlend(
+          p.primary.withValues(alpha: .08),
+          p.surfaceElevated,
+        ),
+        elevation: 5,
+        insetPadding: const EdgeInsets.fromLTRB(14, 8, 14, 14),
+        contentTextStyle: base.textTheme.bodyMedium?.copyWith(
+          color: p.textPrimary,
+          height: 1.4,
+          fontWeight: FontWeight.w500,
+        ),
         actionTextColor: p.primaryStrong,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(LoomRadii.control),
-          side: BorderSide(color: p.borderStrong),
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: p.primary.withValues(alpha: .18)),
         ),
       ),
       dialogTheme: DialogThemeData(

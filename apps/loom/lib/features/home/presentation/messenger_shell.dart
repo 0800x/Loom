@@ -3,7 +3,7 @@ import '../../messaging/presentation/location_status.dart';
 import '../../messaging/presentation/map_launcher.dart';
 
 import 'dart:async';
-import 'dart:typed_data' show BytesBuilder;
+import 'dart:typed_data' as typed;
 import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:cryptography/cryptography.dart' show Sha256;

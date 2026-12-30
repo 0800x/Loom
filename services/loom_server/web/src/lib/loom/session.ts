@@ -506,6 +506,7 @@ export class LoomSession {
       if (accountId) {
         await this.store.clearEvents(accountId);
         await this.store.kvDelete(`outbox:${accountId}`);
+        await this.store.kvDelete(`savedGifs:${accountId}`);
         await this.store.kvDelete(`cursor:${accountId}`);
       }
     }

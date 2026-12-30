@@ -1,3 +1,4 @@
+import { VoiceTranscription } from '../../../web-a/components/middle/composer/VoiceTranscription';
 import { profilePeaks } from '../../../web-a/util/voiceRecording/liveWaveformRenderer';
 import { recordingPeaks } from '../../lib/loom/media';
 import useHistoryBack from '../../../web-a/hooks/useHistoryBack';
@@ -18,14 +19,22 @@ type Capture = {
   finish: () => void;
 };
 
-export function Recorder({ choose, error }: { choose: (files: File[]) => void; error: (msg: string) => void }) {
+export function Recorder({ choose, error, insert }: { insert: (text: string) => void; choose: (files: File[]) => void; error: (msg: string) => void }) {
   const request = useRef<AbortController | null>(null);
   const [capture, setCapture] = useState<Capture>();
   const [mode, setMode] = useState<'voice' | 'video'>();
   const [paused, setPaused] = useState(false);
   const [locked, setLocked] = useState(false);
   const drag = useRef<{ x: number; y: number; start: number } | null>(null);
+  const [video, selectVideo] = useState(false);
+  const hold = useRef<number | undefined>(undefined);
   const finishing = useRef(false);
+  const pending = useRef(false);
+  function resetPress() {
+    clearTimeout(hold.current);
+    pending.current = false;
+    drag.current = null;
+  }
   useHistoryBack({ isActive: !!mode, onBack: () => cancel() });
 
   function cancel() {
@@ -35,7 +44,7 @@ export function Recorder({ choose, error }: { choose: (files: File[]) => void; e
     setMode(undefined);
     setPaused(false);
     setLocked(false);
-    drag.current = null;
+    resetPress();
   }
 
   useEffect(() => {
@@ -45,6 +54,7 @@ export function Recorder({ choose, error }: { choose: (files: File[]) => void; e
     window.addEventListener('keydown', escape, true);
     return () => {
       window.removeEventListener('keydown', escape, true);
+      resetPress();
       request.current?.abort();
     };
   }, []);
@@ -128,53 +138,65 @@ export function Recorder({ choose, error }: { choose: (files: File[]) => void; e
   }
 
   return <>
+    {capture && mode==='voice' && <VoiceTranscription stream={capture.recorder.stream} paused={paused}
+      close={cancel} insert={part=>{cancel();insert(part);}} />}
     {capture && <VoiceRecordBar stream={capture.recorder.stream} elapsed={capture.elapsed} isPaused={paused}
       locked={locked} onCancel={cancel} onToggle={capture.toggle} />}
     {mode === 'video' && capture && <RoundVideoRecorder previewStream={capture.recorder.stream}
       getProgress={capture.progress} switchCamera={capture.switchCamera} isPaused={paused} />}
     {mode && !capture && <button type="button" className="menu-item cancel-recording" onClick={cancel}>Cancel recording</button>}
-    {(['video', 'voice'] as const).map(kind => {
-      const video = kind === 'video';
-      if (mode && mode !== kind) return null;
-      return <button key={kind} type="button" style={{ touchAction: 'none', userSelect: 'none' }}
-        className={mode ? 'send-button recording' : video ? 'ui-icon-btn' : 'send-button'}
-        aria-label={mode ? 'Finish recording' : 'Record ' + kind + ' message'}
-        aria-busy={!!mode && !capture}
-        title="Tap to record. Hold and slide up to lock or left to cancel."
-        onContextMenu={e => e.preventDefault()}
-        onPointerDown={e => {
-          if (!e.isPrimary || e.button !== 0) return;
-          finishing.current = !!capture;
-          if (mode) return;
-          e.currentTarget.setPointerCapture(e.pointerId);
-          drag.current = { x: e.clientX, y: e.clientY, start: performance.now() };
-          void start(video);
-        }}
-        onPointerMove={e => {
-          const point = drag.current;
-          if (!point || !e.isPrimary) return;
-          if (point.x - e.clientX > 72) cancel();
-          else if (point.y - e.clientY > 60) { drag.current = null; setLocked(true); }
-        }}
-        onPointerCancel={() => { if (drag.current) cancel(); }}
-        onPointerUp={e => {
-          if (!e.isPrimary || e.button !== 0) return;
-          const point = drag.current;
+    <button type="button" style={{touchAction:'none',userSelect:'none',WebkitTouchCallout:'none'}}
+      className={mode ? 'send-button recording' : 'send-button'}
+      aria-label={mode ? 'Finish recording' : 'Record ' + (video ? 'video' : 'voice') + ' message'}
+      aria-busy={!!mode && !capture}
+      title="Tap to switch voice/video. Hold to record. Slide up to lock or left to cancel."
+      onContextMenu={e => e.preventDefault()}
+      onPointerDown={e => {
+        if (!e.isPrimary || e.button !== 0) return;
+        finishing.current = !!capture;
+        if (mode) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = { x: e.clientX, y: e.clientY, start: performance.now() };
+        pending.current = true;
+        hold.current = window.setTimeout(() => {
+          pending.current = false;
+          if (drag.current) void start(video);
+        }, 240);
+      }}
+      onPointerMove={e => {
+        const point = drag.current;
+        if (!point || !e.isPrimary) return;
+        if (point.x - e.clientX > 72) cancel();
+        else if (point.y - e.clientY > 60) {
+          if (pending.current) { resetPress(); return; }
           drag.current = null;
-          if (point && performance.now() - point.start > 350) {
-
-            if (capture) capture.finish();
-            else cancel();
-          } else if (finishing.current) capture?.finish();
-        }}
-        onClick={e => {
-          if (e.detail !== 0) return;
-          if (capture) capture.finish();
-          else void start(video);
-        }}>
-        {capture ? <WebA kind="levels" stream={capture.recorder.stream} /> :
-          <Icon name={video ? 'round-video' : 'microphone'} size={25} />}
-      </button>;
-    })}
+          setLocked(true);
+        }
+      }}
+      onLostPointerCapture={() => { if (drag.current) cancel(); }}
+      onPointerCancel={() => { if (drag.current) cancel(); }}
+      onPointerUp={e => {
+        if (!e.isPrimary || e.button !== 0) return;
+        const point = drag.current, tap = pending.current;
+        resetPress();
+        if (point && tap) selectVideo(v=>!v);
+        else if (point && !capture) cancel();
+        else if (point || finishing.current) capture?.finish();
+      }}
+      onKeyDown={e=>{
+        if (!mode && e.key.toLowerCase()==='v') {
+          e.preventDefault();
+          selectVideo(v=>!v);
+        }
+      }}
+      aria-keyshortcuts="V"
+      onClick={e => {
+        if (e.detail !== 0) return;
+        if (capture) capture.finish();
+        else { setLocked(true); void start(video); }
+      }}>
+      {capture ? <WebA kind="levels" stream={capture.recorder.stream} /> :
+        <Icon key={String(video)} name={video ? 'round-video' : 'microphone'} size={25} />}
+    </button>
   </>;
 }

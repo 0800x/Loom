@@ -2,7 +2,7 @@ import type { LoomSession } from './loom/session';
 import { fromBase64Url } from './loom/encoding';
 import { readMessage, stopReading } from '../speech/Reader';
 import { useEffect, useRef, useState } from 'react';
-import { currentSlot } from './loom/accounts';
+import { currentSlot, slots, registered, selectSlot } from './loom/accounts';
 
 let promptEvent: (Event & { prompt(): Promise<void> }) | undefined;
 window.addEventListener('beforeinstallprompt', event => {
@@ -40,7 +40,13 @@ export function useChatLinks(session:LoomSession) {
     const open = () => {
       const params = new URLSearchParams(location.hash.slice(1));
       const id = params.get('chat');
-      if (!id || (params.has('slot') && params.get('slot') !== String(currentSlot()))) return;
+      if (!id) return;
+      if (params.has('slot') && params.get('slot') !== String(currentSlot())) {
+        const slot = slots.find(s => String(s)===params.get('slot'));
+        if (slot !== undefined && registered(slot) && confirm('Open this notification in another Loom account?')) selectSlot(slot);
+        else history.replaceState(history.state,'',location.pathname + location.search);
+        return;
+      }
       if (!session.conversations.some(c => c.id === id)) return;
       history.replaceState(history.state,'',location.pathname + location.search);
       void session.selectConversation(id).catch(() => session.setError('Chat unavailable'));

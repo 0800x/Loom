@@ -117,7 +117,7 @@ export async function serveWebClient(
       return true;
     }
   }
-  if (info.size > MAX_STATIC_BYTES) {
+  if (info.size > (relative === 'speech/en-fa.tzf.gz' ? 40 * 1024 * 1024 : MAX_STATIC_BYTES)) {
     json(response, 413, { error: 'file_too_large' });
     return true;
   }

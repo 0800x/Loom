@@ -202,6 +202,7 @@ export class LoomNodeServer {
   private readonly consoleOnly: boolean;
   private readonly lanDiscovery: LoomLanDiscoveryResponder;
   private readonly tileCache: LoomTileCacheService;
+  private readonly snappTiles: LoomTileCacheService;
   private readonly localRouting: LocalRoutingWorker;
   private startedAt = Date.now();
 
@@ -261,6 +262,11 @@ export class LoomNodeServer {
     this.lanDiscovery = new LoomLanDiscoveryResponder(config, this.identity);
     // Optional OSM-compatible tile cache for the in-app maps. Off unless an
     // upstream template is configured; see deploy/.env.example.
+    this.snappTiles = new LoomTileCacheService({
+      upstreamTemplate: 'https://tile.snappmaps.ir/styles/snapp-style/{z}/{x}/{y}.png',
+      directory: join(config.dataDirectory, 'snapp-tiles'),
+      maxZoom:17,
+    });
     this.tileCache = new LoomTileCacheService({
       upstreamTemplate: process.env.LOOM_TILE_CACHE_UPSTREAM ?? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
       directory: process.env.LOOM_TILE_CACHE_DIR ?? join(config.dataDirectory, 'tile-cache'),
@@ -547,9 +553,10 @@ export class LoomNodeServer {
       // Public OSM-compatible tile cache for the in-app maps. Raster
       // basemap only; the upstream template is operator-configured.
       if (method === 'GET' && url.pathname.startsWith('/tiles/')) {
-        const tile = parseTilePath(url.pathname);
+        const snapp=url.pathname.startsWith('/tiles/snapp/');
+        const tile = parseTilePath(snapp ? url.pathname.replace('/tiles/snapp/','/tiles/') : url.pathname);
         if (!tile) return json(response, 404, { error: 'not_found' });
-        const served = await this.tileCache.serve(tile[0], tile[1], tile[2], response);
+        const served = await (snapp ? this.snappTiles : this.tileCache).serve(tile[0], tile[1], tile[2], response);
         if (!served && !response.headersSent) return json(response, 404, { error: 'tile_unavailable' });
         return;
       }

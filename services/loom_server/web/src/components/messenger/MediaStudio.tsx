@@ -336,7 +336,7 @@ function StudioItem({
         aria-modal="true"
         aria-label="Send media"
       >
-        {image && url && <div className="studio-backdrop" aria-hidden="true" style={{backgroundImage:'url("' + url + '")'}} />}
+        {(image || mime === 'image/gif') && url && <div className="studio-backdrop" aria-hidden="true" style={{backgroundImage:'url("' + url + '")'}} />}
         <header>
           <button
             aria-label="Cancel attachment"
@@ -347,7 +347,7 @@ function StudioItem({
             <Icon name="close" />
           </button>
           <strong>
-            {count > 1 ? count + ' attachments' : image ? 'Send photo' : video ? 'Send video' : mime.startsWith('audio/') ? 'Send audio' : 'Send file'}
+            {count > 1 ? count + ' attachments' : image ? 'Send photo' : video ? 'Send video' : mime === 'image/gif' ? 'Send GIF' : mime.startsWith('audio/') ? 'Send audio' : 'Send file'}
           </strong>
           {image && (
             <>
@@ -419,7 +419,7 @@ function StudioItem({
           ) : video || mime.startsWith('audio/') ? (
             <PreviewPlayback {...{url, video, player, setDuration}} />
           ) : mime === 'image/gif' ? (
-            <img src={url} alt={file.name} />
+            <img src={url} alt={file.name} style={{objectFit:"contain",maxHeight:"100%",maxWidth:"100%"}} />
           ) : (
             <Icon name="document" size={54} />
           )}

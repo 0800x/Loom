@@ -17,7 +17,7 @@ it('plays every shuffled track once with reversible previous/next navigation', (
 
 it('bounds music history per account and clears completed tracks', () => {
   const store = new Map<string,string>();
-  vi.stubGlobal('sessionStorage', { getItem: store.get.bind(store), setItem: store.set.bind(store) });
+  vi.stubGlobal('localStorage', { getItem: store.get.bind(store), setItem: store.set.bind(store) });
   const a = bookmark('account-personal', 'private-message');
   a.save(12.45, 80);
   expect(bookmark('account-personal', 'private-message').read()).toBe(12.45);
@@ -30,7 +30,7 @@ it('bounds music history per account and clears completed tracks', () => {
   expect(a.read()).toBe(0);
 });
 
-it('does not require session storage', () => {
+it('does not require browser storage', () => {
   const a = bookmark('slot', 'song');
   expect(a.read()).toBe(0);
   expect(() => a.save(5, 20)).not.toThrow();

@@ -23,4 +23,10 @@ const build = createHash('sha256').update(await readFile(join(dist, 'index.html'
 const sw = join(dist, 'sw.js');
 const source = (await readFile(sw, 'utf8')).replace(/^\/\/ Loom build [a-f0-9]+\n/, '');
 await writeFile(sw, '// Loom build ' + build + '\n' + source);
+// Prebuilt Node packages include the pinned offline recognizer. An ordinary
+// local web build can stay offline or opt into the same packaging step.
+if (process.env.GITHUB_WORKFLOW === 'Desktop and Node packages' || process.env.LOOM_BUNDLE_SPEECH === '1') {
+  const {execFileSync} = await import('node:child_process');
+  execFileSync(process.execPath,[fileURLToPath(new URL('./install-speech.mjs',import.meta.url)),'--dist'],{stdio:'inherit'});
+}
 await walk(dist);

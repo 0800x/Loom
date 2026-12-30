@@ -13,13 +13,43 @@ class Manager : Form {
     readonly List<Button> actions = new List<Button>();
     Process node;
     string mode = "";
-    bool closing;
-    [STAThread] static void Main() {
-        Application.EnableVisualStyles();
-        Application.Run(new Manager());
+    bool closing, restarting, renew;
+    static readonly string Bundle = AppDomain.CurrentDomain.BaseDirectory;
+    static readonly bool Portable = File.Exists(Path.Combine(Bundle,"PORTABLE.txt"));
+    static readonly string Data = Path.Combine(Portable ? Bundle :
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"LoomNodeData");
+    static ProcessStartInfo NodeCommand(string options) {
+        return new ProcessStartInfo(Path.Combine(Bundle,"node.exe"),"--experimental-strip-types easy.mjs "+options) {
+            WorkingDirectory=Bundle, UseShellExecute=false, CreateNoWindow=true
+        };
     }
-    Manager() {
-        Text = "Loom Home Node";
+    [STAThread] static int Main(string[] args) {
+        if(args.Length==1 && args[0]=="--self-test") {
+            using(var child=Process.Start(NodeCommand("--self-test"))) {
+                child.WaitForExit();
+                return child.ExitCode;
+            }
+        }
+        Application.EnableVisualStyles();
+        // Both shortcuts and the portable executable must serialize access to
+        // their own store, including the first certificate generation.
+        string key;
+        using(var hash=System.Security.Cryptography.SHA256.Create()) {
+            key=BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(Data.ToUpperInvariant())));
+        }
+        bool first;
+        using(var gate=new System.Threading.Mutex(true,"Local\\LoomNode-"+key,out first)) {
+            if(!first) {
+                MessageBox.Show("Loom Manager is already open for this Node. Close that window before renewing a certificate.","Loom Home Node");
+                return 0;
+            }
+            Application.Run(new Manager(args.Length==1 && args[0]=="--renew"));
+        }
+        return 0;
+    }
+    Manager(bool renewCertificate) {
+        renew=renewCertificate;
+        Text = Portable ? "Loom Home Node  ·  Portable" : "Loom Home Node";
         Font = new Font("Segoe UI", 10);
         BackColor = Color.FromArgb(242,246,250);
         MinimumSize = new Size(730,480);
@@ -35,9 +65,9 @@ class Manager : Form {
         var bar=new FlowLayoutPanel {Dock=DockStyle.Fill, AutoScroll=true, WrapContents=false};
         grid.Controls.Add(bar);
         start.Text="Start"; start.Click+=(s,e)=>Launch(); start.Height=35; bar.Controls.Add(start);
-        foreach(string item in new[]{"i:Overview","p:Requests","u:Users","w:Loom Web","d:Donations","l:Upload limit","q:Stop"}) {
+        foreach(string item in new[]{"i:Overview","p:Requests","u:Users","w:Loom Web","d:Donations","l:Upload limit","r:Restart","q:Stop"}) {
             string cmd=item.Substring(0,1);
-            var b=new Button{Text=item.Substring(2),Width=88,Height=35,FlatStyle=FlatStyle.Flat,ForeColor=cmd=="q"?Color.Firebrick:state.ForeColor};
+            var b=new Button{Text=item.Substring(2),Width=84,Height=35,FlatStyle=FlatStyle.Flat,ForeColor=cmd=="q"?Color.Firebrick:state.ForeColor};
             b.Click+=(s,e)=>Send(cmd);actions.Add(b);bar.Controls.Add(b);
         }
         log.Multiline=true;log.ReadOnly=true;log.ScrollBars=ScrollBars.Both;log.WordWrap=false;
@@ -66,7 +96,13 @@ class Manager : Form {
     }
     void Send(string value) {
         if(node==null||node.HasExited||mode=="")return;
-        if(mode=="menu"&&value=="q"&&!closing&&MessageBox.Show("Disconnect clients and stop the server?","Loom",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+        if(mode=="menu" && (value=="q" || value=="r") && !closing) {
+            bool restart=value=="r";
+            if(MessageBox.Show(restart ? "Disconnect clients and restart the server?" :
+                  "Disconnect clients and stop the server?","Loom",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+            restarting=restart;
+            value="q";
+        }
         SetMode("","Working…");entry.Clear();
         try { node.StandardInput.WriteLine(value); } catch(IOException){Append("Server input closed.");}
     }
@@ -87,19 +123,31 @@ class Manager : Form {
         }));
     }
     void Launch(){
-        closing=false; state.Text="Loom    /    Starting"; SetMode("","Checking address and certificate…");
-        string dir=AppDomain.CurrentDomain.BaseDirectory;
+        if(node!=null)return;
+        closing=false; restarting=false; state.Text="Loom    /    Starting"; SetMode("","Checking address and certificate…");
+        foreach(var file in new[]{"node.exe","easy.mjs","issue.exe","src/bootstrap/server.ts","web/dist/index.html","node_modules/ws/package.json"}) {
+            if(File.Exists(Path.Combine(Bundle,file)))continue;
+            state.Text="Loom    /    Incomplete bundle";
+            SetMode("stopped","Restore the full package. Missing "+file);
+            return;
+        }
         var p=new Process();
-        p.StartInfo=new ProcessStartInfo(Path.Combine(dir,"node.exe"),"--experimental-strip-types easy.mjs --window"){
-            WorkingDirectory=dir,UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,
-            RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8};
+        p.StartInfo=NodeCommand(renew ? "--window --renew" : "--window");
+        p.StartInfo.RedirectStandardInput=true;
+        p.StartInfo.RedirectStandardOutput=true;
+        p.StartInfo.RedirectStandardError=true;
+        p.StartInfo.StandardOutputEncoding=Encoding.UTF8;
+        p.StartInfo.StandardErrorEncoding=Encoding.UTF8;
         p.OutputDataReceived+=(s,e)=>Receive(e.Data); p.ErrorDataReceived+=(s,e)=>Receive(e.Data);
         p.EnableRaisingEvents=true;
         p.Exited+=(s,e)=>{p.WaitForExit();BeginInvoke((Action)(()=>{
             state.Text="Loom    /    Stopped";SetMode("stopped","Review the output above or start the server again.");
-            node=null;p.Dispose();if(closing)Close();
+            bool relaunch=restarting && p.ExitCode==0;
+            node=null;p.Dispose();
+            if(closing)Close();
+            else if(relaunch)Launch();
         }));};
-        try{p.Start();node=p;p.BeginOutputReadLine();p.BeginErrorReadLine();}
+        try{p.Start();renew=false;node=p;p.BeginOutputReadLine();p.BeginErrorReadLine();}
         catch(Exception ex){Append(ex.Message);SetMode("stopped","Unable to start Node.");}
     }
 }

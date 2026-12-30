@@ -22,13 +22,13 @@ export function nextIndex(order: number[], index: number, delta: number, ended: 
 }
 
 // Account-scoped, bounded resume history for music only. Store neither message
-// identifiers nor metadata. Session storage expires when the tab closes.
+// identifiers nor metadata. Resume survives a new tab and browser restarts.
 export function bookmark(account: string, track: string) {
   const digest = (id: string) => bytesToHex(sha256(id)).slice(0, 32);
   const scope = 'loom.music.' + digest(account);
   const id = digest(account + ':' + track);
   function entries(): [string, number][] {
-    const data = JSON.parse(sessionStorage.getItem(scope) || '[]');
+    const data = JSON.parse(localStorage.getItem(scope) || '[]');
     return Array.isArray(data) ? data.filter(v => Array.isArray(v) && typeof v[0] === 'string'
       && Number.isFinite(v[1]) && v[1] > 0) : [];
   }
@@ -41,7 +41,7 @@ export function bookmark(account: string, track: string) {
       try {
         const data = entries().filter(([k]) => k !== id);
         if (position >= 1 && position < duration - 1) data.unshift([id, position]);
-        sessionStorage.setItem(scope, JSON.stringify(data.slice(0, 30)));
+        localStorage.setItem(scope, JSON.stringify(data.slice(0, 30)));
       } catch { /* A storage policy must never block playback. */ }
     },
   };

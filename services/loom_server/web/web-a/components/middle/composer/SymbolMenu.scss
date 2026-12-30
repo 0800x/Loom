@@ -1,0 +1,120 @@
+// Adapted from Ajaxy/telegram-tt@205684bc SymbolMenu.scss
+.SymbolMenu {
+  --symbol-menu-footer-height: 2.75rem;
+  width: min(24.5rem, calc(100vw - 2rem));
+  border-radius: 1.125rem;
+  max-height: min(23rem, calc(var(--vh, 1dvh) * 100 - 8rem));
+  display: flex;
+  flex-direction: column;
+  .emoji-search {
+    flex: none;
+  }
+  .emoji-search input {
+    border: none;
+    border-radius: 1.5rem;
+    background: var(--wash);
+    padding-inline: 1rem;
+  }
+  .emoji-grid {
+    grid-template-columns: repeat(auto-fill, minmax(2.15rem, 1fr));
+    max-height: 16rem;
+    padding: 0.25rem 0.625rem 0.75rem;
+    touch-action: pan-y;
+  }
+  .emoji-grid button {
+    font-size: 1.5rem;
+  }
+  .emoji-heading {
+    grid-column: 1/-1;
+    color: var(--color-text-secondary);
+    font-weight: 500;
+    padding: 0.375rem 0.25rem;
+  }
+  .gif-grid {
+    min-height: 0;
+    max-height: 15rem;
+  }
+  .gif-grid button {
+    position: relative;
+  }
+  .gif-grid img {
+    height: 100%;
+    display: block;
+  }
+  .menu-item {
+    flex: none;
+  }
+  &-footer {
+    position: relative;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    height: var(--symbol-menu-footer-height);
+    /* stylelint-disable-next-line plugin/whole-pixel */
+    box-shadow: 0 -0.5px var(--color-borders-alternate);
+
+    .Button {
+      flex-shrink: 0;
+
+      width: 2.125rem !important;
+      height: 2.125rem;
+      margin: 0 0.25rem;
+      padding: 0;
+
+      &.activated {
+        pointer-events: none;
+        color: var(--color-text);
+      }
+
+      &.symbol-tab-button {
+        margin: 0 0.75rem;
+      }
+
+      &.symbol-delete-button {
+        position: absolute;
+        right: 0.25rem;
+      }
+    }
+  }
+
+  .SymbolMenu-footer {
+    flex: none;
+  }
+  .SymbolMenu-footer .Button {
+    color: var(--color-text-secondary);
+  }
+  .SymbolMenu-footer .Button.activated {
+    color: var(--color-primary);
+  }
+}
+.gif-favorite {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.4rem;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+.SymbolMenu .EmojiPicker-header {
+  position: relative;
+  overflow-x: auto;
+  overflow-y: hidden;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 2.75rem;
+  padding: 0 0.375rem;
+  white-space: nowrap;
+  scrollbar-width: none;
+  .symbol-set-button {
+    flex: none;
+  }
+  .symbol-set-button[aria-pressed='true'] {
+    background: var(--color-item-hover, var(--wash));
+  }
+}

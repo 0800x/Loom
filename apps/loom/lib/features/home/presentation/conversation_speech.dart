@@ -15,12 +15,20 @@ const _speechFiles = <String, (String, String)>{
   ),
 };
 
+// Enable the extra PCM feed only after the user installs the local model.
+final _liveSpeechLanguage = ValueNotifier<String?>(null);
+
 Future<String?> _showTinyAsr(BuildContext context, [Uint8List? clip]) =>
     showModalBottomSheet<String>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (_) => _SpeechPanel(clip),
+      builder: (_) => _SpeechPanel(
+        clip,
+        LoomMessagingSessionScope.maybeOf(
+          context,
+        )?.onboarding.nodes.selectedEndpoint,
+      ),
     );
 
 class _SpeechButton extends StatelessWidget {
@@ -36,7 +44,8 @@ class _SpeechButton extends StatelessWidget {
 }
 
 class _SpeechPanel extends StatefulWidget {
-  const _SpeechPanel(this.clip);
+  const _SpeechPanel(this.clip, this.node);
+  final Uri? node;
   final Uint8List? clip;
   @override
   State<_SpeechPanel> createState() => _SpeechPanelState();
@@ -53,7 +62,8 @@ class _SpeechPanelState extends State<_SpeechPanel>
   bool _busy = false;
   bool _recording = false;
   bool _closed = false;
-  String _lang = 'fa';
+  String _lang = _liveSpeechLanguage.value ?? 'fa';
+  bool _useOrigin = false;
   String _text = '';
   String _status = '';
 
@@ -123,7 +133,7 @@ class _SpeechPanelState extends State<_SpeechPanel>
     try {
       await task();
     } catch (_) {
-      if (_active) {
+      if (mounted && _active) {
         _status = tr(
           context,
           'Speech unavailable. Check the pack, microphone and Android WebView.',
@@ -159,7 +169,14 @@ class _SpeechPanelState extends State<_SpeechPanel>
       for (final item in _speechFiles.entries) {
         if (!_active) return;
         setState(() => _status = item.key);
-        final request = await client.getUrl(Uri.parse(item.value.$1));
+        final home = widget.node;
+        final local = !_useOrigin && home != null && home.scheme == 'https';
+        final request = await client.getUrl(
+          local
+              ? home.resolve('/web/speech/${item.key}')
+              : Uri.parse(item.value.$1),
+        );
+        if (local) request.followRedirects = false;
         final response = await request.close().timeout(
           const Duration(seconds: 60),
         );
@@ -169,7 +186,7 @@ class _SpeechPanelState extends State<_SpeechPanel>
             )) {
           throw const HttpException('Download failed');
         }
-        final data = BytesBuilder(copy: false);
+        final data = typed.BytesBuilder(copy: false);
         await for (final chunk in response.timeout(
           const Duration(seconds: 45),
         )) {
@@ -191,6 +208,7 @@ class _SpeechPanelState extends State<_SpeechPanel>
         await File('$path.part').rename(path);
       }
       _installed = true;
+      _liveSpeechLanguage.value = _lang;
       _status = '';
     } finally {
       client.close(force: true);
@@ -249,7 +267,7 @@ class _SpeechPanelState extends State<_SpeechPanel>
       if (!_active) return;
       _text = await _invoke('finish');
     }
-    if (_active && _text.isEmpty) {
+    if (mounted && _active && _text.isEmpty) {
       _status = tr(context, 'No speech detected', 'گفتاری شنیده نشد');
     }
   }
@@ -281,10 +299,38 @@ class _SpeechPanelState extends State<_SpeechPanel>
             Text(
               tr(
                 context,
-                'English + Persian · 32.9 MB from GitHub and Hugging Face. Audio stays on this device.',
-                'فارسی و انگلیسی · ۳۲٫۹ مگابایت از گیت‌هاب و هاگینگ فیس. صدا روی دستگاه می‌ماند.',
+                'English + Persian · 32.9 MB. Audio stays on this device.',
+                'فارسی و انگلیسی · ۳۲٫۹ مگابایت. صدا روی دستگاه می‌ماند.',
               ),
             ),
+            if (!_installed && widget.node?.scheme == 'https')
+              SwitchListTile.adaptive(
+                title: Text(
+                  tr(
+                    context,
+                    'Download from GitHub and Hugging Face instead of Home Node',
+                    'دانلود از گیت‌هاب و هاگینگ فیس به‌جای نود',
+                  ),
+                ),
+                value: _useOrigin,
+                onChanged: _busy ? null : (v) => setState(() => _useOrigin = v),
+              ),
+            if (_installed)
+              SwitchListTile.adaptive(
+                title: Text(
+                  tr(
+                    context,
+                    'Live transcript above voice notes',
+                    'نمایش متن زنده بالای ضبط ویس',
+                  ),
+                ),
+                value: _liveSpeechLanguage.value != null,
+                onChanged: _busy
+                    ? null
+                    : (v) => setState(
+                        () => _liveSpeechLanguage.value = v ? _lang : null,
+                      ),
+              ),
             if (_installed)
               SegmentedButton<String>(
                 segments: const [
@@ -296,6 +342,8 @@ class _SpeechPanelState extends State<_SpeechPanel>
                     ? null
                     : (s) => setState(() {
                         _lang = s.single;
+                        if (_liveSpeechLanguage.value != null)
+                          _liveSpeechLanguage.value = _lang;
                         _text = '';
                       }),
               ),
@@ -328,9 +376,11 @@ class _SpeechPanelState extends State<_SpeechPanel>
                   ),
                   TextButton(
                     onPressed: () => _run(() async {
-                      if (await _dir!.exists())
+                      if (await _dir!.exists()) {
                         await _dir!.delete(recursive: true);
+                      }
                       _installed = false;
+                      _liveSpeechLanguage.value = null;
                     }),
                     child: Text(tr(context, 'Remove pack', 'حذف بسته')),
                   ),

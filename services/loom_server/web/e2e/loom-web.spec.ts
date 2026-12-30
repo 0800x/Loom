@@ -246,9 +246,10 @@ test('OpenMLS Welcome and authenticated group round trip', async ({ browser }) =
   }
   await a.getByLabel('Main menu').click();
   await a.getByText('New group', { exact: true }).click();
-  await a.getByPlaceholder('Group name').fill('Orbit test');
   await a.getByPlaceholder('Usernames, separated by commas').fill('azure_mls');
-  await a.getByText('Create group', { exact: true }).click();
+  await a.getByLabel('Continue to group name').click();
+  await a.getByPlaceholder('Group name').fill('Orbit test');
+  await a.getByLabel('Create group', { exact: true }).click();
   await a.getByLabel('Group message', { exact: true }).fill('Hello from Amber', { timeout: 12000 });
   await a.getByLabel('Send group message').click();
   await expect(a.locator('.bubble-text')).toHaveText('Hello from Amber');
@@ -369,7 +370,7 @@ test('Glass panels, photo edits and encrypted audio across browsers', async ({ b
   await expect.poll(() => rail.evaluate((el) => el.clientWidth), { timeout: 3000 }).toBe(width - 60);
   await handle.dblclick({ timeout: 3000 });
   await expect.poll(() => rail.evaluate((el) => el.clientWidth), { timeout: 3000 }).toBe(width);
-  await a.getByLabel('Record voice message').click({ timeout: 4000 });
+  await a.getByLabel('Record voice message').press('Enter', { timeout: 4000 });
   await expect(a.locator('.web-a-levels span')).toHaveCount(3, { timeout: 4000 });
   await a.waitForTimeout(450);
   await a.getByLabel('Finish recording').click();
@@ -597,10 +598,16 @@ test('Mobile recording review and offline Persian read aloud', async ({page}) =>
   await confirmBackupAndCreate(page);
   await page.getByRole('button', {name:'Open chat Saved Messages'}).click();
   for (const kind of ['voice', 'video']) {
-    await page.getByLabel('Record ' + kind + ' message').click();
+    if (kind === 'video') {
+      await page.getByLabel('Record voice message').click();
+      await expect(page.getByTestId('voice-record-bar')).toHaveCount(0);
+    }
+    const button = page.getByLabel('Record ' + kind + ' message');
+    await button.hover();
+    await page.mouse.down();
     await expect(page.getByTestId('voice-record-bar')).toBeVisible();
     await page.waitForTimeout(1200);
-    await page.getByLabel('Finish recording').click();
+    await page.mouse.up();
     const review = page.locator('.record-review');
     await expect(review).toBeVisible();
     await expect(page.locator('.studio-shade')).toHaveCount(0);
@@ -645,4 +652,120 @@ test('Mobile recording review and offline Persian read aloud', async ({page}) =>
     await page.getByText('Remove eSpeak NG voice pack').click();
     expect(await page.evaluate(() => caches.has('loom-espeak-1.0.2'))).toBe(false);
   } finally { await page.context().setOffline(false); }
+});
+
+test('Video stays visible when audio arrives on a separate stream', async ({ browser }) => {
+  const a = await browser.newPage(), b = await browser.newPage();
+  for (const [page,name] of [[a,'video_amber'],[b,'video_blue']] as const) {
+    await registerThroughUi(page,name,name,'LoomDemoPassword!2');
+    await confirmBackupAndCreate(page);
+  }
+  await openDirectChat(a,'video_blue');
+  await openDirectChat(b,'video_amber');
+  await a.evaluate(() => {
+    const Native = window.RTCPeerConnection;
+    window.RTCPeerConnection = class extends Native {
+      constructor(config?: RTCConfiguration) {
+        super(config);
+        Object.assign(window,{testCall:this});
+      }
+    };
+  });
+  await a.getByLabel('Video call',{exact:true}).click();
+  await b.getByText('Answer',{exact:true}).click();
+  await expect.poll(() => a.evaluate(() => !!(window as any).testCall?.remoteDescription)).toBe(true);
+  await a.evaluate(async () => {
+    const pc = (window as any).testCall as RTCPeerConnection;
+    const tracks = await navigator.mediaDevices.getUserMedia({video:true,audio:true});
+    for (const track of [...tracks.getVideoTracks(), ...tracks.getAudioTracks()]) {
+      pc.ontrack?.call(pc, {track, streams:[new MediaStream([track])]} as RTCTrackEvent);
+    }
+  });
+  await expect.poll(() => a.locator('.call-panel video:not(.self-video)').evaluate((el: HTMLVideoElement) =>
+    el.videoWidth > 0 && !el.paused && (el.srcObject as MediaStream).getTracks().length === 2)).toBe(true);
+  await expect.poll(() => a.locator('.call-panel audio').evaluate((el: HTMLAudioElement) =>
+    !el.paused && !el.muted)).toBe(true);
+  await a.getByText('End',{exact:true}).click();
+  await a.close();
+  await b.close();
+});
+
+test('Locked recording streams into the inline transcript and inserts a draft with a simulated recognizer', async ({page}) => {
+  await page.setViewportSize({width:360,height:780});
+  await registerThroughUi(page,'speech_hold','Speech Hold','LoomDemoPassword!2');
+  await confirmBackupAndCreate(page);
+  await page.evaluate(() => {
+    localStorage.setItem('loom.speech.0','fa');
+    const original = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function(data, ...args) {
+      if (!data.live) return Reflect.apply(original,this,[data,...args]);
+      if (data.live === 'push' && !(data.pcm instanceof Float32Array)) throw Error('Expected microphone PCM');
+      const result = data.live === 'open' ? {ready:true} :
+        data.live === 'push' ? {partial:'سلام'} : {text:'سلام دنیا'};
+      queueMicrotask(() => this.dispatchEvent(new MessageEvent('message',{data:result})));
+    };
+  });
+  await page.getByRole('button',{name:'Open chat Saved Messages'}).click();
+  const button = page.getByLabel('Record voice message');
+  await button.hover();
+  const rect = (await button.boundingBox())!;
+  await page.mouse.down();
+  await expect(page.getByTestId('voice-record-bar')).toBeVisible();
+  await page.mouse.move(rect.x+10,rect.y-85);
+  await page.mouse.up();
+  const field = page.locator('[data-live-speech]');
+  await expect(field).toBeVisible();
+  await expect(field).toContainText('سلام');
+  await page.getByLabel('Pause recording').click();
+  await expect(page.getByLabel('Resume recording')).toBeVisible();
+  await field.getByText('Use text').click();
+  await expect(page.getByLabel('Message text')).toHaveValue('سلام دنیا');
+  await expect(page.getByTestId('voice-record-bar')).toHaveCount(0);
+  await expect(page.locator('.record-review')).toHaveCount(0);
+});
+
+test('Hover symbols and reuse a saved GIF after reload', async ({page}) => {
+  await registerThroughUi(page,'gif_owner','GIF owner','LoomDemoPassword!2');
+  await confirmBackupAndCreate(page);
+  await page.getByRole('button',{name:'Open chat Saved Messages'}).click();
+  const trigger=page.getByLabel('Open emoji picker');
+  await trigger.hover();
+  const picker=page.getByRole('dialog',{name:'Emoji picker'});
+  await expect(picker).toBeVisible();
+  await picker.getByLabel('GIF',{exact:true}).click();
+  await picker.locator('input[type=file]').setInputFiles({
+    name:'small.gif',mimeType:'image/gif',
+    buffer:Buffer.from('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==','base64'),
+  });
+  const studio=page.locator('.studio');
+  await expect(studio.getByText('Send GIF',{exact:true})).toBeVisible();
+  await studio.getByRole('button',{name:'Send',exact:true}).click();
+  await page.getByText('Add to GIFs',{exact:true}).click();
+  await expect(page.getByText('Remove from GIFs',{exact:true})).toBeVisible();
+  await page.reload();
+  await page.getByRole('button',{name:'Open chat Saved Messages'}).click();
+  await expect(page.getByText('Remove from GIFs',{exact:true})).toBeVisible();
+  await trigger.hover();
+  await picker.getByLabel('GIF',{exact:true}).click();
+  await picker.getByLabel('Reuse GIF').click();
+  await expect(studio.locator('img')).toBeVisible();
+  await studio.getByRole('button',{name:'Send',exact:true}).click();
+  await expect(page.locator('.media-image')).toHaveCount(2);
+});
+
+test('Touch symbols open by tap and allow category selection', async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
+  await registerThroughUi(page,'emoji_mobile','Emoji Mobile','LoomDemoPassword!2');
+  await confirmBackupAndCreate(page);
+  await page.getByRole('button',{name:'Open chat Saved Messages'}).tap();
+  const trigger = page.getByLabel('Open emoji picker');
+  await trigger.tap();
+  const picker = page.getByRole('dialog',{name:'Emoji picker'});
+  await expect(picker).toBeVisible();
+  await picker.getByLabel('Animals',{exact:true}).tap();
+  await picker.getByLabel('Insert 🐱',{exact:true}).tap();
+  await expect(page.getByLabel('Message text')).toHaveValue('🐱');
+  await trigger.tap();
+  await expect(picker).not.toBeVisible();
+  await page.close();
 });

@@ -62,9 +62,20 @@ export interface LoomBrowserStore {
   close(): Promise<void>;
 }
 
-import {currentSlot} from './accounts';
+import { currentSlot } from './accounts';
 const DB_NAME = 'loom-web-client-v1';
 
+// A browser-profile key protects the remembered vault against accidental
+// plaintext exports. A separate user passcode still protects a locked vault.
+type DeviceVault = Locked & { deviceKey: CryptoKey };
+async function protect(vault: StoredVault): Promise<DeviceVault> {
+  const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, [
+    'encrypt',
+    'decrypt',
+  ]);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  return { ...(await seal(vault, { key, salt })), deviceKey: key };
+}
 export class IndexedDbStore implements LoomBrowserStore {
   private readonly dbPromise: Promise<IDBDatabase>;
 
@@ -74,7 +85,8 @@ export class IndexedDbStore implements LoomBrowserStore {
       req.onupgradeneeded = () => {
         const db = req.result;
         if (!db.objectStoreNames.contains('vault')) db.createObjectStore('vault', { keyPath: 'accountId' });
-        if (!db.objectStoreNames.contains('events')) db.createObjectStore('events', { keyPath: ['accountId', 'order'] });
+        if (!db.objectStoreNames.contains('events'))
+          db.createObjectStore('events', { keyPath: ['accountId', 'order'] });
         if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv', { keyPath: 'key' });
       };
       req.onsuccess = () => resolve(req.result);
@@ -85,54 +97,79 @@ export class IndexedDbStore implements LoomBrowserStore {
   private lockKey?: Awaited<ReturnType<typeof derive>>;
   private async row() {
     const db = await this.dbPromise;
-    const rows = await requestToPromise(db.transaction('vault').objectStore('vault').getAll()) as (StoredVault|Locked)[];
-    return rows[0];
+    const rows = (await requestToPromise(db.transaction('vault').objectStore('vault').getAll())) as (
+      StoredVault | Locked | DeviceVault
+    )[];
+    const row = rows[0];
+    if (row && 'deviceKey' in row) return open(row, { key: row.deviceKey, salt: row.salt });
+    return row;
   }
-  async hasLock(){ const row=await this.row(); return !!row && 'sealed' in row; }
-  async unlock(code:string) {
-    const row=await this.row();
+  async hasLock() {
+    return navigator.locks.request('loom-vault', async () => {
+      const db = await this.dbPromise;
+      const [row] = (await requestToPromise(db.transaction('vault').objectStore('vault').getAll())) as (
+        StoredVault | Locked | DeviceVault
+      )[];
+      if (!row) return false;
+      if ('sealed' in row) return !('deviceKey' in row);
+      await this.write(row);
+      return false;
+    });
+  }
+  async unlock(code: string) {
+    const row = await this.row();
     if (!row || !('sealed' in row)) throw Error('Reload Loom');
-    const key=await derive(code,row.salt);
-    await open(row,key);
-    this.lockKey=key;
+    const key = await derive(code, row.salt);
+    await open(row, key);
+    this.lockKey = key;
   }
-  async changeLock(oldCode:string,code:string) {
-    if(code && code.length<6) throw Error('Use at least six characters.');
-    const current=await this.row();
-    if(!current) throw Error('Sign in with Remember me to use a passcode.');
+  async changeLock(oldCode: string, code: string) {
+    if (code && code.length < 6) throw Error('Use at least six characters.');
+    const current = await this.row();
+    if (!current) throw Error('Sign in with Remember me to use a passcode.');
     if ('sealed' in current) await this.unlock(oldCode);
-    const next=code?await derive(code):undefined;
-    await navigator.locks.request('loom-vault',async()=>{
-      const vault=await this.getVault();
-      if(!vault || vault.deviceId!==('sealed' in current?(await open(current,this.lockKey!)).deviceId:current.deviceId)) throw Error('Session changed.');
-      await this.write(next?await seal(vault,next):vault);
-      this.lockKey=next;
+    const next = code ? await derive(code) : undefined;
+    await navigator.locks.request('loom-vault', async () => {
+      const vault = await this.getVault();
+      if (
+        !vault ||
+        vault.deviceId !==
+          ('sealed' in current ? (await open(current, this.lockKey!)).deviceId : current.deviceId)
+      )
+        throw Error('Session changed.');
+      await this.write(next ? await seal(vault, next) : vault);
+      this.lockKey = next;
     });
     new BroadcastChannel('loom-lock').postMessage('reload');
   }
   async getVault(): Promise<StoredVault | null> {
-    const row=await this.row();
-    if(!row)return null;
-    if(!('sealed' in row))return row;
-    if(!this.lockKey)throw Error('Locked');
-    return open(row,this.lockKey);
+    const row = await this.row();
+    if (!row) return null;
+    if (!('sealed' in row)) return row;
+    if (!this.lockKey) throw Error('Locked');
+    return open(row, this.lockKey);
   }
-  private async write(row:StoredVault|Locked) {
-    const db=await this.dbPromise;
-    const tx=db.transaction('vault','readwrite');
-    tx.objectStore('vault').put(row);
+  private async write(row: StoredVault | Locked) {
+    const protectedRow = 'sealed' in row ? row : await protect(row);
+    const db = await this.dbPromise;
+    const tx = db.transaction('vault', 'readwrite');
+    tx.objectStore('vault').put(protectedRow);
     await transactionDone(tx);
   }
-  async setVault(vault:StoredVault){
-    await navigator.locks.request('loom-vault',async()=>{
-      const row=await this.row();
-      if(row && 'sealed' in row && (!this.lockKey || row.salt.toString()!==this.lockKey.salt.toString())) throw Error('Unlock Loom first.');
-      await this.write(this.lockKey?await seal(vault,this.lockKey):vault);
+  async setVault(vault: StoredVault) {
+    await navigator.locks.request('loom-vault', async () => {
+      const row = await this.row();
+      if (row && 'sealed' in row && (!this.lockKey || row.salt.toString() !== this.lockKey.salt.toString()))
+        throw Error('Unlock Loom first.');
+      await this.write(this.lockKey ? await seal(vault, this.lockKey) : vault);
     });
   }
   async clearVault(): Promise<void> {
     const db = await this.dbPromise;
-    await navigator.locks.request('loom-vault',async()=>{ await requestToPromise(db.transaction('vault', 'readwrite').objectStore('vault').clear()); this.lockKey=undefined; });
+    await navigator.locks.request('loom-vault', async () => {
+      await requestToPromise(db.transaction('vault', 'readwrite').objectStore('vault').clear());
+      this.lockKey = undefined;
+    });
   }
   async putEvents(accountId: string, events: StoredSyncEvent[]): Promise<void> {
     if (!events.length) return;
@@ -145,7 +182,9 @@ export class IndexedDbStore implements LoomBrowserStore {
   async getEvents(accountId: string): Promise<StoredSyncEvent[]> {
     const db = await this.dbPromise;
     const range = IDBKeyRange.bound([accountId, -1], [accountId, Number.MAX_SAFE_INTEGER]);
-    const items = await requestToPromise(db.transaction('events', 'readonly').objectStore('events').getAll(range)) as StoredSyncEvent[];
+    const items = (await requestToPromise(
+      db.transaction('events', 'readonly').objectStore('events').getAll(range),
+    )) as StoredSyncEvent[];
     return items.sort((a, b) => a.order - b.order);
   }
   async clearEvents(accountId: string): Promise<void> {
@@ -155,7 +194,8 @@ export class IndexedDbStore implements LoomBrowserStore {
   }
   async kvGet<T>(key: string): Promise<T | null> {
     const db = await this.dbPromise;
-    const row = await requestToPromise(db.transaction('kv', 'readonly').objectStore('kv').get(key)) as { key: string; value: unknown } | undefined;
+    const row = (await requestToPromise(db.transaction('kv', 'readonly').objectStore('kv').get(key))) as
+      { key: string; value: unknown } | undefined;
     return (row?.value as T) ?? null;
   }
   async kvSet(key: string, value: unknown): Promise<void> {
@@ -175,26 +215,45 @@ export class MemoryStore implements LoomBrowserStore {
   private vault: StoredVault | null = null;
   private readonly events = new Map<string, StoredSyncEvent>();
   private readonly kv = new Map<string, unknown>();
-  async getVault() { return this.vault ? structuredClone(this.vault) : null; }
-  async setVault(vault: StoredVault) { this.vault = structuredClone(vault); }
-  async clearVault() { this.vault = null; }
+  async getVault() {
+    return this.vault ? structuredClone(this.vault) : null;
+  }
+  async setVault(vault: StoredVault) {
+    this.vault = structuredClone(vault);
+  }
+  async clearVault() {
+    this.vault = null;
+  }
   async putEvents(accountId: string, events: StoredSyncEvent[]) {
     for (const e of events) this.events.set(`${accountId}:${e.order}`, structuredClone(e));
   }
   async getEvents(accountId: string) {
-    return [...this.events.values()].filter((e) => e.accountId === accountId).map((e) => structuredClone(e)).sort((a, b) => a.order - b.order);
+    return [...this.events.values()]
+      .filter((e) => e.accountId === accountId)
+      .map((e) => structuredClone(e))
+      .sort((a, b) => a.order - b.order);
   }
   async clearEvents(accountId: string) {
     for (const [key, e] of this.events) if (e.accountId === accountId) this.events.delete(key);
   }
-  async kvGet<T>(key: string): Promise<T | null> { return this.kv.has(key) ? structuredClone(this.kv.get(key) as T) : null; }
-  async kvSet(key: string, value: unknown) { this.kv.set(key, structuredClone(value)); }
-  async kvDelete(key: string) { this.kv.delete(key); }
-  async close() { /* nothing */ }
+  async kvGet<T>(key: string): Promise<T | null> {
+    return this.kv.has(key) ? structuredClone(this.kv.get(key) as T) : null;
+  }
+  async kvSet(key: string, value: unknown) {
+    this.kv.set(key, structuredClone(value));
+  }
+  async kvDelete(key: string) {
+    this.kv.delete(key);
+  }
+  async close() {
+    /* nothing */
+  }
 }
 
 export function createBrowserStore(): LoomBrowserStore {
-  return typeof indexedDB !== 'undefined' ? new IndexedDbStore(currentSlot()?DB_NAME+"-"+currentSlot():DB_NAME) : new MemoryStore();
+  return typeof indexedDB !== 'undefined'
+    ? new IndexedDbStore(currentSlot() ? DB_NAME + '-' + currentSlot() : DB_NAME)
+    : new MemoryStore();
 }
 
 function requestToPromise<T>(req: IDBRequest<T>): Promise<T> {

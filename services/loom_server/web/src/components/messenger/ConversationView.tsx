@@ -1,3 +1,4 @@
+import { MapPreview } from './MapPreview';
 import { renderAlbums } from '../../../web-a/components/middle/message/Album';
 import { Dictation } from '../../speech/Dictation';
 import useHistoryBack from '../../../web-a/hooks/useHistoryBack';
@@ -15,7 +16,7 @@ import { Icon } from '../ui/Icon';
 import { Avatar } from '../ui/Avatar';
 import { ConfirmDialog, Modal } from '../ui/Modal';
 import { MessageBubble } from './MessageBubble';
-import { EmojiPicker } from './EmojiPicker';
+import { SymbolMenuButton } from '../../../web-a/components/middle/composer/SymbolMenuButton';
 
 export function ConversationView({
   session,
@@ -823,24 +824,11 @@ export function ConversationView({
                 )}
                 {selectedFile && <div style={{ flex: 1 }} />}
 
-                {!selectedFile && (
-                  <button
-                    type="button"
-                    className="ui-icon-btn"
-                    aria-label="Open emoji picker"
-                    title="Emoji"
-                    aria-expanded={showEmoji}
-                    onClick={() => {
-                      setShowEmoji((v) => !v);
-                      setShowAttachMenu(false);
-                    }}
-                  >
-                    <Icon name="smile" />
-                  </button>
-                )}
-                {!selectedFile && <Dictation key={conversationId} insert={part => setText(t => [t, part].filter(Boolean).join(' ').slice(0, 32000))} />}
+                {!selectedFile && <SymbolMenuButton open={showEmoji} toggle={v=>{setShowEmoji(v);setShowAttachMenu(false);}}
+                  session={session} choose={chooseFiles} insert={insertEmoji}/>}
+                {!selectedFile && <Dictation key={'dictate'+conversationId} insert={part => setText(t => [t, part].filter(Boolean).join(' ').slice(0, 32000))} />}
                 {!selectedFile && !editingMessage && !text.trim() ? (
-                  <Recorder key={conversationId} choose={chooseFiles} error={(e) => session.setError(e)} />
+                  <Recorder insert={part => setText(t => [t, part].filter(Boolean).join(' ').slice(0,32000))} key={conversationId} choose={chooseFiles} error={(e) => session.setError(e)} />
                 ) : (
                   <button
                     type="submit"
@@ -853,14 +841,6 @@ export function ConversationView({
                   </button>
                 )}
               </form>
-              {showEmoji && (
-                <EmojiPicker
-                  session={session}
-                  choose={chooseFiles}
-                  onSelect={insertEmoji}
-                  onClose={() => setShowEmoji(false)}
-                />
-              )}
             </div>
           </div>
         </>
@@ -911,7 +891,7 @@ export function ConversationView({
               <button
                 type="button"
                 className="btn btn-primary"
-                disabled={locating || !latText.trim() || !lonText.trim()}
+                disabled={locating || !latText.trim() || !lonText.trim() || !(Math.abs(Number(latText))<=90 && Math.abs(Number(lonText))<=180)}
                 onClick={() => {
                   void session
                     .sendLocation(conversationId, Number(latText), Number(lonText))
@@ -924,6 +904,8 @@ export function ConversationView({
             </>
           }
         >
+          <MapPreview lat={latText.trim()?Number(latText):35.7} lon={lonText.trim()?Number(lonText):51.4}
+            choose={(lat,lon)=>{setLatText(lat.toFixed(6));setLonText(lon.toFixed(6));setLocError(null);}} />
           {locError && (
             <div className="auth-error">
               <Icon name="warning" size={16} /> {locError}

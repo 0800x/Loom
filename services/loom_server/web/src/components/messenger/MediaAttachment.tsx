@@ -1,3 +1,5 @@
+import { MapPreview } from './MapPreview';
+import { savedGifs, toggleGif } from '../../lib/loom/savedGifs';
 import { MediaViewerSlides } from '../../../web-a/components/mediaViewer/MediaViewerSlides';
 import { Transcript } from '../../speech/LocalSpeech';
 import { isMusic, mediaKind, audioType, recording } from '../../lib/loom/media';
@@ -222,6 +224,7 @@ export function MediaAttachment({ message, session }: { message: VisibleMessage;
             )}
           </div>
         )}
+        {isGif(message) && <SaveGif session={session} media={media} id={id} />}
         {lightbox && url && <PhotoViewer message={message} session={session} close={() => setLightbox(false)} />}
       </div>
     );
@@ -305,19 +308,30 @@ export function MediaAttachment({ message, session }: { message: VisibleMessage;
 export function LocationAttachment({ message }: { message: VisibleMessage }) {
   const point = message.content.location;
   if (!point) return null;
-  const url = `https://www.openstreetmap.org/?mlat=${encodeURIComponent(String(point.lat))}&mlon=${encodeURIComponent(String(point.lon))}#map=15/${point.lat}/${point.lon}`;
-  return (
-    <a className="location-card" href={url} target="_blank" rel="noopener noreferrer">
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 500 }}>
-        <Icon name="location" size={20} /> Shared location
-      </div>
-      <div style={{ fontSize: '0.78rem', color: 'var(--color-text-secondary)', marginTop: '0.2rem' }}>
-        {point.lat.toFixed(5)}, {point.lon.toFixed(5)} · Open in OpenStreetMap ↗
-      </div>
-    </a>
-  );
+  return <div className="location-card">
+    <strong><Icon name="location" size={20} /> Shared location</strong>
+    <div dir="ltr">{point.lat.toFixed(5)}, {point.lon.toFixed(5)}</div>
+    <MapPreview lat={point.lat} lon={point.lon} />
+  </div>;
 }
 
+function SaveGif({session,media,id}:{session:LoomSession;media:Record<string,unknown>;id:string}) {
+  const [saved,set]=useState(false), [busy,wait]=useState(false);
+  useEffect(()=>{
+    let alive=true;
+    const update=()=>void savedGifs(session).then(gifs=>{if(alive)set(gifs.some(g=>g.id===id));}).catch(()=>{});
+    update();
+    window.addEventListener('loom-saved-gifs',update);
+    return ()=>{alive=false;window.removeEventListener('loom-saved-gifs',update);};
+  },[id,session]);
+  return <button type="button" disabled={busy} className="gif-favorite" aria-pressed={saved} onClick={async e=>{
+    e.stopPropagation();
+    wait(true);
+    try {await toggleGif(session,{id,media});}
+    catch {session.setError('Could not update saved GIFs');}
+    finally {wait(false);}
+  }}><Icon name={saved?'check':'gifs'} size={18}/>{saved?'Remove from GIFs':'Add to GIFs'}</button>;
+}
 export function isGif(m: VisibleMessage) {
   const a = m.content.attachment;
   return !!a && (a.mime === 'image/gif' || String(a.name).toLowerCase().endsWith('.gif'));
@@ -358,7 +372,7 @@ export async function attachmentFile(m: VisibleMessage, session: LoomSession) {
   }
   return pending;
 }
-async function loadFile(session: LoomSession, id: string, media: Record<string, unknown>, name: string) {
+export async function loadFile(session: LoomSession, id: string, media: Record<string, unknown>, name: string) {
   const raw = await session.api.downloadAttachment(id);
   const data = await decryptMediaBytes(raw, String(media.key ?? ''), Number(media.bytes ?? 0));
   const file = new File([data], name, { type: mimeFor(media, name) });

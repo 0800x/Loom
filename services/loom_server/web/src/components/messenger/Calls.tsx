@@ -27,6 +27,7 @@ type Active = {
   inbound?: MediaStream;
   display?: MediaStream;
   switching?: boolean;
+  facing?: string;
   pending: RTCIceCandidateInit[];
   timer?: number;
 };
@@ -34,7 +35,8 @@ export function Calls({ session }: { session: LoomSession }) {
   const [phase, show] = useState(''),
     [muted, mute] = useState(false),
     [hidden, hide] = useState(false);
-  const [blocked, block] = useState(false), [sharing, share] = useState(false);
+  const [blocked, block] = useState(false),
+    [sharing, share] = useState(false);
   const audio = useRef<HTMLAudioElement>(null);
   const remote = useRef<HTMLVideoElement>(null),
     preview = useRef<HTMLVideoElement>(null);
@@ -65,7 +67,7 @@ export function Calls({ session }: { session: LoomSession }) {
         /* disconnected */
       }
     c.local?.getTracks().forEach((t) => t.stop());
-    c.display?.getTracks().forEach(t => t.stop());
+    c.display?.getTracks().forEach((t) => t.stop());
     c.pc?.close();
     if (audio.current) audio.current.srcObject = null;
     block(false);
@@ -85,30 +87,73 @@ export function Calls({ session }: { session: LoomSession }) {
   }
   function attach(c: Active) {
     if (current.current !== c) return;
-    if (preview.current) preview.current.srcObject = c.display || c.local || null;
+    if (preview.current) {
+      preview.current.srcObject = c.display || c.local || null;
+      preview.current.style.transform = c.display || c.facing === 'environment' ? 'none' : '';
+    }
     if (!c.inbound) return;
     const stream = c.inbound;
     for (const el of [remote.current, audio.current]) {
-      if (!el || (el === remote.current ? !c.video || !stream.getVideoTracks().length : !stream.getAudioTracks().length)) continue;
+      if (
+        !el ||
+        (el === remote.current
+          ? !c.video || !stream.getVideoTracks().length
+          : !stream.getAudioTracks().length)
+      )
+        continue;
       if (el.srcObject !== stream) el.srcObject = stream;
-      void el.play().then(() => {
-        if (el === audio.current && current.current === c) block(false);
-      }).catch(() => { if (current.current === c) block(true); });
+      void el
+        .play()
+        .then(() => {
+          if (el === audio.current && current.current === c) block(false);
+        })
+        .catch(() => {
+          if (current.current === c) block(true);
+        });
+    }
+  }
+  async function flip(c: Active) {
+    const camera = c.local?.getVideoTracks()[0];
+    const sender = c.pc?.getSenders().find((s) => s.track === camera);
+    if (!camera || !sender || !c.local || c.switching || c.display) return;
+    c.switching = true;
+    let next: MediaStreamTrack | undefined;
+    try {
+      const facing = (camera.getSettings().facingMode || c.facing) === 'environment' ? 'user' : 'environment';
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { exact: facing } },
+        audio: false,
+      });
+      next = stream.getVideoTracks()[0];
+      if (c !== current.current) return;
+      next.enabled = camera.enabled;
+      await sender.replaceTrack(next);
+      if (c !== current.current) return;
+      c.local.removeTrack(camera);
+      c.local.addTrack(next);
+      camera.stop();
+      c.facing = facing;
+      attach(c);
+    } catch {
+      if (c === current.current) session.setError('Cannot switch camera on this device');
+    } finally {
+      if (next && !c.local.getTracks().includes(next)) next.stop();
+      c.switching = false;
     }
   }
   async function toggleShare(c: Active) {
     if (c.switching || current.current !== c) return;
     const camera = c.local?.getVideoTracks()[0];
-    const sender = c.pc?.getSenders().find(s => s.track?.kind === 'video');
+    const sender = c.pc?.getSenders().find((s) => s.track?.kind === 'video');
     if (!camera || !sender) return;
     c.switching = true;
     const previous = c.display;
     let next: MediaStream | undefined;
     try {
-      if (!previous) next = await navigator.mediaDevices.getDisplayMedia({video:true, audio:false});
+      if (!previous) next = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
       if (current.current !== c) return;
       const track = next?.getVideoTracks()[0];
-      if (previous) previous.getTracks().forEach(t => t.stop());
+      if (previous) previous.getTracks().forEach((t) => t.stop());
       await sender.replaceTrack(track || camera);
       if (current.current !== c) return;
       c.display = next;
@@ -116,15 +161,18 @@ export function Calls({ session }: { session: LoomSession }) {
       share(!!next);
       attach(c);
       if (track) {
-        const restore = () => { if (c.display === next) void toggleShare(c); };
-        track.addEventListener('ended', restore, {once:true});
+        const restore = () => {
+          if (c.display === next) void toggleShare(c);
+        };
+        track.addEventListener('ended', restore, { once: true });
         if (track.readyState === 'ended') queueMicrotask(restore);
       }
     } catch (e) {
       if (current.current === c && previous) end('end', 'Unable to restore the camera');
-      else if (current.current === c && (e as Error).name !== 'NotAllowedError') session.setError('Screen sharing unavailable');
+      else if (current.current === c && (e as Error).name !== 'NotAllowedError')
+        session.setError('Screen sharing unavailable');
     } finally {
-      if (next && (current.current !== c || c.display !== next)) next.getTracks().forEach(t => t.stop());
+      if (next && (current.current !== c || c.display !== next)) next.getTracks().forEach((t) => t.stop());
       c.switching = false;
     }
   }
@@ -145,8 +193,8 @@ export function Calls({ session }: { session: LoomSession }) {
       if (preview.current) preview.current.srcObject = media;
       const pc = (c.pc = new RTCPeerConnection({ iceServers }));
       media.getTracks().forEach((t) => pc.addTrack(t, media));
-      const inbound = c.inbound = new MediaStream();
-      pc.ontrack = ({track}) => {
+      const inbound = (c.inbound = new MediaStream());
+      pc.ontrack = ({ track }) => {
         if (c !== current.current || (track.kind === 'video' && !c.video)) return;
         for (const old of inbound.getTracks()) if (old.kind === track.kind) inbound.removeTrack(old);
         inbound.addTrack(track);
@@ -322,7 +370,14 @@ export function Calls({ session }: { session: LoomSession }) {
       </p>
       <audio autoPlay ref={audio} />
       <video autoPlay muted playsInline ref={remote} hidden={!c.video} />
-      <video autoPlay playsInline muted className="self-video" style={sharing ? {transform:"none"} : undefined} ref={preview} hidden={!c.video || (hidden && !sharing)} />
+      <video
+        autoPlay
+        playsInline
+        muted
+        className="self-video"
+        ref={preview}
+        hidden={!c.video || (hidden && !sharing)}
+      />
       <div>
         {phase === 'Incoming' ? (
           <button onClick={() => void connect(c)} className="answer">
@@ -352,9 +407,17 @@ export function Calls({ session }: { session: LoomSession }) {
                 {hidden ? 'Camera on' : 'Camera off'}
               </button>
             )}
+            {phase === 'Connected' && c.video && !sharing && !hidden && (
+              <button onClick={() => void flip(c)}>Flip camera</button>
+            )}
             {blocked && <button onClick={() => attach(c)}>Tap to listen</button>}
-            {phase === 'Connected' && c.video && typeof navigator.mediaDevices?.getDisplayMedia === 'function' &&
-              <button onClick={() => void toggleShare(c)}>{sharing ? 'Stop sharing' : 'Share screen'}</button>}
+            {phase === 'Connected' &&
+              c.video &&
+              typeof navigator.mediaDevices?.getDisplayMedia === 'function' && (
+                <button onClick={() => void toggleShare(c)}>
+                  {sharing ? 'Stop sharing' : 'Share screen'}
+                </button>
+              )}
           </>
         )}
         <button className="hangup" onClick={() => end(phase === 'Incoming' ? 'reject' : 'end')}>

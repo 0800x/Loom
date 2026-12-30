@@ -14,8 +14,10 @@ import { serverVersion } from './src/build_info.ts';
 
 const win = process.platform==='win32';
 const test = process.argv[2]==='--self-test';
+const bundle = fileURLToPath(new URL('.', import.meta.url));
+const portable = win && existsSync(join(bundle,'PORTABLE.txt'));
 const root = test ? mkdtempSync(join(tmpdir(),'loom-smoke-')) :
-  win ? join(process.env.LOCALAPPDATA,'LoomNodeData') : join(homedir(),'.local','share','loom-node-easy');
+  win ? join(portable ? bundle : process.env.LOCALAPPDATA,'LoomNodeData') : join(homedir(),'.local','share','loom-node-easy');
 const tlsPath=join(root,'tls');
 const settings=join(root,'address.txt');
 const cli=createInterface({input:process.stdin,output:process.stdout});
@@ -52,7 +54,7 @@ async function run(){
  }
  const [host,dns='']=readFileSync(settings,'utf8').trim().split(/\s+/);
  if(!test&&!candidates.includes(host))throw Error('Restore the original LAN address '+host+' on this computer. Data has not been reset.');
- if(!existsSync(tlsPath)||process.argv[2]==='--renew'){
+ if(!existsSync(tlsPath)||process.argv.includes('--renew')){
   if(!existsSync(tlsPath)&&existsSync(join(root,'data')))throw Error('Restore the TLS directory from backup.');
   if(existsSync(tlsPath)&&await ask('All clients will need to import the new certificate. Type RENEW  ')!=='RENEW')return;
   const temp=mkdtempSync(join(root,'issue-'));
@@ -151,7 +153,7 @@ async function run(){
    if(!/^[1-9][0-9]{0,3}$/.test(input)||Number(input)>2048){console.log('Invalid limit.');continue;}
    writeFileSync(limitFile+'.tmp',input+'\n',{mode:0o600});
    renameSync(limitFile+'.tmp',limitFile);
-   console.log('Saved. Stop with Q and restart to apply.');
+   console.log('Saved. Restart the server to apply.');
    continue;
   }
   if(cmd!=='p'){console.log('P   Pending     U   Users     L   Upload limit     I   Info     Q   Stop');continue;}

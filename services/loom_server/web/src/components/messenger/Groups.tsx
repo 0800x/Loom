@@ -1,3 +1,5 @@
+import { SymbolMenuButton } from '../../../web-a/components/middle/composer/SymbolMenuButton';
+import useHistoryBack from '../../../web-a/hooks/useHistoryBack';
 import { Dictation } from '../../speech/Dictation';
 import { groupMessages } from '../../../web-a/components/middle/helpers/groupMessages';
 import { SenderGroupContainer } from '../../../web-a/components/middle/message/SenderGroupContainer';
@@ -9,72 +11,9 @@ import { GroupRoom } from './Room';
 import { useEffect, useRef, useState } from 'react';
 import { withMLS } from '../../lib/loom/mls';
 import type { LoomSession, VisibleMessage } from '../../lib/loom/session';
-import { Modal } from '../ui/Modal';
+
 import { Icon } from '../ui/Icon';
 
-export function NewGroup({ session, close }: { session: LoomSession; close: () => void }) {
-  const [picked, pick] = useState<string[]>([]);
-  const [busy, set] = useState(false),
-    [error, fail] = useState('');
-  return (
-    <Modal title="New group" onClose={close}>
-      <form
-        className="vault"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const fields = new FormData(e.currentTarget);
-          set(true);
-          try {
-            const title = String(fields.get('name')).trim();
-            if (!title) throw Error('Enter a group name');
-            const id = await withMLS(session, (m) =>
-              m.create(
-                title,
-                [...picked, String(fields.get('peers'))]
-                  .join(',')
-                  .split(/[,\s]+/)
-                  .filter(Boolean),
-              ),
-            );
-            await session.syncNow();
-            await session.selectConversation(id);
-            close();
-          } catch (e) {
-            fail(String(e));
-          } finally {
-            set(false);
-          }
-        }}
-      >
-        <input required name="name" placeholder="Group name" maxLength={100} />
-        <input name="peers" placeholder="Usernames, separated by commas" />
-        {session.contacts.length > 0 && (
-          <div className="group-picker">
-            {session.contacts.map((c) => (
-              <button
-                type="button"
-                className="menu-item"
-                key={c.address}
-                aria-pressed={picked.includes(c.address)}
-                onClick={() =>
-                  pick((p) => (p.includes(c.address) ? p.filter((a) => a !== c.address) : [...p, c.address]))
-                }
-              >
-                <Icon name={picked.includes(c.address) ? 'check' : 'user'} />
-                <bdi>{c.displayName}</bdi>
-              </button>
-            ))}
-          </div>
-        )}
-        <p>Members need an MLS device registered on this server.</p>
-        <button className="btn btn-primary" disabled={busy}>
-          {busy ? 'Creating…' : 'Create group'}
-        </button>
-        <p role="alert">{error}</p>
-      </form>
-    </Modal>
-  );
-}
 export function GroupChat({
   session,
   id,
@@ -97,6 +36,8 @@ export function GroupChat({
   const [text, write] = useState(''),
     [files, pick] = useState<File[]>([]);
   const file = files[0];
+  const [emoji,setEmoji]=useState(false);
+  useHistoryBack({isActive:emoji,onBack:()=>setEmoji(false)});
   const [below, showBelow] = useState(false);
   const mounted = useRef(false);
   const last = useRef(0);
@@ -279,9 +220,11 @@ export function GroupChat({
                 }
               }}
             />
-            {!file && <Dictation key={id} insert={part => write(t => [t, part].filter(Boolean).join(' ').slice(0, 32000))} />}
+            {!file && <SymbolMenuButton open={emoji} toggle={setEmoji} messages={items}
+              session={session} choose={pick} insert={e=>write(t=>t+e)}/>}
+            {!file && <Dictation key={'dictate'+id} insert={part => write(t => [t, part].filter(Boolean).join(' ').slice(0, 32000))} />}
             {!text.trim() ? (
-              <Recorder choose={(fs) => pick(Array.from(fs))} error={fail} />
+              <Recorder key={id} insert={part=>write(t=>[t,part].filter(Boolean).join(' ').slice(0,32000))} choose={(fs) => pick(Array.from(fs))} error={fail} />
             ) : (
               <button className="send-button" disabled={busy} aria-label="Send group message">
                 <Icon name="send" />

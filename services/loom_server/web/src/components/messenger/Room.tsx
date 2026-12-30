@@ -31,7 +31,8 @@ type Snapshot = {
   participants: Participant[];
 };
 export function GroupRoom({ session, id }: { session: LoomSession; id: string }) {
-  const [sharing, share] = useState(false), [blocked, block] = useState(false);
+  const [sharing, share] = useState(false),
+    [blocked, block] = useState(false);
   async function resume(r: Room) {
     await Promise.allSettled([r.startAudio(), r.startVideo()]);
     if (active.current?.room === r) block(!r.canPlaybackAudio || !r.canPlaybackVideo);
@@ -179,7 +180,9 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
           void a.room.localParticipant.setMicrophoneEnabled(false);
         }
         if (!self.camera && a.room?.localParticipant.isScreenShareEnabled) {
-          void a.room.localParticipant.setScreenShareEnabled(false).catch(() => { if (active.current === a) leave(); });
+          void a.room.localParticipant.setScreenShareEnabled(false).catch(() => {
+            if (active.current === a) leave();
+          });
         }
         if (!self.camera && a.room?.localParticipant.isCameraEnabled) {
           V(false);
@@ -201,6 +204,7 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
           if (active.current === a) {
             try {
               authorize(r.call);
+              if (a.room) refreshSubscriptions();
             } catch {
               leave();
               return;
@@ -223,7 +227,7 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
       const room = (a.room = new lk.Room({
         encryption: { keyProvider: provider, worker: a.worker },
         adaptiveStream: true,
-        publishDefaults: {videoCodec:'vp8'},
+        publishDefaults: { videoCodec: 'vp8' },
       }));
       function refreshSubscriptions() {
         if (active.current !== a || !room.localParticipant.permissions?.canSubscribe) return;
@@ -392,10 +396,27 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
           </div>
         ) : (
           <>
-            {blocked && <button onClick={() => room && void resume(room)}>Tap to play call audio and video</button>}
-            {ready && call?.kind === 'video' && me?.camera && typeof navigator.mediaDevices?.getDisplayMedia === 'function' &&
-              <button onClick={() => void room?.localParticipant.setScreenShareEnabled(!sharing, {audio:false}, {videoCodec:'vp8', simulcast:false})
-                .catch(() => session.setError('Screen sharing unavailable'))}>{sharing ? 'Stop sharing' : 'Share screen'}</button>}
+            {blocked && (
+              <button onClick={() => room && void resume(room)}>Tap to play call audio and video</button>
+            )}
+            {ready &&
+              call?.kind === 'video' &&
+              me?.camera &&
+              typeof navigator.mediaDevices?.getDisplayMedia === 'function' && (
+                <button
+                  onClick={() =>
+                    void room?.localParticipant
+                      .setScreenShareEnabled(
+                        !sharing,
+                        { audio: false },
+                        { videoCodec: 'vp8', simulcast: false },
+                      )
+                      .catch(() => session.setError('Screen sharing unavailable'))
+                  }
+                >
+                  {sharing ? 'Stop sharing' : 'Share screen'}
+                </button>
+              )}
             <div className="room-video" ref={media} />
             <div className={panel.participants}>
               {call?.participants.map((p) => {

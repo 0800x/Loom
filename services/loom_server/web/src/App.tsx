@@ -21,12 +21,6 @@ export default function App() {
   useEffect(() => {
     if (session.phase === 'ready' && session.savedSession) registerSlot(true);
   }, [session, session.phase]);
-  const [updated, setUpdated] = useState(false);
-  useEffect(() => {
-    const notify = () => setUpdated(true);
-    window.addEventListener('loom-update-ready', notify);
-    return () => window.removeEventListener('loom-update-ready', notify);
-  }, []);
   const [locked, setLocked] = useState(false);
   const [failed, setFailed] = useState('');
   const started = useRef(false);
@@ -134,14 +128,6 @@ export default function App() {
       )}
 
       <div className="toast-stack" aria-live="polite">
-        {updated && (
-          <div className="toast" role="status">
-            <span className="toast-message">Update ready. Finish your work, then close all Loom tabs and reopen.</span>
-            <button type="button" className="toast-close" aria-label="Dismiss update" onClick={() => setUpdated(false)}>
-              <Icon name="close" size={16} />
-            </button>
-          </div>
-        )}
         {session.error && session.phase === 'ready' && (
           <div className="toast toast-error" role="alert">
             <Icon name="warning" size={18} />

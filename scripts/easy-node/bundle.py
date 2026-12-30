@@ -45,7 +45,20 @@ subprocess.run([shutil.which('npm'), 'ci', '--ignore-scripts', '--omit=dev',
 shutil.rmtree(out/'node_modules/.bin', ignore_errors=True)
 subprocess.run([out/node.name, '--experimental-strip-types', out/'easy.mjs','--self-test'],
                cwd=out, timeout=60, check=True)
-if not win:
+if win:
+    import tempfile
+    from windows_portable import package_windows
+    portable = root / 'dist' / f"Loom-{os.environ['LOOM_VERSION']}-node-windows-x64-portable.zip"
+    package_windows(out, portable)
+    # Probe the exact archived payload through its entry point from another
+    # working directory. No interactive first-run or user profile is required.
+    with tempfile.TemporaryDirectory(dir=os.environ['RUNNER_TEMP']) as check:
+        extracted = Path(check) / 'Portable Node'
+        with zipfile.ZipFile(portable) as archive:
+            archive.extractall(extracted)
+        subprocess.run([extracted / 'LoomManager.exe', '--self-test'],
+                       cwd=check, timeout=90, check=True)
+else:
     shutil.copy2(root/'scripts/easy-node/setup.sh',out/'setup.sh')
     subprocess.run(['bash','setup.sh','--self-test'],cwd=out,check=True,timeout=60)
     with zipfile.ZipFile(root/'dist'/f"Loom-{os.environ['LOOM_VERSION']}-node-linux-{os.environ['ARCH']}-offline.zip",'w',zipfile.ZIP_DEFLATED) as archive:

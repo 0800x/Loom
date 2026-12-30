@@ -9,52 +9,31 @@ import 'package:sqlite3/sqlite3.dart';
 import '../../accounts/application/account_workspace.dart';
 import 'sqlcipher_loader.dart';
 
-/// SQLCipher by default for new Android messaging databases. Existing
-/// plaintext workspaces keep their explicit one-way migration choice.
-///
-/// The key and consent flag are kept in Loom's scoped secure storage. Existing
-/// plaintext databases are migrated on a cold start before the messaging store
-/// is opened. A failed migration leaves the original database untouched.
+/// Every account must load SQLCipher before opening the messaging store.
+/// Legacy plaintext is exported and verified before the original is replaced.
 abstract final class LoomDbEncryption {
   static const _enabledKey = 'loom.local_database_encryption.enabled.v1';
   static const _databaseKey = 'loom.local_database_encryption.key.v1';
   static const _databaseFile = 'loom-messages-v1.sqlite3';
   static final LoomSecretStorage _secrets = LoomSecretStorage();
 
-  static Future<bool> preferenceEnabled() async {
-    return await _secrets.read(key: _enabledKey) == 'true';
-  }
-
-  /// Schedules encryption for the next startup. Once enabled, this is a
-  /// deliberate one-way choice because disabling it would require a reverse
-  /// plaintext migration and could expose message history.
-  static Future<String?> setEnabled(bool value) async {
-    try {
-      final currentlyEnabled = await preferenceEnabled();
-      if (!value && currentlyEnabled) {
-        return 'Local database encryption is a one-way opt-in and cannot be disabled from this screen.';
-      }
-      if (!value) return null;
-
-      var key = await _secrets.read(key: _databaseKey);
-      if (key == null) {
-        final bytes = List<int>.generate(
-          32,
-          (_) => Random.secure().nextInt(256),
-        );
-        try {
-          key = base64UrlEncode(bytes);
-          await _secrets.write(key: _databaseKey, value: key);
-        } finally {
-          bytes.fillRange(0, bytes.length, 0);
+  static Future<void> _prepareKey() async {
+    var key = await _secrets.read(key: _databaseKey);
+    if (key == null) {
+      final random = Random.secure();
+      final bytes = List<int>.generate(32, (_) => random.nextInt(256));
+      try {
+        key = base64UrlEncode(bytes);
+        await _secrets.write(key: _databaseKey, value: key);
+        if (await _secrets.read(key: _databaseKey) != key) {
+          throw StateError('Database key could not be persisted');
         }
+      } finally {
+        bytes.fillRange(0, bytes.length, 0);
       }
-      _validateKey(key);
-      await _secrets.write(key: _enabledKey, value: 'true');
-      return null;
-    } catch (_) {
-      return 'Could not securely store the database-encryption preference. No database was changed.';
     }
+    _validateKey(key);
+    await _secrets.write(key: _enabledKey, value: 'true');
   }
 
   /// Loads the active account key and migrates its messaging database before
@@ -69,25 +48,40 @@ abstract final class LoomDbEncryption {
     if (policy != null && policy != 'true' && policy != 'false') {
       throw const FormatException('Unknown database protection policy');
     }
+    await LoomSqlCipherLoader.prepare();
     if (policy != 'true') {
-      final fresh =
-          Platform.isAndroid &&
-          policy == null &&
-          !await File(path).exists() &&
-          !await File('$path-wal').exists() &&
-          !await File('$path-shm').exists() &&
-          !await File('$path-journal').exists() &&
-          !await File('$path.plaintext-migration-backup').exists() &&
-          !await File('$path.sqlcipher-migration.tmp').exists();
-      if (!fresh) {
-        LoomSqliteEncryption.disable();
-        return;
+      // A missing secure-storage entry must never silently replace the key
+      // for an encrypted file or an interrupted migration.
+      if (await _secrets.read(key: _databaseKey) == null) {
+        final file = File(path);
+        if (await file.exists()) {
+          final header = await file.open();
+          try {
+            if (latin1.decode(await header.read(16)) != 'SQLite format 3\x00') {
+              throw StateError(
+                'Database key missing. Keep the existing database for recovery.',
+              );
+            }
+          } finally {
+            await header.close();
+          }
+        } else {
+          for (final suffix in [
+            '-wal',
+            '-shm',
+            '-journal',
+            '.plaintext-migration-backup',
+            '.sqlcipher-migration.tmp',
+          ]) {
+            if (await File('$path$suffix').exists()) {
+              throw StateError(
+                'Incomplete database migration. Keep all existing files.',
+              );
+            }
+          }
+        }
       }
-      await LoomSqlCipherLoader.prepare();
-      final error = await setEnabled(true);
-      if (error != null) throw StateError(error);
-    } else {
-      await LoomSqlCipherLoader.prepare();
+      await _prepareKey();
     }
     final encodedKey = await _secrets.read(key: _databaseKey);
     if (encodedKey == null) {

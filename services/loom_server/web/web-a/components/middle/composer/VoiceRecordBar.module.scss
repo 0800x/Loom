@@ -153,4 +153,4 @@
 }
 
 @media (prefers-reduced-motion: reduce) { .recordIndicator, .swapIcon { animation: none; } }
-:global(#Main .composer-main:has(.recording) > :not(.recording):not(.cancel-recording)):not(.root) { display:none; }
+:global(#Main .composer-main:has(.recording) > :not(.recording):not(.cancel-recording):not([data-live-speech])):not(.root) { display:none; }

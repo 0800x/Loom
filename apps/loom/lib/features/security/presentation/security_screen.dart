@@ -10,7 +10,6 @@ import 'package:flutter/material.dart';
 import '../../../app/loom_strings.dart';
 import '../../onboarding/presentation/backup_password_dialog.dart';
 import '../application/experimental_ratchet.dart';
-import '../application/db_encryption.dart';
 
 import 'package:loom_session_vodozemac_poc/loom_session_vodozemac_poc.dart';
 
@@ -269,7 +268,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
         Semantics(liveRegion: true, child: Text(_backupMessage!)),
       const SizedBox(height: LoomSpacing.lg),
       const _RatchetV2Card(),
-      const _DbEncryptionCard(),
+
       const SizedBox(height: LoomSpacing.lg),
     ],
   );
@@ -694,101 +693,6 @@ class _RatchetV2CardState extends State<_RatchetV2Card> {
         ),
         value: _enabled,
         onChanged: _working ? null : _toggle,
-      ),
-    );
-  }
-}
-
-/// Opt-in SQLCipher-at-rest protection for the local messaging database.
-/// The toggle only records consent + materializes the key; the one-time
-/// migration runs at the next cold start so no live connection is present.
-class _DbEncryptionCard extends StatefulWidget {
-  const _DbEncryptionCard();
-
-  @override
-  State<_DbEncryptionCard> createState() => _DbEncryptionCardState();
-}
-
-class _DbEncryptionCardState extends State<_DbEncryptionCard> {
-  bool? _enabled;
-  bool _working = false;
-  String? _message;
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_load());
-  }
-
-  Future<void> _load() async {
-    final value = await LoomDbEncryption.preferenceEnabled();
-    if (mounted) setState(() => _enabled = value);
-  }
-
-  Future<void> _toggle(bool value) async {
-    if (_working) return;
-    setState(() => _working = true);
-    try {
-      final error = await LoomDbEncryption.setEnabled(value);
-      final effectiveValue = error == null
-          ? value
-          : await LoomDbEncryption.preferenceEnabled();
-      if (mounted) {
-        setState(() {
-          _enabled = effectiveValue;
-          _message =
-              error ??
-              (value
-                  ? tr(
-                      context,
-                      'Encryption is scheduled. It applies after the next app start.',
-                      'رمزگذاری برنامه‌ریزی شد؛ پس از اجرای بعدی برنامه اعمال می‌شود.',
-                    )
-                  : null);
-        });
-      }
-    } finally {
-      if (mounted) setState(() => _working = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final enabled = _enabled ?? false;
-    return Card(
-      elevation: 0,
-      color: Theme.of(context).cardColor,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SwitchListTile.adaptive(
-            secondary: const Icon(LoomIcons.lock_outline_rounded),
-            title: Text(
-              tr(
-                context,
-                'Encrypt local database',
-                'رمزگذاری پایگاه دادهٔ محلی',
-              ),
-            ),
-            subtitle: Text(
-              tr(
-                context,
-                'Encrypts the on-device message database with SQLCipher (AES-256). Keep the app updated; one-way opt-in.',
-                'پایگاه دادهٔ پیام روی دستگاه با SQLCipher (AES-256) رمزگذاری می‌شود. فعال‌سازی یک‌طرفه است.',
-              ),
-            ),
-            value: enabled,
-            onChanged: _working ? null : _toggle,
-          ),
-          if (_message != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
-              child: Text(
-                _message!,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ),
-        ],
       ),
     );
   }

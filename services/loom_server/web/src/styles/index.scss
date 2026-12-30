@@ -484,7 +484,7 @@ body.theme-dark {
   border-radius: 16px;
   max-height: 40vh;
 }
-.call-panel video[muted] {
+.call-panel video.self-video {
   width: 80px;
 }
 .call-panel button,

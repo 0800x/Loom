@@ -7,7 +7,7 @@ import { registerSlot } from '../../lib/loom/accounts';
 import { Accounts } from './Accounts';
 import { WebA } from './WebA';
 import { Player } from './Player';
-import { NewGroup } from './Groups';
+import { NewGroup } from '../../../web-a/components/left/newChat/NewChat';
 import { withMLS } from '../../lib/loom/mls';
 import { useEffect, useRef, useState } from 'react';
 import type { LoomSession } from '../../lib/loom/session';
@@ -91,6 +91,7 @@ export function MessengerLayout({ session }: { session: LoomSession }) {
       >
         <div className="wallpaper" aria-hidden="true" />
         <aside id="LeftColumn" aria-label="Chat list">
+          {modal === 'newGroup' ? <NewGroup session={session} close={() => setModal(null)} /> : <>
           <div className="left-header">
             {activeId && (
               <button
@@ -304,6 +305,7 @@ export function MessengerLayout({ session }: { session: LoomSession }) {
           >
             <Icon name="edit" size={23} />
           </button>
+          </>}
         </aside>
 
         <main id="MiddleColumn" aria-label="Conversation">
@@ -332,7 +334,7 @@ export function MessengerLayout({ session }: { session: LoomSession }) {
           />
         )}
 
-        {modal === 'newGroup' && <NewGroup session={session} close={() => setModal(null)} />}
+
         {(modal === 'newChat' || modal === 'contacts') && (
           <NewContactModal
             contactsOnly={modal === 'contacts'}

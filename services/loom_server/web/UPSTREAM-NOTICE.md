@@ -141,3 +141,19 @@ The following adaptations use Ajaxy/telegram-tt at commit
 - `src/components/main/Main.scss` → `web-a/components/main/MainMobile.scss`. Loom's visual viewport, route classes and reduced-motion preferences drive the mobile column layout.
 - `src/components/left/main/ChatFolders.tsx` and `LeftMain.scss` → `web-a/components/left/main/ChatFolders.tsx` and `ChatFolders.scss`. React supplies swipe navigation, scroll restoration and transitions around the Teact folder tabs and chat list.
 - `src/components/middle/panes/AudioPlayer.tsx` → `src/components/messenger/Player.tsx`. Separate shuffle, repeat-list and repeat-song actions drive Loom's local playback order. Playback bookmarks and camera handoff are Loom implementations.
+
+### Voice recording and dictation in 0.8.4
+
+Ajaxy/telegram-tt at `205684bc643666f9b8897a705d88a4b00aa69532` (GPL-3.0-or-later)
+provides the following code under `web-a/`.
+
+- `src/util/speech/speechAudio.ts` and `src/util/voiceRecording/recorderWorklet.js` capture and resample a local audio track.
+- `src/components/middle/composer/VoiceTranscription.tsx`, its SCSS module and `src/util/speech/liveTranscription.ts` supply the field, halo, language controls and buffered streaming pattern. React and the local TinyASR worker replace Teact state, network services, language detection and rewrite actions. The user picks Persian or English.
+- Loom uses pointer capture to switch modes on a short tap and record on a hold. Keyboard controls use V to switch and Enter or Space to start and finish.
+
+### Symbols and group creation in 0.8.4
+
+The React adaptations follow Ajaxy/telegram-tt at `205684bc643666f9b8897a705d88a4b00aa69532` (GPL-3.0-or-later).
+
+- `src/components/left/newChat/NewChatStep1.tsx`, `NewChatStep2.tsx` and `NewChat.scss` supply the left-column member picker, title, member review and floating action. Contact resolution and creation use Loom MLS.
+- `src/components/ui/ResponsiveHoverButton.tsx` and `src/components/middle/composer/{SymbolMenuButton,SymbolMenuFooter,EmojiCategoryPill}.tsx` supply pointer activation, category strip and tab actions. The layout uses `SymbolMenu.scss`, `EmojiPicker.scss` and `GifPicker.module.scss`. Loom provides a local emoji subset and encrypted GIF attachment bookmarks. It does not query Telegram for GIFs or sticker packs.
