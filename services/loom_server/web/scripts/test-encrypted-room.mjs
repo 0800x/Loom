@@ -45,10 +45,29 @@ try {
       document.body.replaceChildren(host);
       const tracks = roomMedia(host);
       window.failed = false;
-      let decodedBeforeFailure = 0;
-      host.addEventListener('loadeddata', e => {
-        if (e.target.dataset.source !== 'self') decodedBeforeFailure++;
-      }, true);
+      // loadeddata also fires for silent audio. Measure rendered video and
+      // actual samples continuously, including before a rejected peer leaves.
+      const ctx = new AudioContext();
+      await ctx.resume();
+      const monitored = new WeakSet();
+      let rendered = 0, peak = 0;
+      function monitor() {
+        for (const el of host.querySelectorAll('audio,video[data-source=camera]')) {
+          if (!el.srcObject || monitored.has(el)) continue;
+          monitored.add(el);
+          if (el instanceof HTMLVideoElement) {
+            el.requestVideoFrameCallback(() => rendered++);
+          } else {
+            const source = ctx.createMediaStreamSource(el.srcObject);
+            const probe = ctx.createScriptProcessor(1024, 1, 1);
+            probe.onaudioprocess = event => {
+              for (const sample of event.inputBuffer.getChannelData(0))
+                peak = Math.max(peak, Math.abs(sample));
+            };
+            source.connect(probe).connect(ctx.destination);
+          }
+        }
+      }
       const { room } = encryptedRoom(await frameProvider(Uint8Array.from(bytes)), () => {
         window.failed = true;
         tracks.clear();
@@ -60,6 +79,7 @@ try {
         const allow = mediaPolicy(room, roster, id);
         reconcileSubscriptions(room, allow);
         tracks.sync(room, allow);
+        monitor();
       };
       await enableFrames(room);
       await room.connect('ws://127.0.0.1:17880', jwt, { autoSubscribe: false });
@@ -74,7 +94,7 @@ try {
         const video = host.querySelector('video[data-source=camera]');
         const audio = host.querySelector('audio');
         const initial = video?.getVideoPlaybackQuality().totalVideoFrames || 0;
-        const result = { decodedBeforeFailure, failed: window.failed, frames: video?.getVideoPlaybackQuality().totalVideoFrames || 0,
+        const result = { rendered, peak, failed: window.failed, frames: video?.getVideoPlaybackQuality().totalVideoFrames || 0,
           width: video?.videoWidth || 0, energy: 0, encrypted: room.isE2EEEnabled };
         if (audio?.srcObject) {
           const ctx = new AudioContext();
@@ -98,9 +118,9 @@ try {
   const results = await Promise.all(pages.map(page => page.evaluate(() => window.sample())));
   console.log(results);
   for (const r of results.slice(0, 2)) {
-    assert(r.encrypted && !r.failed && r.advanced > 5 && r.frames > 5 && r.width > 0 && r.energy > 0.001);
+    assert(r.rendered > 0 && r.peak > 0.001 && r.encrypted && !r.failed && r.advanced > 5 && r.frames > 5 && r.width > 0 && r.energy > 0.001);
   }
-  assert(results[2].decodedBeforeFailure === 0 && results[2].failed && !results[2].frames && !results[2].energy);
+  assert(results[2].rendered === 0 && results[2].peak === 0 && results[2].failed && !results[2].frames && !results[2].energy);
 } finally {
   await browser?.close();
   await server?.close();
