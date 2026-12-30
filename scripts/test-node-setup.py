@@ -538,7 +538,11 @@ dnf(){
             return (deploy / 'turnserver.conf').read_text(), generated
 
     def test_turn_creation_preserves_unrelated_configuration(self):
-        self.exercise_turn()
+        config, _ = self.exercise_turn()
+        # The pinned 4.18 build defaults CLI and DTLS to off and rejects no-dtls.
+        options = {line.partition('=')[0] for line in config.splitlines()}
+        self.assertIn('no-tls', options)
+        self.assertFalse(options & {'no-cli', 'no-dtls', 'cli', 'dtls', 'allow-loopback-peers'})
 
     def test_local_turn_does_not_need_external_ip_discovery(self):
         config, _ = self.exercise_turn(local=True)

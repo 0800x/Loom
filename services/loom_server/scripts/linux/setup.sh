@@ -222,9 +222,7 @@ static-auth-secret=$secret
 realm=$DOMAIN
 min-port=49160
 max-port=49200
-no-cli
 no-tls
-no-dtls
 no-multicast-peers
 denied-peer-ip=10.0.0.0-10.255.255.255
 denied-peer-ip=172.16.0.0-172.31.255.255
