@@ -1409,3 +1409,20 @@ body.theme-dark {
   border-radius: .875rem;
   box-shadow: var(--shadow-glass);
 }
+
+.voice-clip {
+  position: relative;
+  .Audio.inline { padding-right: 44px; width: min(18rem, 61vw); box-sizing: border-box; }
+  .voice-bars { display: flex; align-items: center; gap: 2px; height: 26px; overflow: hidden; }
+  .voice-bars i { flex: 1; border-radius: 2px; background: currentColor; }
+  .asr-toggle { position: absolute; top: 5px; right: 0; }
+}
+.voice-transcript {
+  .asr-toggle {
+    color: inherit; border: 0; border-radius: 10px; padding: 0;
+    background: color-mix(in srgb, currentColor 12%, transparent);
+    min-width: 38px; min-height: 34px; font-size: 15px; font-weight: 600;
+  }
+  [role=status]:not(:empty) { margin-top: 8px; line-height: 1.65; text-align: start; overflow-wrap: anywhere; }
+  .modal-section { max-width: min(18rem,61vw); white-space: normal; }
+}

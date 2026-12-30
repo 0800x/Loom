@@ -1,3 +1,9 @@
+## 0.8.5 development on main
+
+- [0.8.4 release verification](https://github.com/0800x/Loom/actions/runs/52789907309) succeeded for 32 assets. macOS was excluded for this revision only. The package matrix still includes macOS for subsequent coordinated builds.
+- Web and Flutter voice gestures now send on ordinary release and retain review after locking. Android voice notes display returned TinyASR text below the player. Web transcription offers pack setup from the message and shows recorded peaks. Web calls reattach streams on visibility and call panel changes.
+- Local Web build, 43 unit/integration tests and four targeted Chromium cases passed. Tests covered ordinary release, locked review, simulated transcription, separate media tracks and call signaling. No physical device, Flutter compiler, real group E2EE or production speech pack verification in this pass. Offline IP enrollment and further call diagnostics remain open.
+
 # Loom Web 0.8.4 • implementation status
 
 **Partially Implemented** · Target main · Base 7c6603b783b3f6d759a8169f670c807023055319

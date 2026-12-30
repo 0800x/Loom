@@ -79,7 +79,12 @@ export function AudioRow({ message: m, session }: { message: Track; session: Loo
         )}
       </button>
       <div className="audio-info">
-        <strong dir="auto">{tags.title}</strong>
+         {music ? <strong dir="auto">{tags.title}</strong> :
+          <div className="voice-bars" aria-hidden="true">
+            {Array.isArray(a.waveform) && a.waveform.length ? a.waveform.slice(0, 100).map((peak, i) =>
+              <i key={i} style={{height: (3 + 21 * Math.min(1, Math.abs(Number(peak) || 0))) + 'px'}} />)
+              : <span>Voice message</span>}
+          </div>}
         {active && duration > 0 ? (
           <input
             aria-label="Seek audio"
@@ -92,7 +97,7 @@ export function AudioRow({ message: m, session }: { message: Track; session: Loo
           />
         ) : (
           <p className="performer" dir="auto">
-            {tags.artist}
+            {music ? tags.artist : null}
           </p>
         )}
         <span className="duration">

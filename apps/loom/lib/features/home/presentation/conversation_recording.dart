@@ -633,20 +633,7 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
     );
   }
 
-  /// Direct send (locked recording bar): stops capture and uploads without
-  /// opening the review draft — Telegram's "send without listening".
-  Future<void> _sendNow() async {
-    if (_retaking || !_voice.capturing && !_voice.paused) return;
-    await _closePreview();
-    if (!mounted || LoomAppLock.instance.locked) return;
-    await _voice.stop();
-    if (!mounted || LoomAppLock.instance.locked) return;
-    await _voice.send(
-      (file, peaks, duration) => _video
-          ? widget.onVideoSend(file, duration)
-          : widget.onVoiceSend(file, peaks, duration),
-    );
-  }
+
 
   @override
   void dispose() {
@@ -1276,7 +1263,13 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
                       if (!held || _voice.phase == VoicePhase.locked) return;
                       final preparing =
                           _video && _voice.phase == VoicePhase.starting;
+                      final direct = !_video && _voice.phase == VoicePhase.recording;
                       await _voice.release();
+                      if (direct && mounted && epoch == _gestureEpoch &&
+                          _voice.phase == VoicePhase.draft && !LoomAppLock.instance.locked) {
+                        await _sendVoice();
+                        return;
+                      }
                       if (preparing &&
                           context.mounted &&
                           epoch == _gestureEpoch &&
@@ -1295,8 +1288,6 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
                         );
                       }
                       if (mounted && epoch == _gestureEpoch) {
-                        // Releasing stops into a local preview. Send is always
-                        // explicit so a user can inspect or discard the recording.
                         _changed();
                       }
                     },
@@ -1310,12 +1301,7 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
                               unawaited(_sendVoice());
                             } else if (phase == VoicePhase.locked ||
                                 phase == VoicePhase.paused) {
-                              // The lock bar owns pause/stop; the circle sends.
-                              if (_video) {
-                                unawaited(_voice.stop());
-                              } else {
-                                unawaited(_sendNow());
-                              }
+                              unawaited(_voice.stop());
                             } else if (!active && hasText) {
                               widget.onSend?.call();
                             } else if (!active &&

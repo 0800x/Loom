@@ -22,6 +22,33 @@ class _VoiceMessage extends StatefulWidget {
 }
 
 class _VoiceMessageState extends State<_VoiceMessage> {
+  String? _transcript;
+  bool _expanded = false;
+
+  Future<void> _toggleText() async {
+    final id = widget.messageId;
+    if (_transcript != null) {
+      setState(() => _expanded = !_expanded);
+      return;
+    }
+    final result = await _showTinyAsr(context, widget.bytes, true);
+    if (!mounted || id != widget.messageId || LoomAppLock.instance.locked ||
+        result == null || result.isEmpty) return;
+    setState(() {
+      _transcript = result;
+      _expanded = true;
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant _VoiceMessage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.messageId != widget.messageId) {
+      _transcript = null;
+      _expanded = false;
+    }
+  }
+
   File? _file;
   Directory? _folder;
   bool _failed = false, _preparing = false;
@@ -34,6 +61,8 @@ class _VoiceMessageState extends State<_VoiceMessage> {
 
   void _locked() {
     if (LoomAppLock.instance.locked) {
+      _transcript = null;
+      _expanded = false;
       unawaited(_remove());
     }
   }
@@ -110,21 +139,52 @@ class _VoiceMessageState extends State<_VoiceMessage> {
               ? Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    LoomAudioTile(
-                      file: _file!,
-                      music: widget.music,
-                      sourceId: widget.messageId,
-                      duration: widget.duration,
-                      foreground: widget.mine ? context.loom.textPrimary : null,
-                      title:
-                          widget.title ??
-                          tr(context, 'Voice message', 'پیام صوتی'),
-                      subtitle: '',
-                      embedded: widget.music,
-                      waveform: widget.waveform,
+                    Row(
+                      textDirection: TextDirection.ltr,
+                      children: [
+                        Expanded(child: LoomAudioTile(
+                          file: _file!,
+                          music: widget.music,
+                          sourceId: widget.messageId,
+                          duration: widget.duration,
+                          foreground: widget.mine ? context.loom.textPrimary : null,
+                          title:
+                              widget.title ??
+                              tr(context, 'Voice message', 'پیام صوتی'),
+                          subtitle: '',
+                          embedded: widget.music,
+                          waveform: widget.waveform,
+                        )),
+                        if (Platform.isAndroid && !widget.music)
+                          IconButton(
+                            tooltip: tr(context, 'Transcribe', 'تبدیل به متن'),
+                            onPressed: _toggleText,
+                            icon: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: context.loom.primary.withValues(alpha: .13),
+                                borderRadius: BorderRadius.circular(9),
+                              ),
+                              child: Text(_expanded ? '↑' : '→A',
+                                textDirection: TextDirection.ltr,
+                                style: const TextStyle(fontWeight: FontWeight.w700)),
+                            ),
+                          ),
+                      ],
                     ),
-                    if (Platform.isAndroid && !widget.music)
-                      _SpeechButton(widget.bytes),
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 180),
+                      alignment: Alignment.topCenter,
+                      child: _expanded && _transcript != null
+                          ? Padding(
+                              padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
+                              child: SelectableText(_transcript!,
+                                textDirection: RegExp(r'[؀-ۿ]').hasMatch(_transcript!)
+                                    ? TextDirection.rtl : TextDirection.ltr,
+                                style: const TextStyle(height: 1.55)),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
                   ],
                 )
               : _failed

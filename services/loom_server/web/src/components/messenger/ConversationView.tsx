@@ -828,7 +828,11 @@ export function ConversationView({
                   session={session} choose={chooseFiles} insert={insertEmoji}/>}
                 {!selectedFile && <Dictation key={'dictate'+conversationId} insert={part => setText(t => [t, part].filter(Boolean).join(' ').slice(0, 32000))} />}
                 {!selectedFile && !editingMessage && !text.trim() ? (
-                  <Recorder insert={part => setText(t => [t, part].filter(Boolean).join(' ').slice(0,32000))} key={conversationId} choose={chooseFiles} error={(e) => session.setError(e)} />
+                  <Recorder sendVoice={async file => {
+                    await session.sendFile(conversationId, file, '', replyTarget);
+                    setReplyTarget(null);
+                    scrollToBottom(true);
+                  }} insert={part => setText(t => [t, part].filter(Boolean).join(' ').slice(0,32000))} key={conversationId} choose={chooseFiles} error={(e) => session.setError(e)} />
                 ) : (
                   <button
                     type="submit"

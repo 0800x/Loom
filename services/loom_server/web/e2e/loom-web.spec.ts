@@ -681,6 +681,14 @@ test('Mobile recording review and offline Persian read aloud', async ({page}) =>
   await registerThroughUi(page, 'leila_r', 'Leila R', 'LoomDemoPassword!2');
   await confirmBackupAndCreate(page);
   await page.getByRole('button', {name:'Open chat Saved Messages'}).click();
+  const mic = page.getByLabel('Record voice message');
+  await mic.hover();
+  await page.mouse.down();
+  await expect(page.getByTestId('voice-record-bar')).toBeVisible();
+  await page.waitForTimeout(900);
+  await page.mouse.up();
+  await expect(page.getByLabel('Play voice message')).toBeVisible();
+  await expect(page.locator('.record-review')).toHaveCount(0);
   for (const kind of ['voice', 'video']) {
     if (kind === 'video') {
       await page.getByLabel('Record voice message').click();
@@ -691,7 +699,12 @@ test('Mobile recording review and offline Persian read aloud', async ({page}) =>
     await page.mouse.down();
     await expect(page.getByTestId('voice-record-bar')).toBeVisible();
     await page.waitForTimeout(1200);
+    if (kind === 'voice') {
+      const rect = (await page.getByLabel('Finish recording').boundingBox())!;
+      await page.mouse.move(rect.x + 12, rect.y - 100);
+    }
     await page.mouse.up();
+    if (kind === 'voice') await page.getByLabel('Finish recording').click();
     const review = page.locator('.record-review');
     await expect(review).toBeVisible();
     await expect(page.locator('.studio-shade')).toHaveCount(0);

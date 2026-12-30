@@ -34,13 +34,14 @@ void _restoreLiveLanguage(Directory dir) {
   }
 }
 
-Future<String?> _showTinyAsr(BuildContext context, [Uint8List? clip]) =>
+Future<String?> _showTinyAsr(BuildContext context, [Uint8List? clip, bool inline = false]) =>
     showModalBottomSheet<String>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
       builder: (_) => _SpeechPanel(
         clip,
+        inline,
         LoomMessagingSessionScope.maybeOf(
           context,
         )?.onboarding.nodes.selectedEndpoint,
@@ -54,13 +55,15 @@ class _SpeechButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => IconButton.filledTonal(
     tooltip: tr(context, 'Transcribe', 'تبدیل به متن'),
-    icon: const Icon(LoomIcons.text_fields),
+    icon: const Text('→A', textDirection: TextDirection.ltr,
+        style: TextStyle(fontWeight: FontWeight.w700)),
     onPressed: () => _showTinyAsr(context, clip),
   );
 }
 
 class _SpeechPanel extends StatefulWidget {
-  const _SpeechPanel(this.clip, this.node);
+  const _SpeechPanel(this.clip, this.inline, this.node);
+  final bool inline;
   final Uri? node;
   final Uint8List? clip;
   @override
@@ -100,6 +103,7 @@ class _SpeechPanelState extends State<_SpeechPanel>
         _installed = _speechFiles.keys.every(
           (name) => File('${dir.path}/$name').existsSync(),
         );
+        if (_installed && widget.clip != null && _active) await _recognize();
       }),
     );
   }
@@ -291,6 +295,11 @@ class _SpeechPanelState extends State<_SpeechPanel>
       if (!_active) return;
       _text = await _invoke('finish');
     }
+    if (_active && widget.inline && _text.trim().isNotEmpty &&
+        ModalRoute.of(context)?.isCurrent == true) {
+      Navigator.pop(context, _text.trim());
+      return;
+    }
     if (mounted && _active && _text.isEmpty) {
       _status = tr(context, 'No speech detected', 'گفتاری شنیده نشد');
     }
@@ -388,7 +397,13 @@ class _SpeechPanelState extends State<_SpeechPanel>
                       child: Text(tr(context, 'Insert', 'درج متن')),
                     ),
                   FilledButton(
-                    onPressed: () => _run(_installed ? _recognize : _install),
+                    onPressed: () => _run(() async {
+                      if (!_installed) {
+                        await _install();
+                        if (live || !_active) return;
+                      }
+                      await _recognize();
+                    }),
                     child: Text(
                       !_installed
                           ? tr(context, 'Download pack', 'دانلود بسته')

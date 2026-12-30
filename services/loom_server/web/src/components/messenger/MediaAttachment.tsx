@@ -294,7 +294,7 @@ export function MediaAttachment({ message, session }: { message: VisibleMessage;
     );
   }
 
-  if (kind === 'audio') return <><AudioRow message={message} session={session} />{transcript}</>;
+  if (kind === 'audio') return <div className={transcript ? "voice-clip" : undefined}><AudioRow message={message} session={session} />{transcript}</div>;
   const ext = (name.split('.').pop() || 'FILE').slice(0, 4).toUpperCase();
   return (
     <div className="media-block">

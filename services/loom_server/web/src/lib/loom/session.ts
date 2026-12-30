@@ -1,6 +1,6 @@
 import { PrivateCache } from './privateCache';
 import { currentSlot as pushSlot } from './accounts';
-import {mediaKind,isMusic,inspectMedia,recordingDuration,audioDuration} from './media';
+import {mediaKind,isMusic,inspectMedia,recordingPeaks,recordingDuration,audioDuration} from './media';
 import {
   DIRECT_PROTOCOL, SELF_PROTOCOL, createDeviceBundle, createDeviceLinkIds,
   createDeviceKeyMaterial, createNewIdentity, decodeMessageContent, decryptDirectEnvelope, decryptMediaBytes,
@@ -975,6 +975,8 @@ export class LoomSession {
     signal?.throwIfAborted();
     const media: Record<string, unknown> = {
       kind, ...album,
+      ...(kind === 'audio' && !music && recordingPeaks.has(file)
+        ? { waveform: recordingPeaks.get(file)!.slice(-100) } : {}),
       url: `${this.runtimeOrigin()}/api/v1/attachments/${receipt.attachmentId}`,
       key: encrypted.key,
       bytes: file.size,

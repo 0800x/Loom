@@ -16,10 +16,10 @@ type Capture = {
   elapsed: () => number;
   progress: () => number;
   toggle: () => void;
-  finish: () => void;
+  finish: (direct?: boolean) => void;
 };
 
-export function Recorder({ choose, error, insert }: { insert: (text: string) => void; choose: (files: File[]) => void; error: (msg: string) => void }) {
+export function Recorder({ choose, error, insert, sendVoice }: { sendVoice: (file: File) => Promise<void>; insert: (text: string) => void; choose: (files: File[]) => void; error: (msg: string) => void }) {
   const request = useRef<AbortController | null>(null);
   const [capture, setCapture] = useState<Capture>();
   const [mode, setMode] = useState<'voice' | 'video'>();
@@ -90,12 +90,13 @@ export function Recorder({ choose, error, insert }: { insert: (text: string) => 
       const recorder = new MediaRecorder(stream, video ? { videoBitsPerSecond: 1500000 } : {});
       const parts: Blob[] = [];
       const limit = video ? 60000 : 300000;
-      let since = performance.now(), total = 0, finished = false;
+      let since = performance.now(), total = 0, finished = false, autoSend = false;
       const elapsed = () => total + (recorder.state === 'recording' ? performance.now() - since : 0);
-      const finish = () => {
+      const finish = (direct = false) => {
         if (recorder.state === 'inactive') return;
         total = elapsed();
         finished = true;
+        autoSend = direct && !video;
         recorder.stop();
       };
       const toggle = () => {
@@ -125,7 +126,12 @@ export function Recorder({ choose, error, insert }: { insert: (text: string) => 
         const profile = profilePeaks.get(recorder.stream);
         if (profile?.length) recordingPeaks.set(file, profile.slice());
         cancel();
-        choose([recording(file, total)]);
+        recording(file, total);
+        if (!autoSend) choose([file]);
+        else if (total >= 300) void sendVoice(file).catch(() => {
+          error('Voice upload failed. Review before retrying.');
+          choose([file]);
+        });
       };
       recorder.start();
       setCapture({ recorder, switchCamera, elapsed, progress: () => Math.min(1, elapsed() / limit), toggle, finish });
@@ -181,7 +187,7 @@ export function Recorder({ choose, error, insert }: { insert: (text: string) => 
         resetPress();
         if (point && tap) selectVideo(v=>!v);
         else if (point && !capture) cancel();
-        else if (point || finishing.current) capture?.finish();
+        else if (point || finishing.current) capture?.finish(!!point && !locked);
       }}
       onKeyDown={e=>{
         if (!mode && e.key.toLowerCase()==='v') {

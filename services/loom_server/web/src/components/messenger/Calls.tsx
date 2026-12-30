@@ -89,7 +89,9 @@ export function Calls({ session }: { session: LoomSession }) {
   function attach(c: Active) {
     if (current.current !== c) return;
     if (preview.current) {
-      preview.current.srcObject = c.display || c.local || null;
+      const local = c.display || c.local || null;
+      if (preview.current.srcObject !== local) preview.current.srcObject = local;
+      if (local && c.video) void preview.current.play().catch(() => {});
       preview.current.style.transform = c.display || c.facing === 'environment' ? 'none' : '';
     }
     if (!c.inbound) return;
@@ -358,6 +360,13 @@ export function Calls({ session }: { session: LoomSession }) {
     return () => clearInterval(timer);
   }, [phase]);
   const c = current.current;
+  useEffect(() => {
+    if (!c) return;
+    const resume = () => { if (!document.hidden) attach(c); };
+    resume();
+    document.addEventListener('visibilitychange', resume);
+    return () => document.removeEventListener('visibilitychange', resume);
+  }, [c, phase, mini, hidden, sharing]);
   if (!c) return null;
   const code=callCode(c.pc?.localDescription?.sdp,c.pc?.remoteDescription?.sdp);
   return (

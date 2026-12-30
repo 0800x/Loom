@@ -86,7 +86,8 @@ export function Transcript({source, insert}: {source: () => Promise<Blob>; inser
       window.removeEventListener('storage', update);
     };
   }, []);
-  if (!language || !available()) return null;
+  const [setup, openSetup] = useState(false);
+  if (!available() || (insert && !language)) return null;
   async function transcribe() {
     try {
       setDecoding(true);
@@ -104,10 +105,14 @@ export function Transcript({source, insert}: {source: () => Promise<Blob>; inser
       task.report(e instanceof Error ? e.message : 'Audio decoding unavailable');
     } finally { setDecoding(false); }
   }
-  return <div>
-    <button className="menu-item" disabled={decoding} onClick={task.busy ? task.stop : text ? () => show('') : transcribe}>
-      {task.busy ? 'Cancel' : text ? 'Hide transcript' : 'Transcribe'}
+  const label = task.busy ? 'Cancel transcription' : text ? 'Hide transcript' : 'Transcribe';
+  return <div className="voice-transcript" onClick={e => e.stopPropagation()}>
+    <button type="button" className="asr-toggle" aria-label={label} title={label}
+      aria-expanded={!!text || setup} disabled={decoding}
+      onClick={task.busy ? task.stop : !language ? () => openSetup(!setup) : text ? () => show('') : transcribe}>
+      <span dir="ltr">{task.busy || decoding ? '…' : text ? '↑' : '→A'}</span>
     </button>
+    {setup && !language && <SpeechSettings />}
     <div role="status" dir="auto">{task.status || text}</div>
     {text && insert && text !== 'No speech detected' && <button type="button" onClick={() => insert(text)}>Use as caption</button>}
   </div>;
