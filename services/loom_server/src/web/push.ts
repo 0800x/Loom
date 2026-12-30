@@ -41,6 +41,8 @@ export class InboxPush {
   private timer?: NodeJS.Timeout;
   private running = false;
   private keys?: Keys;
+  private afterDevice = '';
+  private retry = new Map<string, { failures: number; next: number }>();
   private store: SqliteStore | PostgresStore;
   private path: string;
   private subject: string;
@@ -79,6 +81,7 @@ export class InboxPush {
   }
   async register(session: SessionInfo, data: unknown, slot: unknown) {
     if (data === null) {
+      this.retry.delete(session.deviceId);
       await this.query('DELETE FROM web_push WHERE device_id=?', [session.deviceId]);
       return true;
     }
@@ -91,6 +94,7 @@ export class InboxPush {
       ON CONFLICT(device_id) DO UPDATE SET subscription=excluded.subscription,slot=excluded.slot,seen=excluded.seen`,
       [session.deviceId, JSON.stringify(sub), slot, session.accountId],
     );
+    this.retry.delete(session.deviceId);
     return true;
   }
   start() {
@@ -104,22 +108,31 @@ export class InboxPush {
     if (this.running) return;
     this.running = true;
     try {
+      // Rotate through devices so a page of unavailable endpoints cannot block others.
+      const now = Date.now();
+      for (const [id, state] of this.retry) {
+        if (state.next + 600000 < now) this.retry.delete(id);
+      }
       const rows = await this.query(
         `SELECT w.*,e.event_order,e.payload_json,a.username FROM web_push w
         JOIN devices d ON d.id=w.device_id AND d.revoked_at IS NULL
         JOIN accounts a ON a.id=d.account_id
         JOIN events e ON e.account_id=d.account_id AND e.event_order=(
-          SELECT MAX(x.event_order) FROM events x WHERE x.account_id=d.account_id AND x.event_order>w.seen AND x.kind='message.created')
-        WHERE EXISTS(SELECT 1 FROM sessions s WHERE s.device_id=d.id AND s.refresh_expires_at>?)
-        ORDER BY e.created_at LIMIT 32`,
-        [new Date().toISOString()],
+          SELECT MAX(x.event_order) FROM events x WHERE x.account_id=d.account_id AND x.event_order>w.seen AND x.kind='message.created'
+          AND LOWER(x.payload_json ->> 'senderAddress') <> LOWER('@' || a.username || ':' || ?))
+        WHERE w.device_id > ? AND EXISTS(SELECT 1 FROM sessions s WHERE s.device_id=d.id AND s.refresh_expires_at>?)
+        ORDER BY w.device_id LIMIT 32`,
+        [this.subject.slice(8), this.afterDevice, new Date(now).toISOString()],
       );
+      this.afterDevice = rows.length === 32 ? String(rows[31].device_id) : '';
       for (const row of rows) {
+        const id = String(row.device_id);
+        const retry = this.retry.get(id);
+        if (retry && retry.next > Date.now()) continue;
         const sub = subscription(JSON.parse(String(row.subscription)));
         const payload =
           typeof row.payload_json === 'string' ? JSON.parse(row.payload_json) : row.payload_json;
-        const id = String(row.device_id),
-          raw = String(row.subscription);
+        const raw = String(row.subscription);
         const sender = String(payload.senderAddress).toLowerCase();
         if (sub && sender !== ('@' + row.username + ':' + this.subject.slice(8)).toLowerCase()) {
           this.publicKey();
@@ -130,11 +143,26 @@ export class InboxPush {
               vapidDetails: { ...this.keys, subject: this.subject },
             });
           } catch (error) {
-            if ([404, 410].includes(Number((error as { statusCode?: number }).statusCode))) {
+            const failure = error as { statusCode?: number; headers?: Record<string, string> } | undefined;
+            const status = Number(failure?.statusCode);
+            if ([404, 410].includes(status)) {
               await this.query('DELETE FROM web_push WHERE device_id=? AND subscription=?', [id, raw]);
+              this.retry.delete(id);
+              continue;
+            }
+            if (!status || status === 408 || status === 429 || status >= 500) {
+              // Leave seen untouched. The next poll rechecks session and device
+              // validity and coalesces any new messages into one generic alert.
+              const failures = Math.min(6, (retry?.failures ?? 0) + 1);
+              const header = failure?.headers?.['retry-after'] ?? '';
+              const delay = /^\d+$/.test(header) ? Number(header) * 1000 : (Date.parse(header) - Date.now() || 0);
+              const wait = Math.max(10000 * 2 ** (failures - 1), Math.min(delay, 86400000));
+              this.retry.set(id, { failures, next: Date.now() + wait });
+              continue;
             }
           }
         }
+        this.retry.delete(id);
         await this.query('UPDATE web_push SET seen=? WHERE device_id=? AND subscription=? AND seen=?', [
           Number(row.event_order),
           id,

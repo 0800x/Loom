@@ -24,6 +24,11 @@ Client and Web labels advance together. Node 0.10.26, Terminal Manager 0.8.21 an
 
 ## Latest 0.8.4 checkpoint on main
 
+- Inbox Push now retries temporary failures with backoff and rotates batches of 32 devices. An outgoing message no longer masks an incoming notification in the same polling interval. The local Node subset passed all 10 tests. A separate PGlite smoke check exercised the JSONB query.
+- On [0af8157](https://github.com/0800x/Loom/commit/0af815723465d2ecb7cd5711ab8ace00049fc1cf), [repository checks](https://github.com/0800x/Loom/actions/runs/52762379509) passed. The separate manager job was skipped. Local Go manager checks, four portable packaging tests and 16 Chromium cases passed. The Linux offline ZIP passed the extracted HTTPS and Web smoke test. The Windows portable archive was cross-built and inspected only. These packages predate the push retry changes.
+- A cold chat link opened the right message after closing the last app tab. A simulated push reached the worker, but the headless browser denied notification permission. LiveKit could not start because this runner denied network interface enumeration. Both remain device validation gaps.
+- All three TinyASR file hashes matched. The actual pack populated a web draft from synthetic Persian audio. The Android JavaScript adapter ran in Chromium in live and file modes. Some words were wrong. Android WebView and microphone testing remain pending.
+
 - The web production build and 42 unit/integration tests passed locally, including local Node messaging, attachment round trips and call comparison codes. The mobile recording, album and Back flow passed independently in Chromium.
 - The web composer supports tap to switch and hold to record, live local dictation, desktop hover and touch emoji controls, saved GIFs and a two-step group wizard. The Android speech pack remembers language and opt-in. Node packaging supports pinned speech assets.
 - Independent album drafts, cancellation, image layers, playlist controls, camera switch, screen sharing and push subscription paths need physical device validation. The Windows bundle and installed shortcuts need a Windows smoke test.
