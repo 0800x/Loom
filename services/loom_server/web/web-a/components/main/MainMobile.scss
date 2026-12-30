@@ -1,0 +1,88 @@
+// Adapted from Ajaxy/telegram-tt@205684bc643666f9b8897a705d88a4b00aa69532
+// src/components/main/Main.scss (GPL-3.0-or-later). Loom owns the visual viewport and route state.
+@media (max-width: 925px) {
+  #Main.messenger-root {
+    --closed-offset: 28.5rem;
+    --left-offset: calc(-100% - 2rem);
+
+    #LeftColumn, #MiddleColumn {
+      transform: translate3d(0, 0, 0);
+      visibility: visible;
+      transition: transform var(--layer-transition), visibility 0s;
+    }
+    #LeftColumn {
+      width: 26.5rem;
+      margin: 1rem;
+      height: calc(100% - 2rem);
+    }
+    #MiddleColumn {
+      position: absolute;
+      inset: 0;
+      max-width: none;
+    }
+    &.chat-open #LeftColumn,
+    &:not(.chat-open) #MiddleColumn {
+      visibility: hidden;
+      transition-delay: 0s, 250ms;
+      pointer-events: none;
+    }
+    &.chat-open #LeftColumn { transform: translate3d(var(--left-offset), 0, 0); }
+    &:not(.chat-open) #MiddleColumn { transform: translate3d(var(--closed-offset), 0, 0); }
+    #LoomPlayerHost { flex: none; }
+    #LoomPlayerHost .web-player { margin: 0 auto .5rem; }
+    .player-strip { gap: 0; }
+    .player-strip .ui-icon-btn { flex: 0 0 clamp(1.75rem, 8vw, 2rem); }
+    .track-title :is(strong,small) {
+      display: block;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+  }
+}
+
+@media (max-width: 600px) {
+  #Main.messenger-root {
+    --left-offset: -100%;
+    --closed-offset: 100vw;
+    #LeftColumn {
+      --left-column-glass-tint: 100%;
+      top: 0;
+      bottom: 0;
+      left: env(safe-area-inset-left);
+      width: calc(100vw - env(safe-area-inset-left));
+      max-width: none;
+      height: auto;
+      margin: 0;
+      border-radius: 0;
+      box-shadow: none;
+      background: var(--pane);
+      &::before {
+        backdrop-filter: none;
+        box-shadow: none;
+      }
+    }
+    .left-header {
+      height: calc(3.75rem + env(safe-area-inset-top));
+      padding-block: calc(.5rem + env(safe-area-inset-top)) .5rem;
+    }
+    #LeftColumn .compose-fab { bottom: calc(1rem + env(safe-area-inset-bottom)); }
+    #MiddleColumn { border-left: none; }
+    &.has-right-panel #MiddleColumn { transform: translate3d(-20vw, 0, 0); }
+    #RightColumn {
+      inset: 0;
+      height: auto;
+      width: 100%;
+      margin: 0;
+      border-radius: 0;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #Main.messenger-root :is(#LeftColumn, #MiddleColumn, #RightColumn) {
+    animation: none !important;
+    transition: none !important;
+  }
+}

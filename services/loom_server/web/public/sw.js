@@ -33,11 +33,24 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
+self.addEventListener('push', event => {
+  let data;
+  try { data = event.data?.json(); } catch { /* malformed push */ }
+  if (![0,1,2,3].includes(data?.slot) || typeof data.chat !== 'string' || data.chat.length > 200) return;
+  event.waitUntil(self.registration.showNotification('Loom', {
+    tag: 'loom-inbox', body:'New messages', icon:'/web/brand/icon-192.png',
+    data:{chat:data.chat,slot:data.slot},
+  }));
+});
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   event.waitUntil((async () => {
+    const data=event.notification.data;
+    const hash=data?.chat ? '#'+new URLSearchParams({chat:data.chat,slot:String(data.slot)}) : '';
     const windows = await self.clients.matchAll({ type: 'window' });
     const app = windows.find(client => new URL(client.url).pathname.startsWith('/web/'));
-    return app ? app.focus() : self.clients.openWindow('/web/');
+    if (!app) return self.clients.openWindow('/web/'+hash);
+    if (hash) app.postMessage({kind:'open-chat',hash});
+    return app.focus();
   })());
 });

@@ -107,17 +107,24 @@ class _VoiceMessageState extends State<_VoiceMessage> {
       : ConstrainedBox(
           constraints: const BoxConstraints(minHeight: LoomSizing.audioRowMin),
           child: _file != null
-              ? LoomAudioTile(
-                  file: _file!,
-                  music: widget.music,
-                  sourceId: widget.messageId,
-                  duration: widget.duration,
-                  foreground: widget.mine ? context.loom.textPrimary : null,
-                  title:
-                      widget.title ?? tr(context, 'Voice message', 'پیام صوتی'),
-                  subtitle: '',
-                  embedded: widget.music,
-                  waveform: widget.waveform,
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    LoomAudioTile(
+                      file: _file!,
+                      music: widget.music,
+                      sourceId: widget.messageId,
+                      duration: widget.duration,
+                      foreground: widget.mine ? context.loom.textPrimary : null,
+                      title:
+                          widget.title ?? tr(context, 'Voice message', 'پیام صوتی'),
+                      subtitle: '',
+                      embedded: widget.music,
+                      waveform: widget.waveform,
+                    ),
+                    if (Platform.isAndroid && !widget.music)
+                      _SpeechButton(widget.bytes),
+                  ],
                 )
               : _failed
               ? IconButton(
@@ -506,7 +513,15 @@ class _RoundVideoMessageState extends State<_RoundVideoMessage>
       ),
     );
     return widget.round
-        ? ClipOval(child: frame)
+        ? Stack(
+            children: [
+              ClipOval(child: frame),
+              if (Platform.isAndroid)
+                PositionedDirectional(
+                  bottom: 0, end: 0, child: _SpeechButton(widget.bytes),
+                ),
+            ],
+          )
         : ClipRRect(borderRadius: BorderRadius.circular(16), child: frame);
   }
 }

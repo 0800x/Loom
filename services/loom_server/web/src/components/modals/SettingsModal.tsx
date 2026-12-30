@@ -462,7 +462,7 @@ export function SettingsModal({
 
         {tab === 'data' && (
           <>
-            <BrowserFeatures />
+            <BrowserFeatures session={session} />
             <SpeechSettings />
             <div className="modal-section">
               <Passcode store={session.store} />

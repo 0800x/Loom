@@ -4,7 +4,13 @@ export function speechChunks(text: string, mode: Pack) {
   const chunks: { text: string; language: string }[] = [];
   for (const sentence of text.replaceAll('\0', ' ').match(/[^.!?؟\n]+[.!?؟]*/gu) || []) {
     const language = mode === 'auto' ? (/\p{Script=Arabic}/u.test(sentence) ? 'fa' : 'en-us') : mode;
-    const points = Array.from(sentence.trim());
+    // Normalize Arabic keyboard variants only for spoken output.
+    const normalized = language === 'fa' ? sentence
+      .replace(/[يى]/g, 'ی').replace(/ك/g, 'ک')
+      .replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) & 15))
+      .replace(/٪/g, ' درصد').replace(/،/g, ',').replace(/؛/g, ';')
+      .replace(/؟/g, '?').replace(/ـ/g, '') : sentence;
+    const points = Array.from(normalized.trim());
     while (points.length) {
       let count = Math.min(points.length, 200);
       if (points.length > count) {

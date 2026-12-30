@@ -6,6 +6,9 @@ describe('on-device synthesis', () => {
     expect(speechChunks('سلام! Good morning.', 'auto').map(x => x.language)).toEqual(['fa','en-us']);
     expect(speechChunks('Loom', 'fa')[0].language).toBe('fa');
   });
+  it('normalizes Persian keyboard variants and percentages before reading', () => {
+    expect(speechChunks('يك، ۲٥٪؟', 'auto')).toEqual([{language:'fa', text:'یک, 25 درصد?'}]);
+  });
   it('bounds unbroken Unicode input without splitting surrogate pairs', () => {
     const input = '🌱'.repeat(520);
     const chunks = speechChunks(input, 'auto');

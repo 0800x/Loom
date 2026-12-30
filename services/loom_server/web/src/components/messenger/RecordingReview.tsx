@@ -88,7 +88,7 @@ export function RecordingReview({ file, url, close, submit, progress, error, cap
     </div>}
     {trimming && editing && !busy && media.current instanceof HTMLVideoElement &&
       <VideoTrim player={media.current} duration={duration} trim={trim} change={change} />}
-    {busy && trim && progress < .5 && <button type="button" aria-label="Cancel export" onClick={abort}><Icon name="close" /></button>}
+    {busy && <button type="button" aria-label="Cancel upload" onClick={abort}><Icon name="close" /></button>}
     {(editing || caption) && <input className="review-caption" dir="auto" placeholder="Add a caption…" maxLength={30000} disabled={busy}
       value={caption} onChange={e => write(e.target.value)} />}
     {busy && <progress max={1} value={progress} />}

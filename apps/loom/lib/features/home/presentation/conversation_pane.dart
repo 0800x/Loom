@@ -1544,9 +1544,14 @@ class _ConversationPaneState extends State<_ConversationPane>
     }
     String? value;
     try {
-      value = choice == 'contact'
-          ? address
-          : (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+      if (choice == 'dictate') {
+        value = await _showTinyAsr(context);
+        if (!authorized() || value == null) return;
+      } else {
+        value = choice == 'contact'
+            ? address
+            : (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+      }
     } catch (_) {
       if (mounted) {
         _showComingSoon(

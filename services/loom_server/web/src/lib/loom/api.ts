@@ -232,7 +232,7 @@ export class LoomApi {
   }
 
   async request<T>(method: string, path: string, body?: unknown, options?: {
-    rawBody?: Uint8Array; contentType?: string; extraHeaders?: Record<string, string>; bodySha256Hex?: string; timeoutMs?: number; skipRetry?: boolean;
+    signal?: AbortSignal; rawBody?: Uint8Array; contentType?: string; extraHeaders?: Record<string, string>; bodySha256Hex?: string; timeoutMs?: number; skipRetry?: boolean;
   }): Promise<T> {
     const auth = await this.ensureFreshToken();
     const bodyBytes: Uint8Array = options?.rawBody ? options.rawBody : body !== undefined ? utf8(JSON.stringify(body)) : new Uint8Array(0);
@@ -251,7 +251,7 @@ export class LoomApi {
       headers,
       body: method === 'GET' || method === 'HEAD' ? undefined : new Uint8Array(bodyBytes),
       redirect: 'error',
-      signal: AbortSignal.timeout(options?.timeoutMs ?? 20_000),
+      signal: options?.signal ? AbortSignal.any([AbortSignal.timeout(options.timeoutMs ?? 20_000), options.signal]) : AbortSignal.timeout(options?.timeoutMs ?? 20_000),
     });
     if (response.status === 401 && !options?.skipRetry) {
       if (!this.refreshPromise) {
@@ -368,12 +368,13 @@ export class LoomApi {
     return this.request<{ linkId: string; expiresAt: string; sourceDeviceId: string }>('POST', '/api/v1/device-links/invitations', input);
   }
 
-  uploadEncryptedAttachment(input: { encryptedBytes: Uint8Array; conversationId: string; contentType: string; onProgress?: (fraction: number) => void }): Promise<{ attachmentId: string; sizeBytes: number; contentType: string; sha256: string }> {
+  uploadEncryptedAttachment(input: { encryptedBytes: Uint8Array; conversationId: string; contentType: string; signal?: AbortSignal; onProgress?: (fraction: number) => void }): Promise<{ attachmentId: string; sizeBytes: number; contentType: string; sha256: string }> {
     return this.hashAndUpload(input);
   }
 
-  private async hashAndUpload(input: { encryptedBytes: Uint8Array; conversationId: string; contentType: string; onProgress?: (fraction: number) => void }): Promise<{ attachmentId: string; sizeBytes: number; contentType: string; sha256: string }> {
+  private async hashAndUpload(input: { encryptedBytes: Uint8Array; conversationId: string; contentType: string; signal?: AbortSignal; onProgress?: (fraction: number) => void }): Promise<{ attachmentId: string; sizeBytes: number; contentType: string; sha256: string }> {
     const auth = await this.ensureFreshToken();
+    input.signal?.throwIfAborted();
     const bodySha256 = await hashBodyHex(input.encryptedBytes);
     const target = '/api/v1/attachments';
     const proof = await deviceProofHeaders({ deviceId: auth.deviceId, signingSeed: auth.signingSeed, method: 'POST', target, credential: auth.accessToken, bodySha256Hex: bodySha256 });
@@ -381,6 +382,7 @@ export class LoomApi {
       ...proof, authorization: `Bearer ${auth.accessToken}`, accept: 'application/json',
       'X-Loom-Conversation': input.conversationId, 'Content-Type': 'application/octet-stream', 'X-Loom-Encrypted-Content-Type': input.contentType,
     };
+    input.signal?.throwIfAborted();
     if (typeof XMLHttpRequest !== 'undefined') {
       return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
@@ -397,12 +399,16 @@ export class LoomApi {
         };
         xhr.onerror = () => reject(new Error('network_error'));
         xhr.ontimeout = () => reject(new Error('upload_timeout'));
+        const abort = () => xhr.abort();
+        xhr.onabort = () => reject(new DOMException('Upload cancelled', 'AbortError'));
+        xhr.onloadend = () => input.signal?.removeEventListener('abort', abort);
+        input.signal?.addEventListener('abort', abort, { once: true });
         xhr.send(new Uint8Array(input.encryptedBytes));
       });
     }
     // Node test runtime fallback without XHR.
     const result = await this.request<{ attachmentId: string; sizeBytes: number; contentType: string; sha256: string }>('POST', target, undefined, {
-      rawBody: input.encryptedBytes, contentType: 'application/octet-stream',
+      signal: input.signal, rawBody: input.encryptedBytes, contentType: 'application/octet-stream',
       extraHeaders: { 'X-Loom-Conversation': input.conversationId, 'X-Loom-Encrypted-Content-Type': input.contentType }, bodySha256Hex: bodySha256, timeoutMs: 300_000,
     });
     return result;

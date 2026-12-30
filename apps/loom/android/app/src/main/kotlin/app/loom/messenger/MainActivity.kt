@@ -25,6 +25,7 @@ class MainActivity : AudioServiceActivity() {
     private var wallpaperMotionChannel: EventChannel? = null
     private var recoveryExport: LoomRecoveryExportBridge? = null
     private var attachmentExport: LoomAttachmentExportBridge? = null
+    private var tinySpeech: LoomTinyAsr? = null
     private var attachmentExportChannel: MethodChannel? = null
     private var recoveryExportChannel: MethodChannel? = null
     private var appLock: LoomAppLockBridge? = null
@@ -58,6 +59,10 @@ class MainActivity : AudioServiceActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "loom/projection").setMethodCallHandler { call, result ->
+            ProjectionService.handle(this, call.method, result)
+        }
+        tinySpeech = LoomTinyAsr(this, flutterEngine.dartExecutor.binaryMessenger)
         val health = getSharedPreferences("loom_health", MODE_PRIVATE)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "loom/music_art").setMethodCallHandler { call, result ->
             if (call.method != "embedded") {
@@ -329,6 +334,8 @@ class MainActivity : AudioServiceActivity() {
     }
 
     override fun onDestroy() {
+        tinySpeech?.dispose()
+        tinySpeech = null
         earAudio.update(false, false)
         wallpaperMotion?.stop()
         wallpaperMotionChannel?.setStreamHandler(null)

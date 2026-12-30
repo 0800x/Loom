@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:loom_calls/loom_calls.dart' show LoomProjection;
+
 import 'package:loom_crypto_bridge/loom_crypto_bridge.dart';
 import 'package:loom_design/loom_design.dart';
 import 'package:flutter/material.dart';
@@ -754,6 +756,17 @@ class _LoomGroupCallScreenState extends State<LoomGroupCallScreen> {
                           digits: calls.encryptionDigits!,
                           emoji: calls.encryptionEmoji ?? const [],
                         ),
+                      ),
+                    if (LoomProjection.supported && call.kind == 'video' &&
+                        (calls.own?.camera == true || calls.sharingScreen))
+                      TextButton.icon(
+                        onPressed: calls.media?.connected == true
+                            ? () => unawaited(calls.toggleScreen())
+                            : null,
+                        icon: Icon(calls.sharingScreen ? Icons.stop_screen_share : Icons.screen_share),
+                        label: Text(calls.sharingScreen
+                            ? tr(context, 'Stop sharing', 'توقف اشتراک')
+                            : tr(context, 'Share screen', 'اشتراک صفحه')),
                       ),
                     Expanded(
                       child: LoomGroupCallSurface(

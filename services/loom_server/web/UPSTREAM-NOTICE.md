@@ -132,3 +132,12 @@ Source · [Ajaxy/telegram-tt at 205684bc643666f9b8897a705d88a4b00aa69532](https:
 ## Optional read aloud
 
 [eSpeak NG](https://github.com/espeak-ng/espeak-ng) via [espeak-ng.js](https://github.com/ianmarmour/espeak-ng.js), npm espeak-ng 1.0.2 (GPL-3.0-or-later). The distribution provides the JavaScript loader and WASM with voice data. See the [package source and build instructions](https://github.com/ianmarmour/espeak-ng.js#building) and [GPLv3](../../../LICENSE). The adapter in src/speech/synthesis.worker.ts verifies the WASM hash, requests WAV output in the worker's memory filesystem and transfers samples to Web Audio. No speech service or Telegram endpoint is involved.
+
+### Mobile navigation and player in 0.8.4
+
+The following adaptations use Ajaxy/telegram-tt at commit
+`205684bc643666f9b8897a705d88a4b00aa69532` (GPL-3.0-or-later).
+
+- `src/components/main/Main.scss` → `web-a/components/main/MainMobile.scss`. Loom's visual viewport, route classes and reduced-motion preferences drive the mobile column layout.
+- `src/components/left/main/ChatFolders.tsx` and `LeftMain.scss` → `web-a/components/left/main/ChatFolders.tsx` and `ChatFolders.scss`. React supplies swipe navigation, scroll restoration and transitions around the Teact folder tabs and chat list.
+- `src/components/middle/panes/AudioPlayer.tsx` → `src/components/messenger/Player.tsx`. Separate shuffle, repeat-list and repeat-song actions drive Loom's local playback order. Playback bookmarks and camera handoff are Loom implementations.

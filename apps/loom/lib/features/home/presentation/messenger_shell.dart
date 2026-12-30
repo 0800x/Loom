@@ -3,6 +3,7 @@ import '../../messaging/presentation/location_status.dart';
 import '../../messaging/presentation/map_launcher.dart';
 
 import 'dart:async';
+import 'dart:typed_data' show BytesBuilder;
 import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:cryptography/cryptography.dart' show Sha256;
@@ -89,6 +90,7 @@ part 'sync_title.dart';
 part 'conversation_media.dart';
 part 'conversation_viewer.dart';
 part 'conversation_voice.dart';
+part 'conversation_speech.dart';
 part 'conversation_recording.dart';
 part 'conversation_gallery.dart';
 part 'conversation_gallery_preview.dart';

@@ -46,6 +46,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
@@ -103,6 +104,8 @@
         </provider>
         <receiver android:name=".LoomDownloadReceiver" android:exported="false" />
         <service android:name=".LoomReleaseJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
+        <service
+            android:name=".ProjectionService" android:exported="false" android:foregroundServiceType="mediaProjection" />
         <service
             android:name=".CallForegroundService"
             android:exported="false"

@@ -92,3 +92,22 @@
 }
 
 @media (prefers-reduced-motion: reduce) { .root { transition: none; } }
+
+.switchCamera {
+  pointer-events: auto;
+  position: absolute;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: white;
+  border: none;
+  border-radius: 50%;
+  background: #0008;
+  backdrop-filter: var(--glass-filter);
+
+  &:disabled { opacity: .6; }
+}

@@ -1,3 +1,4 @@
+import { currentSlot as pushSlot } from './accounts';
 import {mediaKind,isMusic,inspectMedia,recordingDuration,audioDuration} from './media';
 import {
   DIRECT_PROTOCOL, SELF_PROTOCOL, createDeviceBundle, createDeviceLinkIds,
@@ -481,6 +482,13 @@ export class LoomSession {
   }
 
   async logout(wipeLocalData = true): Promise<void> {
+    if (typeof localStorage !== 'undefined') {
+      const pushKey = 'loom.web.'+pushSlot()+'.push';
+      if (localStorage.getItem(pushKey) === '1') {
+        await this.api.request('POST','/api/v1/web/push',{subscription:null},{timeoutMs:4000}).catch(()=>{});
+        localStorage.removeItem(pushKey);
+      }
+    }
     const accountId = this.vault?.accountId;
     this.stopRuntime();
     this.api.setAuth(null);
@@ -940,19 +948,24 @@ export class LoomSession {
     await this.enqueue(conversationId, plaintext, 'text', replyId, doc);
   }
 
-  async sendFile(conversationId: string, file: File, caption: string, reply?: VisibleMessage | null, onProgress?: (fraction: number) => void): Promise<void> {
+  async sendFile(conversationId: string, file: File, caption: string, reply?: VisibleMessage | null, onProgress?: (fraction: number) => void,
+    signal?: AbortSignal, album?: { albumId: string; albumIndex: number; albumCount: number }): Promise<void> {
+    signal?.throwIfAborted();
     if (!this.serverInfo) throw new Error('Server info unavailable');
     const maxMedia = Math.min(128 * 1024 * 1024, this.serverInfo.limits.maxMediaBytes || 32 * 1024 * 1024);
     if (file.size < 1 || file.size > maxMedia) throw new Error(`File size must be between 1 byte and ${(maxMedia / 1048576).toFixed(1)} MiB`);
     const {mime,kind,music}=await inspectMedia(file);
     const duration = recordingDuration(file) ?? (kind === "audio" ? audioDuration(file,mime) : undefined);
     const dimensions = kind === 'image' ? await imageDimensions(file).catch(() => ({})) : {};
+    signal?.throwIfAborted();
     const encrypted = await encryptMediaBytes(new Uint8Array(await file.arrayBuffer()));
+    signal?.throwIfAborted();
     const receipt = await this.api.uploadEncryptedAttachment({
-      encryptedBytes: encrypted.bytes, conversationId, contentType: mime || 'application/octet-stream', onProgress,
+      signal, encryptedBytes: encrypted.bytes, conversationId, contentType: mime || 'application/octet-stream', onProgress,
     });
+    signal?.throwIfAborted();
     const media: Record<string, unknown> = {
-      kind,
+      kind, ...album,
       url: `${this.runtimeOrigin()}/api/v1/attachments/${receipt.attachmentId}`,
       key: encrypted.key,
       bytes: file.size,
@@ -962,6 +975,7 @@ export class LoomSession {
       ...(kind === 'file' || kind === 'audio' ? { name: file.name.slice(0, 200) } : {}),
       ...((kind === 'image' && ['image/gif', 'image/webp', 'image/png', 'image/jpeg'].includes(mime)) ? { mime } : {}),
     };
+    signal?.throwIfAborted();
     const quote = reply ? { clientId: reply.clientId, text: messagePreview(reply.content, reply.readable).slice(0, 1024), sender: reply.senderAddress } : undefined;
     const doc: MessageContentDocument = { text: caption.trim(), ...(quote ? { reply: quote } : {}), attachment: media };
     if(this.conversationKind(conversationId)==='group'){

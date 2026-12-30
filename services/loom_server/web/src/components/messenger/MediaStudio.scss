@@ -1,0 +1,19 @@
+.studio .attachment-strip {
+  > div:first-child { outline: none; }
+  > div:has([aria-pressed=true]) { outline: 2px solid var(--color-primary); }
+  .studio-select { inset: 0; width: 100%; height: 100%; padding: 0; border-radius: 0; }
+}
+.loom-album {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(94%, 34rem); gap: 3px; margin-block: 4px;
+  &.own { margin-inline-start: auto; }
+  .date-divider { grid-column: 1 / -1; }
+  .message-row { margin: 0; min-width: 0; }
+  .bubble { min-width: 0; width: 100%; max-width: 100%; overflow-wrap: anywhere; }
+  .bubble img, .bubble video { max-width: 100%; }
+}
+.studio .studio-tools { overflow-x: auto; }
+.studio .studio-tools button { flex-shrink: 0; }
+.studio .studio-tools input[type=file] { max-width: 11rem; }
+.studio .curvesCanvas { width: 100%; height: 110px; display: block; touch-action: none; }
+.studio .curvesLabels { display: grid; grid-template-columns: repeat(5,1fr); font-size: .75rem; text-align: center; }

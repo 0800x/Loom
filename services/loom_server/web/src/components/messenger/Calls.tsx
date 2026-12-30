@@ -24,6 +24,9 @@ type Active = {
   offer?: Frame;
   pc?: RTCPeerConnection;
   local?: MediaStream;
+  inbound?: MediaStream;
+  display?: MediaStream;
+  switching?: boolean;
   pending: RTCIceCandidateInit[];
   timer?: number;
 };
@@ -31,6 +34,8 @@ export function Calls({ session }: { session: LoomSession }) {
   const [phase, show] = useState(''),
     [muted, mute] = useState(false),
     [hidden, hide] = useState(false);
+  const [blocked, block] = useState(false), [sharing, share] = useState(false);
+  const audio = useRef<HTMLAudioElement>(null);
   const remote = useRef<HTMLVideoElement>(null),
     preview = useRef<HTMLVideoElement>(null);
   const current = useRef<Active | null>(null),
@@ -60,7 +65,11 @@ export function Calls({ session }: { session: LoomSession }) {
         /* disconnected */
       }
     c.local?.getTracks().forEach((t) => t.stop());
+    c.display?.getTracks().forEach(t => t.stop());
     c.pc?.close();
+    if (audio.current) audio.current.srcObject = null;
+    block(false);
+    share(false);
     if (remote.current) remote.current.srcObject = null;
     if (preview.current) preview.current.srcObject = null;
     mute(false);
@@ -74,6 +83,54 @@ export function Calls({ session }: { session: LoomSession }) {
       if (current.current === c) end('end', 'Call timed out');
     }, 45000);
   }
+  function attach(c: Active) {
+    if (current.current !== c) return;
+    if (preview.current) preview.current.srcObject = c.display || c.local || null;
+    if (!c.inbound) return;
+    const stream = c.inbound;
+    for (const el of [remote.current, audio.current]) {
+      if (!el || (el === remote.current ? !c.video || !stream.getVideoTracks().length : !stream.getAudioTracks().length)) continue;
+      if (el.srcObject !== stream) el.srcObject = stream;
+      void el.play().then(() => {
+        if (el === audio.current && current.current === c) block(false);
+      }).catch(() => { if (current.current === c) block(true); });
+    }
+  }
+  async function toggleShare(c: Active) {
+    if (c.switching || current.current !== c) return;
+    const camera = c.local?.getVideoTracks()[0];
+    const sender = c.pc?.getSenders().find(s => s.track?.kind === 'video');
+    if (!camera || !sender) return;
+    c.switching = true;
+    const previous = c.display;
+    let next: MediaStream | undefined;
+    try {
+      if (!previous) next = await navigator.mediaDevices.getDisplayMedia({video:true, audio:false});
+      if (current.current !== c) return;
+      const track = next?.getVideoTracks()[0];
+      if (previous) previous.getTracks().forEach(t => t.stop());
+      await sender.replaceTrack(track || camera);
+      if (current.current !== c) return;
+      c.display = next;
+      camera.enabled = !next && !hidden;
+      share(!!next);
+      attach(c);
+      if (track) {
+        const restore = () => { if (c.display === next) void toggleShare(c); };
+        track.addEventListener('ended', restore, {once:true});
+        if (track.readyState === 'ended') queueMicrotask(restore);
+      }
+    } catch (e) {
+      if (current.current === c && previous) end('end', 'Unable to restore the camera');
+      else if (current.current === c && (e as Error).name !== 'NotAllowedError') session.setError('Screen sharing unavailable');
+    } finally {
+      if (next && (current.current !== c || c.display !== next)) next.getTracks().forEach(t => t.stop());
+      c.switching = false;
+    }
+  }
+  useEffect(() => {
+    if (current.current) attach(current.current);
+  }, [phase]);
   async function connect(c: Active) {
     show('Connecting…');
     try {
@@ -88,13 +145,14 @@ export function Calls({ session }: { session: LoomSession }) {
       if (preview.current) preview.current.srcObject = media;
       const pc = (c.pc = new RTCPeerConnection({ iceServers }));
       media.getTracks().forEach((t) => pc.addTrack(t, media));
-      pc.ontrack = ({ streams, track }) => {
-        if (c === current.current && remote.current) {
-          const video = remote.current;
-          video.srcObject = streams[0] || video.srcObject || new MediaStream();
-          if (!streams.length) (video.srcObject as MediaStream).addTrack(track);
-          void video.play().catch(() => show('Tap to listen'));
-        }
+      const inbound = c.inbound = new MediaStream();
+      pc.ontrack = ({track}) => {
+        if (c !== current.current || (track.kind === 'video' && !c.video)) return;
+        for (const old of inbound.getTracks()) if (old.kind === track.kind) inbound.removeTrack(old);
+        inbound.addTrack(track);
+        track.onended = () => inbound.removeTrack(track);
+        track.onunmute = () => attach(c);
+        attach(c);
       };
       pc.onconnectionstatechange = () => {
         if (c !== current.current) return;
@@ -262,8 +320,9 @@ export function Calls({ session }: { session: LoomSession }) {
         {phase === 'Connected' && Math.floor(elapsed / 60) + ':' + String(elapsed % 60).padStart(2, '0')} ·{' '}
         {c.video ? 'Video' : 'Voice'}
       </p>
-      <video autoPlay playsInline ref={remote} hidden={!c.video} controls />
-      <video autoPlay playsInline muted className="self-video" ref={preview} hidden={!c.video || hidden} />
+      <audio autoPlay ref={audio} />
+      <video autoPlay muted playsInline ref={remote} hidden={!c.video} />
+      <video autoPlay playsInline muted className="self-video" style={sharing ? {transform:"none"} : undefined} ref={preview} hidden={!c.video || (hidden && !sharing)} />
       <div>
         {phase === 'Incoming' ? (
           <button onClick={() => void connect(c)} className="answer">
@@ -274,7 +333,7 @@ export function Calls({ session }: { session: LoomSession }) {
           <>
             <button
               onClick={() => {
-                void remote.current?.play();
+                attach(c);
                 c.local?.getAudioTracks().forEach((t) => (t.enabled = muted));
                 mute(!muted);
               }}
@@ -282,7 +341,7 @@ export function Calls({ session }: { session: LoomSession }) {
               <Icon name={muted ? 'mute' : 'microphone'} />
               {muted ? 'Unmute' : 'Mute'}
             </button>
-            {c.video && (
+            {c.video && !sharing && (
               <button
                 onClick={() => {
                   c.local?.getVideoTracks().forEach((t) => (t.enabled = hidden));
@@ -293,7 +352,9 @@ export function Calls({ session }: { session: LoomSession }) {
                 {hidden ? 'Camera on' : 'Camera off'}
               </button>
             )}
-            <button onClick={() => void remote.current?.play()}>Listen</button>
+            {blocked && <button onClick={() => attach(c)}>Tap to listen</button>}
+            {phase === 'Connected' && c.video && typeof navigator.mediaDevices?.getDisplayMedia === 'function' &&
+              <button onClick={() => void toggleShare(c)}>{sharing ? 'Stop sharing' : 'Share screen'}</button>}
           </>
         )}
         <button className="hangup" onClick={() => end(phase === 'Incoming' ? 'reject' : 'end')}>

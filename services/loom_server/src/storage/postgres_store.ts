@@ -74,6 +74,10 @@ export class PostgresStore {
         id TEXT PRIMARY KEY, account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
         name TEXT NOT NULL, revoked_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS web_push (
+        device_id TEXT PRIMARY KEY REFERENCES devices(id) ON DELETE CASCADE,
+        subscription TEXT NOT NULL, slot INTEGER NOT NULL, seen BIGINT NOT NULL
+      );
       CREATE TABLE IF NOT EXISTS sessions (
         token_hash TEXT PRIMARY KEY, refresh_hash TEXT NOT NULL UNIQUE,
         account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,

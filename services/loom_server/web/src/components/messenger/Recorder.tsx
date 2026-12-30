@@ -11,6 +11,7 @@ import { VIDEO_CONSTRAINTS, videoStream } from '../../../web-a/util/videoRecordi
 
 type Capture = {
   recorder: MediaRecorder;
+  switchCamera?: () => Promise<void>;
   elapsed: () => number;
   progress: () => number;
   toggle: () => void;
@@ -64,8 +65,17 @@ export function Recorder({ choose, error }: { choose: (files: File[]) => void; e
       const stopTracks = () => raw.getTracks().forEach(t => t.stop());
       if (signal.aborted) return stopTracks();
       signal.addEventListener('abort', stopTracks, { once: true });
-      raw.getTracks().forEach(t => t.addEventListener('ended', () => fail('Recording interrupted. Try again.'), { signal }));
-      const stream = video ? await videoStream(raw, signal) : raw;
+      const interrupted = () => fail('Recording interrupted. Try again.');
+      raw.getTracks().forEach(t => t.addEventListener('ended', interrupted, { signal }));
+      const camera = video ? await videoStream(raw, signal, interrupted) : undefined;
+      const stream = camera?.stream ?? raw;
+      const switchCamera = camera && (async () => {
+        try {
+          await camera.switchCamera();
+        } catch {
+          if (!signal.aborted) error('Could not switch cameras. Recording continues with the current camera.');
+        }
+      });
       if (signal.aborted) return;
       const recorder = new MediaRecorder(stream, video ? { videoBitsPerSecond: 1500000 } : {});
       const parts: Blob[] = [];
@@ -108,7 +118,7 @@ export function Recorder({ choose, error }: { choose: (files: File[]) => void; e
         choose([recording(file, total)]);
       };
       recorder.start();
-      setCapture({ recorder, elapsed, progress: () => Math.min(1, elapsed() / limit), toggle, finish });
+      setCapture({ recorder, switchCamera, elapsed, progress: () => Math.min(1, elapsed() / limit), toggle, finish });
 
     } catch (e) {
       fail(e instanceof DOMException && e.name === 'NotAllowedError'
@@ -121,7 +131,7 @@ export function Recorder({ choose, error }: { choose: (files: File[]) => void; e
     {capture && <VoiceRecordBar stream={capture.recorder.stream} elapsed={capture.elapsed} isPaused={paused}
       locked={locked} onCancel={cancel} onToggle={capture.toggle} />}
     {mode === 'video' && capture && <RoundVideoRecorder previewStream={capture.recorder.stream}
-      getProgress={capture.progress} isPaused={paused} />}
+      getProgress={capture.progress} switchCamera={capture.switchCamera} isPaused={paused} />}
     {mode && !capture && <button type="button" className="menu-item cancel-recording" onClick={cancel}>Cancel recording</button>}
     {(['video', 'voice'] as const).map(kind => {
       const video = kind === 'video';

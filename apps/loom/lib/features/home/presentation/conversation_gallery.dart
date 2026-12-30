@@ -741,6 +741,13 @@ class _AttachmentGalleryState extends State<_AttachmentGallery>
       enabled: !batch.sending,
       onTap: () => Navigator.pop(context, 'file'),
     ),
+    if (Platform.isAndroid)
+      _GalleryActionTile(
+        icon: LoomIcons.mic_rounded,
+        label: tr(context, 'Dictate', 'دیکته'),
+        enabled: !batch.sending,
+        onTap: () => Navigator.pop(context, 'dictate'),
+      ),
     _GalleryActionTile(
       icon: LoomIcons.location_on_outlined,
       label: tr(context, 'Location', 'موقعیت'),

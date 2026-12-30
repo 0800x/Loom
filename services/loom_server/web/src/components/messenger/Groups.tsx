@@ -1,3 +1,4 @@
+import { Dictation } from '../../speech/Dictation';
 import { groupMessages } from '../../../web-a/components/middle/helpers/groupMessages';
 import { SenderGroupContainer } from '../../../web-a/components/middle/message/SenderGroupContainer';
 import { FormatInput } from './Format';
@@ -94,7 +95,8 @@ export function GroupChat({
   const [error, fail] = useState(''),
     [busy, wait] = useState(false);
   const [text, write] = useState(''),
-    [file, pick] = useState<File | null>(null);
+    [files, pick] = useState<File[]>([]);
+  const file = files[0];
   const [below, showBelow] = useState(false);
   const mounted = useRef(false);
   const last = useRef(0);
@@ -222,12 +224,11 @@ export function GroupChat({
           )}
           {file && (
             <MediaStudio
-              file={file}
-              close={() => pick(null)}
-              send={async (f, caption, progress) => {
-                await session.sendFile(id, f, caption, null, progress);
-                pick(null);
-                await refresh();
+              file={file} files={files} update={pick}
+              close={() => pick([])}
+              send={async (f, caption, progress, signal, album) => {
+                await session.sendFile(id, f, caption, null, progress, signal, album);
+                void refresh();
               }}
             />
           )}
@@ -241,7 +242,7 @@ export function GroupChat({
               fail('');
               try {
                 await withMLS(session, (m) => m.send(id, { text: submitted.trim() }));
-                pick(null);
+                pick([]);
                 await refresh();
               } catch (e) {
                 write(current => current || submitted);
@@ -255,10 +256,10 @@ export function GroupChat({
               <Icon name="attach" />
               <input
                 hidden
-                type="file"
+                type="file" multiple
                 disabled={busy}
                 onChange={(e) => {
-                  pick(e.target.files?.[0] || null);
+                  pick(Array.from(e.target.files || []));
                   e.target.value = '';
                 }}
               />
@@ -278,8 +279,9 @@ export function GroupChat({
                 }
               }}
             />
+            {!file && <Dictation key={id} insert={part => write(t => [t, part].filter(Boolean).join(' ').slice(0, 32000))} />}
             {!text.trim() ? (
-              <Recorder choose={(fs) => pick(fs[0])} error={fail} />
+              <Recorder choose={(fs) => pick(Array.from(fs))} error={fail} />
             ) : (
               <button className="send-button" disabled={busy} aria-label="Send group message">
                 <Icon name="send" />

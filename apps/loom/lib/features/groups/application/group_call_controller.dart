@@ -560,6 +560,15 @@ class LoomGroupCallController extends ChangeNotifier {
 
   Future<void> toggleMicrophone() =>
       _capture((m) => m.microphone(!m.microphoneEnabled));
+  bool get sharingScreen {
+    final current = media;
+    return current is LoomLiveKitGroupCallMedia && current.sharing;
+  }
+
+  Future<void> toggleScreen() => _capture((m) async {
+    if (m is LoomLiveKitGroupCallMedia) await m.toggleScreen();
+  });
+
   Future<void> toggleCamera() => _capture((m) => m.camera(!m.cameraEnabled));
   bool _switchingCamera = false;
 

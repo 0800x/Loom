@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:loom_models/loom_models.dart';
 import 'package:loom_protocol/loom_protocol.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 import 'incoming_ice_buffer.dart';
@@ -123,6 +124,26 @@ class LoomCallSnapshot {
         encryptionDigits: encryptionDigits ?? this.encryptionDigits,
         encryptionEmoji: encryptionEmoji ?? this.encryptionEmoji,
       );
+}
+
+class LoomProjection {
+  static const _channel = MethodChannel('loom/projection');
+  static bool get supported =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  static Future<bool> start() async {
+    if (!supported || !await Helper.requestCapturePermission()) return false;
+    await _channel.invokeMethod<void>('start');
+    return true;
+  }
+
+  static Future<void> stop() async {
+    try {
+      await _channel.invokeMethod<void>('stop');
+    } on PlatformException {
+      // The activity may have already detached during teardown.
+    }
+  }
 }
 
 class LoomCallEngine extends ChangeNotifier {
@@ -343,6 +364,73 @@ class LoomCallEngine extends ChangeNotifier {
       } catch (_) {
         // A media-state hint must not terminate a healthy WebRTC connection.
       }
+    }
+  }
+
+  MediaStream? _display;
+  bool _changingDisplay = false;
+  bool get sharingScreen => _display != null;
+
+  Future<void> _releaseScreen(MediaStream stream) async {
+    try {
+      for (final track in stream.getTracks()) {
+        track.onEnded = null;
+        await track.stop();
+      }
+      await stream.dispose();
+    } finally {
+      await LoomProjection.stop();
+    }
+  }
+
+  Future<void> toggleScreen() async {
+    final peer = _peer;
+    final camera = _localStream?.getVideoTracks().firstOrNull;
+    if (peer == null || camera == null || _changingDisplay || _disposed) return;
+    _changingDisplay = true;
+    try {
+      final sender = (await peer.getSenders())
+          .where((s) => s.track?.kind == 'video')
+          .firstOrNull;
+      if (sender == null || _peer != peer) return;
+      final previous = _display;
+      if (previous != null) {
+        _display = null;
+        try {
+          camera.enabled = _state.cameraEnabled;
+          await sender.replaceTrack(camera);
+        } finally {
+          await _releaseScreen(previous);
+          if (!_disposed && _peer == peer) notifyListeners();
+        }
+        return;
+      }
+      if (!_state.cameraEnabled || !await LoomProjection.start()) return;
+      MediaStream? stream;
+      try {
+        if (_peer != peer) return;
+        stream = await navigator.mediaDevices.getDisplayMedia(
+          <String, dynamic>{'audio': false, 'video': true},
+        );
+        if (_peer != peer || !_state.cameraEnabled) return;
+        final screen = stream.getVideoTracks().first;
+        await sender.replaceTrack(screen);
+        if (_peer != peer) return;
+        camera.enabled = false;
+        _display = stream;
+        screen.onEnded = () {
+          if (_display == stream) unawaited(toggleScreen());
+        };
+        notifyListeners();
+      } finally {
+        if (stream == null) {
+          await LoomProjection.stop();
+        } else if (_display != stream) {
+          await _releaseScreen(stream);
+        }
+      }
+    } finally {
+      _changingDisplay = false;
     }
   }
 
@@ -861,11 +949,18 @@ class LoomCallEngine extends ChangeNotifier {
     );
     final peer = _peer;
     final stream = _localStream;
+    final display = _display;
+    _display = null;
     final local = localRenderer;
     final remote = remoteRenderer;
     _peer = null;
     _localStream = null;
     _remoteStream = null;
+    if (display != null) {
+      try {
+        await _releaseScreen(display);
+      } catch (_) {}
+    }
     localRenderer = null;
     remoteRenderer = null;
     try {

@@ -5,6 +5,7 @@
 @use 'auth';
 @use 'messenger';
 @use 'modals';
+@use "../../web-a/components/main/MainMobile";
 
 *,
 *::before,
@@ -1178,21 +1179,6 @@ body.theme-dark {
       width: min(100%, 440px);
     }
   }
-  #Main:not(.chat-open) #MiddleColumn:has(.web-player) {
-    visibility: visible;
-    pointer-events: none;
-    z-index: 23;
-  }
-  #Main:not(.chat-open):has(.web-player) #LeftColumn {
-    margin-top: 70px;
-    height: calc(calc(var(--vh, 1dvh) * 100) - 80px);
-  }
-  .web-player {
-    pointer-events: auto;
-  }
-  .web-player .player-strip {
-    gap: 0;
-  }
 }
 @media (max-width: 720px) {
   .studio.editing {
@@ -1271,7 +1257,7 @@ body.theme-dark {
 :where(button, a, [role="button"], label, input, textarea, select) {
   -webkit-tap-highlight-color: transparent;
 }
-.native-back #LeftColumn, .native-back #RightColumn { transition: none !important; }
+.native-back #LeftColumn, .native-back #MiddleColumn, .native-back #RightColumn { transition: none !important; }
 @media (max-width: 925px), (pointer: coarse) {
   #root, .modal-backdrop {
     position: fixed;
@@ -1411,4 +1397,15 @@ body.theme-dark {
   .visual-sheet .studio-frame { overflow: hidden; }
   .visual-sheet .studio-tools:first-of-type { gap: 3px; }
   .visual-sheet .studio-tools:first-of-type button { padding: 7px; }
+}
+
+.playlist .studio-tools { flex-wrap: wrap; }
+.playlist-cover {
+  display: block;
+  width: min(100%, 12rem);
+  margin: .5rem auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: .875rem;
+  box-shadow: var(--shadow-glass);
 }

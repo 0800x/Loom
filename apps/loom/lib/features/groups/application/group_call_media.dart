@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:loom_calls/loom_calls.dart' show LoomProjection;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
@@ -178,6 +180,12 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
       _room = room;
       room.addListener(_changed);
       _events = room.createListener();
+      _events!.on<lk.LocalTrackUnpublishedEvent>((event) {
+        if (event.publication.source == lk.TrackSource.screenShareVideo) {
+          unawaited(_stopProjection());
+        }
+      });
+      _events!.on<lk.TrackPublishedEvent>((_) => unawaited(_subscriptions()));
       _events!.on<lk.TrackUnsubscribedEvent>(
         (e) => _requested.remove(e.publication.sid),
       );
@@ -261,6 +269,37 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
     }
   }
 
+  bool _projecting = false;
+  bool get sharing => _room?.localParticipant?.isScreenShareEnabled() ?? false;
+
+  Future<void> _stopProjection() async {
+    if (!_projecting) return;
+    _projecting = false;
+    await LoomProjection.stop();
+  }
+
+  Future<void> toggleScreen() async {
+    final local = _room?.localParticipant;
+    if (local == null || _closed) return;
+    if (sharing) {
+      await local.setScreenShareEnabled(false);
+      await _stopProjection();
+      return;
+    }
+    bool allowed() => !_closed && connected && _policy?.participants
+        .any((p) => p.id == _own && p.camera) == true;
+    if (!allowed() || !await LoomProjection.start()) return;
+    _projecting = true;
+    try {
+      if (!allowed()) return;
+      await local.setScreenShareEnabled(true, captureScreenAudio: false);
+      if (!allowed()) await local.setScreenShareEnabled(false);
+    } finally {
+      if (!sharing) await _stopProjection();
+      if (!_closed) notifyListeners();
+    }
+  }
+
   void _changed() {
     if (_closed) {
       return;
@@ -281,6 +320,7 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
     if (!own.microphone && microphoneEnabled) {
       await microphone(false);
     }
+    if (!own.camera && sharing) await toggleScreen();
     if (!own.camera && cameraEnabled) {
       await camera(false);
     }
@@ -291,7 +331,8 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
       p.encryptionType == lk.EncryptionType.kGcm &&
       ((p.source == lk.TrackSource.microphone &&
               p.mimeType.toLowerCase() == 'audio/opus') ||
-          (p.source == lk.TrackSource.camera &&
+          ((p.source == lk.TrackSource.camera ||
+                  p.source == lk.TrackSource.screenShareVideo) &&
               ['video/vp8', 'video/h264'].contains(p.mimeType.toLowerCase())));
   Future<void> _subscriptions() async {
     final room = _room, policy = _policy;
@@ -427,19 +468,18 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
             )
           : null;
     }
-    final track = room.remoteParticipants[id]?.videoTrackPublications
-        .where(
-          (p) =>
-              p.source == lk.TrackSource.camera &&
-              !p.muted &&
-              p.encryptionType == lk.EncryptionType.kGcm,
-        )
-        .firstOrNull
-        ?.track;
+    final videos = room.remoteParticipants[id]?.videoTrackPublications.where(
+      (p) => !p.muted && p.track != null && _encrypted(p),
+    );
+    final screen = videos
+        ?.where((p) => p.source == lk.TrackSource.screenShareVideo)
+        .firstOrNull;
+    final track = screen?.track ??
+        videos?.where((p) => p.source == lk.TrackSource.camera).firstOrNull?.track;
     return track != null
         ? lk.VideoTrackRenderer(
             track,
-            fit: lk.VideoViewFit.cover,
+            fit: screen == null ? lk.VideoViewFit.cover : lk.VideoViewFit.contain,
             mirrorMode: lk.VideoViewMirrorMode.off,
           )
         : null;
@@ -458,6 +498,7 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
       return;
     }
     _closed = true;
+    await _stopProjection();
     _encryptionReady = false;
     ++_generation;
     final room = _room;

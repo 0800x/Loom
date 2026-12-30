@@ -1,3 +1,4 @@
+import { InboxPush } from '../web/push.ts';
 import { LoomClientAddressPolicy } from '../security/client_address.ts';
 import { GroupCallService } from '../calls/group_call_service.ts';
 import { GroupCallGateway } from '../calls/group_call_gateway.ts';
@@ -195,6 +196,7 @@ export class LoomNodeServer {
   private readonly federatedCalls: LoomFederatedCallGateway;
   private readonly calls: LoomCallRealtimeService;
   private readonly webSockets: WebSocketServer;
+  private readonly inboxPush: InboxPush;
   private readonly accountRealtime: LoomAccountRealtimeService;
   private readonly server: Server;
   private readonly consoleOnly: boolean;
@@ -240,6 +242,8 @@ export class LoomNodeServer {
       this.callPush,
       async (accountId) => await this.store.listConversations(accountId) as Array<Record<string, unknown>>,
     );
+    this.inboxPush = new InboxPush(this.store,config.dataDirectory,config.publicDomain);
+    if (config.webEnabled) this.inboxPush.start();
     this.accountRealtime = new LoomAccountRealtimeService(async (accountId, cursor, limit) => this.store.sync(accountId, cursor, limit));
     this.localRouting = new LocalRoutingWorker(this.store, this.federationService, this.config.publicDomain, () => this.accountRealtime.notifyCommitted());
     this.webSockets = new WebSocketServer({ noServer: true, maxPayload: 768 * 1024, perMessageDeflate: false });
@@ -300,6 +304,7 @@ export class LoomNodeServer {
   }
 
   async close(): Promise<void> {
+    this.inboxPush.close();
     this.accountRealtime.close();
     this.groupCalls.stop();
     this.groupCallGateway.close();
@@ -702,6 +707,15 @@ export class LoomNodeServer {
         return json(response, 200, { calls: await this.calls.pendingFor(session) });
       }
 
+      if (this.config.webEnabled && url.pathname === '/api/v1/web/push' && (method === 'GET' || method === 'POST')) {
+        response.setHeader('cache-control','no-store');
+        const session = await this.authenticated(request);
+        if (!session) return json(response,401,{error:'unauthorized'});
+        if (method === 'GET') return json(response,200,{key:this.inboxPush.publicKey()});
+        const body = await readJson(request,4096);
+        if (!await this.inboxPush.register(session,body.subscription,body.slot)) return json(response,400,{error:'invalid_subscription'});
+        return json(response,200,{ok:true});
+      }
       if (method === 'POST' && url.pathname === '/api/v1/realtime/tickets') {
         if (!this.config.webEnabled) return json(response, 404, { error: 'web_client_disabled' });
         response.setHeader('cache-control','no-store');

@@ -1,0 +1,13 @@
+// Adapted from telegram-tt 205684bc LeftMain.scss. The folder capsule
+// overlays scrolling rows and remains fixed while a folder changes.
+#LeftColumn .ChatFolders,
+#LeftColumn .ChatFolders-content {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+#LeftColumn .ChatFolders .chat-list { touch-action: pan-y pinch-zoom; }
+#LeftColumn .ChatFolders .web-a-folders { z-index: 12; }

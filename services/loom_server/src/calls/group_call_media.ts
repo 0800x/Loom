@@ -28,7 +28,7 @@ export class LiveKitGroupCallMedia implements GroupCallMedia {
   async remove(room:string,p:string){try{await this.rooms.removeParticipant(room,p);}catch(e){if(!absent(e))throw e;}}
   async close(room:string){try{await this.rooms.deleteRoom(room);}catch(e){if(!absent(e))throw e;}}
   async permission(room:string,p:string,permission:MediaPermission){
-    const sources=[permission.microphone?TrackSource.MICROPHONE:null,permission.camera?TrackSource.CAMERA:null].filter((s):s is TrackSource=>s!==null);
+    const sources=[permission.microphone?TrackSource.MICROPHONE:null,permission.camera?TrackSource.CAMERA:null,permission.camera?TrackSource.SCREEN_SHARE:null].filter((s):s is TrackSource=>s!==null);
     await this.rooms.updateParticipant(room,p,{permission:{canSubscribe:permission.subscribe,canPublish:sources.length>0,canPublishSources:sources,canPublishData:false,canUpdateMetadata:false,hidden:false,recorder:false}});
   }
   async token(c:GroupCallRecord,p:GroupCallParticipant){

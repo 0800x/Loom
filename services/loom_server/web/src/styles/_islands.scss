@@ -375,18 +375,6 @@
     }
   }
   @media (max-width: 925px) {
-    #Main #LeftColumn {
-      width: min(440px, 100% - 20px);
-      margin: 10px;
-      height: calc(calc(var(--vh, 1dvh) * 100) - 20px);
-    }
-    #Main.chat-open #LeftColumn {
-      transform: translateX(calc(-100% - 24px));
-      visibility: hidden;
-    }
-    #Main:not(.chat-open) #MiddleColumn {
-      visibility: hidden;
-    }
     #Main #RightColumn {
       margin: 8px;
       width: min(440px, 100% - 16px);
@@ -394,12 +382,6 @@
     }
   }
   @media (max-width: 600px) {
-    #Main #LeftColumn {
-      width: calc(100% - 16px);
-      margin: 8px;
-      max-width: none;
-      height: calc(calc(var(--vh, 1dvh) * 100) - 16px);
-    }
     #Main .middle-header {
       margin-top: 8px;
       width: calc(100% - 12px);

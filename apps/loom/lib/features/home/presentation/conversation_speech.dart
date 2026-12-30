@@ -1,0 +1,287 @@
+part of 'messenger_shell.dart';
+
+const _speechFiles = <String, (String, String)>{
+  'asr.wasm': (
+    'https://raw.githubusercontent.com/dkaraush/tinyasr/ded454fb883c967cbb970a866170ada4b7f85fc9/web/tinyasr.wasm',
+    'feaf674f85b66ff80243397f3c10f103d5eef92ffae277490601ea45af2eb0e7',
+  ),
+  'silero_vad.onnx.gz': (
+    'https://huggingface.co/TelegramMessenger/TinyASR/resolve/72d3693c9cebc8e41cdcf687e4d3c7f7dab0c92e/models/silero_vad.onnx.gz',
+    '4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13',
+  ),
+  'en-fa.tzf.gz': (
+    'https://huggingface.co/TelegramMessenger/TinyASR/resolve/72d3693c9cebc8e41cdcf687e4d3c7f7dab0c92e/models/en-fa.tzf.gz',
+    '026ec5da9f9eede7619f2c18e1fe2766a389dd6368f998572d2edc7cb9e36411',
+  ),
+};
+
+Future<String?> _showTinyAsr(BuildContext context, [Uint8List? clip]) =>
+    showModalBottomSheet<String>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (_) => _SpeechPanel(clip),
+    );
+
+class _SpeechButton extends StatelessWidget {
+  const _SpeechButton(this.clip);
+  final Uint8List clip;
+
+  @override
+  Widget build(BuildContext context) => IconButton.filledTonal(
+    tooltip: tr(context, 'Transcribe', 'تبدیل به متن'),
+    icon: const Icon(LoomIcons.text_fields),
+    onPressed: () => _showTinyAsr(context, clip),
+  );
+}
+
+class _SpeechPanel extends StatefulWidget {
+  const _SpeechPanel(this.clip);
+  final Uint8List? clip;
+  @override
+  State<_SpeechPanel> createState() => _SpeechPanelState();
+}
+
+class _SpeechPanelState extends State<_SpeechPanel> with WidgetsBindingObserver {
+  static const _channel = MethodChannel('loom/tinyasr');
+  Directory? _dir;
+  HttpClient? _client;
+  AudioRecorder? _mic;
+  Timer? _timer;
+  bool _installed = false;
+  bool _busy = false;
+  bool _recording = false;
+  bool _closed = false;
+  String _lang = 'fa';
+  String _text = '';
+  String _status = '';
+
+  bool get _active => mounted && !_closed && !LoomAppLock.instance.locked;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    LoomAppLock.instance.addListener(_locked);
+    unawaited(_run(() async {
+      final support = await getApplicationSupportDirectory();
+      final dir = Directory('${support.path}/tinyasr-v1');
+      _dir = dir;
+      _installed = _speechFiles.keys.every(
+        (name) => File('${dir.path}/$name').existsSync(),
+      );
+    }));
+  }
+
+  void _locked() {
+    if (LoomAppLock.instance.locked) {
+      _close();
+      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.pop(context);
+      }
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused && _mic != null) _stop();
+  }
+
+  void _close() {
+    if (_closed) return;
+    _closed = true;
+    _timer?.cancel();
+    _client?.close(force: true);
+    unawaited(_mic?.dispose());
+    _mic = null;
+    unawaited(_cancelEngine());
+  }
+
+  Future<void> _cancelEngine() async {
+    try {
+      await _channel.invokeMethod<void>('cancel');
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    LoomAppLock.instance.removeListener(_locked);
+    _close();
+    super.dispose();
+  }
+
+  Future<void> _run(Future<void> Function() task) async {
+    if (_busy || !_active) return;
+    setState(() {
+      _busy = true;
+      _status = _text = '';
+    });
+    try {
+      await task();
+    } catch (_) {
+      if (_active) {
+        _status = tr(context, 'Speech unavailable. Check the pack, microphone and Android WebView.',
+            'تبدیل گفتار ممکن نشد. بسته، میکروفون و WebView را بررسی کنید.');
+      }
+    } finally {
+      _timer?.cancel();
+      if (_active) {
+        await _cancelEngine();
+        final mic = _mic;
+        _mic = null;
+        try {
+          await mic?.dispose();
+        } catch (_) {}
+      }
+      if (_active) {
+        setState(() {
+          _busy = _recording = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _install() async {
+    final dir = await _dir!.create(recursive: true);
+    if (!_active) return;
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 20)
+      ..autoUncompress = false;
+    _client = client;
+    try {
+      for (final item in _speechFiles.entries) {
+        if (!_active) return;
+        setState(() => _status = item.key);
+        final request = await client.getUrl(Uri.parse(item.value.$1));
+        final response = await request.close().timeout(const Duration(seconds: 60));
+        if (response.statusCode != 200 ||
+            response.redirects.any((r) => r.location.hasScheme && !r.location.isScheme('https'))) {
+          throw const HttpException('Download failed');
+        }
+        final data = BytesBuilder(copy: false);
+        await for (final chunk in response.timeout(const Duration(seconds: 45))) {
+          if (!_active) return;
+          if (data.length + chunk.length > 40 * 1024 * 1024) {
+            throw const FormatException('Pack too large');
+          }
+          data.add(chunk);
+        }
+        final bytes = data.takeBytes();
+        final hash = await Sha256().hash(bytes);
+        final hex = hash.bytes.map((n) => n.toRadixString(16).padLeft(2, '0')).join();
+        if (hex != item.value.$2) throw const FormatException('Invalid pack');
+        if (!_active) return;
+        final path = '${dir.path}/${item.key}';
+        await File('$path.part').writeAsBytes(bytes, flush: true);
+        await File('$path.part').rename(path);
+      }
+      _installed = true;
+      _status = '';
+    } finally {
+      client.close(force: true);
+      _client = null;
+    }
+  }
+
+  Future<void> _stop() async {
+    if (!_recording || !_active) return;
+    setState(() => _recording = false);
+    _timer?.cancel();
+    try {
+      await _mic?.stop();
+    } catch (_) {
+      await _mic?.dispose();
+    }
+  }
+
+  Future<String> _invoke(String command, [Object? data]) async =>
+      await _channel.invokeMethod<String>(command, data)
+          .timeout(const Duration(seconds: 120)) ?? '';
+
+  Future<void> _recognize() async {
+    if ((widget.clip?.length ?? 0) > 24 * 1024 * 1024) {
+      _status = tr(context, 'Clip exceeds 24 MB', 'حجم فایل بیشتر از ۲۴ مگابایت است');
+      return;
+    }
+    _text = await _invoke('open', {'lang': _lang, 'clip': widget.clip});
+    if (!_active) return;
+    if (widget.clip == null) {
+      final mic = AudioRecorder();
+      _mic = mic;
+      if (!await mic.hasPermission() || !_active) throw StateError('Mic');
+      final stream = await mic.startStream(const RecordConfig(
+        encoder: AudioEncoder.pcm16bits, sampleRate: 16000, numChannels: 1,
+      ));
+      if (!_active) return;
+      setState(() => _recording = true);
+      _timer = Timer(const Duration(minutes: 2), _stop);
+      await for (final pcm in stream) {
+        if (!_active) return;
+        final partial = await _invoke('push', pcm);
+        if (!_active) return;
+        if (_text != partial) setState(() => _text = partial);
+      }
+      if (!_active) return;
+      _text = await _invoke('finish');
+    }
+    if (_active && _text.isEmpty) {
+      _status = tr(context, 'No speech detected', 'گفتاری شنیده نشد');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_active) return const SizedBox.shrink();
+    final live = widget.clip == null;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Row(children: [
+            Expanded(child: Text('Telegram TinyASR', style: Theme.of(context).textTheme.titleLarge)),
+            IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(LoomIcons.close)),
+          ]),
+          Text(tr(context,
+              'English + Persian · 32.9 MB from GitHub and Hugging Face. Audio stays on this device.',
+              'فارسی و انگلیسی · ۳۲٫۹ مگابایت از گیت‌هاب و هاگینگ فیس. صدا روی دستگاه می‌ماند.')),
+          if (_installed)
+            SegmentedButton<String>(
+              segments: const [
+                ButtonSegment(value: 'fa', label: Text('فارسی')),
+                ButtonSegment(value: 'en', label: Text('English')),
+              ],
+              selected: {_lang},
+              onSelectionChanged: _busy ? null : (s) => setState(() {
+                _lang = s.single;
+                _text = '';
+              }),
+            ),
+          if (_status.isNotEmpty) Text(_status),
+          if (_busy) const LinearProgressIndicator(),
+          if (_text.isNotEmpty) SelectableText(_text),
+          if (_recording)
+            FilledButton(onPressed: _stop, child: Text(tr(context, 'Stop', 'توقف'))),
+          if (!_busy && _dir != null)
+            Wrap(spacing: 8, children: [
+              if (_installed && _text.isNotEmpty && live)
+                FilledButton(onPressed: () => Navigator.pop(context, _text),
+                    child: Text(tr(context, 'Insert', 'درج متن'))),
+              FilledButton(
+                onPressed: () => _run(_installed ? _recognize : _install),
+                child: Text(!_installed ? tr(context, 'Download pack', 'دانلود بسته')
+                    : live ? tr(context, 'Dictate', 'دیکته') : tr(context, 'Transcribe', 'تبدیل به متن')),
+              ),
+              TextButton(
+                onPressed: () => _run(() async {
+                  if (await _dir!.exists()) await _dir!.delete(recursive: true);
+                  _installed = false;
+                }),
+                child: Text(tr(context, 'Remove pack', 'حذف بسته')),
+              ),
+            ]),
+        ]),
+      ),
+    );
+  }
+}

@@ -1,3 +1,5 @@
+import { renderAlbums } from '../../../web-a/components/middle/message/Album';
+import { Dictation } from '../../speech/Dictation';
 import useHistoryBack from '../../../web-a/hooks/useHistoryBack';
 import { FormatInput } from './Format';
 import { MediaStudio } from './MediaStudio';
@@ -564,7 +566,7 @@ export function ConversationView({
                       : 'No messages yet. Send an encrypted message below.'}
                 </div>
               )}
-              {displayed.map((message, index) => {
+              {renderAlbums(displayed, (message, index) => {
                 const next = displayed[index + 1];
                 const showDay = index === 0 || !isSameDay(displayed[index - 1].createdAt, message.createdAt);
                 return (
@@ -697,25 +699,14 @@ export function ConversationView({
               )}
               {selectedFile && (
                 <MediaStudio
-                  key={selectedFile.name + selectedFile.lastModified + selectedFile.size}
                   files={files}
                   update={queue}
                   file={selectedFile}
                   close={() => queue([])}
-                  send={async (file, caption, progress) => {
-                    for (let i = 0; i < files.length; i++) {
-                      try {
-                        await session.sendFile(conversationId, i ? files[i] : file, i ? '' : caption,
-                          i ? null : replyTarget, n => progress((i + n) / files.length));
-                      } catch (err) {
-                        if (!i) throw err;
-                        queue(files.slice(i));
-                        session.setError('Sent ' + i + ' of ' + files.length + '. ' + String(err));
-                        return;
-                      }
-                      if (!i) setReplyTarget(null);
-                    }
-                    queue([]);
+                  send={async (file, caption, progress, signal, album) => {
+                    await session.sendFile(conversationId, file, caption, album?.albumIndex ? null : replyTarget,
+                      progress, signal, album);
+                    setReplyTarget(null);
                     scrollToBottom(true);
                   }}
                 />
@@ -847,6 +838,7 @@ export function ConversationView({
                     <Icon name="smile" />
                   </button>
                 )}
+                {!selectedFile && <Dictation key={conversationId} insert={part => setText(t => [t, part].filter(Boolean).join(' ').slice(0, 32000))} />}
                 {!selectedFile && !editingMessage && !text.trim() ? (
                   <Recorder key={conversationId} choose={chooseFiles} error={(e) => session.setError(e)} />
                 ) : (

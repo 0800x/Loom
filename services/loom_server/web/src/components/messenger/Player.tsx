@@ -1,3 +1,4 @@
+import { bookmark, shuffledOrder, nextIndex, type RepeatMode } from '../../lib/loom/playback';
 import PlayerSeekLine from '../../../web-a/components/middle/panes/PlayerSeekLine';
 import {
   registerMediaSession, clearMediaSession, buildMediaMetadata, updateMetadata, setPlaybackState, setPositionState,
@@ -116,10 +117,34 @@ export function Player({ children, session }: { children: ReactNode; session: Lo
     [duration, length] = useState(0);
   const [expanded, expand] = useState(false),
     [shuffle, mix] = useState(false),
-    [repeat, cycle] = useState(0),
+    [order, setOrder] = useState<number[]>([]),
+    [repeat, cycle] = useState<RepeatMode>('none'),
     [volume, gain] = useState(1),
     [speed, rate] = useState(1);
+  const [compact, setCompact] = useState(() => matchMedia('(max-width: 925px)').matches);
+  const history = useRef<ReturnType<typeof bookmark> | undefined>(undefined);
+  const savedAt = useRef(0);
+  function save() {
+    const el = audio.current;
+    if (el && history.current) {
+      history.current.save(el.currentTime, el.duration);
+      savedAt.current = el.currentTime;
+    }
+  }
+  useEffect(() => {
+    const media = matchMedia('(max-width: 925px)');
+    const update = () => setCompact(media.matches);
+    media.addEventListener('change', update);
+    window.addEventListener('pagehide', save);
+    return () => {
+      media.removeEventListener('change', update);
+      window.removeEventListener('pagehide', save);
+    };
+  }, []);
   function reset() {
+    save();
+    history.current = undefined;
+    savedAt.current = 0;
     serial.current++;
     const el = audio.current;
     if (el) {
@@ -155,7 +180,10 @@ export function Player({ children, session }: { children: ReactNode; session: Lo
     reset();
     const token = serial.current;
     now(m);
-    list(q.length ? q : [m]);
+    const active = q.findIndex(t => key(t) === key(m));
+    const tracks = active === -1 ? [m] : q;
+    list(tracks);
+    if (tracks !== queue) setOrder(shuffle ? shuffledOrder(tracks.length, Math.max(active, 0)) : []);
     describe(info(m));
     tick(0);
     length(0);
@@ -168,6 +196,11 @@ export function Player({ children, session }: { children: ReactNode; session: Lo
         url = URL.createObjectURL(file);
       sources.current.push(url);
       el.src = url;
+      if (isMusic(m.content.attachment!) && session.vault) {
+        history.current = bookmark(session.vault.accountId, key(m));
+        const position = history.current.read();
+        if (position > 0) el.currentTime = position;
+      }
       el.playbackRate = speed;
       if (isMusic(m.content.attachment!))
         void import('music-metadata')
@@ -207,18 +240,21 @@ export function Player({ children, session }: { children: ReactNode; session: Lo
     }
   }
   const index = queue.findIndex((m) => key(m) === key(track));
+  // Adapted from telegram-tt 205684bc, AudioPlayer's shuffle and repeat actions.
+  const sequence = shuffle ? order : queue.map((_, i) => i);
+  function handleShuffleClick() {
+    setOrder(shuffle ? [] : shuffledOrder(queue.length, index));
+    mix(!shuffle);
+  }
+  function handleRepeatListClick() { cycle(repeat === 'all' ? 'none' : 'all'); }
+  function handleRepeatSongClick() { cycle(repeat === 'one' ? 'none' : 'one'); }
   function move(d: number, ended = false) {
-    if (!queue.length) return;
-    if (ended && repeat === 2) {
+    const next = nextIndex(sequence, index, d, ended, repeat);
+    if (next === undefined) return;
+    if (next === index) {
       seek(0);
-      toggle();
-      return;
-    }
-    let i = index + d;
-    if (shuffle && d > 0 && queue.length > 1)
-      i = (index + 1 + Math.floor(Math.random() * (queue.length - 1))) % queue.length;
-    if (ended && i === queue.length && !repeat) return;
-    void start(queue[(i + queue.length) % queue.length], queue);
+      resume();
+    } else void start(queue[next], queue);
   }
   function resume() {
     const el = audio.current;
@@ -241,7 +277,7 @@ export function Player({ children, session }: { children: ReactNode; session: Lo
       seekforward: ({ seekOffset }) => seek((audio.current?.currentTime ?? 0) + (seekOffset ?? 10)),
       seekto: ({ seekTime }) => { if (seekTime !== undefined) seek(seekTime); },
     });
-  }, [track, loading, duration, queue, shuffle, repeat, speed]);
+  }, [track, loading, duration, queue, shuffle, order, repeat, speed]);
   useEffect(() => {
     if (!track || !navigator.mediaSession) return;
     // Keep private voice-message sender addresses off the lock screen.
@@ -261,19 +297,23 @@ export function Player({ children, session }: { children: ReactNode; session: Lo
     if (track) return clearMediaSession;
   }, [track]);
 
-  const host = document.getElementById('MiddleColumn');
+  const host = document.getElementById(compact && !session.activeConversationId ? 'LoomPlayerHost' : 'MiddleColumn');
   return (
     <State.Provider value={{ track, playing, loading, tags, time, duration, start, toggle, seek }}>
       {children}
       <audio
         ref={audio}
         onPlay={() => play(true)}
-        onPause={() => play(false)}
-        onTimeUpdate={(e) => tick(e.currentTarget.currentTime)}
+        onPause={() => { play(false); save(); }}
+        onSeeked={save}
+        onTimeUpdate={(e) => {
+          tick(e.currentTarget.currentTime);
+          if (Math.abs(e.currentTarget.currentTime - savedAt.current) >= 5) save();
+        }}
         onDurationChange={(e) =>
           length(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)
         }
-        onEnded={() => move(1, true)}
+        onEnded={() => { save(); move(1, true); }}
       />
       {track &&
         host &&
@@ -284,11 +324,14 @@ export function Player({ children, session }: { children: ReactNode; session: Lo
             queue={
               <div className="playlist menu-popover">
                 <div className="studio-tools">
-                  <button aria-pressed={shuffle} title="Shuffle" onClick={() => mix(!shuffle)}>
+                  <button aria-pressed={shuffle} title="Shuffle" onClick={handleShuffleClick}>
                     <Icon name="shuffle" />
                   </button>
-                  <button aria-pressed={repeat !== 0} title="Repeat" onClick={() => cycle((repeat + 1) % 3)}>
-                    <Icon name={repeat === 2 ? 'repeat-one' : 'repeat'} />
+                  <button aria-pressed={repeat === 'all'} title="Repeat playlist" onClick={handleRepeatListClick}>
+                    <Icon name="repeat" />
+                  </button>
+                  <button aria-pressed={repeat === 'one'} title="Repeat song" onClick={handleRepeatSongClick}>
+                    <Icon name="repeat-one" />
                   </button>
                   <button
                     title="Playback speed"
@@ -312,15 +355,16 @@ export function Player({ children, session }: { children: ReactNode; session: Lo
                     }}
                   />
                 </div>
-                {queue.map((m, i) => (
+                {tags.cover && <img className="playlist-cover" src={tags.cover} alt="" />}
+                {sequence.map(i => (
                   <button
                     className="menu-item"
-                    key={key(m)}
+                    key={key(queue[i])}
                     aria-current={i === index}
-                    onClick={() => (i === index ? toggle() : void start(m, queue))}
+                    onClick={() => (i === index ? toggle() : void start(queue[i], queue))}
                   >
                     <Icon name={i === index && playing ? 'pause' : 'play'} />
-                    <span className="menu-item-label">{info(m).title}</span>
+                    <span className="menu-item-label" dir="auto">{i === index ? tags.title : info(queue[i]).title}</span>
                   </button>
                 ))}
               </div>

@@ -32,14 +32,23 @@ export function readMessage(text: string) {
   status('Preparing speech…');
   try {
     if (typeof voice !== 'string') {
-      const line = new SpeechSynthesisUtterance(text);
-      line.voice = voice;
-      line.lang = voice.lang;
-      line.onstart = () => { if (generation === token) status('Reading aloud'); };
-      line.onend = () => { if (generation === token) stopReading(); };
-      line.onerror = failed;
+      const persian = /^fa(?:-|_|$)/i.test(voice.lang);
+      const chunks = speechChunks(text, persian ? 'fa' : 'en-us');
+      const next = () => {
+        if (generation !== token) return;
+        const chunk = chunks.shift();
+        if (!chunk) return stopReading();
+        const line = new SpeechSynthesisUtterance(chunk.text);
+        line.voice = voice;
+        line.lang = voice.lang;
+        if (persian) line.rate = 0.94;
+        line.onstart = () => { if (generation === token) status('Reading aloud'); };
+        line.onend = next;
+        line.onerror = failed;
+        try { speechSynthesis.speak(line); } catch { failed(); }
+      };
       release = () => speechSynthesis.cancel();
-      speechSynthesis.speak(line);
+      next();
       return;
     }
     const chunks = speechChunks(text, voice);

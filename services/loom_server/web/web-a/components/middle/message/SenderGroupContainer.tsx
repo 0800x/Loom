@@ -1,3 +1,4 @@
+import { renderAlbums } from './Album';
 // Web A sender group and sticky avatar, with Loom addresses and decrypted attachments.
 import styles from './SenderGroupContainer.module.scss';
 import { Avatar } from '../../../../src/components/ui/Avatar';
@@ -31,7 +32,7 @@ export function SenderGroupContainer({
             </div>
           </div>
         )}
-        {messages.map((m, i) => (
+        {renderAlbums(messages, (m, i) => (
           <div
             key={m.id}
             data-client-id={m.clientId}

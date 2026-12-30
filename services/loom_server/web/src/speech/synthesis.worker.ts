@@ -33,7 +33,7 @@ let engine: ReturnType<typeof load> | undefined;
 self.onmessage = async ({data}) => {
   try {
     const {run, bytes} = await (engine ??= load());
-    const module = await run({wasmBinary: bytes, arguments: ['-v', data.language, '-w', 'out.wav', '--', data.text]});
+    const module = await run({wasmBinary: bytes, arguments: ['-v', data.language, ...(data.language === 'fa' ? ['-s', '155'] : []), '-w', 'out.wav', '--', data.text]});
     const wav = module.FS.readFile('out.wav') as Uint8Array;
     if (wav.length <= 44) throw Error();
     self.postMessage(wav.buffer, {transfer: [wav.buffer as ArrayBuffer]});

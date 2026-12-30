@@ -31,6 +31,11 @@ type Snapshot = {
   participants: Participant[];
 };
 export function GroupRoom({ session, id }: { session: LoomSession; id: string }) {
+  const [sharing, share] = useState(false), [blocked, block] = useState(false);
+  async function resume(r: Room) {
+    await Promise.allSettled([r.startAudio(), r.startVideo()]);
+    if (active.current?.room === r) block(!r.canPlaybackAudio || !r.canPlaybackVideo);
+  }
   const [status, set] = useState(''),
     [mic, M] = useState(false),
     [video, V] = useState(false);
@@ -99,6 +104,8 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
     if (a.room) void a.room.disconnect().finally(() => a.worker?.terminate());
     else a.worker?.terminate();
     media.current?.replaceChildren();
+    block(false);
+    share(false);
     set('');
     preview(undefined);
     speakers([]);
@@ -171,6 +178,9 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
           M(false);
           void a.room.localParticipant.setMicrophoneEnabled(false);
         }
+        if (!self.camera && a.room?.localParticipant.isScreenShareEnabled) {
+          void a.room.localParticipant.setScreenShareEnabled(false).catch(() => { if (active.current === a) leave(); });
+        }
         if (!self.camera && a.room?.localParticipant.isCameraEnabled) {
           V(false);
           void a.room.localParticipant.setCameraEnabled(false);
@@ -213,8 +223,30 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
       const room = (a.room = new lk.Room({
         encryption: { keyProvider: provider, worker: a.worker },
         adaptiveStream: true,
+        publishDefaults: {videoCodec:'vp8'},
       }));
+      function refreshSubscriptions() {
+        if (active.current !== a || !room.localParticipant.permissions?.canSubscribe) return;
+        for (const peer of room.remoteParticipants.values()) {
+          for (const pub of peer.trackPublications.values()) {
+            if (pub.isEncrypted && !pub.isSubscribed) pub.setSubscribed(true);
+          }
+        }
+      }
+      function playback() {
+        if (active.current === a) block(!room.canPlaybackAudio || !room.canPlaybackVideo);
+      }
+      function sharingChanged() {
+        if (active.current === a) share(room.localParticipant.isScreenShareEnabled);
+      }
       room
+        .on(lk.RoomEvent.AudioPlaybackStatusChanged, playback)
+        .on(lk.RoomEvent.VideoPlaybackStatusChanged, playback)
+        .on(lk.RoomEvent.LocalTrackPublished, sharingChanged)
+        .on(lk.RoomEvent.LocalTrackUnpublished, sharingChanged)
+        .on(lk.RoomEvent.ParticipantPermissionsChanged, refreshSubscriptions)
+        .on(lk.RoomEvent.TrackPublished, refreshSubscriptions)
+        .on(lk.RoomEvent.Reconnected, refreshSubscriptions)
         .on(lk.RoomEvent.ActiveSpeakersChanged, (people) => {
           if (active.current === a) speakers(people.map((p) => p.identity));
         })
@@ -225,7 +257,10 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
             session.setError('Unencrypted track rejected');
             return;
           }
-          media.current?.append(track.attach());
+          const element = track.attach();
+          if (element instanceof HTMLVideoElement) element.playsInline = true;
+          media.current?.append(element);
+          void resume(room);
         })
         .on(lk.RoomEvent.TrackUnsubscribed, (t) => t.detach().forEach((el) => el.remove()))
         .on(lk.RoomEvent.Disconnected, () => {
@@ -234,12 +269,15 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
       await room.setE2EEEnabled(true);
       if (active.current !== a) return;
       await room.connect(url.toString(), joined.token, {
+        autoSubscribe: false,
         rtcConfig: joined.relay?.length ? { iceServers: joined.relay } : undefined,
       });
       if (active.current !== a) {
         await room.disconnect();
         return;
       }
+      refreshSubscriptions();
+      void resume(room);
       set('Connected');
     } catch (e) {
       if (active.current === a) {
@@ -354,6 +392,10 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
           </div>
         ) : (
           <>
+            {blocked && <button onClick={() => room && void resume(room)}>Tap to play call audio and video</button>}
+            {ready && call?.kind === 'video' && me?.camera && typeof navigator.mediaDevices?.getDisplayMedia === 'function' &&
+              <button onClick={() => void room?.localParticipant.setScreenShareEnabled(!sharing, {audio:false}, {videoCodec:'vp8', simulcast:false})
+                .catch(() => session.setError('Screen sharing unavailable'))}>{sharing ? 'Stop sharing' : 'Share screen'}</button>}
             <div className="room-video" ref={media} />
             <div className={panel.participants}>
               {call?.participants.map((p) => {
@@ -437,7 +479,7 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
                 aria-label="Listen"
                 className={panel.actionButton}
                 disabled={!ready}
-                onClick={() => void room?.startAudio()}
+                onClick={() => room && void resume(room)}
               >
                 <Icon name="speaker" />
               </button>

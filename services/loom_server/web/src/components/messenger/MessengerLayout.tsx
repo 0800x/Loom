@@ -1,6 +1,7 @@
+import { ChatFolders } from '../../../web-a/components/left/main/ChatFolders';
 import { ReadingControl } from '../../speech/Reader';
 import { SearchInput } from '../../../web-a/components/ui/SearchInput';
-import { useUnreadAlerts } from "../../lib/browserFeatures";
+import { useChatLinks, useUnreadAlerts } from "../../lib/browserFeatures";
 import useHistoryBack from "../../../web-a/hooks/useHistoryBack";
 import { registerSlot } from '../../lib/loom/accounts';
 import { Accounts } from './Accounts';
@@ -43,6 +44,7 @@ export function MessengerLayout({ session }: { session: LoomSession }) {
   const [rightOpen, setRightOpen] = useState(false);
   const draftsRef = useRef(new Map<string, string>());
 
+  useChatLinks(session);
   useUnreadAlerts(session.conversations.reduce((n, c) => n + (c.isMuted ? 0 : c.unreadCount), 0));
   const activeId = session.activeConversationId;
   useHistoryBack({ isActive: !!activeId, onBack: () => void session.selectConversation(null) });
@@ -243,54 +245,55 @@ export function MessengerLayout({ session }: { session: LoomSession }) {
               <Icon name="lock" />
             </button>
           </div>
-          <WebA
-            kind="folders"
+          <div id="LoomPlayerHost" />
+          <ChatFolders
             labels={['All', 'Personal', 'Groups', 'Unread']}
             counts={Object.values(buckets).map((rows) => rows.filter((row) => row.unreadCount > 0).length)}
-            index={Object.keys(buckets).indexOf(filter)}
+            activeChatFolder={Object.keys(buckets).indexOf(filter)}
             select={(i) => setFilter((Object.keys(buckets) as (keyof typeof buckets)[])[i])}
-          />
-          {(session.syncStatus === 'reconnecting' ||
-            session.syncStatus === 'offline' ||
-            session.syncStatus === 'syncing') && (
-            <div className="connection-banner">
-              <span className="spinner spinner-dark" style={{ width: '0.95rem', height: '0.95rem' }} />
-              <span>
-                {session.syncStatus === 'offline'
-                  ? 'Offline — messages stay queued'
-                  : session.syncStatus === 'reconnecting'
-                    ? 'Reconnecting realtime…'
-                    : 'Syncing encrypted history…'}
-              </span>
-            </div>
-          )}
-
-          {items.length === 0 ? (
-            <div className="chat-list" role="list" aria-label="Conversations">
-              <div
-                style={{
-                  textAlign: 'center',
-                  padding: '3rem 1.5rem',
-                  color: 'var(--color-text-secondary)',
-                  fontSize: '0.875rem',
-                }}
-              >
-                <p>{search || filter === 'unread' ? 'No chats match this view.' : 'No conversations yet.'}</p>
-                {!search && filter === 'all' && (
-                  <button type="button" className="btn btn-primary" onClick={() => setModal('newChat')}>
-                    Start a conversation
-                  </button>
-                )}
+          >
+            {(session.syncStatus === 'reconnecting' ||
+              session.syncStatus === 'offline' ||
+              session.syncStatus === 'syncing') && (
+              <div className="connection-banner">
+                <span className="spinner spinner-dark" style={{ width: '0.95rem', height: '0.95rem' }} />
+                <span>
+                  {session.syncStatus === 'offline'
+                    ? 'Offline — messages stay queued'
+                    : session.syncStatus === 'reconnecting'
+                      ? 'Reconnecting realtime…'
+                      : 'Syncing encrypted history…'}
+                </span>
               </div>
-            </div>
-          ) : (
-            <WebA
-              kind="chats"
-              active={activeId}
-              open={openChat}
-              rows={items.map((item) => ({ ...item, photo: session.peerPhoto(item.peerAddress) }))}
-            />
-          )}
+            )}
+
+            {items.length === 0 ? (
+              <div className="chat-list" role="list" aria-label="Conversations">
+                <div
+                  style={{
+                    textAlign: 'center',
+                    padding: '3rem 1.5rem',
+                    color: 'var(--color-text-secondary)',
+                    fontSize: '0.875rem',
+                  }}
+                >
+                  <p>{search || filter === 'unread' ? 'No chats match this view.' : 'No conversations yet.'}</p>
+                  {!search && filter === 'all' && (
+                    <button type="button" className="btn btn-primary" onClick={() => setModal('newChat')}>
+                      Start a conversation
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <WebA
+                kind="chats"
+                active={activeId}
+                open={openChat}
+                rows={items.map((item) => ({ ...item, photo: session.peerPhoto(item.peerAddress) }))}
+              />
+            )}
+          </ChatFolders>
 
           <button
             type="button"

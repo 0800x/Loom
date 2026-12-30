@@ -11,8 +11,9 @@ const RADIUS = CENTER - STROKE_WIDTH - PROGRESS_MARGIN;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 export const RoundVideoRecorder = memo(function RoundVideoRecorder({
-  previewStream, getProgress, isPaused,
-}: { previewStream: MediaStream; getProgress: () => number; isPaused: boolean }) {
+  previewStream, getProgress, isPaused, switchCamera,
+}: { previewStream: MediaStream; getProgress: () => number; isPaused: boolean; switchCamera?: () => Promise<void> }) {
+  const [switching, setSwitching] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const circleRef = useRef<SVGCircleElement>(null);
   const [ready, setReady] = useState(false);
@@ -63,5 +64,19 @@ export const RoundVideoRecorder = memo(function RoundVideoRecorder({
             strokeDashoffset={CIRCUMFERENCE}
           />
         </svg>
+      {switchCamera && (
+        <button className={styles.switchCamera} type="button" aria-label="Switch camera"
+          disabled={switching} aria-busy={switching}
+          onClick={async () => {
+            setSwitching(true);
+            try { await switchCamera(); } finally { setSwitching(false); }
+          }}>
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 10a9 9 0 0 1 16-3l1 2m0-5v5h-5M21 14a9 9 0 0 1-16 3l-1-2m0 5v-5h5"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+        </button>
+      )}
     </div>, document.body);
 });

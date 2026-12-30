@@ -1,3 +1,10 @@
+import CurvesEditor from '../../../web-a/components/ui/mediaEditor/panels/CurvesEditor';
+import { CURVE_CHANNELS, isCurvesDefault } from '../../../web-a/components/ui/mediaEditor/render/adjustments/curves';
+import './MediaStudio.scss';
+import type { EditorLayer, TintState, CurveChannel, CurvesState } from '../../../web-a/types/mediaEditor';
+import { closeLayerFrames, drawLayers, type LayerFrames } from '../../../web-a/components/ui/mediaEditor/render/layers';
+import { createAxisSnap, getLayerHalfExtents, getSnapInset } from '../../../web-a/components/ui/mediaEditor/canvas/snapLayer';
+import { useLayoutEffect } from 'react';
 import { PreviewPlayback } from './PreviewPlayback';
 import { AttachmentStrip } from '../../../web-a/components/middle/composer/AttachmentModalItem';
 import { VideoTrim, exportClip } from './VideoTrim';
@@ -32,6 +39,10 @@ const initial = {
   y: 50,
   adjustments: {} as Adjustments,
   marks: [] as Mark[],
+  layers: [] as EditorLayer[],
+  tint: {} as TintState,
+  curves: {} as CurvesState,
+  frames: {} as LayerFrames,
 };
 type Edit = typeof initial;
 
@@ -56,8 +67,8 @@ function paint(canvas: HTMLCanvasElement, img: HTMLImageElement, e: Edit, progra
   c.scale(e.flip ? -z : z, z);
   c.rotate((Math.PI * e.turn) / 2);
   let frame: CanvasImageSource = img;
-  if (program && Object.values(e.adjustments).some(Boolean)) {
-    frame = program.render(img, { width: img.width, height: img.height }, { adjustments: e.adjustments });
+  if (program && (Object.values(e.adjustments).some(Boolean) || Object.values(e.tint).some(Boolean) || !isCurvesDefault(e.curves))) {
+    frame = program.render(img, { width: img.width, height: img.height }, { adjustments: e.adjustments, tint: e.tint, curves: e.curves });
   } else if (!program) {
     const { exposure = 0, contrast = 0, saturation = 0 } = e.adjustments;
     c.filter =
@@ -71,7 +82,7 @@ function paint(canvas: HTMLCanvasElement, img: HTMLImageElement, e: Edit, progra
   }
   c.drawImage(frame, -img.width / 2, -img.height / 2);
   c.restore();
-  if (!e.marks.length) return;
+  if (!e.marks.length) return drawLayers(c, e.layers, canvas, { frames: e.frames });
   let ink = inkLayers.get(canvas);
   if (!ink) {
     ink = document.createElement('canvas');
@@ -95,35 +106,64 @@ function paint(canvas: HTMLCanvasElement, img: HTMLImageElement, e: Edit, progra
       }),
     new DOMMatrix(),
   );
-  for (const m of e.marks) {
-    if (!m.text) continue;
-    c.fillStyle = m.color;
-    c.font =
-      'bold ' +
-      Math.round(Math.max(1, (m.size * canvas.width) / 640) * 5 + canvas.width * 0.025) +
-      'px sans-serif';
-    c.fillText(m.text, m.points[0][0] * canvas.width, m.points[0][1] * canvas.height);
+  drawLayers(c, e.layers, canvas, { frames: e.frames });
+}
+
+type Draft = { edit: Edit; caption: string; trim?: MediaTrim };
+type Album = { albumId: string; albumIndex: number; albumCount: number };
+type StudioProps = {
+  file: File;
+  close: () => void;
+  send: (file: File, caption: string, progress: (value: number) => void, signal: AbortSignal, album?: Album) => Promise<void>;
+  files?: File[]; update?: (files: File[]) => void;
+};
+
+async function exportImage(file: File, edit: Edit) {
+  const img = new Image();
+  const url = URL.createObjectURL(file);
+  let renderer: AdjustmentsProgram | undefined;
+  try {
+    img.src = url;
+    await img.decode();
+    if (Math.max(img.width, img.height) <= 4096 && getCanRenderAdjustments()) {
+      renderer = createAdjustmentsProgram();
+      if (!renderer) throw Error('Image filters unavailable. Retry or reset edits.');
+    }
+    const canvas = document.createElement('canvas');
+    paint(canvas, img, edit, renderer);
+    const result = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
+    if (!result) throw Error('Could not render edits');
+    return new File([result], file.name.replace(/\.[^.]*$/, '') + '-edited.png', { type: 'image/png' });
+  } finally {
+    URL.revokeObjectURL(url);
+    renderer?.dispose();
   }
 }
 
-export function MediaStudio({
-  file,
-  close,
-  send,
-  files, update: updateFiles,
-}: {
-  file: File;
-  close: () => void;
-  send: (file: File, caption: string, progress: (value: number) => void) => Promise<void>;
-  files?: File[]; update?: (files: File[]) => void;
+export function MediaStudio(props: StudioProps) {
+  const [selected, select] = useState(props.file);
+  const [error, fail] = useState('');
+  const [drafts] = useState(() => new Map<File, Draft>());
+  const [frames] = useState<LayerFrames>(() => ({}));
+  useEffect(() => () => closeLayerFrames(frames), [frames]);
+  const file = props.files?.includes(selected) ? selected : props.file;
+  const [ids] = useState(() => new Map((props.files ?? [props.file]).map((f,i) => [f,i])));
+  return <StudioItem key={ids.get(file)} {...props} file={file} {...{select, drafts, frames, error, fail}} />;
+}
+
+function StudioItem({
+  file, close, send, files, update: updateFiles, drafts, frames, select, error, fail,
+}: StudioProps & {
+  drafts: Map<File, Draft>; frames: LayerFrames; select(file: File): void; error: string; fail(value: string): void;
 }) {
+  const draft = drafts.get(file);
   const count = files?.length ?? 1;
   const [url, setUrl] = useState(''),
     [img, load] = useState<HTMLImageElement>(),
-    [caption, write] = useState('');
+    [caption, write] = useState(draft?.caption ?? '');
   const player = useRef<HTMLVideoElement>(null);
   const [duration, setDuration] = useState(0);
-  const [trim, setTrim] = useState<MediaTrim>();
+  const [trim, setTrim] = useState<MediaTrim | undefined>(draft?.trim);
   const exporting = useRef<AbortController | null>(null);
   useEffect(() => () => exporting.current?.abort(), []);
   const [tool, selectTool] = useState<DrawTool>('pen');
@@ -131,8 +171,7 @@ export function MediaStudio({
     [color, tint] = useState('#ffbe36'),
     [size, resize] = useState(6),
     [label, type] = useState('');
-  const [progress, report] = useState<number | null>(null),
-    [error, fail] = useState('');
+  const [progress, report] = useState<number | null>(null);
   useHistoryBack({ isActive: true, onBack: () => { if (progress === null) close(); } });
   useHistoryBack({ isActive: !!tab, onBack: () => open('') });
   const [program, setProgram] = useState<AdjustmentsProgram>();
@@ -142,7 +181,8 @@ export function MediaStudio({
     setProgram(renderer);
     return () => renderer?.dispose();
   }, [img]);
-  const { doc: edit, canUndo, canRedo, commit, undo, redo, reset, getDoc, preview } = useEditHistory(initial);
+  const { doc: edit, canUndo, canRedo, commit, undo, redo, reset, getDoc, preview } = useEditHistory(draft?.edit ?? initial);
+  useLayoutEffect(() => { drafts.set(file, {edit, caption, trim}); }, [file, edit, caption, trim, drafts]);
   const sliding = useRef(false);
   const stroke = useRef<Mark | null>(null),
     canvas = useRef<HTMLCanvasElement>(null);
@@ -178,31 +218,91 @@ export function MediaStudio({
     const r = e.currentTarget.getBoundingClientRect();
     return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
   }
+  const [channel, changeChannel] = useState<CurveChannel>('all');
+  const [selectedId, chooseLayer] = useState('');
+  const active = edit.layers.find(l => l.id === selectedId) ?? edit.layers.at(-1);
+  function addLayer(content: Pick<EditorLayer, 'type' | 'sticker' | 'text'>, position: Point = [.5,.5]) {
+    const layer: EditorLayer = {id: crypto.randomUUID(), x: position[0], y: position[1], scale: 1, rotation: 0, ...content};
+    update({layers: [...getDoc().layers, layer], frames});
+    chooseLayer(layer.id);
+    open('Layers');
+  }
+  async function importSticker(source: File) {
+    try {
+      if (!/^image\/(png|jpeg|webp)$/.test(source.type) || source.size > 8 * 1024 * 1024) throw Error('Use PNG, JPEG or WebP under 8 MiB');
+      const bitmap = await createImageBitmap(source);
+      if (!canvas.current || exporting.current) { bitmap.close(); return; }
+      const id = crypto.randomUUID();
+      frames[id] = {frames: [bitmap], frameRate: 1};
+      addLayer({ type: 'sticker', sticker: {id} });
+    } catch (e) { fail(String(e)); }
+  }
+  function changeLayer(change: Partial<EditorLayer>) {
+    update({layers: getDoc().layers.map(l => l.id === active?.id ? {...l, ...change} : l)});
+  }
+  const pointers = useRef(new Map<number, Point>());
+  const transform = useRef<((points: Point[]) => void) | null>(null);
+  function beginTransform(target: HTMLCanvasElement) {
+    const {width, height} = target.getBoundingClientRect();
+    const [a,b = a] = [...pointers.current.values()];
+    const distance = Math.hypot((b[0]-a[0])*width, (b[1]-a[1])*height);
+    const angle = Math.atan2((b[1]-a[1])*height, (b[0]-a[0])*width);
+    const base = getDoc();
+    const layer = base.layers.find(l => l.id === active?.id);
+    const extent = layer && getLayerHalfExtents(layer, target, width / target.width);
+    const inset = getSnapInset({width, height});
+    const snapX = createAxisSnap((layer?.x ?? .5)*width, extent?.width ?? 0, width, inset);
+    const snapY = createAxisSnap((layer?.y ?? .5)*height, extent?.height ?? 0, height, inset);
+    const bound = (x: number) => Math.min(1, Math.max(0, x));
+    transform.current = ([p,q = p]) => {
+      const dx = (p[0]+q[0]-a[0]-b[0]) / 2;
+      const dy = (p[1]+q[1]-a[1]-b[1]) / 2;
+      const vx = (q[0]-p[0])*width, vy = (q[1]-p[1])*height;
+      const factor = distance > 1 ? Math.hypot(vx,vy) / distance : 1;
+      if (tab === 'Crop' && img) {
+        const zoom = Math.min(300, Math.max(100, Math.round(base.zoom * factor)));
+        const aspect = base.turn % 2 ? img.height / img.width : img.width / img.height;
+        const overflowX = Math.max(1, aspect / (base.ratio || aspect)) * zoom/100 - 1;
+        const overflowY = Math.max(1, (base.ratio || aspect) / aspect) * zoom/100 - 1;
+        update({zoom, x: overflowX ? 100*bound(base.x/100 - dx/overflowX) : 50,
+          y: overflowY ? 100*bound(base.y/100 - dy/overflowY) : 50});
+      } else if (layer) {
+        changeLayer({ x: bound(snapX((layer.x+dx)*width).value / width),
+          y: bound(snapY((layer.y+dy)*height).value / height),
+          rotation: layer.rotation + (distance > 1 ? (Math.atan2(vy,vx) - angle)*180/Math.PI : 0),
+          scale: Math.max(.15, Math.min(5, layer.scale * factor)) });
+      }
+    };
+  }
   async function submit() {
     if (progress !== null) return;
     player.current?.pause();
     report(0);
     fail('');
+    const controller = exporting.current = new AbortController();
+    const { signal } = controller;
+    const batch = files ?? [file];
+    const albumId = crypto.randomUUID();
+    let sent = 0;
     try {
-      let output = file;
-      if (video && trim) {
-        const controller = exporting.current = new AbortController();
-        player.current?.pause();
-        try { output = await exportClip(file, trim, controller.signal, n => report(n * .5)); }
-        finally { exporting.current = null; }
+      for (const source of batch) {
+        signal.throwIfAborted();
+        const item = drafts.get(source);
+        const scale = item?.trim ? .5 : 0;
+        let output = source;
+        if (item?.trim) output = await exportClip(source, item.trim, signal, n => report((sent + n * scale) / count));
+        else if (item && item.edit !== initial) output = await exportImage(source, item.edit);
+        signal.throwIfAborted();
+        await send(output, item?.caption ?? '', n => report((sent + scale + n * (1 - scale)) / count),
+          signal, count > 1 ? { albumId, albumIndex: sent, albumCount: count } : undefined);
+        sent++;
       }
-      if (img && edit !== initial) {
-        const result = await new Promise<Blob | null>((resolve) =>
-          canvas.current!.toBlob(resolve, 'image/png'),
-        );
-        if (!result) throw Error('Could not render edits');
-        output = new File([result], file.name.replace(/\.[^.]*$/, '') + '-edited.png', { type: 'image/png' });
-      }
-      await send(output, caption, trim ? (n) => report(.5 + n * .5) : report);
+      close();
     } catch (e) {
-      fail(String(e));
+      if (sent) updateFiles?.(batch.slice(sent));
+      fail((sent ? 'Sent ' + sent + ' of ' + count + '. ' : '') + (signal.aborted ? 'Upload cancelled.' : String(e)));
       report(null);
-    }
+    } finally { exporting.current = null; }
   }
   if (recordingDuration(file) !== undefined || isVideoNote(file)) {
     return <RecordingReview {...{ file, url, close, submit, progress, error, caption, write, trim }} change={setTrim} bind={el => {player.current = el;}} abort={() => exporting.current?.abort()} />;
@@ -281,24 +381,40 @@ export function MediaStudio({
           {image ? (
             <canvas
               ref={canvas}
-              style={{ touchAction: tab === 'Draw' || tab === 'Text' ? 'none' : 'auto' }}
+              style={{ touchAction: tab ? 'none' : 'auto' }}
               onPointerDown={(e) => {
-                if (progress !== null || !img || !['Text', 'Draw'].includes(tab) || !e.isPrimary) return;
-                if (tab === 'Text' && !label) return;
-                const m = { tool, color, size, text: tab === 'Text' ? label : '', points: [point(e)] };
-                if (!m.text) {
+                if (progress !== null || !img) return;
+                const pt = point(e);
+                if (tab === 'Crop' || (tab === 'Layers' && active)) {
+                  if (pointers.current.size >= 2) return;
+                  pointers.current.set(e.pointerId, pt);
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  sliding.current = true;
+                  beginTransform(e.currentTarget);
+                } else if (tab === 'Text' && label && e.isPrimary) {
+                  addLayer({type:'text', text: {value: label, color, size: .025 + size/128, align:'center', font:'roboto', style:'plain'}}, pt);
+                } else if (tab === 'Draw' && e.isPrimary) {
+                  const m = {tool, color, size, text:'', points:[pt]};
                   stroke.current = m;
                   e.currentTarget.setPointerCapture(e.pointerId);
+                  update({ marks: [...edit.marks, m] });
                 }
-                update({ marks: [...edit.marks, m] });
               }}
               onPointerMove={(e) => {
-                if (stroke.current && img && e.currentTarget.hasPointerCapture(e.pointerId)) {
+                if (pointers.current.has(e.pointerId)) {
+                  pointers.current.set(e.pointerId, point(e));
+                  transform.current?.([...pointers.current.values()]);
+                } else if (stroke.current && img && e.currentTarget.hasPointerCapture(e.pointerId)) {
                   stroke.current.points.push(point(e));
-                  paint(e.currentTarget, img, edit, program);
+                  paint(e.currentTarget, img, getDoc(), program);
                 }
               }}
-              onLostPointerCapture={() => (stroke.current = null)}
+              onLostPointerCapture={e => {
+                stroke.current = null;
+                if (!pointers.current.delete(e.pointerId)) return;
+                if (pointers.current.size) beginTransform(e.currentTarget);
+                else { transform.current = null; finishSlide(); }
+              }}
             />
           ) : video || mime.startsWith('audio/') ? (
             <PreviewPlayback {...{url, video, player, setDuration}} />
@@ -309,7 +425,7 @@ export function MediaStudio({
           )}
         </div>
         {progress !== null && exporting.current && <button type="button" className="btn btn-text"
-          onClick={() => exporting.current?.abort()}>Cancel export</button>}
+          onClick={() => exporting.current?.abort()}>Cancel upload</button>}
         <fieldset
           disabled={progress !== null}
           onPointerDownCapture={(e) => {
@@ -320,19 +436,59 @@ export function MediaStudio({
           onLostPointerCapture={finishSlide}
           onBlurCapture={finishSlide}
         >
-          {files && updateFiles && files.length > 1 && <AttachmentStrip files={files} update={updateFiles} />}
+          {files && updateFiles && files.length > 1 && <AttachmentStrip files={files} update={updateFiles} active={file} select={select} />}
           {video && player.current && Number.isFinite(duration) && duration > 1 &&
             <VideoTrim player={player.current} duration={duration} trim={trim} change={setTrim} />}
           {image && (
             <>
               <div className="studio-tools">
-                {['Crop', 'Adjust', 'Draw', 'Text'].map((t, i) => (
+                {['Crop', 'Adjust', 'Draw', 'Text', 'Layers'].map((t, i) => (
                   <button key={t} aria-pressed={tab === t} onClick={() => open(t === tab ? '' : t)}>
-                    <Icon name={['crop', 'colorize', 'brush', 'text'][i]} />
+                    <Icon name={['crop', 'colorize', 'brush', 'text', 'stickers'][i]} />
                     {t}
                   </button>
                 ))}
               </div>
+              {tab === 'Adjust' && program && <div className="studio-tools">
+                {(['shadowsColor','highlightsColor'] as const).map(key =>
+                  <label key={key}>{key === 'shadowsColor' ? 'Shadows tint' : 'Highlights tint'}
+                    <input type="color" value={edit.tint[key] ?? '#ffffff'} onChange={e => update({tint: {...edit.tint, [key]: e.target.value}})} />
+                  </label>)}
+                <button onClick={() => update({tint:{}})}>Clear tint</button>
+                <button onClick={() => open('Curves')}>Curves</button>
+              </div>}
+              {tab === 'Curves' && program && <>
+                <div className="studio-tools">
+                  {CURVE_CHANNELS.map(k => <button key={k} aria-pressed={channel === k}
+                    onClick={() => changeChannel(k)}>{k}</button>)}
+                  <button onClick={() => update({curves:{}})}>Reset curves</button>
+                </div>
+                <CurvesEditor channel={channel} curves={edit.curves}
+                  onPreview={curves => preview({...getDoc(), curves})}
+                  onCommit={curves => commit({...getDoc(), curves})} />
+              </>}
+              {tab === 'Layers' && <>
+                <div className="studio-tools">
+                  {['❤️','🔥','😍','🎉','😎','✨'].map(value => <button key={value} aria-label={'Sticker ' + value}
+                    onClick={() => addLayer({type:'text', text:{value,color,size:.17,align:'center',font:'roboto',style:'plain'}})}>{value}</button>)}
+                  <label>Sticker<input aria-label="Import sticker" type="file" accept="image/png,image/webp,image/jpeg"
+                    onChange={e => {const source=e.target.files?.[0]; if(source) void importSticker(source); e.target.value='';}} /></label>
+                </div>
+                {active && <div className="studio-tools">
+                  <select aria-label="Layer" value={active.id} onChange={e => chooseLayer(e.target.value)}>
+                    {edit.layers.map((l,i) => <option key={l.id} value={l.id}>{i+1} · {l.text?.value.slice(0,12) ?? 'Sticker'}</option>)}
+                  </select>
+                  <button onClick={() => update({layers:[...edit.layers.filter(l => l !== active), active]})}>Bring to front</button>
+                  <button onClick={() => changeLayer({rotation: active.rotation + 15})}>Rotate 15°</button>
+                  <button onClick={() => update({layers:edit.layers.filter(l => l !== active)})}>Remove layer</button>
+                  {active.text && <>
+                    <input aria-label="Layer text" value={active.text.value} onChange={e => changeLayer({text:{...active.text!,value:e.target.value}})} />
+                    <button onClick={() => changeLayer({text:{...active.text!,style: active.text?.style === 'plain' ? 'filled' : 'plain'}})}>Background</button>
+                  </>}
+                  <WebA kind="slider" label="Layer size" min={15} max={500} value={Math.round(active.scale * 100)} onChange={value => changeLayer({scale:value/100})} />
+                  <small>Drag to move · Pinch to resize and rotate</small>
+                </div>}
+              </>}
               {tab === 'Crop' && (
                 <div className="studio-tools">
                   <button aria-label="Rotate" onClick={() => update({ turn: edit.turn + 1 })}>
@@ -398,7 +554,7 @@ export function MediaStudio({
             </>
           )}
           {(compact || count > 1) && <small>
-            {count > 1 ? 'Sent separately · Caption and edits apply to the first item' : file.name + ' · ' + formatBytes(file.size)}
+            {count > 1 ? 'Album · ' + (files!.indexOf(file) + 1) + ' / ' + count + ' · ' + file.name : file.name + ' · ' + formatBytes(file.size)}
           </small>}
           {error && <p role="alert">{error}</p>}
           {progress !== null && <progress value={progress} max="1" />}

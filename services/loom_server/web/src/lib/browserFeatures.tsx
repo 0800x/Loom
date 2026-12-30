@@ -1,3 +1,5 @@
+import type { LoomSession } from './loom/session';
+import { fromBase64Url } from './loom/encoding';
 import { readMessage, stopReading } from '../speech/Reader';
 import { useEffect, useRef, useState } from 'react';
 import { currentSlot } from './loom/accounts';
@@ -33,7 +35,33 @@ export function useUnreadAlerts(unread: number) {
   }, []);
 }
 
-export function BrowserFeatures() {
+export function useChatLinks(session:LoomSession) {
+  useEffect(() => {
+    const open = () => {
+      const params = new URLSearchParams(location.hash.slice(1));
+      const id = params.get('chat');
+      if (!id || (params.has('slot') && params.get('slot') !== String(currentSlot()))) return;
+      if (!session.conversations.some(c => c.id === id)) return;
+      history.replaceState(history.state,'',location.pathname + location.search);
+      void session.selectConversation(id).catch(() => session.setError('Chat unavailable'));
+    };
+    const clicked=(event:MessageEvent) => {
+      if(event.data?.kind!=='open-chat' || !String(event.data.hash).startsWith('#chat=')) return;
+      history.replaceState(history.state,'',event.data.hash);
+      open();
+    };
+    open();
+    window.addEventListener('hashchange', open);
+    navigator.serviceWorker?.addEventListener('message',clicked);
+    return () => {
+      window.removeEventListener('hashchange',open);
+      navigator.serviceWorker?.removeEventListener('message',clicked);
+    };
+  },[session,session.conversations,session.conversations.length]);
+}
+export function BrowserFeatures({session}:{session:LoomSession}) {
+  const [background, setBackground] = useState(localStorage.getItem(key('push')) === '1');
+  const [busy, setBusy] = useState(false);
   const [available, setAvailable] = useState(!!promptEvent);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [voice, select] = useState(localStorage.getItem(key('voice')) ?? '');
@@ -73,6 +101,27 @@ export function BrowserFeatures() {
           report(!alerts && !next ? 'Allow notifications in browser settings.' : '');
         } catch { report('Notifications unavailable in this browser.'); }
       }}>Message alerts while Loom is open · {alerts ? 'On' : 'Off'}</button>}
+    {'PushManager' in window && 'serviceWorker' in navigator && <>
+      <button className="menu-item" disabled={busy} aria-pressed={background} onClick={async () => {
+        setBusy(true);
+        try {
+          const path='/api/v1/web/push';
+          let subscription:PushSubscription|null=null;
+          if (!background) {
+            if (await Notification.requestPermission() !== 'granted') throw Error();
+            const {key:publicKey}=await session.api.request<{key:string}>('GET',path);
+            const reg=await navigator.serviceWorker.ready;
+            subscription=await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:fromBase64Url(publicKey)});
+          }
+          await session.api.request('POST',path,{subscription,slot:currentSlot()});
+          localStorage.setItem(key('push'), background?'0':'1');
+          setBackground(!background);
+          report('');
+        } catch {report('Push registration failed. Check this node and browser permissions.');}
+        finally {setBusy(false);}
+      }}>Background alerts · {background ? 'On' : 'Off'}</button>
+      <p>Uses your browser’s push provider. Generic alerts may include muted chats. No message content is sent.</p>
+    </>}
     <label>Read aloud on this device
       <select value={voice} onChange={event => {
         const value = event.target.value;

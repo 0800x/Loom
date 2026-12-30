@@ -220,7 +220,7 @@ class _LoomActiveCallScreenState extends State<LoomActiveCallScreen> {
                                       child: RTCVideoView(
                                         remote,
                                         objectFit: RTCVideoViewObjectFit
-                                            .RTCVideoViewObjectFitCover,
+                                            .RTCVideoViewObjectFitContain,
                                       ),
                                     )
                                   : _CallBackdrop(
@@ -278,6 +278,7 @@ class _LoomActiveCallScreenState extends State<LoomActiveCallScreen> {
                               ),
                             ),
                           if (video &&
+                              !widget.engine.sharingScreen &&
                               state.cameraEnabled &&
                               local != null &&
                               !terminal &&
@@ -829,7 +830,7 @@ class _LiveControls extends StatelessWidget {
               ? tr(context, 'Camera off', 'قطع تصویر')
               : tr(context, 'Camera on', 'وصل تصویر'),
           selected: !state.cameraEnabled,
-          onTap: () => engine.setCameraEnabled(!state.cameraEnabled),
+          onTap: engine.sharingScreen ? null : () => engine.setCameraEnabled(!state.cameraEnabled),
         ),
       if (video)
         _Action(
@@ -837,7 +838,18 @@ class _LiveControls extends StatelessWidget {
           key: const ValueKey('switch'),
           icon: LoomIcons.cameraswitch_rounded,
           label: tr(context, 'Flip', 'چرخش'),
-          onTap: state.cameraEnabled ? engine.switchCamera : null,
+          onTap: state.cameraEnabled && !engine.sharingScreen ? engine.switchCamera : null,
+        ),
+      if (video && LoomProjection.supported && state.answeredAt != null)
+        _Action(
+          compact: true,
+          key: const ValueKey('screen-share'),
+          icon: engine.sharingScreen ? Icons.stop_screen_share : Icons.screen_share,
+          label: engine.sharingScreen
+              ? tr(context, 'Stop sharing', 'توقف اشتراک')
+              : tr(context, 'Share screen', 'اشتراک صفحه'),
+          selected: engine.sharingScreen,
+          onTap: state.cameraEnabled || engine.sharingScreen ? engine.toggleScreen : null,
         ),
       _Action(
         compact: video,
@@ -874,7 +886,7 @@ class _LiveControls extends StatelessWidget {
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final count = wrapped ? 3 : controls.length;
+              final count = wrapped || constraints.maxWidth < controls.length * 55 ? 3 : controls.length;
               final space = video ? 3.0 : 8.0;
               final width =
                   (constraints.maxWidth - space * (count - 1)) / count;
