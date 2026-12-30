@@ -633,8 +633,6 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
     );
   }
 
-
-
   @override
   void dispose() {
     _gestureEpoch++;
@@ -1263,10 +1261,14 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
                       if (!held || _voice.phase == VoicePhase.locked) return;
                       final preparing =
                           _video && _voice.phase == VoicePhase.starting;
-                      final direct = !_video && _voice.phase == VoicePhase.recording;
+                      final direct =
+                          !_video && _voice.phase == VoicePhase.recording;
                       await _voice.release();
-                      if (direct && mounted && epoch == _gestureEpoch &&
-                          _voice.phase == VoicePhase.draft && !LoomAppLock.instance.locked) {
+                      if (direct &&
+                          mounted &&
+                          epoch == _gestureEpoch &&
+                          _voice.phase == VoicePhase.draft &&
+                          !LoomAppLock.instance.locked) {
                         await _sendVoice();
                         return;
                       }

@@ -34,19 +34,22 @@ void _restoreLiveLanguage(Directory dir) {
   }
 }
 
-Future<String?> _showTinyAsr(BuildContext context, [Uint8List? clip, bool inline = false]) =>
-    showModalBottomSheet<String>(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      builder: (_) => _SpeechPanel(
-        clip,
-        inline,
-        LoomMessagingSessionScope.maybeOf(
-          context,
-        )?.onboarding.nodes.selectedEndpoint,
-      ),
-    );
+Future<String?> _showTinyAsr(
+  BuildContext context, [
+  Uint8List? clip,
+  bool inline = false,
+]) => showModalBottomSheet<String>(
+  context: context,
+  useSafeArea: true,
+  isScrollControlled: true,
+  builder: (_) => _SpeechPanel(
+    clip,
+    inline,
+    LoomMessagingSessionScope.maybeOf(
+      context,
+    )?.onboarding.nodes.selectedEndpoint,
+  ),
+);
 
 class _SpeechButton extends StatelessWidget {
   const _SpeechButton(this.clip);
@@ -55,8 +58,11 @@ class _SpeechButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => IconButton.filledTonal(
     tooltip: tr(context, 'Transcribe', 'تبدیل به متن'),
-    icon: const Text('→A', textDirection: TextDirection.ltr,
-        style: TextStyle(fontWeight: FontWeight.w700)),
+    icon: const Text(
+      '→A',
+      textDirection: TextDirection.ltr,
+      style: TextStyle(fontWeight: FontWeight.w700),
+    ),
     onPressed: () => _showTinyAsr(context, clip),
   );
 }
@@ -295,7 +301,10 @@ class _SpeechPanelState extends State<_SpeechPanel>
       if (!_active) return;
       _text = await _invoke('finish');
     }
-    if (_active && widget.inline && _text.trim().isNotEmpty &&
+    if (mounted &&
+        _active &&
+        widget.inline &&
+        _text.trim().isNotEmpty &&
         ModalRoute.of(context)?.isCurrent == true) {
       Navigator.pop(context, _text.trim());
       return;

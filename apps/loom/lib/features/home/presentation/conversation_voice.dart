@@ -32,8 +32,13 @@ class _VoiceMessageState extends State<_VoiceMessage> {
       return;
     }
     final result = await _showTinyAsr(context, widget.bytes, true);
-    if (!mounted || id != widget.messageId || LoomAppLock.instance.locked ||
-        result == null || result.isEmpty) return;
+    if (!mounted ||
+        id != widget.messageId ||
+        LoomAppLock.instance.locked ||
+        result == null ||
+        result.isEmpty) {
+      return;
+    }
     setState(() {
       _transcript = result;
       _expanded = true;
@@ -142,32 +147,45 @@ class _VoiceMessageState extends State<_VoiceMessage> {
                     Row(
                       textDirection: TextDirection.ltr,
                       children: [
-                        Expanded(child: LoomAudioTile(
-                          file: _file!,
-                          music: widget.music,
-                          sourceId: widget.messageId,
-                          duration: widget.duration,
-                          foreground: widget.mine ? context.loom.textPrimary : null,
-                          title:
-                              widget.title ??
-                              tr(context, 'Voice message', 'پیام صوتی'),
-                          subtitle: '',
-                          embedded: widget.music,
-                          waveform: widget.waveform,
-                        )),
+                        Expanded(
+                          child: LoomAudioTile(
+                            file: _file!,
+                            music: widget.music,
+                            sourceId: widget.messageId,
+                            duration: widget.duration,
+                            foreground: widget.mine
+                                ? context.loom.textPrimary
+                                : null,
+                            title:
+                                widget.title ??
+                                tr(context, 'Voice message', 'پیام صوتی'),
+                            subtitle: '',
+                            embedded: widget.music,
+                            waveform: widget.waveform,
+                          ),
+                        ),
                         if (Platform.isAndroid && !widget.music)
                           IconButton(
                             tooltip: tr(context, 'Transcribe', 'تبدیل به متن'),
                             onPressed: _toggleText,
                             icon: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 4,
+                              ),
                               decoration: BoxDecoration(
-                                color: context.loom.primary.withValues(alpha: .13),
+                                color: context.loom.primary.withValues(
+                                  alpha: .13,
+                                ),
                                 borderRadius: BorderRadius.circular(9),
                               ),
-                              child: Text(_expanded ? '↑' : '→A',
+                              child: Text(
+                                _expanded ? '↑' : '→A',
                                 textDirection: TextDirection.ltr,
-                                style: const TextStyle(fontWeight: FontWeight.w700)),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                             ),
                           ),
                       ],
@@ -178,10 +196,14 @@ class _VoiceMessageState extends State<_VoiceMessage> {
                       child: _expanded && _transcript != null
                           ? Padding(
                               padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
-                              child: SelectableText(_transcript!,
-                                textDirection: RegExp(r'[؀-ۿ]').hasMatch(_transcript!)
-                                    ? TextDirection.rtl : TextDirection.ltr,
-                                style: const TextStyle(height: 1.55)),
+                              child: SelectableText(
+                                _transcript!,
+                                textDirection:
+                                    RegExp(r'[؀-ۿ]').hasMatch(_transcript!)
+                                    ? TextDirection.rtl
+                                    : TextDirection.ltr,
+                                style: const TextStyle(height: 1.55),
+                              ),
                             )
                           : const SizedBox.shrink(),
                     ),
