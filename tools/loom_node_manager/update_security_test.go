@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -93,15 +94,44 @@ func TestApprovalIsRequiredAndRevisionMustBeFullSHA(t *testing.T) {
 }
 
 func TestReleaseArchiveMustMatchIndependentDigest(t *testing.T) {
-	archive := []byte("release content")
-	digest := fmt.Sprintf("%x", sha256.Sum256(archive))
-	if !verifyApprovedArchive(archive, digest) {
-		t.Fatal("correct release refused")
+	path := filepath.Join(t.TempDir(), "verified.tar")
+	digest := fmt.Sprintf("%x", sha256.Sum256([]byte("release content")))
+	write := func(data, digest string) error {
+		return writeApprovedArchive(path, digest, func(out io.Writer) error {
+			_, err := io.WriteString(out, data)
+			return err
+		})
 	}
-	if verifyApprovedArchive([]byte("substituted content"), digest) {
-		t.Fatal("substituted release accepted")
+	if write("substituted content", digest) == nil || write("release content", "branch-name") == nil {
+		t.Fatal("unapproved archive accepted")
 	}
-	if verifyApprovedArchive(archive, "branch-name") {
-		t.Fatal("unvalidated digest accepted")
+	if err := writeApprovedArchive(path, digest, func(out io.Writer) error {
+		_, _ = io.WriteString(out, "release content")
+		return io.ErrUnexpectedEOF
+	}); err == nil {
+		t.Fatal("producer failure ignored")
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Fatal("failed archive left behind")
+	}
+	if err := write("release content", digest); err != nil {
+		t.Fatal(err)
+	}
+	if write("other", digest) == nil {
+		t.Fatal("overwrote verified archive")
+	}
+	if b, err := os.ReadFile(path); err != nil || string(b) != "release content" {
+		t.Fatal("verified file changed")
+	}
+}
+
+func TestPreviewProgress(t *testing.T) {
+	var got []updateProgress
+	w := &previewProgressWriter{report: func(p updateProgress) { got = append(got, p) }}
+	for _, line := range []string{"LOOM_PROGRESS bytes 1048576 20", "97152 524288\n", "LOOM_PROGRESS bytes 20 1 4\n", "LOOM_PROGRESS bytes 1 0 2\n", "LOOM_PROGRESS check\n", "noise\n", strings.Repeat("x", 130) + "LOOM_PROGRESS install\n"} {
+		_, _ = w.Write([]byte(line))
+	}
+	if len(got) != 3 || got[0].Percent != 49 || !strings.Contains(got[0].Stage, "ETA 2s") || strings.Contains(got[1].Stage, "ETA") || got[2].Percent != 85 {
+		t.Fatalf("bad progress: %+v", got)
 	}
 }

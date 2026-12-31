@@ -51,7 +51,9 @@ func (m dashboardModel) startUpdate() (dashboardModel, tea.Cmd) {
 	go func() {
 		if selected.State=="preview_available" {
             events <- updateProgressMsg{percent:15,stage:"Checking package and installing Linux preview"}
-            status,err:=installSelectedPreview(mgr,selected)
+            status,err:=installSelectedPreview(mgr,selected, func(progress updateProgress) {
+                events <- updateProgressMsg{percent: progress.Percent, stage: progress.Stage}
+            })
             events <- updateApplyMsg{status:status,err:err}
             close(events)
             return

@@ -9,6 +9,9 @@ import re
 import subprocess
 import sys
 import tempfile
+import shutil
+import time
+import http.client
 import urllib.request
 import urllib.error
 import zipfile
@@ -53,22 +56,68 @@ def fetch(url, limit):
         return data
 
 
-def download_archive(url, archive, expected):
+MAX_ARCHIVE = 320 << 20
+
+
+def progress(stage, message, *values):
+    if os.getenv('LOOM_UPDATE_PROGRESS') == '1':
+        print('LOOM_PROGRESS', stage, *values, flush=True)
+    else:
+        print(message, flush=True)
+
+
+def stream_archive(response, out, expected, advertised):
+    require(response.url.startswith('https://'), 'Expected HTTPS')
+    length = response.headers.get('Content-Length')
+    total = int(length) if length is not None else advertised
+    require(0 <= total <= MAX_ARCHIVE and (not advertised or total == advertised),
+            'Invalid archive size')
+    require(shutil.disk_usage(out.name).free >= (total or MAX_ARCHIVE),
+            'Insufficient space for update archive')
     digest = hashlib.sha256()
     size = 0
-    req = urllib.request.Request(url, headers={'User-Agent': 'Loom-Node-Update'})
-    print('Downloading update...', flush=True)
-    with urllib.request.urlopen(req, timeout=60) as response, archive.open('xb') as out:
-        require(response.url.startswith('https://'), 'Expected HTTPS')
-        while chunk := response.read(1 << 20):
-            size += len(chunk)
-            require(size <= 320 << 20, 'Oversized archive')
-            digest.update(chunk)
-            out.write(chunk)
-            if size % (8 << 20) == 0:
-                print(f'Downloaded {size >> 20} MiB', flush=True)
+    start = last = time.monotonic()
+    while chunk := response.read(256 << 10):
+        size += len(chunk)
+        require(size <= (total or MAX_ARCHIVE), 'Oversized archive')
+        digest.update(chunk)
+        out.write(chunk)
+        now = time.monotonic()
+        if now - last >= 0.5 or size == total:
+            rate = int(size / max(0.001, now - start))
+            detail = f'{size / 2**20:.1f} MiB at {rate / 2**20:.2f} MiB/s'
+            if total and rate:
+                detail += f' ({size * 100 // total}%, ETA {(total-size+rate-1)//rate}s)'
+            progress('bytes', detail, size, total, rate)
+            last = now
+    if not size or (total and size != total):
+        raise http.client.IncompleteRead(b'', total - size)
     require(digest.hexdigest() == expected, 'Unexpected archive SHA256')
-    print('Archive verified. Checking installation...', flush=True)
+
+
+def download_archive(url, archive, expected, advertised=0):
+    req = urllib.request.Request(url, headers={'User-Agent': 'Loom-Node-Update'})
+    require(type(advertised) is int and 0 <= advertised <= MAX_ARCHIVE, 'Invalid archive size')
+    progress('start', 'Downloading update...')
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as response:
+                out = archive.open('xb')
+                try:
+                    with out:
+                        stream_archive(response, out, expected, advertised)
+                except Exception:
+                    archive.unlink(missing_ok=True)
+                    raise
+            break
+        except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.IncompleteRead) as error:
+            if isinstance(error, urllib.error.HTTPError) and error.code not in (408, 429, 500, 502, 503, 504):
+                raise
+            if attempt == 2:
+                raise
+            progress('retry', 'Interrupted download. Retrying...')
+            time.sleep(2 ** attempt)
+    progress('verified', 'Archive verified. Checking installation...')
 
 
 def verify(data, expected):
@@ -125,12 +174,14 @@ def main(mode, expected_tag=None):
     with tempfile.TemporaryDirectory(dir='/var/tmp') as folder:
         root = Path(folder)
         archive = root / 'update.zip'
-        download_archive(f'https://github.com/0800x/Loom/releases/download/{tag}/{name}', archive, digest[7:])
+        download_archive(f'https://github.com/0800x/Loom/releases/download/{tag}/{name}', archive, digest[7:], asset.get('size', 0))
         with zipfile.ZipFile(archive) as bundle:
             names = bundle.namelist()
             require(len(set(names)) == len(names) and all(re.fullmatch('[a-zA-Z0-9_.-]+', n)
                     and n not in ('.','..','update.zip') for n in names), 'Unexpected archive layout')
-            require(sum(i.file_size for i in bundle.infolist()) <= 640 << 20, 'Oversized archive')
+            extracted = sum(i.file_size for i in bundle.infolist())
+            require(extracted <= 640 << 20, 'Oversized archive')
+            require(shutil.disk_usage(root).free >= extracted, 'Insufficient space to extract update')
             bundle.extractall(root)
         revision = (root/'revision.txt').read_text().strip()
         require(re.fullmatch('[0-9a-f]{40}', revision) and (
@@ -138,6 +189,7 @@ def main(mode, expected_tag=None):
                 if tag.startswith('v') else tag.endswith('-'+revision[:12]))
                 and (root/'version.txt').read_text().strip() == release, 'Package revision mismatch')
         for action in ('--check', '--install'):
+            progress(action[2:], 'Checking installation...' if action == '--check' else 'Installing update...')
             subprocess.run(['/bin/bash', 'node-candidate.sh', action], cwd=root, check=True)
 
 
@@ -145,7 +197,11 @@ if __name__ == '__main__':
     os.umask(0o077)
     try:
         with open('/run/lock/loom-node-update.lock', 'a') as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                progress('locked', 'Another Loom update is running. Wait for it to finish.')
+                sys.exit(1)
             main(sys.argv[1], sys.argv[2] if len(sys.argv)>2 else None)
-    except (OSError, ValueError, KeyError, subprocess.CalledProcessError, zipfile.BadZipFile) as exc:
+    except (OSError, http.client.HTTPException, ValueError, KeyError, subprocess.CalledProcessError, zipfile.BadZipFile) as exc:
         sys.exit(f'Loom update failed: {exc}')

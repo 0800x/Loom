@@ -1,4 +1,7 @@
 import hashlib
+import io
+import tempfile
+from contextlib import redirect_stdout
 from pathlib import Path
 import runpy
 import unittest
@@ -42,6 +45,58 @@ class PreviewUpdate(unittest.TestCase):
         updater['verify'](b'package', digest)
         with self.assertRaises(ValueError):
             updater['verify'](b'changed', digest)
+
+
+    def test_stream_retry_and_numeric_progress(self):
+        def response(data):
+            stream = io.BytesIO(data)
+            stream.url = 'https://github.com/test'
+            stream.headers = {'Content-Length': '7'}
+            return stream
+
+        digest = hashlib.sha256(b'package').hexdigest()
+        with tempfile.TemporaryDirectory() as folder, patch(
+            'urllib.request.urlopen', side_effect=[response(b'pack'), response(b'package')]
+        ) as fetch, patch('time.sleep'), patch.dict('os.environ', LOOM_UPDATE_PROGRESS='1'), redirect_stdout(io.StringIO()) as log:
+            target = Path(folder) / 'update.zip'
+            updater['download_archive']('https://github.com/test', target, digest, 7)
+            self.assertEqual(fetch.call_count, 2)
+            self.assertEqual(target.read_bytes(), b'package')
+            self.assertIn('LOOM_PROGRESS retry', log.getvalue())
+            self.assertIn('LOOM_PROGRESS bytes 7 7 ', log.getvalue())
+            self.assertIn('LOOM_PROGRESS verified', log.getvalue())
+
+    def test_invalid_archive_never_replaces_existing_file(self):
+        def response(*args, **kwargs):
+            stream = io.BytesIO(b'changed')
+            stream.url = 'https://github.com/test'
+            stream.headers = {}
+            return stream
+
+        with tempfile.TemporaryDirectory() as folder, patch(
+            'urllib.request.urlopen', side_effect=response
+        ) as fetch, redirect_stdout(io.StringIO()):
+            target = Path(folder) / 'update.zip'
+            with self.assertRaisesRegex(ValueError, 'SHA256'):
+                updater['download_archive']('https://github.com/test', target, 'a'*64)
+            self.assertFalse(target.exists())
+            self.assertEqual(fetch.call_count, 1)
+            target.write_bytes(b'old')
+            with self.assertRaises(FileExistsError):
+                updater['download_archive']('https://github.com/test', target, 'a'*64)
+            self.assertEqual(target.read_bytes(), b'old')
+
+    def test_no_space_before_streaming(self):
+        response = io.BytesIO(b'package')
+        response.url = 'https://github.com/test'
+        response.headers = {'Content-Length':'7'}
+        with tempfile.TemporaryDirectory() as folder, patch('urllib.request.urlopen', return_value=response), patch(
+            'shutil.disk_usage', return_value=Mock(free=6)
+        ), redirect_stdout(io.StringIO()):
+            target = Path(folder) / 'update.zip'
+            with self.assertRaisesRegex(ValueError, 'Insufficient space'):
+                updater['download_archive']('https://github.com/test', target, 'a'*64)
+            self.assertFalse(target.exists())
 
 
 if __name__ == '__main__':

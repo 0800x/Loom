@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -82,31 +83,27 @@ func prepareApprovedUpdate(root, repository, commit, digest string) (string, err
 	if err := prepareUnprivilegedDirectory(root, download); err != nil {
 		return "", err
 	}
-	run := func(args ...string) ([]byte, error) {
+	run := func(out io.Writer, args ...string) error {
 		ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 		defer cancel()
 		cmd := updateCommand(ctx, "git", args...)
 		cmd.Dir = download
 		if err := dropUpdatePrivileges(cmd); err != nil {
-			return nil, err
+			return err
 		}
-		return cmd.Output()
+		cmd.Stdout = out
+		return cmd.Run()
 	}
-	if _, err := run("init", "--quiet", "."); err != nil {
+	if err := run(nil, "init", "--quiet", "."); err != nil {
 		return "", err
 	}
-	if _, err := run("fetch", "--quiet", "--depth=1", "https://github.com/"+repository+".git", commit); err != nil {
+	if err := run(nil, "fetch", "--quiet", "--depth=1", "https://github.com/"+repository+".git", commit); err != nil {
 		return "", fmt.Errorf("fetch selected commit: %w", err)
 	}
-	archive, err := run("archive", "--format=tar", commit)
-	if err != nil {
-		return "", err
-	}
-	if !verifyApprovedArchive(archive, digest) {
-		return "", fmt.Errorf("approved release archive checksum mismatch")
-	}
 	archivePath := filepath.Join(root, "verified.tar")
-	if err := os.WriteFile(archivePath, archive, 0600); err != nil {
+	if err := writeApprovedArchive(archivePath, digest, func(out io.Writer) error {
+		return run(out, "archive", "--format=tar", commit)
+	}); err != nil {
 		return "", err
 	}
 	checkout := filepath.Join(root, "verified-source")
@@ -128,6 +125,26 @@ func prepareApprovedUpdate(root, repository, commit, digest string) (string, err
 	return checkout, nil
 }
 
-func verifyApprovedArchive(archive []byte, digest string) bool {
-	return regexp.MustCompile(`^[0-9a-f]{64}$`).MatchString(digest) && fmt.Sprintf("%x", sha256.Sum256(archive)) == digest
+// Keep the verified bytes in a root-private file. Git runs with reduced
+// privileges and only writes to a pipe. Never materialize the tar in RAM.
+func writeApprovedArchive(path, digest string, produce func(io.Writer) error) error {
+	if !regexp.MustCompile("^[0-9a-f]{64}$").MatchString(digest) {
+		return fmt.Errorf("invalid release digest")
+	}
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	if err != nil {
+		return err
+	}
+	hash := sha256.New()
+	err = produce(io.MultiWriter(file, hash))
+	if closeErr := file.Close(); err == nil {
+		err = closeErr
+	}
+	if err == nil && fmt.Sprintf("%x", hash.Sum(nil)) != digest {
+		err = fmt.Errorf("approved release archive checksum mismatch")
+	}
+	if err != nil {
+		_ = os.Remove(path)
+	}
+	return err
 }

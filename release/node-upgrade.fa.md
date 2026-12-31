@@ -14,6 +14,10 @@
 sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --connect-timeout 20 --max-time 90 --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/d1c1b0804e5b8dd4255324668fdf76f05d1c5ff5/easy.sh -o "$f"; echo "17442e3d9de286cd6e51883bc58244ef21ee6f3bd78a983e90310681bf7ba95f  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
 ```
 
+## وضعیت دانلود در نسخهٔ در حال توسعه
+
+پس از ارتقای مدیر و اسکریپت به‌روزرسانی، داشبورد حجم دریافت‌شده و سرعت را نشان می‌دهد. اگر اندازهٔ کل مشخص باشد، زمان باقی‌مانده هم نمایش داده می‌شود. در صورت قطع ارتباط، دانلود حداکثر دو بار از ابتدا تکرار می‌شود. پیش از نصب، برنامه فضای دیسک و هش فایل را بررسی می‌کند. رسیدن دانلود به صد درصد به معنی پایان نصب نیست. این تغییر در بستهٔ منتشرشدهٔ ۰٫۸٫۴ وجود ندارد.
+
 ## قبل از شروع
 
 اگر قبلاً دریافت نسخه‌های آزمایشی را فعال کرده‌اید، ابتدا فقط `sudo loom update --check` را اجرا کنید. در صورت نمایش بستهٔ جدید، بعد از پشتیبان‌گیری و در زمان مناسب با `sudo loom update` نصب کنید. اگر پیغام نبود نسخهٔ جدید را گرفتید، همان بسته را دستی نصب نکنید.
@@ -29,19 +33,19 @@ sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --connect-timeout 20 --max-time 90
   set -euo pipefail
   umask 077
   case "$(uname -m)" in
-    x86_64) arch=amd64; pin=15310a5dd108451c726d885cba61a114ad265e337944043d6bc1caafac156871 ;;
-    aarch64) arch=arm64; pin=05b392565d310dbfb34b6fc29136c022dda3e98161976057f00d0f0c7a2bd2ca ;;
+    x86_64) arch=amd64; pin=2ca697bdb5302054628526a7b35deda19dc299aa33b62491ca3cf33429757bf3 ;;
+    aarch64) arch=arm64; pin=dfd6a1b0004d47373cee35e45f4a30153af55f6df24ea8004cb8d8a4c9fd3774 ;;
     *) echo "Unsupported CPU" >&2; exit 1 ;;
   esac
-  work=$(mktemp -d /root/loom-0.8.3.XXXXXXXX)
+  work=$(mktemp -d /root/loom-0.8.4.XXXXXXXX)
   cd "$work"
   zip="Loom-Node-0.10.26-Manager-0.8.21-linux-${arch}.zip"
-  curl -fL --retry 2 -o "$zip" "https://github.com/0800x/Loom/releases/download/v0.8.3/$zip"
+  curl -fL --proto '=https' --proto-redir '=https' --connect-timeout 20 --speed-limit 1024 --speed-time 90 --retry 2 -o "$zip" "https://github.com/0800x/Loom/releases/download/v0.8.4/$zip"
   printf '%s  %s\n' "$pin" "$zip" | sha256sum -c -
   unzip -q "$zip" -d package
   cd package
-  test "$(cat revision.txt)" = 6f13b34fe7b7c423081118241df0ab595c6bbab5
-  test "$(cat version.txt)" = 0.8.3
+  test "$(cat revision.txt)" = e5d03c26259581a9c80d1182707de8ef149faedf
+  test "$(cat version.txt)" = 0.8.4
   bash node-candidate.sh --check
   printf 'cd %q\n' "$PWD"
 )
@@ -68,7 +72,7 @@ loom update --check
 - اگر خطای وجود بکاپ همان نسخه را دیدید، پوشهٔ بکاپ را پاک نکنید. وضعیت نسخهٔ فعلی و نصب قبلی را بررسی کنید.
 - برای بازگشت پس از نصب، در همان پوشهٔ بستهٔ تأییدشده `bash node-candidate.sh --rollback` را اجرا کنید. بازگشت تنظیمات و ایمیج، دیتابیس را بازیابی نمی‌کند.
 
-[راهنمای انگلیسی](node-upgrade.md) · [هش فایل‌ها](0.8.3-SHA256SUMS.txt)
+[راهنمای انگلیسی](node-upgrade.md) · [هش فایل‌ها](0.8.4-SHA256SUMS.txt)
 
 ## آپدیت خودکار لینوکس
 

@@ -1,6 +1,6 @@
 # Linux Node updates
 
-Loom 0.8.3 bundles Manager 0.8.21. [راهنمای فارسی](node-upgrade.fa.md) Node 0.10.26 includes local HTTPS support for standalone installations. After upgrading, check **Calls → Set up group calls** in the Manager. [LiveKit setup](../docs/group-calls.md) is separate.
+Loom 0.8.4 bundles Manager 0.8.21. [راهنمای فارسی](node-upgrade.fa.md) Node 0.10.26 includes local HTTPS support for standalone installations. After upgrading, check **Calls → Set up group calls** in the Manager. [LiveKit setup](../docs/group-calls.md) is separate.
 
 The older CLI has no update command. The publisher channel selects dedicated Node releases. It deliberately ignores client preview tags. An existing preview image also used to prevent the next ZIP upgrade from finding the image line in Compose.
 
@@ -15,6 +15,15 @@ The rollback path prints before download. Older scripts download silently. Check
 ```bash
 sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --connect-timeout 20 --max-time 90 --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/d1c1b0804e5b8dd4255324668fdf76f05d1c5ff5/easy.sh -o "$f"; echo "17442e3d9de286cd6e51883bc58244ef21ee6f3bd78a983e90310681bf7ba95f  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
 ```
+
+## Download progress on the development branch
+
+The updated Linux preview helper reports bytes and throughput. With a known
+size, it also estimates the remaining download time. The Manager reserves the
+last part of its progress bar for checksum verification, extraction, preflight
+and service health. Interrupted downloads restart up to twice. A digest
+mismatch stops installation. Update both the helper and Manager to see this
+in the dashboard. The published 0.8.4 package predates this change.
 
 ## One-time setup for an existing Linux installation
 

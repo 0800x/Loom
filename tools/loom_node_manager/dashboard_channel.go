@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
- "errors"
+	"errors"
 	"os"
 	"os/exec"
 	"regexp"
@@ -21,7 +21,7 @@ func previewResult(status updateStatus, line string) updateStatus {
 		status.Detail = "No newer Linux preview available."
 	} else if parts := previewLine.FindStringSubmatch(line); parts != nil {
 		status.State = "preview_available"
-        status.AvailableVersion=parts[1]
+		status.AvailableVersion = parts[1]
 		status.Detail = parts[1] + " ready. Back up the node, then run sudo loom update."
 	}
 	return status
@@ -53,18 +53,24 @@ func checkDashboardUpdate(mgr manager) updateStatus {
 	return previewResult(status, strings.TrimSpace(string(out)))
 }
 
-func installSelectedPreview(mgr manager, selected updateStatus) (updateStatus, error) {
-    failed := selected
-    failed.State = "preview_failed"
-    if mgr.home != "/opt/loom-node" || !trustedPreviewChecker() || selected.AvailableVersion == "" {
-        return failed, errors.New("trusted preview updater required")
-    }
-    cmd := exec.Command("/usr/bin/python3", "-I", "/opt/loom-node/bin/preview-update.py", "install", selected.AvailableVersion)
-    cmd.Env = []string{"PATH=/usr/sbin:/usr/bin:/sbin:/bin", "HOME=/root"}
-    cmd.Dir = "/"
-    if err := cmd.Run(); err != nil {
-        return failed, errors.New("preview update failed; run sudo loom update --check and sudo loom doctor")
-    }
-    selected.State="preview_current"
-    return selected,nil
+func installSelectedPreview(mgr manager, selected updateStatus, report func(updateProgress)) (updateStatus, error) {
+	failed := selected
+	failed.State = "preview_failed"
+	if mgr.home != "/opt/loom-node" || !trustedPreviewChecker() || selected.AvailableVersion == "" {
+		return failed, errors.New("trusted preview updater required")
+	}
+	cmd := exec.Command("/usr/bin/python3", "-I", "/opt/loom-node/bin/preview-update.py", "install", selected.AvailableVersion)
+	cmd.Env = []string{"PATH=/usr/sbin:/usr/bin:/sbin:/bin", "HOME=/root"}
+	cmd.Dir = "/"
+	cmd.Env = append(cmd.Env, "LOOM_UPDATE_PROGRESS=1")
+	tracker := &previewProgressWriter{report: report}
+	cmd.Stdout = tracker
+	if err := cmd.Run(); err != nil {
+		if tracker.locked {
+			return failed, errors.New("another Loom update is running. Wait for it to finish")
+		}
+		return failed, errors.New("preview update failed; run sudo loom update --check and sudo loom doctor")
+	}
+	selected.State = "preview_current"
+	return selected, nil
 }
