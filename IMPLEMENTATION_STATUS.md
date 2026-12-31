@@ -1,5 +1,9 @@
 ## 0.8.5 development on main
 
+- [x] [Checks on 601d760](https://github.com/0800x/Loom/actions/runs/52882431219) passed before the cache changes.
+- [x] Web now checks legacy contacts, pins, names and bundles in the same IndexedDB transaction that replaces the old row. An intervening edit or deletion triggers a fresh read. Key/value writes and deletes, event deletion and vault clearing wait for transaction completion. No wire or direct message provider change (ADR 006 remains proposed).
+- [x] Local web build and 52 Vitest tests passed. Three Chromium scenarios with a local Node passed for account isolation, remembered vault sealing and a controlled concurrent deletion during legacy migration. Physical devices and power-loss recovery were not tested.
+
 - [x] [Checks on 2e23f25](https://github.com/0800x/Loom/actions/runs/52875210171) passed before the playback work.
 - [x] Web music supports Play next and Remove from queue without deleting messages. Seeking while paused updates the player immediately. Playback saves on tab hide and restores after metadata loads. Temporary sessions keep bookmarks in memory. Wiping a remembered account removes its playback history.
 - [x] Local Web production build and 50 Vitest tests passed. Two Chromium scenarios with silent WAVs and a local Node checked shuffle, queue edits, song and playlist looping, reload at a saved position, account wipe and temporary-session playback. These tests do not establish audible output, physical-device background playback, artwork or lock screen behavior.

@@ -28,11 +28,11 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm run build
           npm test
-      - name: Check mobile layers, music playback and notification routing in Chromium
+      - name: Check cache migration, mobile layers, music playback and notification routing in Chromium
         working-directory: services/loom_server/web
         timeout-minutes: 3
         run: |
-          PLAYWRIGHT_CHROMIUM_PATH="$(command -v google-chrome)" npx playwright test --trace off -g 'Mobile layer controls|Notification routing|Music queue'
+          PLAYWRIGHT_CHROMIUM_PATH="$(command -v google-chrome)" npx playwright test --trace off -g 'Mobile layer controls|Notification routing|Music queue|Legacy cache'
       - name: Check encrypted audio and video through a local LiveKit SFU
         working-directory: services/loom_server/web
         timeout-minutes: 6

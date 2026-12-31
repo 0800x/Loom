@@ -36,3 +36,29 @@ it('never recreates data after logout',async()=>{
   await pending;
   expect(await store.kvGet('bundles:alice')).toBeNull();
 });
+
+it('retains the winning edit when another tab migrates first', async () => {
+  const store = new MemoryStore();
+  const writer = new PrivateCache(store, vault, () => true);
+  await store.kvSet('names:alice', { legacy: 'old' });
+  const replace = store.replaceLegacyJson.bind(store);
+  store.replaceLegacyJson = async (...args) => {
+    await writer.write('names', { current: 'new' });
+    return replace(...args);
+  };
+  const reader = new PrivateCache(store, vault, () => true);
+  expect(await reader.read('names')).toEqual({ current: 'new' });
+  expect(await writer.read('names')).toEqual({ current: 'new' });
+});
+
+it('does not resurrect a row wiped while encryption was pending', async () => {
+  const store = new MemoryStore();
+  await store.kvSet('contacts:alice', [{ address: 'old' }]);
+  const replace = store.replaceLegacyJson.bind(store);
+  store.replaceLegacyJson = async (...args) => {
+    await store.kvDelete('contacts:alice');
+    return replace(...args);
+  };
+  expect(await new PrivateCache(store, vault, () => true).read('contacts')).toBeNull();
+  expect(await store.kvGet('contacts:alice')).toBeNull();
+});

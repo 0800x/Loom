@@ -21,14 +21,17 @@ export class PrivateCache {
   private writes = Promise.resolve();
   constructor(private store: LoomBrowserStore, private vault: StoredVault, private active: () => boolean) {}
 
-  async read<T>(field: Field): Promise<T | null> {
+  async read<T>(field: Field, retries = 3): Promise<T | null> {
     const id = field + ':' + this.vault.accountId;
     const row = await this.store.kvGet<Row | T>(id);
     if (row === null) return null;
     // Before 0.8.4 these records were arrays or address-indexed objects.
     if (!(typeof row === 'object' && 'format' in row)) {
-      await this.write(field, row);
-      return row as T;
+      if (!this.active()) return null;
+      if (await this.enqueue(field, row, true)) return row as T;
+      if (!this.active()) return null;
+      if (!retries) throw Error('Local cache changed during migration. Reload Loom.');
+      return this.read<T>(field, retries - 1);
     }
     const record = row as Row;
     if (record.format !== 'loom-local-v1') throw Error('Unsupported local cache format');
@@ -39,17 +42,25 @@ export class PrivateCache {
     try { return JSON.parse(fromUtf8(clear)); } finally { clear.fill(0); }
   }
 
-  write(field: Field, value: unknown) {
+  async write(field: Field, value: unknown) {
+    await this.enqueue(field, value, false);
+  }
+
+  private enqueue(field: Field, value: unknown, migrating: boolean) {
     const id = field + ':' + this.vault.accountId;
     const snapshot = JSON.stringify(value);
     const task = this.writes.then(async () => {
-      if (!this.active()) return;
+      if (!this.active()) return false;
       const key = await (this.key ??= localKey(this.vault));
       const iv = randomBytes(12);
       const body = await crypto.subtle.encrypt({name:'AES-GCM', iv, additionalData:utf8(id)}, key, utf8(snapshot));
-      if (this.active()) await this.store.kvSet(id, {format:'loom-local-v1', iv, body} satisfies Row);
+      if (!this.active()) return false;
+      const sealed: Row = {format:'loom-local-v1', iv, body};
+      if (migrating) return this.store.replaceLegacyJson(id, snapshot, sealed);
+      await this.store.kvSet(id, sealed);
+      return true;
     });
-    this.writes = task.catch(() => {});
+    this.writes = task.then(() => {}, () => {});
     return task;
   }
 }

@@ -58,6 +58,7 @@ export interface LoomBrowserStore {
   clearEvents(accountId: string): Promise<void>;
   kvGet<T>(key: string): Promise<T | null>;
   kvSet(key: string, value: unknown): Promise<void>;
+  replaceLegacyJson(key: string, snapshot: string, replacement: unknown): Promise<boolean>;
   kvDelete(key: string): Promise<void>;
   close(): Promise<void>;
 }
@@ -167,7 +168,9 @@ export class IndexedDbStore implements LoomBrowserStore {
   async clearVault(): Promise<void> {
     const db = await this.dbPromise;
     await navigator.locks.request('loom-vault', async () => {
-      await requestToPromise(db.transaction('vault', 'readwrite').objectStore('vault').clear());
+      const tx = db.transaction('vault', 'readwrite');
+      tx.objectStore('vault').clear();
+      await transactionDone(tx);
       this.lockKey = undefined;
     });
   }
@@ -190,7 +193,9 @@ export class IndexedDbStore implements LoomBrowserStore {
   async clearEvents(accountId: string): Promise<void> {
     const db = await this.dbPromise;
     const range = IDBKeyRange.bound([accountId, -1], [accountId, Number.MAX_SAFE_INTEGER]);
-    await requestToPromise(db.transaction('events', 'readwrite').objectStore('events').delete(range));
+    const tx = db.transaction('events', 'readwrite');
+    tx.objectStore('events').delete(range);
+    await transactionDone(tx);
   }
   async kvGet<T>(key: string): Promise<T | null> {
     const db = await this.dbPromise;
@@ -200,11 +205,32 @@ export class IndexedDbStore implements LoomBrowserStore {
   }
   async kvSet(key: string, value: unknown): Promise<void> {
     const db = await this.dbPromise;
-    await requestToPromise(db.transaction('kv', 'readwrite').objectStore('kv').put({ key, value }));
+    const tx = db.transaction('kv', 'readwrite');
+    tx.objectStore('kv').put({ key, value });
+    await transactionDone(tx);
+  }
+  // Encryption happens outside IndexedDB. Recheck the legacy value under the
+  // write transaction so a concurrent edit or wipe wins over a stale migration.
+  async replaceLegacyJson(key: string, snapshot: string, replacement: unknown) {
+    const db = await this.dbPromise;
+    const tx = db.transaction('kv', 'readwrite');
+    const store = tx.objectStore('kv');
+    let replaced = false;
+    const read = store.get(key);
+    read.onsuccess = () => {
+      if (read.result && JSON.stringify(read.result.value) === snapshot) {
+        store.put({ key, value: replacement });
+        replaced = true;
+      }
+    };
+    await transactionDone(tx);
+    return replaced;
   }
   async kvDelete(key: string): Promise<void> {
     const db = await this.dbPromise;
-    await requestToPromise(db.transaction('kv', 'readwrite').objectStore('kv').delete(key));
+    const tx = db.transaction('kv', 'readwrite');
+    tx.objectStore('kv').delete(key);
+    await transactionDone(tx);
   }
   async close(): Promise<void> {
     (await this.dbPromise).close();
@@ -241,6 +267,11 @@ export class MemoryStore implements LoomBrowserStore {
   }
   async kvSet(key: string, value: unknown) {
     this.kv.set(key, structuredClone(value));
+  }
+  async replaceLegacyJson(key: string, snapshot: string, replacement: unknown) {
+    if (!this.kv.has(key) || JSON.stringify(this.kv.get(key)) !== snapshot) return false;
+    this.kv.set(key, structuredClone(replacement));
+    return true;
   }
   async kvDelete(key: string) {
     this.kv.delete(key);

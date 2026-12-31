@@ -1256,3 +1256,58 @@ test('Music queue resumes within a temporary session without persistent bookmark
   await page.getByLabel('Close player').click();
   expect(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('loom.music.')))).toBe(false);
 });
+
+test('Legacy cache migration respects a concurrent contact wipe', async ({page}) => {
+  await registerThroughUi(page,'cache_reader','Cache reader','LoomDemoPassword!2');
+  await confirmBackupAndCreate(page);
+  const ready = page.getByRole('button',{name:'Open chat Saved Messages'});
+  await expect(ready).toBeVisible();
+  const inspect = (seed: boolean) => page.evaluate(async (seed) => new Promise<{
+    contacts: boolean; sealedPins: boolean;
+  }>((resolve,reject) => {
+    const req = indexedDB.open('loom-web-client-v1');
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const db = req.result;
+      const tx = db.transaction(['vault','kv'], seed ? 'readwrite' : 'readonly');
+      const accounts = tx.objectStore('vault').getAllKeys();
+      const kv = tx.objectStore('kv');
+      let contacts = false, sealedPins = false;
+      accounts.onsuccess = () => {
+        const id = accounts.result[0];
+        if (seed) {
+          kv.put({key:'contacts:'+id,value:[{address:'legacy',displayName:'Old'}]});
+          kv.put({key:'pins:'+id,value:{}});
+        }
+        const rows = kv.getAll();
+        rows.onsuccess = () => {
+          contacts = rows.result.some(row => row.key === 'contacts:'+id);
+          const pins = rows.result.find(row => row.key === 'pins:'+id)?.value;
+          sealedPins = pins?.format === 'loom-local-v1' && pins.body instanceof ArrayBuffer;
+        };
+      };
+      tx.oncomplete = () => resolve({contacts,sealedPins});
+      tx.onabort = () => reject(tx.error);
+      db.close();
+    };
+  }),seed);
+  expect(await inspect(true)).toEqual({contacts:true,sealedPins:false});
+  // Queue a second real transaction after the old row is read, before sealing.
+  await page.addInitScript(() => {
+    const get = IDBObjectStore.prototype.get;
+    IDBObjectStore.prototype.get = function(key) {
+      const request = get.call(this,key);
+      if (this.name === 'kv' && String(key).startsWith('contacts:') && this.transaction.mode === 'readonly') {
+        IDBObjectStore.prototype.get = get;
+        const db = this.transaction.db;
+        request.addEventListener('success',() => {
+          db.transaction('kv','readwrite').objectStore('kv').delete(key);
+        });
+      }
+      return request;
+    };
+  });
+  await page.reload();
+  await expect(ready).toBeVisible();
+  expect(await inspect(false)).toEqual({contacts:false,sealedPins:true});
+});
