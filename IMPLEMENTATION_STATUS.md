@@ -1,5 +1,10 @@
 ## 0.8.5 development on main
 
+- [x] [Web CI on b717ee6](https://github.com/0800x/Loom/actions/runs/52907243059/job/163795874347) passed the MLS group call through Loom Node and LiveKit, including two-way video, audible signal measurement, matching comparison codes and playback cleanup on removal. Test inputs were synthetic. Direct TURN, screen switching and the separate incorrect-key case passed. The Web client now checks account/device pairs against MLS membership and rejects stale revisions. Temporary vault buffers are cleared after use.
+- [x] The local browser run passed 22 cases with direct calling restricted to signaling. Persian TinyASR passed separately with synthetic speech. Both READMEs show the actual recording and transcript flow. The Web build, type check and 55 Vitest tests passed after the roster changes.
+- [x] Standalone Dart and SQLCipher 4.6.1 verified interrupted migration, WAL recovery, wrong-key refusal, preserved staging files and schema counts. Reproduce with packages/loom_storage/tool/check_cipher_migration.dart. See the [security review](docs/security-0.8.5.md).
+- [ ] Verify a signed Android update with existing accounts, native-to-Web media, key changes and physical-device routing. Complete remaining ports, security and distribution checks before publishing.
+
 - [x] Temporary Web logins use an in-memory store for the session, including history, MLS journal and outbox. Pending temporary sends are lost on reload. Remembered logout removes the vault, events, recent emoji, caches, outbox and current device journal in one IndexedDB transaction. A failed wipe warns the user at sign-in. This does not revoke other live tabs or guarantee physical erasure.
 - [x] Local web build, 53 Vitest tests and five Chromium scenarios passed against a local Node. Verified empty profile stores after logout and during temporary playback, sign-in after temporary reload, recovery after an injected transaction abort, concurrent legacy deletion and remembered account switching. No physical-device coverage. [Web CI on fad54bf](https://github.com/0800x/Loom/actions/runs/52889751307) passed before the logout changes.
 

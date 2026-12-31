@@ -245,6 +245,13 @@
   <img src="docs/screenshots/web-a/group.jpg" width="48%" alt="گفتگوی گروهی در نسخه وب" />
   <img src="docs/screenshots/web-a/player.jpg" width="48%" alt="پخش‌کننده موسیقی در نسخه وب" />
 </p>
+
+<details dir="rtl">
+<summary>پیش‌نمایش نسخهٔ در حال توسعه · تبدیل پیام صوتی فارسی به متن</summary>
+<p align="center"><img src="docs/screenshots/web-a/persian-voice.gif" width="288" alt="ضبط پیام صوتی و تبدیل آن به متن فارسی در لوم وب" /></p>
+<p>این تصویر از اجرای واقعی مدل TinyASR در مرورگر با صدای مصنوعی فارسی تهیه شده است. روی پیام صوتی گزینهٔ Transcribe و سپس «فارسی» را انتخاب کنید. مرورگر در اولین استفاده فایل‌های مدل را از نود می‌گیرد و صدا را روی دستگاه پردازش می‌کند. ممکن است بعضی کلمات اشتباه تشخیص داده شوند. برای اطمینان، صوت اصلی را هم گوش کنید.</p>
+<p><a href="docs/security-0.8.5.md">بررسی امنیتی نسخهٔ در حال توسعه و نتایج آزمون‌ها</a></p>
+</details>
 <p align="center" dir="rtl">
   <sub>اجزای رابط کاربری از <a href="services/loom_server/web/UPSTREAM-NOTICE.md">Telegram Web A</a> اقتباس شده‌اند، اما تمام حساب‌ها، قالب پیام‌ها، گروه‌های MLS و تماس‌ها اختصاصی لوم هستند (امکان ورود به تلگرام وجود ندارد).</sub>
 </p>

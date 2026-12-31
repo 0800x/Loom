@@ -144,6 +144,18 @@ Open **Try Loom in your browser** on a trusted node, or navigate directly to `ht
   <img src="docs/screenshots/web-a/group.jpg" width="48%" alt="Group chat" />
   <img src="docs/screenshots/web-a/player.jpg" width="48%" alt="Music player" />
 </p>
+
+<details>
+<summary>Development preview · Local Persian transcription</summary>
+<p align="center"><img src="docs/screenshots/web-a/persian-voice.gif" width="288" alt="Recording a voice message and transcribing it in Persian in Loom Web" /></p>
+
+This browser capture uses synthetic Persian speech and the real TinyASR model.
+Choose **Transcribe → فارسی** to run inference locally. The first use downloads
+the pack from the Home Node. Recognition can mishear words. Check the original
+audio before relying on the transcript.
+
+[Development security review and test coverage](docs/security-0.8.5.md)
+</details>
 <p align="center">
   <sub>Adapted from <a href="services/loom_server/web/UPSTREAM-NOTICE.md">Telegram Web A</a> UI components — backed exclusively by Loom accounts, formats, MLS groups, and calling services (cannot sign in to Telegram).</sub>
 </p>

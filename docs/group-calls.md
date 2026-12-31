@@ -6,7 +6,7 @@ reopens the same choices. Allow the media ports in your provider firewall too.
 The steps below cover configuration through the TUI or advanced scripts.
 
 
-Client **0.8.1+72**, Node **0.10.25**, Manager **0.8.20**. Group calls use a self-hosted LiveKit SFU;
+Group calls use a self-hosted LiveKit SFU;
 there is no LiveKit Cloud dependency. Updating Node alone does not enable the
 optional SFU. Existing one-to-one calls retain their TURN configuration.
 
@@ -100,18 +100,22 @@ admin is admitted, one seat stays reserved for moderation.
 
 ## Encryption and revocation
 
-Native MLS exports a 32-byte media key bound to the group epoch and room UUID.
-It stays on clients. Node/SFU store room metadata and route frame ciphertext.
-Native LiveKit E2EE admits encrypted Opus/VP8/H264 microphone/camera tracks;
-unencrypted/AV1 publications are not subscribed. No screen sharing, server
-recording, data publishing or unencrypted fallback is enabled. Web clients are
-not supported for these encrypted calls in this release.
+Native and Web use a 32-byte OpenMLS export bound to the current group
+epoch and room UUID. The clients configure LiveKit frame encryption separately
+from WebRTC transport. The Web client waits for the local encryption worker,
+then admits remote GCM tracks for Opus microphones and VP8/H264 cameras or
+screen video. Screen audio is disabled. Local readiness does not confirm
+remote decryption. Compare the call code independently.
 
-Any MLS epoch change, including membership/role edits, ends the call. Start a new
-room with current group keys; in-place key rotation is not implemented. App Lock
-leaves locally and destroys the media-key provider. Clients close media after
-eight seconds without authorization; server leases expire after fifteen seconds
-with a three-second enforcement sweep.
+The shared key covers the MLS group. The call roster controls media access,
+but does not cryptographically identify individual senders. A participant
+removed only from a call can retain the current key. End the call and remove
+the device from the MLS group before starting a new room for confidential
+discussion. A new MLS epoch ends the current room. There is no in-place rekey.
+
+Native authorization times out after eight seconds. Web checks every 2.5
+seconds against a 12-second threshold. Browser suspension may delay timers.
+Server leases expire after fifteen seconds with a three-second enforcement sweep.
 
 The Node gateway verifies current device, membership, room and lease for every
 connection and periodically afterwards. Even SFU-refreshed JWTs are reissued with
@@ -124,11 +128,12 @@ activity.
 
 ## Validation
 
-Automated validation: client analyzer clean; 379 Flutter tests passed, 24 existing
-hardware/platform skips; 70 transport tests including the real MLS exporter and
-signed Node API; 15 one-to-one call-package tests; 5 Rust tests; 144 Node policy and
-real WebSocket gateway tests. The setup helper and Manager setup/rollback paths were checked with Docker mocked. Manager tests passed with race detection except the existing root privilege-drop test, which cannot execute in the restricted environment.
-The Persian interface was rendered with production fonts.
-
-Android/Windows release builds, physical multi-device SFU calls, container startup
-on an actual host and a formal security audit were not run in this environment.
+See the [development evidence and outstanding checks](security-0.8.5.md).
+For the browser SDK fixture, install the locked Node and Web dependencies,
+set `LIVEKIT_BIN` to a local LiveKit 1.13.9 executable and
+`PLAYWRIGHT_CHROMIUM_PATH` to Chromium. From `services/loom_server/web`
+run `node scripts/test-encrypted-room.mjs`. It starts a disposable loopback
+room and Chromium contexts with synthetic inputs. The fixture injects its own
+roster and session key. The separate [gateway test](https://github.com/0800x/Loom/actions/runs/52907243059/job/163795874347)
+uses the Node, two Web accounts, OpenMLS and a local SFU. Repeat with native
+devices and your public reverse proxy before deploying.
