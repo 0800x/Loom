@@ -1,3 +1,4 @@
+import { LayersOverlay, type Guides } from '../../../web-a/components/ui/mediaEditor/canvas/LayersOverlay';
 import CurvesEditor from '../../../web-a/components/ui/mediaEditor/panels/CurvesEditor';
 import { CURVE_CHANNELS, isCurvesDefault } from '../../../web-a/components/ui/mediaEditor/render/adjustments/curves';
 import './MediaStudio.scss';
@@ -214,7 +215,7 @@ function StudioItem({
     else commit(doc);
   }
   function finishSlide() {
-    if (!sliding.current) return;
+    if (!sliding.current || pointers.current.size) return;
     sliding.current = false;
     commit(getDoc());
   }
@@ -224,6 +225,7 @@ function StudioItem({
   }
   const [channel, changeChannel] = useState<CurveChannel>('all');
   const [selectedId, chooseLayer] = useState('');
+  const layerText = useRef<HTMLInputElement>(null);
   const active = edit.layers.find(l => l.id === selectedId) ?? edit.layers.at(-1);
   function addLayer(content: Pick<EditorLayer, 'type' | 'sticker' | 'text'>, position: Point = [.5,.5]) {
     const layer: EditorLayer = {id: crypto.randomUUID(), x: position[0], y: position[1], scale: 1, rotation: 0, ...content};
@@ -241,18 +243,53 @@ function StudioItem({
       addLayer({ type: 'sticker', sticker: {id} });
     } catch (e) { fail(String(e)); }
   }
-  function changeLayer(change: Partial<EditorLayer>) {
-    update({layers: getDoc().layers.map(l => l.id === active?.id ? {...l, ...change} : l)});
+  function changeLayer(change: Partial<EditorLayer>, id = active?.id) {
+    update({layers: getDoc().layers.map(l => l.id === id ? {...l, ...change} : l)});
   }
   const pointers = useRef(new Map<number, Point>());
   const transform = useRef<((points: Point[]) => void) | null>(null);
+  const [guides, setGuides] = useState<Guides>({});
+  const gestureLayer = useRef('');
+  const handleDrag = useRef(false);
+  function startTransform(event: PointerEvent, layer?: EditorLayer, handle = false) {
+    const target = canvas.current;
+    if (!target || progress !== null || event.button !== 0 || pointers.current.size >= 2) return;
+    if (pointers.current.size && handleDrag.current) return;
+    if (!pointers.current.size) {
+      if (tab === 'Layers' && !layer) return;
+      gestureLayer.current = layer?.id ?? '';
+      handleDrag.current = handle;
+      if (layer) chooseLayer(layer.id);
+    }
+    const rect = target.getBoundingClientRect();
+    pointers.current.set(event.pointerId, [(event.clientX - rect.left) / rect.width,
+      (event.clientY - rect.top) / rect.height]);
+    target.setPointerCapture(event.pointerId);
+    sliding.current = true;
+    beginTransform(target);
+  }
   function beginTransform(target: HTMLCanvasElement) {
     const {width, height} = target.getBoundingClientRect();
     const [a,b = a] = [...pointers.current.values()];
     const distance = Math.hypot((b[0]-a[0])*width, (b[1]-a[1])*height);
     const angle = Math.atan2((b[1]-a[1])*height, (b[0]-a[0])*width);
     const base = getDoc();
-    const layer = base.layers.find(l => l.id === active?.id);
+    const layer = base.layers.find(l => l.id === gestureLayer.current);
+    if (layer && handleDrag.current) {
+      const polar = ([x,y]: Point) => {
+        const dx = (x - layer.x) * width, dy = (y - layer.y) * height;
+        return { angle: Math.atan2(dy, dx), radius: Math.hypot(dx, dy) };
+      };
+      const start = polar(a);
+      transform.current = ([p]) => {
+        const next = polar(p);
+        changeLayer({
+          scale: Math.max(.15, Math.min(5, layer.scale * next.radius / (start.radius || 1))),
+          rotation: layer.rotation + (next.angle - start.angle) * 180 / Math.PI,
+        }, layer.id);
+      };
+      return;
+    }
     const extent = layer && getLayerHalfExtents(layer, target, width / target.width);
     const inset = getSnapInset({width, height});
     const snapX = createAxisSnap((layer?.x ?? .5)*width, extent?.width ?? 0, width, inset);
@@ -271,10 +308,11 @@ function StudioItem({
         update({zoom, x: overflowX ? 100*bound(base.x/100 - dx/overflowX) : 50,
           y: overflowY ? 100*bound(base.y/100 - dy/overflowY) : 50});
       } else if (layer) {
-        changeLayer({ x: bound(snapX((layer.x+dx)*width).value / width),
-          y: bound(snapY((layer.y+dy)*height).value / height),
+        const x = snapX((layer.x+dx)*width), y = snapY((layer.y+dy)*height);
+        setGuides({x: x.anchor, y: y.anchor});
+        changeLayer({ x: bound(x.value / width), y: bound(y.value / height),
           rotation: layer.rotation + (distance > 1 ? (Math.atan2(vy,vx) - angle)*180/Math.PI : 0),
-          scale: Math.max(.15, Math.min(5, layer.scale * factor)) });
+          scale: Math.max(.15, Math.min(5, layer.scale * factor)) }, layer.id);
       }
     };
   }
@@ -386,6 +424,7 @@ function StudioItem({
         </header>
         <div className="studio-frame">
           {image ? (
+            <>
             <canvas
               ref={canvas}
               style={{ touchAction: tab ? 'none' : 'auto' }}
@@ -393,11 +432,7 @@ function StudioItem({
                 if (progress !== null || !img) return;
                 const pt = point(e);
                 if (tab === 'Crop' || (tab === 'Layers' && active)) {
-                  if (pointers.current.size >= 2) return;
-                  pointers.current.set(e.pointerId, pt);
-                  e.currentTarget.setPointerCapture(e.pointerId);
-                  sliding.current = true;
-                  beginTransform(e.currentTarget);
+                  startTransform(e);
                 } else if (tab === 'Text' && label && e.isPrimary) {
                   addLayer({type:'text', text: {value: label, color, size: .025 + size/128, align:'center', font:'roboto', style:'plain'}}, pt);
                 } else if (tab === 'Draw' && e.isPrimary) {
@@ -420,9 +455,15 @@ function StudioItem({
                 stroke.current = null;
                 if (!pointers.current.delete(e.pointerId)) return;
                 if (pointers.current.size) beginTransform(e.currentTarget);
-                else { transform.current = null; finishSlide(); }
+                else { transform.current = null; setGuides({}); finishSlide(); }
               }}
             />
+            {tab === 'Layers' && canvas.current && active && progress === null &&
+              <LayersOverlay canvas={canvas.current} layers={edit.layers} selectedId={active.id}
+                guides={guides} start={startTransform}
+                remove={id => update({layers: getDoc().layers.filter(l => l.id !== id)})}
+                editText={() => layerText.current?.focus()} />}
+            </>
           ) : video || mime.startsWith('audio/') ? (
             <PreviewPlayback {...{url, video, player, setDuration}} />
           ) : mime === 'image/gif' ? (
@@ -485,11 +526,27 @@ function StudioItem({
                   <select aria-label="Layer" value={active.id} onChange={e => chooseLayer(e.target.value)}>
                     {edit.layers.map((l,i) => <option key={l.id} value={l.id}>{i+1} · {l.text?.value.slice(0,12) ?? 'Sticker'}</option>)}
                   </select>
-                  <button onClick={() => update({layers:[...edit.layers.filter(l => l !== active), active]})}>Bring to front</button>
+                  <button disabled={active === edit.layers.at(-1)}
+                    onClick={() => update({layers:[...edit.layers.filter(l => l !== active), active]})}>Bring to front</button>
+                  <button disabled={active === edit.layers[0]}
+                    onClick={() => update({layers:[active, ...edit.layers.filter(l => l !== active)]})}>Send to back</button>
+                  <button onClick={() => {
+                    const id = crypto.randomUUID();
+                    const offset = (v: number) => v > .9 ? v - .08 : v + .08;
+                    const copy = {...active, id, x:offset(active.x), y:offset(active.y)};
+                    update({layers:[...getDoc().layers, copy]});
+                    chooseLayer(id);
+                  }}>Duplicate</button>
                   <button onClick={() => changeLayer({rotation: active.rotation + 15})}>Rotate 15°</button>
                   <button onClick={() => update({layers:edit.layers.filter(l => l !== active)})}>Remove layer</button>
                   {active.text && <>
-                    <input aria-label="Layer text" value={active.text.value} onChange={e => changeLayer({text:{...active.text!,value:e.target.value}})} />
+                    <input ref={layerText} aria-label="Layer text" value={active.text.value} onChange={e => changeLayer({text:{...active.text!,value:e.target.value}})} />
+                    <input type="color" aria-label="Layer color" value={active.text.color}
+                      onChange={event => changeLayer({text:{...active.text!,color:event.target.value}})} />
+                    <select aria-label="Text alignment" value={active.text.align}
+                      onChange={event => changeLayer({text:{...active.text!,align:event.target.value as 'left'|'center'|'right'}})}>
+                      <option value="left">Left</option><option value="center">Center</option><option value="right">Right</option>
+                    </select>
                     <button onClick={() => changeLayer({text:{...active.text!,style: active.text?.style === 'plain' ? 'filled' : 'plain'}})}>Background</button>
                   </>}
                   <WebA kind="slider" label="Layer size" min={15} max={500} value={Math.round(active.scale * 100)} onChange={value => changeLayer({scale:value/100})} />

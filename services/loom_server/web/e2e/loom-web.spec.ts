@@ -1070,3 +1070,89 @@ test('Notification routing selects a ready account tab and cold links restore th
   await expect(cold.locator('.bubble-text')).toHaveText('Notification test note');
   await expect.poll(() => cold.evaluate(() => location.hash)).toBe('');
 });
+
+test('Mobile layer controls target the touched sticker and keep handles out of the export', async ({ browser }, testInfo) => {
+  const page = await browser.newPage({ viewport: {width: 360, height: 780}, hasTouch: true });
+  await registerThroughUi(page, 'layer_mob_' + testInfo.repeatEachIndex, 'Layer test', 'LoomDemoPassword!2');
+  await confirmBackupAndCreate(page);
+  await page.getByRole('button', {name:'Open chat Saved Messages'}).tap();
+  const data = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 600;
+    const c = canvas.getContext('2d')!;
+    c.fillStyle = '#354561';
+    c.fillRect(0,0,600,600);
+    return canvas.toDataURL().split(',')[1];
+  });
+  await page.locator('.composer input[type=file]').setInputFiles({
+    name: 'test.png', mimeType: 'image/png', buffer: Buffer.from(data, 'base64'),
+  });
+  await page.getByRole('button', {name:'Layers',exact:true}).tap();
+  await page.getByLabel('Sticker 🔥').tap();
+  const boxes = page.locator('.studio-layer-box');
+  await expect(boxes).toHaveCount(1);
+  const cdp = await page.context().newCDPSession(page);
+  async function drag(x: number, y: number, dx: number, dy: number) {
+    await cdp.send('Input.dispatchTouchEvent', {type:'touchStart',touchPoints:[{x,y}]});
+    for (let i=1;i<=5;i++) await cdp.send('Input.dispatchTouchEvent', {
+      type:'touchMove', touchPoints:[{x:x+dx*i/5,y:y+dy*i/5}],
+    });
+    await cdp.send('Input.dispatchTouchEvent', {type:'touchEnd',touchPoints:[]});
+  }
+  const center = async (item: ReturnType<Page['locator']>) => {
+    const r = (await item.boundingBox())!;
+    return {x:r.x+r.width/2, y:r.y+r.height/2};
+  };
+  const initial = await center(boxes.first());
+  await drag(initial.x,initial.y,-90,0);
+  await expect.poll(async () => (await center(boxes.first())).x).toBeLessThan(initial.x-65);
+  await page.getByLabel('Sticker 😎').click();
+  await expect(boxes).toHaveCount(2);
+  await boxes.first().tap();
+  await expect(page.getByLabel('Layer text')).toHaveValue('🔥');
+  const first = await center(boxes.first());
+  const pinch = (distance: number) => [1,-1].map((sign,i) => ({
+    id: i+1, x: first.x + sign * distance, y: first.y,
+  }));
+  await cdp.send('Input.dispatchTouchEvent', {type:'touchStart',touchPoints:pinch(18)});
+  for (const distance of [21,24,27,30]) {
+    await cdp.send('Input.dispatchTouchEvent', {type:'touchMove',touchPoints:pinch(distance)});
+  }
+  await cdp.send('Input.dispatchTouchEvent', {type:'touchEnd',touchPoints:[]});
+  const size = page.getByRole('slider',{name:'Layer size'});
+  await expect.poll(async () => Number(await size.inputValue())).toBeGreaterThan(140);
+  await page.getByLabel('Undo', {exact:true}).click();
+  await expect(size).toHaveValue('100');
+  const handle = page.locator('.studio-layer-handle');
+  const before = (await boxes.first().boundingBox())!.width;
+  const corner = await center(handle);
+  await drag(corner.x,corner.y,33,8);
+  await expect.poll(async () => (await boxes.first().boundingBox())!.width).toBeGreaterThan(before+10);
+  await page.getByLabel('Undo', {exact:true}).click();
+  await expect.poll(async () => (await boxes.first().boundingBox())!.width).toBeCloseTo(before,0);
+  await page.getByLabel('Delete selected layer').tap();
+  await expect(boxes).toHaveCount(1);
+  await expect(page.getByLabel('Layer text')).toHaveValue('😎');
+  await page.getByRole('button',{name:'Duplicate',exact:true}).click();
+  await page.getByLabel('Layer text').fill('سلام');
+  await page.getByLabel('Text alignment').selectOption('right');
+  await page.getByRole('button',{name:'Send to back',exact:true}).click();
+  await expect(page.getByLabel('Layer', {exact:true}).locator('option').first()).toContainText('سلام');
+  await page.getByLabel('Layer', {exact:true}).selectOption({index:1});
+  await expect(page.getByLabel('Layer text')).toHaveValue('😎');
+  await page.getByLabel('Delete selected layer').click();
+  await expect(page.getByLabel('Text alignment')).toHaveValue('right');
+  const pixels = await page.locator('.studio-frame canvas').evaluate((el: HTMLCanvasElement) => el.toDataURL());
+  await page.locator('.studio .btn-primary').tap();
+  const photo = page.locator('img.media-image').last();
+  await expect(photo).toBeVisible();
+  expect(await photo.evaluate(async (img: HTMLImageElement) => {
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    canvas.getContext('2d')!.drawImage(img,0,0);
+    return canvas.toDataURL();
+  }) === pixels).toBe(true);
+  await page.close();
+});

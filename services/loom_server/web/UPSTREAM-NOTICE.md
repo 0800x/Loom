@@ -168,3 +168,12 @@ The Loom adapter in `web-a/components/middle/message/Album.tsx` uses the
 normalized rectangles as in upstream `src/components/middle/message/Album.tsx`.
 It groups consecutive decrypted attachments and retains Loom message actions,
 sender boundaries and search anchors. Captioned and mixed albums use stacked rows.
+
+### Web A layer controls in 0.8.5
+
+Adapted the selection boxes, delete and transform handles, polar drag math and
+snap guides from Ajaxy/telegram-tt at 205684bc643666f9b8897a705d88a4b00aa69532,
+`src/components/ui/mediaEditor/canvas/LayersOverlay.tsx` (Alexander Zinchuk
+and telegram-tt contributors, GPL-3.0-or-later). Loom's counterpart in
+`web-a/components/ui/mediaEditor/canvas/` uses React, ResizeObserver and the
+pointer capture and undo history in `src/components/messenger/MediaStudio.tsx`.
