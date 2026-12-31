@@ -62,6 +62,26 @@ jobs:
             exit 1
           fi
           npx playwright test --trace off -g 'relayed video|WebRTC call'
+      - name: Verify MLS group calls through the Loom gateway
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          cli=wasm-bindgen-0.2.130-x86_64-unknown-linux-musl
+          curl --retry 3 -fsSL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/$cli.tar.gz" -o "$RUNNER_TEMP/cli.tgz"
+          echo "9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f  $RUNNER_TEMP/cli.tgz" | sha256sum -c
+          tar -C "$RUNNER_TEMP" -xf "$RUNNER_TEMP/cli.tgz" "$cli/wasm-bindgen"
+          PATH="$RUNNER_TEMP/$cli:$PATH" bash scripts/web-mls.sh
+          cd services/loom_server/web
+          cp -r public/mls dist/
+          export LOOM_TEST_SFU_SECRET="$(openssl rand -hex 32)"
+          echo "::add-mask::$LOOM_TEST_SFU_SECRET"
+          export PLAYWRIGHT_CHROMIUM_PATH="$(command -v google-chrome)"
+          "$RUNNER_TEMP/livekit-server" --bind 127.0.0.1 --node-ip 127.0.0.1 --config-body             "{port: 17890, keys: {fixturekey: '$LOOM_TEST_SFU_SECRET'}, rtc: {use_external_ip: false, enable_loopback_candidate: true, tcp_port: 17891, udp_port: 17892}, webhook: {api_key: fixturekey, urls: ['http://127.0.0.1:19483/api/v1/group-calls/webhook']}}" >"$RUNNER_TEMP/sfu.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          sleep 2
+          kill -0 "$pid"
+          npx playwright test --trace off -g 'MLS group media'
   contracts:
     runs-on: ubuntu-24.04
     steps:

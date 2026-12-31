@@ -1,3 +1,4 @@
+import { callRoster } from '../../lib/loom/callRoster';
 import { mediaPolicy, reconcileSubscriptions, roomMedia } from '../../lib/loom/roomMedia';
 import { groupCode } from '../../lib/loom/callIdentity';
 import panel from '../../../web-a/components/calls/group/GroupCall.module.scss';
@@ -23,6 +24,7 @@ type Participant = {
   name: string;
 };
 type Snapshot = {
+  groupId: string;
   kind: string;
   mode: string;
   joinLocked: boolean;
@@ -144,7 +146,8 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
         if (view?.call?.phase === 'active') throw Error('Call ended');
         c = (await request('start', { kind, mode: admin ? mode : 'open' })).call;
       }
-      const key = await withMLS(session, (m) => m.callKey(id, c.id, c.epoch));
+      if (c.groupId !== id || c.phase !== 'active') throw Error('Call ended');
+      const { key, members } = await withMLS(session, (m) => m.callMaterial(id, c.id, c.epoch));
       let provider;
       try {
         if (active.current !== a) return;
@@ -152,6 +155,7 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
         provider = await frameProvider(key);
       } finally { key.fill(0); }
       if (active.current !== a) return;
+      const acceptRoster = callRoster(members, c.revision);
       const joined = await request('join', { callId: c.id });
       if (active.current !== a) {
         void request('leave', { callId: c.id, participantId: joined.participantId }).catch(() => {});
@@ -175,6 +179,9 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
         const self = next?.participants.find((p) => p.id === joined.participantId);
         if (
           next?.id !== c.id ||
+          next.groupId !== id ||
+          next.kind !== c.kind ||
+          !acceptRoster(next.revision, next.participants) ||
           next.phase !== 'active' ||
           next.epoch !== c.epoch ||
           !self ||

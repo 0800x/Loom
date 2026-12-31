@@ -27,6 +27,13 @@ const config = {
   webEnabled: process.env.LOOM_WEB_ENABLED !== 'false',
 };
 
+if (process.env.LOOM_TEST_SFU_SECRET) {
+  config.groupCalls = {
+    enabled: true, apiUrl: 'http://127.0.0.1:17890', apiKey: 'fixturekey',
+    apiSecret: process.env.LOOM_TEST_SFU_SECRET, maxParticipants: 4,
+  };
+}
+
 const server = new LoomNodeServer(config);
 await server.listen();
 console.log(`Loom Web E2E server listening on http://${domain}/web/`);

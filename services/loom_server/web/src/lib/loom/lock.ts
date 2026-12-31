@@ -9,7 +9,13 @@ export type Locked = {
 type Key = { salt: Locked['salt']; key: CryptoKey };
 const encoder = new TextEncoder();
 export async function derive(code: string, salt = crypto.getRandomValues(new Uint8Array(16))): Promise<Key> {
-  const base = await crypto.subtle.importKey('raw', encoder.encode(code), 'PBKDF2', false, ['deriveKey']);
+  const input = encoder.encode(code);
+  let base: CryptoKey;
+  try {
+    base = await crypto.subtle.importKey('raw', input, 'PBKDF2', false, ['deriveKey']);
+  } finally {
+    input.fill(0);
+  }
   return {
     salt,
     key: await crypto.subtle.deriveKey(
@@ -28,14 +34,19 @@ const params = (id: string, iv: Locked['iv']) => ({
 });
 export async function seal(row: StoredVault, { salt, key }: Key): Promise<Locked> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  return {
-    accountId: row.accountId,
-    salt,
-    iv,
-    sealed: await crypto.subtle.encrypt(params(row.accountId, iv), key, encoder.encode(JSON.stringify(row))),
-  };
+  const input = encoder.encode(JSON.stringify(row));
+  try {
+    const sealed = await crypto.subtle.encrypt(params(row.accountId, iv), key, input);
+    return { accountId: row.accountId, salt, iv, sealed };
+  } finally {
+    input.fill(0);
+  }
 }
 export async function open(row: Locked, { key }: Key): Promise<StoredVault> {
   const bytes = await crypto.subtle.decrypt(params(row.accountId, row.iv), key, row.sealed);
-  return JSON.parse(new TextDecoder().decode(bytes));
+  try {
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } finally {
+    new Uint8Array(bytes).fill(0);
+  }
 }

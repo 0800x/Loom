@@ -331,14 +331,15 @@ class MLS {
     check(this.j.groups[group], 'This browser needs an MLS Welcome. Ask an admin to add this device.');
     return this.j.log[group] || [];
   }
-  async callKey(group: string, call: string, epoch: number) {
+  async callMaterial(group: string, call: string, epoch: number) {
     await this.sync(group);
     check(this.j.groups[group].epoch === epoch && /^[0-9a-f-]{36}$/.test(call), 'Group call changed');
+    const members = this.j.groups[group].members.map(({ accountId, deviceId }) => ({ accountId, deviceId }));
     const result = this.run('exportCallKey', group, { epoch, bytes: bytes('Loom-GroupCall-v1:' + call) });
     const exported: number[] = result.bytes;
     try {
       check(exported.length === 32);
-      return Uint8Array.from(exported);
+      return { key: Uint8Array.from(exported), members };
     } finally {
       exported.fill(0);
     }

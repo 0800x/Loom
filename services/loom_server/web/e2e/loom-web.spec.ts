@@ -232,12 +232,12 @@ test.describe.serial('Loom Web against a real Loom Node', () => {
   });
 });
 
-test('OpenMLS Welcome and authenticated group round trip', async ({ browser }) => {
+async function createMlsPair(browser: Browser, suffix = '') {
   const a = await browser.newPage(),
     b = await browser.newPage();
   for (const [p, n] of [
-    [a, 'amber_mls'],
-    [b, 'azure_mls'],
+    [a, 'amber_mls' + suffix],
+    [b, 'azure_mls' + suffix],
   ] as const) {
     await registerThroughUi(p, n, n, 'LoomDemoPassword!2');
     const ready = p.waitForResponse(
@@ -248,7 +248,7 @@ test('OpenMLS Welcome and authenticated group round trip', async ({ browser }) =
   }
   await a.getByLabel('Main menu').click();
   await a.getByText('New group', { exact: true }).click();
-  await a.getByPlaceholder('Usernames, separated by commas').fill('azure_mls');
+  await a.getByPlaceholder('Usernames, separated by commas').fill('azure_mls' + suffix);
   await a.getByLabel('Continue to group name').click();
   await a.getByPlaceholder('Group name').fill('Orbit test');
   await a.getByLabel('Create group', { exact: true }).click();
@@ -258,6 +258,11 @@ test('OpenMLS Welcome and authenticated group round trip', async ({ browser }) =
   await b.reload();
   await b.locator('.chat-list').getByText('Orbit test').click();
   await expect(b.locator('.bubble-text')).toHaveText('Hello from Amber');
+  return { a, b };
+}
+
+test('OpenMLS Welcome and authenticated group round trip', async ({ browser }) => {
+  const { a, b } = await createMlsPair(browser);
   await b.getByLabel('Group message', { exact: true }).fill('Got it');
   await b.getByLabel('Send group message').click();
   await expect(a.locator('.bubble-text').last()).toHaveText('Got it');
@@ -945,15 +950,29 @@ if (process.env.LOOM_TEST_MIC_WAV) test('Persian voice note uses the verified Ti
   await page.getByLabel('Record voice message').hover();
   await page.mouse.down();
   await expect(page.getByTestId('voice-record-bar')).toBeVisible();
-  await page.waitForTimeout(6200);
+  let frame = 0;
+  async function capture() {
+    if (process.env.LOOM_CAPTURE_SPEECH)
+      await page.screenshot({path:join(SHOTS, 'speech-' + String(frame++).padStart(3, '0') + '.png')});
+  }
+  const start = Date.now();
+  while (process.env.LOOM_CAPTURE_SPEECH && Date.now() - start < 5800) {
+    await capture();
+    await page.waitForTimeout(400);
+  }
+  await page.waitForTimeout(Math.max(0, 6200 - (Date.now() - start)));
   await page.mouse.up();
   const clip = page.locator('.voice-clip');
   const downloads: string[] = [];
   page.on('request', req => {
     if (req.url().includes('/web/speech/')) downloads.push(new URL(req.url()).pathname);
   });
+  await clip.waitFor();
+  await capture();
   await clip.getByRole('button', {name:'Transcribe', exact:true}).click();
+  await capture();
   await clip.getByRole('button', {name:'فارسی'}).click();
+  await capture();
   await expect(clip.locator('.asr-setup')).toHaveCount(0);
   expect(downloads.sort()).toEqual(['/web/speech/asr.wasm','/web/speech/en-fa.tzf.gz','/web/speech/silero_vad.onnx.gz']);
   await expect(clip.getByRole('status')).toHaveText(/[آ-ی]/, {timeout: 45000});
@@ -967,6 +986,7 @@ if (process.env.LOOM_TEST_MIC_WAV) test('Persian voice note uses the verified Ti
   const toggle = (await clip.locator('.asr-toggle').boundingBox())!;
   const menu = (await page.locator('.bubble:has(.voice-clip) .bubble-menu-trigger').boundingBox())!;
   expect(toggle.x + toggle.width).toBeLessThanOrEqual(menu.x);
+  await capture();
   await page.screenshot({path:join(SHOTS,'persian-transcript.png')});
   await clip.getByRole('button', {name:'Hide transcript'}).click();
   await page.evaluate(() => caches.delete('loom-speech-72d3693'));
@@ -1357,4 +1377,60 @@ test('Legacy cache and vault survive an aborted logout transaction', async ({pag
   await expect(page.getByText(/Local wipe could not be confirmed/)).toBeVisible();
   await page.reload();
   await expect(ready).toBeVisible();
+});
+
+if (process.env.LOOM_TEST_SFU_SECRET) test('MLS group media through the Node gateway and removal', async ({ browser }) => {
+  const { a, b } = await createMlsPair(browser, '_call');
+  try {
+    await a.locator('.room-strip button').click();
+    await a.getByRole('button', { name: 'Start video chat' }).click();
+    await expect(a.locator('.group-room')).toContainText('Media E2EE enabled');
+    await b.evaluate(() => window.dispatchEvent(new Event('loom-room-refresh')));
+    await b.locator('.room-strip button').click();
+    await b.getByRole('button', { name: 'Join video chat' }).click();
+    await expect(b.locator('.group-room')).toContainText('Media E2EE enabled');
+    const code = (page: Page) => page.locator('.group-room small[title^="Compare"]');
+    await expect(code(a)).toHaveText(/Compare · [0-9]{4}/);
+    await expect(code(b)).toHaveText(await code(a).innerText());
+    for (const page of [a, b]) {
+      const room = page.locator('.group-room');
+      await room.locator('button[title="Unmute"]').click({timeout: 20000});
+      await room.locator('button[title="Camera"]').click({timeout: 20000});
+      await expect(room.locator('video[data-source=self]')).toBeVisible();
+    }
+    await Promise.all([a, b].map(async page => {
+      const remote = page.locator('.room-video video[data-source=camera]');
+      await expect.poll(() => remote.evaluate((v: HTMLVideoElement) =>
+        v.videoWidth > 0 && !v.paused && v.getVideoPlaybackQuality().totalVideoFrames > 5)).toBe(true);
+      const audio = page.locator('.room-video audio');
+      await expect(audio).toHaveCount(1);
+      const peak = await audio.evaluate(async (el: HTMLAudioElement) => {
+        const ctx = new AudioContext();
+        try {
+          const meter = ctx.createAnalyser();
+          ctx.createMediaStreamSource(el.srcObject as MediaStream).connect(meter);
+          await ctx.resume();
+          const buffer = new Float32Array(meter.fftSize);
+          for (let i = 0; i < 80; i++) {
+            await new Promise(resolve => setTimeout(resolve, 50));
+            meter.getFloatTimeDomainData(buffer);
+            if (Math.max(...buffer) > 0.001) return true;
+          }
+          return false;
+        } finally { await ctx.close(); }
+      });
+      expect(peak).toBe(true);
+    }));
+    a.once('dialog', d => d.accept());
+    const removed = a.waitForResponse(r => r.url().endsWith('/call/control') && r.ok());
+    await a.locator('.speaker-row select').selectOption('remove');
+    await removed;
+    await expect(b.locator('.group-room')).toHaveCount(0);
+    await expect(a.locator('.room-video audio, .room-video video[data-source=camera]')).toHaveCount(0);
+    await expect(a.locator('.room-video video[data-source=self]')).toHaveCount(1);
+    await a.locator('.room-controls button[title=Leave]').click();
+    await expect(a.locator('.room-video')).toHaveCount(0);
+  } finally {
+    await Promise.all([a.close(), b.close()]);
+  }
 });
