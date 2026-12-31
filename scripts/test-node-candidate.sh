@@ -48,3 +48,30 @@ bash "$bundle/node-candidate.sh" --rollback
 cmp docker-compose.production.yml original
 cmp /bin/false ../bin/loom-node-manager
 "${compose[@]}" exec -T loom-node test -e /app/data/retained
+
+# A scheduled update must not bring a maintenance-stopped node online.
+mv "$home/before-$revision" "$home/healthy-snapshot"
+"${compose[@]}" stop loom-node
+assert_stopped() {
+  local id
+  id=$("${compose[@]}" ps --all -q loom-node)
+  [[ -n $id && $(docker inspect -f '{{.State.Running}}' "$id") == false ]]
+  [[ $(docker inspect -f '{{.Config.Image}}' "$id") == "$1" ]]
+}
+assert_stopped ghcr.io/0800x/loom-node:local-fixture
+if flock "$home/.candidate.lock" bash "$bundle/node-candidate.sh" --check; then
+  echo 'Concurrent archive use was not blocked' >&2
+  exit 1
+fi
+bash "$bundle/node-candidate.sh" --check
+assert_stopped ghcr.io/0800x/loom-node:local-fixture
+bash "$bundle/node-candidate.sh" --install
+assert_stopped "$image"
+cmp ../bin/loom-node-manager "$bundle/loom-node-manager"
+bash "$bundle/node-candidate.sh" --install | grep -F 'Already installed and stopped'
+bash "$bundle/node-candidate.sh" --rollback
+assert_stopped ghcr.io/0800x/loom-node:local-fixture
+cmp docker-compose.production.yml original
+cmp /bin/false ../bin/loom-node-manager
+"${compose[@]}" up -d --pull never --wait --wait-timeout 60
+"${compose[@]}" exec -T loom-node test -e /app/data/retained

@@ -1,42 +1,50 @@
-# Loom 0.8.1 — Beta
+# Loom builds and releases
 
-Loom 0.8.1 is the current repository beta snapshot. Public preview artifacts
-are published only after the required GitHub Actions validation and build jobs
-succeed. Check [GitHub Releases](https://github.com/0800x/Loom/releases) for
-the exact commit and available downloads, and [Actions](https://github.com/0800x/Loom/actions/workflows/android.yml)
-for build status.
+[0.8.4](https://github.com/0800x/Loom/releases/tag/v0.8.4) is the published
+baseline. See the [release notes](DRAFT.md) and [checksums](0.8.4-SHA256SUMS.txt).
+The Android packages target arm64-v8a, armeabi-v7a and x86_64. Windows and
+Linux desktop packages are unsigned. The [macOS job](https://github.com/0800x/Loom/actions/runs/52781260684/job/163397106602)
+was cancelled without a completed build. No macOS download is listed for this release.
 
-| Component | Version |
+| Component | 0.8.4 baseline |
 | --- | --- |
-| Messenger | 0.8.1+72 |
-| Node runtime | 0.10.25 |
-| Terminal Manager | 0.8.20 |
+| Messenger | 0.8.4+75 |
+| Web | 0.8.4 |
+| Node runtime | 0.10.26 |
+| Terminal Manager | 0.8.21 |
 | Desktop Node UI | 0.8.0+11 |
 
-The app version is `0.8.1` (build 72). Node runtime, Terminal Manager and
-Desktop Node UI retain independent component versions. Artifact filenames and
-manifests include the product version, platform, architecture and signing mode.
+[version.json](version.json) supplies build inputs. Its internal published flag
+remains false. Check GitHub Releases for the public tag and asset list.
+The [Android workflow](../.github/workflows/android.yml) separates compilation
+from signing in the protected loom-release-signing environment. Preserve the
+existing signing identity for upgrades of `app.loom.messenger`.
+Keep your Node identity, configuration, volumes and recovery exports together.
+See [compatibility](../docs/compatibility.md) and the Linux upgrade guides in
+[English](node-upgrade.md) and [Persian](node-upgrade.fa.md).
 
-## What's included
+## 0.8.5 development changelog
 
-See [the 0.8.1 release notes](DRAFT.md) for Loom Web, offline installation and group call controls. The signed Android workflow produces three ABI-specific APKs plus SHA256SUMS. The packaging workflow builds desktop clients and Node bundles on version changes or manual dispatch. The separate preview workflow checks the three main runs in [preview.json](preview.json) before publishing a GitHub prerelease.
+- Group calls check source permissions and roster revisions. Web waits for
+  LiveKit frame encryption and mounts the camera tile before adaptive streaming.
+- The Web editor supports layer selection, ordering and duplication. Music
+  queues support Play next and resume. The native player uses the app font.
+- SQLCipher migration retains interrupted exports. Temporary browser sessions
+  keep the outbox in memory. Reloading discards unsent temporary messages.
+- Linux archive downloads show byte counts, speed and estimated time. The
+  candidate installer can stage an update while the container stays stopped.
 
-## Compatibility and release status
+**Release on hold.** Read the [security review](../docs/security-0.8.5.md)
+and [verification checklist](../IMPLEMENTATION_STATUS.md) before deploying.
+Removing someone from a room does not rotate the group key. Native and Web
+media interoperability and signed upgrades still require verification.
 
-Application ID: `app.loom.messenger`; Docker Node home: `/opt/loom-node`. See [standalone data paths](../README.md#host-a-home-node).
-The beta uses the Loom protocol, discovery and recovery namespaces. It does not
-silently import, delete or replace another application's identity or data.
-Keep recovery exports; see [compatibility](../docs/compatibility.md).
+## تغییرات نسخهٔ در حال توسعهٔ ۰٫۸٫۵
 
-This is a beta engineering preview, not a stable release or an independent
-security audit. `release/version.json` remains `published: false` until the
-separate publisher-signing, provenance and verification requirements are met.
-Android release builds use the existing protected production keystore through
-the `loom-release-signing` environment; the pipeline never creates a new
-signing key. Unsigned-engineering Android APKs are not installable as-is.
-Windows and Linux packages are unsigned; macOS packages are ad-hoc signed and
-are not Developer ID signed or notarized.
+- در تماس گروهی، مجوز هر منبع صدا و تصویر و ترتیب تغییرات اعضا بررسی می‌شود.
+- ویرایش لایه‌ها و صف پخش موسیقی در وب بهبود یافته است. پخش‌کنندهٔ بومی از قلم برنامه استفاده می‌کند.
+- هنگام انتقال پایگاه داده به SQLCipher، نسخه‌های نیمه‌کاره برای بازیابی حفظ می‌شوند. در ورود موقت وب، بارگذاری دوبارهٔ صفحه پیام‌های ارسال‌نشده را از حافظه پاک می‌کند.
+- به‌روزرسان لینوکس حجم دانلود، سرعت و زمان باقی‌مانده را نشان می‌دهد. نصب بستهٔ جدید می‌تواند کانتینر متوقف‌شده را خاموش نگه دارد.
 
-Before relying on a deployment, test physical-device behavior, background
-delivery and real cross-network calls. Retain identity and recovery backups
-before upgrading.
+**این نسخه هنوز منتشر نشده است.** حذف فرد از تماس به‌تنهایی کلید گروه را تغییر نمی‌دهد.
+تماس بین وب و برنامهٔ بومی و ارتقای نسخهٔ امضاشده هنوز به آزمایش نیاز دارند.

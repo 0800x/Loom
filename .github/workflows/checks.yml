@@ -129,6 +129,21 @@ jobs:
       - name: Check published channel without installing
         working-directory: tools/loom_node_manager
         run: dist/loom-node-manager-amd64 --check-channel
+      - name: Exercise running and stopped Docker upgrades on a disposable runner
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          bundle="$RUNNER_TEMP/upgrade"
+          mkdir "$bundle"
+          cp scripts/node-candidate.sh "$bundle/"
+          cp tools/loom_node_manager/dist/loom-node-manager-amd64 "$bundle/loom-node-manager"
+          echo "$GITHUB_SHA" > "$bundle/revision.txt"
+          uname -m > "$bundle/architecture.txt"
+          image="loom-node-candidate:$GITHUB_SHA"
+          docker build --build-arg LOOM_BUILD_COMMIT="$GITHUB_SHA" --build-arg LOOM_BUNDLE_SPEECH=0 -t "$image" -f services/loom_server/deploy/Dockerfile services/loom_server
+          docker save "$image" | gzip -1 > "$bundle/node.tar.gz"
+          (cd "$bundle" && sha256sum * > SHA256SUMS)
+          sudo bash scripts/test-node-candidate.sh "$image" "$bundle"
   suite:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
