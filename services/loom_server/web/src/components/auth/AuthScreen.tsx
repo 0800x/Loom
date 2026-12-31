@@ -295,7 +295,7 @@ export function AuthScreen({ session }: { session: LoomSession }) {
             <span>{remember ? 'Remember keys on this browser (IndexedDB). Uncheck to keep keys only until this tab closes.' : 'Session-only keys: you will sign in again after closing this tab.'}</span>
           </label>
 
-          {formError && <div className="auth-error" role="alert"><Icon name="warning" /><span>{formError}</span></div>}
+          {(formError || session.error) && <div className="auth-error" role="alert"><Icon name="warning" /><span>{formError || session.error}</span></div>}
 
           <button type="submit" className="btn btn-primary btn-block" disabled={localBusy || session.busy || (tab === 'register' && registrationClosed)}>
             {(localBusy || session.busy) && <span className="spinner" />}

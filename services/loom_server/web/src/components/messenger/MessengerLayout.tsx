@@ -370,7 +370,13 @@ export function MessengerLayout({ session }: { session: LoomSession }) {
               setLogoutBusy(true);
               void session
                 .logout(true)
-                .then(() => registerSlot(false))
+                .then(() => {
+                  if (session.savedSession) registerSlot(false);
+                })
+                .catch(() => {
+                  session.phase = 'auth';
+                  session.setError('Local wipe could not be confirmed. Reload Loom and retry before leaving this browser.');
+                })
                 .finally(() => {
                   setLogoutBusy(false);
                   setLogoutConfirm(false);

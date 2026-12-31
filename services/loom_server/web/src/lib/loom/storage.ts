@@ -52,7 +52,7 @@ export interface StoredContact {
 export interface LoomBrowserStore {
   getVault(): Promise<StoredVault | null>;
   setVault(vault: StoredVault): Promise<void>;
-  clearVault(): Promise<void>;
+  wipeAccount(accountId: string, deviceId: string): Promise<void>;
   putEvents(accountId: string, events: StoredSyncEvent[]): Promise<void>;
   getEvents(accountId: string): Promise<StoredSyncEvent[]>;
   clearEvents(accountId: string): Promise<void>;
@@ -64,6 +64,11 @@ export interface LoomBrowserStore {
 }
 
 import { currentSlot } from './accounts';
+function accountKeys(accountId: string, deviceId: string) {
+  const keys = ['outbox','contacts','names','pins','bundles','savedGifs','cursor','emojiRecent'];
+  return [...keys.map(name => name + ':' + accountId), 'mls1:' + deviceId];
+}
+
 const DB_NAME = 'loom-web-client-v1';
 
 // A browser-profile key protects the remembered vault against accidental
@@ -165,11 +170,16 @@ export class IndexedDbStore implements LoomBrowserStore {
       await this.write(this.lockKey ? await seal(vault, this.lockKey) : vault);
     });
   }
-  async clearVault(): Promise<void> {
+  async wipeAccount(accountId: string, deviceId: string) {
     const db = await this.dbPromise;
     await navigator.locks.request('loom-vault', async () => {
-      const tx = db.transaction('vault', 'readwrite');
-      tx.objectStore('vault').clear();
+      const current = await this.getVault();
+      if (current && (current.accountId !== accountId || current.deviceId !== deviceId))
+        throw Error('Session changed. Reload Loom.');
+      const tx = db.transaction(['vault', 'events', 'kv'], 'readwrite');
+      tx.objectStore('vault').delete(accountId);
+      tx.objectStore('events').delete(IDBKeyRange.bound([accountId], [accountId, []]));
+      for (const key of accountKeys(accountId, deviceId)) tx.objectStore('kv').delete(key);
       await transactionDone(tx);
       this.lockKey = undefined;
     });
@@ -247,8 +257,12 @@ export class MemoryStore implements LoomBrowserStore {
   async setVault(vault: StoredVault) {
     this.vault = structuredClone(vault);
   }
-  async clearVault() {
+  async wipeAccount(accountId: string, deviceId: string) {
+    if (this.vault && (this.vault.accountId !== accountId || this.vault.deviceId !== deviceId))
+      throw Error('Session changed. Reload Loom.');
     this.vault = null;
+    for (const key of accountKeys(accountId, deviceId)) this.kv.delete(key);
+    await this.clearEvents(accountId);
   }
   async putEvents(accountId: string, events: StoredSyncEvent[]) {
     for (const e of events) this.events.set(`${accountId}:${e.order}`, structuredClone(e));

@@ -1164,6 +1164,25 @@ function silentWave(seconds: number) {
   return wave;
 }
 
+async function profileRows(page: Page) {
+  return page.evaluate(() => new Promise<number>((resolve,reject) => {
+    const req = indexedDB.open('loom-web-client-v1');
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const db = req.result;
+      const tx = db.transaction(['vault','events','kv']);
+      let total = 0;
+      for (const name of ['vault','events','kv']) {
+        const count = tx.objectStore(name).count();
+        count.onsuccess = () => { total += count.result; };
+      }
+      tx.oncomplete = () => resolve(total);
+      tx.onabort = () => reject(tx.error);
+      db.close();
+    };
+  }));
+}
+
 test('Music queue changes, repeat, resume and account wipe', async ({page}, testInfo) => {
   await page.setViewportSize({width:360,height:780});
   await registerThroughUi(page,'music_mobile_'+testInfo.repeatEachIndex,'Music Mobile','LoomDemoPassword!2');
@@ -1234,6 +1253,7 @@ test('Music queue changes, repeat, resume and account wipe', async ({page}, test
   await page.getByText('Log out & wipe keys',{exact:true}).click();
   await expect(page.getByRole('heading',{name:'Sign in to Loom'})).toBeVisible();
   expect(await historyCount()).toBe(0);
+  expect(await profileRows(page)).toBe(0);
 });
 
 test('Music queue resumes within a temporary session without persistent bookmarks', async ({page}) => {
@@ -1255,6 +1275,9 @@ test('Music queue resumes within a temporary session without persistent bookmark
   await expect.poll(async () => Number(await page.getByLabel('Seek audio').inputValue())).toBeGreaterThanOrEqual(8);
   await page.getByLabel('Close player').click();
   expect(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('loom.music.')))).toBe(false);
+  expect(await profileRows(page)).toBe(0);
+  await page.reload();
+  await expect(page.getByRole('heading',{name:'Sign in to Loom'})).toBeVisible();
 });
 
 test('Legacy cache migration respects a concurrent contact wipe', async ({page}) => {
@@ -1310,4 +1333,28 @@ test('Legacy cache migration respects a concurrent contact wipe', async ({page})
   await page.reload();
   await expect(ready).toBeVisible();
   expect(await inspect(false)).toEqual({contacts:false,sealedPins:true});
+});
+
+test('Legacy cache and vault survive an aborted logout transaction', async ({page}) => {
+  await registerThroughUi(page,'abort_wipe','Wipe test','LoomDemoPassword!2');
+  await confirmBackupAndCreate(page);
+  const ready = page.getByRole('button',{name:'Open chat Saved Messages'});
+  await expect(ready).toBeVisible();
+  await page.evaluate(() => {
+    const remove = IDBObjectStore.prototype.delete;
+    IDBObjectStore.prototype.delete = function(key) {
+      const request = remove.call(this,key);
+      if (this.name === 'events' && this.transaction.objectStoreNames.contains('vault')) {
+        const tx = this.transaction;
+        request.addEventListener('success',() => tx.abort());
+      }
+      return request;
+    };
+  });
+  await page.getByLabel('Main menu').click();
+  await page.getByText('Log out',{exact:true}).click();
+  await page.getByText('Log out & wipe keys',{exact:true}).click();
+  await expect(page.getByText(/Local wipe could not be confirmed/)).toBeVisible();
+  await page.reload();
+  await expect(ready).toBeVisible();
 });

@@ -62,3 +62,18 @@ it('does not resurrect a row wiped while encryption was pending', async () => {
   expect(await new PrivateCache(store, vault, () => true).read('contacts')).toBeNull();
   expect(await store.kvGet('contacts:alice')).toBeNull();
 });
+
+it('wipes device journals and recent emoji only for the departing device and account', async () => {
+  const store = new MemoryStore();
+  await store.setVault({...vault, deviceId:'phone'});
+  for (const key of ['mls1:phone','mls1:tablet','emojiRecent:alice','emojiRecent:bob'])
+    await store.kvSet(key, 'value');
+  await expect(store.wipeAccount('alice','tablet')).rejects.toThrow('Session changed');
+  expect(await store.kvGet('mls1:tablet')).toBe('value');
+  await store.wipeAccount('alice','phone');
+  expect(await store.getVault()).toBeNull();
+  expect(await store.kvGet('mls1:phone')).toBeNull();
+  expect(await store.kvGet('emojiRecent:alice')).toBeNull();
+  expect(await store.kvGet('mls1:tablet')).toBe('value');
+  expect(await store.kvGet('emojiRecent:bob')).toBe('value');
+});

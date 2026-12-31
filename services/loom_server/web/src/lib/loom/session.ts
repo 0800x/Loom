@@ -14,7 +14,7 @@ import {
   LoomApi, LoomApiError, normalizeLoomAddress, type ConversationRecord, type ResolvedPeer, type ServerInfo, type SyncEventPayload, type UserProfile,
 } from './api';
 import {
-  createBrowserStore, type LoomBrowserStore, type OutboxItem, type StoredContact, type StoredSyncEvent, type StoredVault,
+  createBrowserStore, MemoryStore, type LoomBrowserStore, type OutboxItem, type StoredContact, type StoredSyncEvent, type StoredVault,
 } from './storage';
 import { fromBase64, randomBytes, toBase64, toBase64Url, utf8 } from './encoding';
 
@@ -114,7 +114,9 @@ export function messagePreview(content: MessageContentDocument, readable = true)
 export class LoomSession {
   private privateCache?: PrivateCache;
   readonly api = new LoomApi();
-  readonly store: LoomBrowserStore;
+  private readonly profileStore: LoomBrowserStore;
+  private temporaryStore?: MemoryStore;
+  get store(): LoomBrowserStore { return this.temporaryStore ?? this.profileStore; }
 
   phase: 'loading' | 'auth' | 'approval_pending' | 'ready' = 'loading';
   serverInfo: ServerInfo | null = null;
@@ -177,7 +179,7 @@ export class LoomSession {
   private listeners = new Set<() => void>();
 
   constructor(store?: LoomBrowserStore) {
-    this.store = store ?? createBrowserStore();
+    this.profileStore = store ?? createBrowserStore();
     this.api.auth = null;
   }
 
@@ -383,11 +385,16 @@ export class LoomSession {
       accessTokenExpiresAtMs: Date.now() + input.expiresInSeconds * 1000,
       historicalDevices: input.historicalDevices,
     };
+    // A temporary login must not reset a remembered cursor or persist a new
+    // device journal, sync history, contact cache or outbox in the profile.
+    this.temporaryStore = input.remember ? undefined : new MemoryStore();
     this.rememberSession = input.remember;
-    await this.store.clearEvents(input.accountId).catch(() => {});
-    await this.store.kvDelete(`cursor:${input.accountId}`).catch(() => {});
-    if (input.remember) await this.store.setVault(vault);
-    else await this.store.clearVault();
+    if (input.remember) {
+      await this.store.clearEvents(input.accountId);
+      await this.store.kvDelete(`cursor:${input.accountId}`);
+      await this.store.setVault(vault);
+    }
+
     await this.openVault(vault, input.remember, true);
   }
 
@@ -493,7 +500,8 @@ export class LoomSession {
         localStorage.removeItem(pushKey);
       }
     }
-    const accountId = this.vault?.accountId;
+    const departing = this.vault;
+    this.error = null;
     this.stopRuntime();
     this.api.setAuth(null);
     this.vault = null;
@@ -507,18 +515,9 @@ export class LoomSession {
     this.outbox = [];
     this.outboxCount = 0;
     this.resetInMemoryState();
-    if (wipeLocalData) {
-      if (accountId && this.rememberSession) clearMusicHistory(accountId);
-      await this.store.clearVault();
-      if (accountId) {
-        await this.store.clearEvents(accountId);
-        await this.store.kvDelete(`outbox:${accountId}`);
-        for (const name of ['contacts','names','pins','bundles']) {
-          await this.store.kvDelete(`${name}:${accountId}`);
-        }
-        await this.store.kvDelete(`savedGifs:${accountId}`);
-        await this.store.kvDelete(`cursor:${accountId}`);
-      }
+    if (wipeLocalData && departing) {
+      await this.store.wipeAccount(departing.accountId, departing.deviceId);
+      if (this.rememberSession) clearMusicHistory(departing.accountId);
     }
     this.phase = 'auth';
     await this.refreshPublicServerInfo().catch(() => {});

@@ -1,5 +1,8 @@
 ## 0.8.5 development on main
 
+- [x] Temporary Web logins use an in-memory store for the session, including history, MLS journal and outbox. Pending temporary sends are lost on reload. Remembered logout removes the vault, events, recent emoji, caches, outbox and current device journal in one IndexedDB transaction. A failed wipe warns the user at sign-in. This does not revoke other live tabs or guarantee physical erasure.
+- [x] Local web build, 53 Vitest tests and five Chromium scenarios passed against a local Node. Verified empty profile stores after logout and during temporary playback, sign-in after temporary reload, recovery after an injected transaction abort, concurrent legacy deletion and remembered account switching. No physical-device coverage. [Web CI on fad54bf](https://github.com/0800x/Loom/actions/runs/52889751307) passed before the logout changes.
+
 - [x] [Checks on 601d760](https://github.com/0800x/Loom/actions/runs/52882431219) passed before the cache changes.
 - [x] Web now checks legacy contacts, pins, names and bundles in the same IndexedDB transaction that replaces the old row. An intervening edit or deletion triggers a fresh read. Key/value writes and deletes, event deletion and vault clearing wait for transaction completion. No wire or direct message provider change (ADR 006 remains proposed).
 - [x] Local web build and 52 Vitest tests passed. Three Chromium scenarios with a local Node passed for account isolation, remembered vault sealing and a controlled concurrent deletion during legacy migration. Physical devices and power-loss recovery were not tested.
