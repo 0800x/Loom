@@ -88,6 +88,11 @@ func prepareApprovedUpdate(root, repository, commit, digest string) (string, err
 		defer cancel()
 		cmd := updateCommand(ctx, "git", args...)
 		cmd.Dir = download
+		if len(args) > 0 && args[0] == "fetch" {
+			if err := configureUpdateProxy(cmd); err != nil {
+				return err
+			}
+		}
 		if err := dropUpdatePrivileges(cmd); err != nil {
 			return err
 		}

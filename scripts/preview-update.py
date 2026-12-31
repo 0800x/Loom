@@ -8,6 +8,7 @@ import platform
 import re
 import subprocess
 import ssl
+import stat as filemode
 import sys
 import tempfile
 import shutil
@@ -161,6 +162,23 @@ def latest_preview(arch):
     return latest, tag, {'name': names[0], 'digest': 'sha256:'+matches[0]}
 
 
+def parse_local_proxy(value):
+    match = re.fullmatch(r'http://127[.]0[.]0[.]1:([1-9][0-9]{0,4})\n?', value)
+    require(match and int(match[1]) <= 65535, 'Invalid loopback update proxy')
+    return value.rstrip('\n')
+
+
+def configure_proxy(path):
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return
+    require(filemode.S_ISREG(info.st_mode) and info.st_uid == 0 and
+            not info.st_mode & 0o077 and info.st_size <= 64,
+            'Unsafe update proxy configuration')
+    os.environ['https_proxy'] = parse_local_proxy(path.read_bytes().decode('ascii'))
+
+
 def main(mode, expected_tag=None):
     require(os.geteuid() == 0 and mode in ('check', 'install'), 'Use loom update [--check]')
     for file in (POLICY.parent, POLICY, TRACK):
@@ -168,6 +186,7 @@ def main(mode, expected_tag=None):
         require(not file.is_symlink() and stat.st_uid == 0 and not stat.st_mode & 0o022,
                 'Unsafe preview policy')
     require(POLICY.read_text().strip() == 'publisher', 'Manual approval policy retained')
+    configure_proxy(POLICY.parent / 'update-proxy')
     arch = {'x86_64': 'amd64', 'aarch64': 'arm64'}.get(platform.machine())
     require(arch, 'Unsupported Linux architecture')
     installed = version(TRACK.read_text().strip())

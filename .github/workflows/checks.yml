@@ -126,9 +126,6 @@ jobs:
           name: standalone-linux-manager
           path: tools/loom_node_manager/dist/
           if-no-files-found: error
-      - name: Check published channel without installing
-        working-directory: tools/loom_node_manager
-        run: dist/loom-node-manager-amd64 --check-channel
       - name: Exercise running and stopped Docker upgrades on a disposable runner
         timeout-minutes: 15
         run: |
@@ -144,6 +141,10 @@ jobs:
           docker save "$image" | gzip -1 > "$bundle/node.tar.gz"
           (cd "$bundle" && sha256sum * > SHA256SUMS)
           sudo bash scripts/test-node-candidate.sh "$image" "$bundle"
+      - name: Check published channel without installing
+        if: always() && !cancelled() && hashFiles('tools/loom_node_manager/dist/loom-node-manager-amd64') != ''
+        working-directory: tools/loom_node_manager
+        run: dist/loom-node-manager-amd64 --check-channel
   suite:
     runs-on: ubuntu-24.04
     timeout-minutes: 90

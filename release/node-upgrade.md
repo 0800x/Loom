@@ -70,3 +70,13 @@ Check with **loom auto-update status**. Use **sudo loom auto-update off** to sto
 ## Development archives after 0.8.4
 
 The 0.8.4 command above still requires a healthy running service. New candidate archives also recognize an existing, cleanly stopped container. Check and install leave it stopped. To activate it, run `sudo loom start` and then `sudo loom doctor`. A successful offline install verifies the selected image and files only. Check health after starting. If the previous service crashed, ran out of memory or is unhealthy, diagnose it first. Keep the matching archive and its rollback snapshot.
+
+### Optional local HTTP proxy in development builds
+
+The Linux Manager and preview helper read `/etc/loom/update-proxy` at update time.
+On an existing installation, put one line such as `http://127.0.0.1:10809` in
+that file. Use the actual HTTP CONNECT port on the node. Set ownership to
+root and mode to 0600. The file must be regular. No credentials, remote
+hosts or SOCKS URLs are accepted. Removing the file restores direct access.
+HTTPS certificate checks and archive verification stay enabled. This setting
+does not configure Docker pulls or the initial bootstrap.

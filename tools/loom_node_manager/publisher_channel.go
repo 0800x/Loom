@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -108,7 +109,14 @@ func publisherPolicyEnabled(path string) (bool, error) {
 
 func fetchPublisherBytes(ctx context.Context, url string, limit int) ([]byte, error) {
 	cmd := updateCommand(ctx, "curl", "--disable", "--proto", "=https", "--proto-redir", "=https", "--tlsv1.2", "--fail", "--silent", "--show-error", "--max-time", "12", "--max-filesize", fmt.Sprint(limit), "--location", "--max-redirs", "3", url)
+	return readPublisherOutput(cmd, limit)
+}
+
+func readPublisherOutput(cmd *exec.Cmd, limit int) ([]byte, error) {
 	cmd.Dir = "/"
+	if err := configureUpdateProxy(cmd); err != nil {
+		return nil, err
+	}
 	if err := dropUpdatePrivileges(cmd); err != nil {
 		return nil, err
 	}
@@ -127,21 +135,63 @@ func fetchPublisherBytes(ctx context.Context, url string, limit int) ([]byte, er
 	return body, nil
 }
 
+// A release API outage must never select an app preview or a branch tip.
+// Only accept a version-sorted Node tag and require the published channel
+// asset to match the complete commit returned by Git.
+func publisherRef(body []byte) (string, string, error) {
+	if len(body) > 256<<10 {
+		return "", "", fmt.Errorf("oversized publisher tag list")
+	}
+	for _, line := range strings.Split(string(body), "\n") {
+		sha, ref, ok := strings.Cut(line, "\t")
+		if !ok || !strings.HasPrefix(ref, "refs/tags/") {
+			continue
+		}
+		tag := strings.TrimPrefix(ref, "refs/tags/")
+		if !publisherTag.MatchString(tag) {
+			continue
+		}
+		if !validCommit(sha) || !strings.HasSuffix(tag, "-"+sha[:12]) {
+			return "", "", fmt.Errorf("publisher tag does not match Git revision")
+		}
+		return tag, sha, nil
+	}
+	return "", "", fmt.Errorf("no matching published Node tag")
+}
+
+func publisherRefs(ctx context.Context) ([]byte, error) {
+	cmd := updateCommand(ctx, "git", "ls-remote", "--tags", "--refs", "--sort=-version:refname",
+		"https://github.com/0800x/Loom.git", "refs/tags/node-manager-*")
+	return readPublisherOutput(cmd, 256<<10)
+}
+
 func fetchPublisherRelease() (publisherRelease, error) {
 	if !validCommit(buildCommit) {
 		return publisherRelease{}, fmt.Errorf("this Manager build has no immutable source revision")
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 42*time.Second)
 	defer cancel()
-	index, err := fetchPublisherBytes(ctx, publisherIndex, 4<<20)
-	if err != nil {
-		return publisherRelease{}, fmt.Errorf("GitHub release list unavailable; retry later")
+	return resolvePublisher(ctx, fetchPublisherBytes, publisherRefs)
+}
+
+func resolvePublisher(ctx context.Context, get func(context.Context, string, int) ([]byte, error), refs func(context.Context) ([]byte, error)) (publisherRelease, error) {
+	var tag, revision string
+	index, err := get(ctx, publisherIndex, 4<<20)
+	if err == nil {
+		tag, err = latestNodeTag(index)
+	} else {
+		lookup, cancel := context.WithTimeout(ctx, 15*time.Second)
+		defer cancel()
+		tags, lookupErr := refs(lookup)
+		if lookupErr != nil {
+			return publisherRelease{}, fmt.Errorf("GitHub release list and Node tag lookup unavailable; check network or proxy")
+		}
+		tag, revision, err = publisherRef(tags)
 	}
-	tag, err := latestNodeTag(index)
 	if err != nil {
 		return publisherRelease{}, err
 	}
-	body, err := fetchPublisherBytes(ctx, publisherChannelURL(tag), 4096)
+	body, err := get(ctx, publisherChannelURL(tag), 4096)
 	if err != nil {
 		return publisherRelease{}, fmt.Errorf("Node channel download unavailable")
 	}
@@ -149,7 +199,7 @@ func fetchPublisherRelease() (publisherRelease, error) {
 	if err != nil {
 		return publisherRelease{}, err
 	}
-	if !strings.HasSuffix(tag, "-"+release.Revision[:12]) {
+	if (revision != "" && revision != release.Revision) || !strings.HasSuffix(tag, "-"+release.Revision[:12]) {
 		return publisherRelease{}, fmt.Errorf("publisher revision does not match Node tag")
 	}
 	return release, nil

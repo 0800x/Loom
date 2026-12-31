@@ -1,7 +1,9 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -151,5 +153,52 @@ func TestPublisherPreviewDoesNotOfferItsBaselineAsAnUpgrade(t *testing.T) {
 	status.AvailableCommit = strings.Repeat("c", 40)
 	if activePreview(status, buildCommit) {
 		t.Fatal("a new publisher release must remain available")
+	}
+}
+
+func TestPublisherDiscoveryDuringAPIOutage(t *testing.T) {
+	rev := strings.Repeat("a", 40)
+	tag := "node-manager-0.10.1-" + rev[:12]
+	refs := func(context.Context) ([]byte, error) {
+		return []byte(rev + "\trefs/tags/preview-0.9.9-" + rev[:12] + "\n" + rev + "\trefs/tags/" + tag + "\n"), nil
+	}
+	release := publisherRelease{Schema: 1, Repository: defaultUpdateRepository, Branch: "main", Revision: rev, SHA256: strings.Repeat("b", 64), Sequence: 12}
+	get := func(_ context.Context, url string, limit int) ([]byte, error) {
+		if url == publisherIndex {
+			return nil, errors.New("rate limited")
+		}
+		if url != publisherChannelURL(tag) || limit != 4096 {
+			t.Fatal("untrusted request")
+		}
+		return json.Marshal(release)
+	}
+	ctx := context.Background()
+	if got, err := resolvePublisher(ctx, get, refs); err != nil || got != release {
+		t.Fatal(got, err)
+	}
+	release.Revision = rev[:12] + strings.Repeat("c", 28)
+	if _, err := resolvePublisher(ctx, get, refs); err == nil {
+		t.Fatal("accepted a different commit with matching prefix")
+	}
+	for _, body := range []string{"", rev + "\trefs/heads/" + tag, "bad\trefs/tags/" + tag, strings.Repeat("c", 40) + "\trefs/tags/" + tag, strings.Repeat("a", 262145)} {
+		if _, _, err := publisherRef([]byte(body)); err == nil {
+			t.Fatal("accepted invalid publisher refs")
+		}
+	}
+	if _, err := resolvePublisher(ctx, func(context.Context, string, int) ([]byte, error) { return []byte("[]"), nil }, func(context.Context) ([]byte, error) { t.Fatal("bypassed release list"); return nil, nil }); err == nil {
+		t.Fatal("accepted empty list")
+	}
+}
+
+func TestPublisherProxyAllowsOnlyLocalHTTPConnect(t *testing.T) {
+	for _, input := range []string{"http://127.0.0.1:10809\n", "http://127.0.0.1:65535"} {
+		if got, err := localUpdateProxy(input); err != nil || got != strings.TrimSuffix(input, "\n") {
+			t.Fatal(got, err)
+		}
+	}
+	for _, input := range []string{"", "http://localhost:80", "http://127.0.0.1:0", "http://127.0.0.1:65536", "http://127.0.0.1:88\nHTTPS_PROXY=x", "http://127.0.0.1:80@other.test", "http://192.0.2.1:80"} {
+		if _, err := localUpdateProxy(input); err == nil {
+			t.Fatal("invalid proxy accepted")
+		}
 	}
 }

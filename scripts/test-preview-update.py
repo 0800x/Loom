@@ -92,6 +92,14 @@ class PreviewUpdate(unittest.TestCase):
                 updater['download_archive']('https://github.com/test', target, 'a'*64)
             self.assertEqual(target.read_bytes(), b'old')
 
+    def test_update_proxy_format(self):
+        parse = updater['parse_local_proxy']
+        self.assertEqual(parse('http://127.0.0.1:10809\n'), 'http://127.0.0.1:10809')
+        for bad in ('http://127.0.0.1:0', 'http://127.0.0.1:65536', 'http://127.0.0.1:88@remote',
+                    'http://192.0.2.1:80', 'http://127.0.0.1:80\nOTHER=x'):
+            with self.assertRaises(ValueError):
+                parse(bad)
+
     def test_https_proxy_and_redirect_policy(self):
         # Terminate CONNECT inside this fixture. No sockets leave loopback.
         connections = []

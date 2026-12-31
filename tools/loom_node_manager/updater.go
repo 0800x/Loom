@@ -185,7 +185,12 @@ func runUpdateCommand(timeout time.Duration, dir string, name string, args ...st
 	}
 
 	if name == "git" && len(args) > 0 && (args[0] == "ls-remote" || args[0] == "fetch" || args[0] == "clone") {
-		_ = dropUpdatePrivileges(cmd)
+		if err := configureUpdateProxy(cmd); err != nil {
+			return "", err
+		}
+		if err := dropUpdatePrivileges(cmd); err != nil {
+			return "", err
+		}
 	}
 	output, err := cmd.CombinedOutput()
 	text := strings.TrimSpace(string(output))

@@ -1,5 +1,8 @@
 ## 0.8.5 development on main
 
+- [x] [Checks at aa2640d](https://github.com/0800x/Loom/actions/runs/52910430648) passed Web, contracts, Messenger and the repository suite. The live Manager channel lookup failed before the Docker test. Run Docker independently of the external lookup.
+- [x] Added bounded Git tag discovery for publisher API outages with full revision matching against the published asset. Added an optional protected loopback HTTP proxy file for Manager transfers and the preview helper. Nine Python updater tests, Go tests and vet passed. The local isolated Manager network check could not resolve external hosts. Keep CI network validation enabled.
+
 - [x] [Flutter validation on d1c0f95](https://github.com/0800x/Loom/actions/runs/52909869493/job/163804562728) passed 100 design tests, 247 interactions, 15 preview cases and analysis. Local Web build, 55 Vitest tests and an OpenMLS round trip in Chromium passed.
 - [x] Candidate installation now stages each replacement beside its destination and checks container state and local files again after loading the image. Verified open handles, permissions, failed copy preservation and staging cleanup on a temporary filesystem.
 - [ ] Verify the new running and stopped Docker upgrade checks in the Manager job. The stopped path only handles existing containers. A successful stopped install cannot confirm readiness until startup. Single-file replacement does not make the entire installation transactional.
