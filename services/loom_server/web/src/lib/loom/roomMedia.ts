@@ -61,14 +61,24 @@ export function roomMedia(host: HTMLElement) {
       }
       for (const [track, source] of wanted) {
         if (mounted.has(track)) continue;
-        const el = track.attach();
+        // LiveKit samples visibility and dimensions synchronously in attach().
+        // Give adaptive video a laid-out tile before it starts observing.
+        const el = track.kind === 'video' ? host.ownerDocument.createElement('video') : track.attach();
         el.dataset.source = source;
         if (track.kind === 'video') {
           (el as HTMLVideoElement).playsInline = true;
           el.muted = true;
+          if (source === 'self') el.setAttribute('aria-label', 'Your camera');
         }
-        if (source === 'self') el.setAttribute('aria-label', 'Your camera');
         host.append(el);
+        if (track.kind === 'video') {
+          try {
+            track.attach(el);
+          } catch (error) {
+            remove(track, el);
+            throw error;
+          }
+        }
         mounted.set(track, el);
       }
     },

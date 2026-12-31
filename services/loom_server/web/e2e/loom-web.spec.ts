@@ -1379,8 +1379,8 @@ test('Legacy cache and vault survive an aborted logout transaction', async ({pag
   await expect(ready).toBeVisible();
 });
 
-if (process.env.LOOM_TEST_SFU_SECRET) test('MLS group media through the Node gateway and removal', async ({ browser }) => {
-  const { a, b } = await createMlsPair(browser, '_call');
+if (process.env.LOOM_TEST_SFU_SECRET) for (const run of [1, 2]) test(`MLS group media through the Node gateway and removal ${run}`, async ({ browser }) => {
+  const { a, b } = await createMlsPair(browser, '_call' + run);
   try {
     await a.locator('.room-strip button').click();
     await a.getByRole('button', { name: 'Start video chat' }).click();
@@ -1400,8 +1400,27 @@ if (process.env.LOOM_TEST_SFU_SECRET) test('MLS group media through the Node gat
     }
     await Promise.all([a, b].map(async page => {
       const remote = page.locator('.room-video video[data-source=camera]');
-      await expect.poll(() => remote.evaluate((v: HTMLVideoElement) =>
-        v.videoWidth > 0 && !v.paused && v.getVideoPlaybackQuality().totalVideoFrames > 5)).toBe(true);
+      await expect(remote).toBeInViewport();
+      const sample = () => remote.evaluate((v: HTMLVideoElement) => {
+        const track = (v.srcObject as MediaStream | null)?.getVideoTracks()[0];
+        return {
+          frames: v.getVideoPlaybackQuality().totalVideoFrames,
+          time: v.currentTime,
+          width: v.videoWidth,
+          paused: v.paused,
+          hidden: document.hidden,
+          state: v.readyState,
+          muted: track?.muted,
+          live: track?.readyState,
+        };
+      });
+      const first = await sample();
+      await expect.poll(sample, { message: 'Remote camera on ' + (page === a ? 'owner' : 'guest') })
+        .toMatchObject({ live: 'live', muted: false, paused: false, width: expect.any(Number) });
+      await expect.poll(async () => {
+        const now = await sample();
+        return { ...now, advancing: now.width > 0 && now.time > first.time && now.frames > first.frames + 5 };
+      }).toMatchObject({ advancing: true, paused: false, live: 'live', muted: false });
       const audio = page.locator('.room-video audio');
       await expect(audio).toHaveCount(1);
       const peak = await audio.evaluate(async (el: HTMLAudioElement) => {

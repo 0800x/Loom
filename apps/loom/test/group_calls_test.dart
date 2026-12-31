@@ -66,6 +66,9 @@ class Groups extends LoomGroupsController {
       );
   final keys = <Uint8List>[];
   bool publish = true;
+  int revision = 1;
+  int? joinRevision;
+  String controlId = callId;
   bool failJoin = false;
   bool alternate = false;
   String url = 'wss://home.test/conference';
@@ -87,7 +90,9 @@ class Groups extends LoomGroupsController {
       'available': true,
       'video': true,
       'maximum': 16,
-      'call': snapshot(publish: publish),
+      'call': snapshot(publish: publish)
+        ..['revision'] = action == 'join' ? joinRevision ?? revision : revision
+        ..['id'] = action == 'control' ? controlId : callId,
       if (action == 'join') ...{
         'participantId': participantId,
         'token': 'test',
@@ -102,6 +107,14 @@ class Media extends LoomGroupCallMedia {
   bool closed = false, mic = false, cam = false, wait = false;
   final hold = Completer<void>();
   int microphoneStarts = 0;
+  bool failed = false;
+  @override
+  bool get revocationFailed => failed;
+  void failRevocation() {
+    failed = true;
+    notifyListeners();
+  }
+
   @override
   bool get connected => !closed;
   @override
@@ -307,6 +320,40 @@ void main() {
     await calls.leave();
     await calls.switchCamera();
     expect(media.switches, 0);
+  });
+  test('failed media revocation disconnects the call', () async {
+    expect(await calls.join('g'), isTrue);
+    media.failRevocation();
+    await calls.leave();
+    expect(media.closed, isTrue);
+    expect(calls.isActive, isFalse);
+    expect(calls.error, 'media_denied');
+  });
+  test('an older admission cannot start media', () async {
+    groups.revision = 2;
+    groups.joinRevision = 1;
+    expect(await calls.join('g'), isFalse);
+    expect(media.endpoint, isNull);
+    expect(groups.keys.single.every((b) => b == 0), isTrue);
+  });
+  test('late control and heartbeat cannot restore revoked grants', () async {
+    groups.revision = 2;
+    groups.publish = false;
+    expect(await calls.join('g'), isTrue);
+    groups.revision = 1;
+    groups.publish = true;
+    expect(await calls.control('raise_hand'), isFalse);
+    await Future<void>.delayed(const Duration(milliseconds: 70));
+    expect(calls.call?.revision, 2);
+    expect(calls.own?.microphone, isFalse);
+    expect(calls.own?.camera, isFalse);
+  });
+  test('a control response from a different room closes media', () async {
+    expect(await calls.join('g'), isTrue);
+    groups.controlId = '22345678-1234-1234-1234-123456789abc';
+    expect(await calls.control('raise_hand'), isFalse);
+    expect(media.closed, isTrue);
+    expect(calls.isActive, isFalse);
   });
   test('foreign media endpoint is rejected and key wiped', () async {
     groups.url = 'wss://elsewhere.test/conference';

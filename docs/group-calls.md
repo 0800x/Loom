@@ -107,6 +107,14 @@ then admits remote GCM tracks for Opus microphones and VP8/H264 cameras or
 screen video. Screen audio is disabled. Local readiness does not confirm
 remote decryption. Compare the call code independently.
 
+On native clients, an older heartbeat cannot renew the current authorization
+or restore a grant after a newer revision. Both endpoints must be connected
+in the roster. Receiving a microphone requires the sender’s microphone grant.
+Camera and screen video require the sender’s camera grant. Rendering also checks
+the receiver’s subscription permissions. If a subscribed track cannot be
+unsubscribed within two seconds, the client leaves the room. These checks
+depend on the node reporting permissions accurately.
+
 The shared key covers the MLS group. The call roster controls media access,
 but does not cryptographically identify individual senders. A participant
 removed only from a call can retain the current key. End the call and remove

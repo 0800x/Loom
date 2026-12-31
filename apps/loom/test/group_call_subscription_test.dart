@@ -1,3 +1,4 @@
+import 'package:loom_next/features/groups/application/group_call_models.dart';
 import 'package:loom_next/features/groups/application/group_call_subscription.dart';
 import 'package:loom_next/features/groups/application/group_call_media.dart';
 import 'package:flutter/foundation.dart';
@@ -23,12 +24,58 @@ class Track extends Fake implements lk.RemoteTrackPublication {
   @override
   Future<void> unsubscribe() async {
     cancellations++;
+    if (fail) throw StateError('Cannot unsubscribe');
     subscribed = false;
   }
 }
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('remote media requires admission and the specific source grant', () {
+    LoomGroupCallParticipant sender(
+      bool mic,
+      bool video, {
+      String state = 'connected',
+    }) => LoomGroupCallParticipant(
+      id: 'peer',
+      accountId: 'account',
+      deviceId: 'device',
+      name: 'Participant',
+      role: 'member',
+      state: state,
+      subscribe: true,
+      microphone: mic,
+      camera: video,
+    );
+    for (final source in lk.TrackSource.values) {
+      expect(allowedGroupSource(null, source), isFalse);
+      expect(
+        allowedGroupSource(sender(true, true, state: 'joining'), source),
+        isFalse,
+      );
+      expect(allowedGroupSource(sender(false, false), source), isFalse);
+      expect(
+        allowedGroupSource(sender(true, false), source),
+        source == lk.TrackSource.microphone,
+      );
+      expect(
+        allowedGroupSource(sender(false, true), source),
+        source == lk.TrackSource.camera ||
+            source == lk.TrackSource.screenShareVideo,
+      );
+    }
+  });
+  test('failed unsubscribe reports a fatal policy error', () async {
+    final track = Track()
+      ..subscribed = true
+      ..fail = true;
+    final requested = {track.sid};
+    await expectLater(
+      syncLoomGroupTrack(track, requested, authorized: false),
+      throwsA(isA<GroupTrackRevocationFailed>()),
+    );
+    expect(requested, isEmpty);
+  });
   test(
     'zero-grant join can later subscribe, retry, revoke and reauthorize',
     () async {

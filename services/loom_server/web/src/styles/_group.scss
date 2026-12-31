@@ -178,6 +178,8 @@
     video {
       width: 100%;
       max-height: 220px;
+      aspect-ratio: auto 16 / 9;
+      object-fit: contain;
       &[data-source="self"] {
         transform: scaleX(-1);
       }

@@ -3,7 +3,7 @@ import type { Room } from 'livekit-client';
 import { mediaPolicy, reconcileSubscriptions, roomMedia } from '../src/lib/loom/roomMedia';
 
 function fixture() {
-  const host = { append: vi.fn() };
+  const host = { append: vi.fn(), ownerDocument: { createElement: vi.fn() } };
   function publication(source: string, encrypted = true) {
     const element = { dataset: {} as Record<string, string>, parentElement: host, muted: false,
       playsInline: false, remove: vi.fn(), setAttribute: vi.fn() };
@@ -15,6 +15,8 @@ function fixture() {
   }
   const camera = publication('camera'), mic = publication('microphone');
   const audio = publication('microphone'), screen = publication('screen_share');
+  host.ownerDocument.createElement.mockReturnValueOnce(camera.element)
+    .mockReturnValueOnce(screen.element).mockReturnValueOnce(camera.element);
   const plain = publication('camera', false);
   const remoteParticipants = [{ trackPublications: [audio, screen, plain] }];
   const room = { localParticipant: { trackPublications: [camera, mic] }, remoteParticipants };
@@ -28,6 +30,10 @@ test('mounts a muted self preview, remote sound and encrypted share without echo
   sync();
   sync();
   expect(host.append).toHaveBeenCalledTimes(3);
+  expect(host.ownerDocument.createElement).toHaveBeenCalledTimes(2);
+  expect(camera.track.attach).toHaveBeenCalledWith(camera.element);
+  expect(host.append.mock.invocationCallOrder[0]).toBeLessThan(camera.track.attach.mock.invocationCallOrder[0]);
+  expect(host.append.mock.invocationCallOrder[2]).toBeLessThan(screen.track.attach.mock.invocationCallOrder[0]);
   expect(camera.element.dataset.source).toBe('self');
   expect(camera.element.muted).toBe(true);
   expect(screen.element.playsInline).toBe(true);
@@ -42,7 +48,7 @@ test('repairs detached playback and cleans up on camera mute, unsubscribe, exit 
   sync();
   camera.isMuted = true;
   screen.isSubscribed = false;
-  audio.element.parentElement = { append: vi.fn() };
+  audio.element.parentElement = { ...audio.element.parentElement, append: vi.fn() };
   sync();
   expect(camera.track.detach).toHaveBeenCalledWith(camera.element);
   expect(screen.element.remove).toHaveBeenCalledOnce();

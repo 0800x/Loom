@@ -114,6 +114,11 @@ Two phones on the same Wi-Fi network can exchange end-to-end encrypted messages 
   <img src="docs/screenshots/development/desktop-dark-conversation-en.png" width="96%" alt="Desktop conversation and contact details" />
 </p>
 <p align="center"><sub>Flutter widgets rendered at phone and desktop sizes with sample accounts and a simulated map. These captures show the layout. Device behavior still needs separate testing. <a href="https://github.com/0800x/Loom/actions/runs/52907843471">7d6ea28</a></sub></p>
+<p align="center">
+  <a href="docs/screenshots/development/mobile-player-en.png">Mobile player</a> ·
+  <a href="docs/screenshots/development/desktop-light-music-player-en.png">Desktop music queue</a> ·
+  <a href="https://github.com/0800x/Loom/actions/runs/52909111901/job/163802101805">541b154</a>
+</p>
 
 ---
 

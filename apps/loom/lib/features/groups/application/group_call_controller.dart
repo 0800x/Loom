@@ -190,6 +190,7 @@ class LoomGroupCallController extends ChangeNotifier {
         selected.id,
         key,
       );
+      _guard(generation);
       encryptionDigits = verification.digits;
       encryptionEmoji = verification.emoji;
       _connectingKey = key;
@@ -198,11 +199,16 @@ class LoomGroupCallController extends ChangeNotifier {
         'callId': selected.id,
       });
       _guard(generation);
-      call = await _decode(id, joined['call']);
+      final admission = await _decode(id, joined['call']);
       _guard(generation);
-      if (call?.id != selected.id || call?.epoch != selected.epoch) {
+      if (admission == null ||
+          admission.phase != 'active' ||
+          admission.id != selected.id ||
+          admission.epoch != selected.epoch ||
+          admission.revision < selected.revision) {
         throw StateError('Call changed');
       }
+      call = admission;
       ownParticipantId = joined['participantId'] as String;
       if (own?.accountId != groups.ownAccountId ||
           own?.deviceId != groups.ownDeviceId) {
@@ -419,6 +425,20 @@ class LoomGroupCallController extends ChangeNotifier {
     return 'unavailable';
   }
 
+  Future<void> _enforcePolicy(
+    LoomGroupCallSnapshot next,
+    int generation,
+  ) async {
+    try {
+      await media?.applyPolicy(next, ownParticipantId!);
+    } catch (_) {
+      _guard(generation);
+      await leave(reason: 'media_denied');
+      rethrow;
+    }
+    _guard(generation);
+  }
+
   Future<void> _poll() async {
     if (_polling ||
         !isActive ||
@@ -443,9 +463,12 @@ class LoomGroupCallController extends ChangeNotifier {
         await leave(reason: 'ended');
         return;
       }
+      // A late heartbeat must not undo newer grants or renew the lease.
+      if (next.revision < call!.revision) return;
       call = next;
       _lastAuthorized = DateTime.now();
-      if (own == null) {
+      if (own?.accountId != groups.ownAccountId ||
+          own?.deviceId != groups.ownDeviceId) {
         await leave(reason: 'removed');
         return;
       }
@@ -457,8 +480,7 @@ class LoomGroupCallController extends ChangeNotifier {
         await leave(reason: 'admission_timeout');
         return;
       }
-      await media?.applyPolicy(next, ownParticipantId!);
-      _guard(generation);
+      await _enforcePolicy(next, generation);
       await _native();
       notifyListeners();
     } catch (failure) {
@@ -477,6 +499,10 @@ class LoomGroupCallController extends ChangeNotifier {
 
   void _mediaChanged() {
     if (!_disposed && isActive) {
+      if (media?.revocationFailed == true) {
+        unawaited(leave(reason: 'media_denied'));
+        return;
+      }
       notifyListeners();
     }
   }
@@ -510,9 +536,18 @@ class LoomGroupCallController extends ChangeNotifier {
         await leave(reason: 'ended');
         return true;
       }
+      if (next.id != call!.id || next.epoch != call!.epoch) {
+        await leave(reason: 'changed');
+        return false;
+      }
+      if (next.revision < call!.revision) return false;
       call = next;
-      await media?.applyPolicy(next, ownParticipantId!);
-      _guard(generation);
+      if (own?.accountId != groups.ownAccountId ||
+          own?.deviceId != groups.ownDeviceId) {
+        await leave(reason: 'removed');
+        return false;
+      }
+      await _enforcePolicy(next, generation);
       await _native();
       return true;
     } catch (failure) {

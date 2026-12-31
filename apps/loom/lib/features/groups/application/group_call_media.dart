@@ -24,6 +24,7 @@ void configureGroupMediaLogging() {
 abstract class LoomGroupCallMedia extends ChangeNotifier {
   bool get connected;
   bool get supportsSpeakerphone => true;
+  bool get revocationFailed => false;
   bool get microphoneEnabled;
   bool get cameraEnabled;
   Set<String> get speakers;
@@ -113,6 +114,9 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
   bool _closed = false, _syncing = false, _encryptionReady = false;
   int _generation = 0;
   bool _subscriptionDirty = false;
+  bool _revocationFailed = false;
+  @override
+  bool get revocationFailed => _revocationFailed;
   final _requested = <String>{};
   bool _audioRouteAvailable = true;
   @override
@@ -224,6 +228,7 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
         throw StateError('Encrypted media unavailable');
       }
       await room.setE2EEEnabled(true);
+      if (_closed || generation != _generation) throw StateError('Call closed');
       stage = 'Media transport failed';
       _encryptionReady = true;
       await _subscriptions();
@@ -352,11 +357,11 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
     _syncing = true;
     try {
       final own = policy.participants.where((p) => p.id == _own).firstOrNull;
-      for (final peer in room.remoteParticipants.values) {
-        final admitted = policy.participants.any(
-          (p) => p.id == peer.identity && p.state == 'connected',
-        );
-        for (final publication in peer.trackPublications.values) {
+      for (final peer in room.remoteParticipants.values.toList()) {
+        final sender = policy.participants
+            .where((p) => p.id == peer.identity)
+            .firstOrNull;
+        for (final publication in peer.trackPublications.values.toList()) {
           if (_closed || _policy != policy) {
             return;
           }
@@ -367,9 +372,16 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
               authorized:
                   own?.subscribe == true &&
                   room.localParticipant?.permissions.canSubscribe == true &&
-                  admitted &&
+                  own?.state == 'connected' &&
+                  allowedGroupSource(sender, publication.source) &&
                   _encrypted(publication),
             );
+          } on GroupTrackRevocationFailed {
+            if (!_closed) {
+              _revocationFailed = true;
+              notifyListeners();
+            }
+            return;
           } catch (_) {
             /* A later grant/policy refresh retries the request. */
           }
@@ -446,7 +458,7 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
   @override
   Widget? video(String id) {
     final room = _room;
-    if (_closed || room == null) {
+    if (_closed || room == null || !_encryptionReady) {
       return null;
     }
     final ownIdentity = room.localParticipant?.identity;
@@ -470,8 +482,23 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
             )
           : null;
     }
+    final policy = _policy;
+    if (policy == null ||
+        policy.phase != 'active' ||
+        room.localParticipant?.permissions.canSubscribe != true ||
+        !policy.participants.any(
+          (p) => p.id == _own && p.state == 'connected' && p.subscribe,
+        )) {
+      return null;
+    }
+    final sender = policy.participants.where((p) => p.id == id).firstOrNull;
     final videos = room.remoteParticipants[id]?.videoTrackPublications.where(
-      (p) => !p.muted && p.track != null && _encrypted(p),
+      (p) =>
+          !p.muted &&
+          p.track != null &&
+          p.subscriptionAllowed &&
+          allowedGroupSource(sender, p.source) &&
+          _encrypted(p),
     );
     final screen = videos
         ?.where((p) => p.source == lk.TrackSource.screenShareVideo)
@@ -506,16 +533,22 @@ class LoomLiveKitGroupCallMedia extends LoomGroupCallMedia {
       return;
     }
     _closed = true;
-    await _stopProjection();
     _encryptionReady = false;
     ++_generation;
     final room = _room;
     _room = null;
     room?.removeListener(_changed);
     try {
-      await _events?.dispose();
+      final events = _events;
       _events = null;
-      await room?.disconnect();
+      try {
+        await events?.dispose();
+      } finally {
+        await Future.wait<void>([
+          _stopProjection(),
+          if (room != null) room.disconnect(),
+        ]);
+      }
     } finally {
       try {
         await room?.dispose();

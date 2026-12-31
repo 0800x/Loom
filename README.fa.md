@@ -273,6 +273,11 @@
   <img src="docs/screenshots/development/desktop-dark-conversation-en.png" width="96%" alt="گفتگو و مشخصات مخاطب در دسکتاپ" />
 </p>
 <p align="center"><sub>رابط فلاتر در ابعاد موبایل و دسکتاپ با حساب‌ها و نقشهٔ آزمایشی. این تصاویر از اجرای تست ویجت‌ها به دست آمده‌اند و عملکرد روی دستگاه واقعی را تأیید نمی‌کنند. <a href="https://github.com/0800x/Loom/actions/runs/52907843471">7d6ea28</a></sub></p>
+<p align="center">
+  <a href="docs/screenshots/development/mobile-player-en.png">پخش‌کنندهٔ موبایل</a> ·
+  <a href="docs/screenshots/development/desktop-light-music-player-en.png">صف موسیقی دسکتاپ</a> ·
+  <a href="https://github.com/0800x/Loom/actions/runs/52909111901/job/163802101805">541b154</a>
+</p>
 
 </details>
 
