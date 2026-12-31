@@ -7,6 +7,7 @@ from pathlib import Path
 import platform
 import re
 import subprocess
+import ssl
 import sys
 import tempfile
 import shutil
@@ -47,9 +48,20 @@ def select(releases, arch):
     return max(found, key=lambda x: x[0])
 
 
+class HttpsRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        require(newurl.startswith('https://'), 'Expected HTTPS redirect')
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def open_https(req):
+    require(req.type == 'https', 'Expected HTTPS')
+    return urllib.request.build_opener(HttpsRedirect()).open(req, timeout=60)
+
+
 def fetch(url, limit):
     req = urllib.request.Request(url, headers={'User-Agent': 'Loom-Node-Update'})
-    with urllib.request.urlopen(req, timeout=60) as response:
+    with open_https(req) as response:
         require(response.url.startswith('https://'), 'Expected HTTPS')
         data = response.read(limit + 1)
         require(len(data) <= limit, 'Oversized response')
@@ -101,7 +113,7 @@ def download_archive(url, archive, expected, advertised=0):
     progress('start', 'Downloading update...')
     for attempt in range(3):
         try:
-            with urllib.request.urlopen(req, timeout=60) as response:
+            with open_https(req) as response:
                 out = archive.open('xb')
                 try:
                     with out:
@@ -111,6 +123,8 @@ def download_archive(url, archive, expected, advertised=0):
                     raise
             break
         except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.IncompleteRead) as error:
+            if isinstance(getattr(error, 'reason', None), ssl.SSLCertVerificationError):
+                raise
             if isinstance(error, urllib.error.HTTPError) and error.code not in (408, 429, 500, 502, 503, 504):
                 raise
             if attempt == 2:

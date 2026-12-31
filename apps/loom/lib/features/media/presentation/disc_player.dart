@@ -5,6 +5,20 @@ class _DiscPlayer extends StatelessWidget {
   final LoomPlaybackController p;
   final VoidCallback queue, playlists, save;
 
+  ThemeData _playerTheme(BuildContext context) {
+    final body = Theme.of(context).textTheme.bodyMedium;
+    return ThemeData(
+      brightness: Brightness.dark,
+      useMaterial3: true,
+      fontFamily: body?.fontFamily,
+      fontFamilyFallback: body?.fontFamilyFallback,
+      iconTheme: const IconThemeData(color: Colors.white),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: Colors.white),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => CallbackShortcuts(
     bindings: {
@@ -21,12 +35,7 @@ class _DiscPlayer extends StatelessWidget {
     child: Focus(
       autofocus: true,
       child: Theme(
-        data: ThemeData.dark(useMaterial3: true).copyWith(
-          iconTheme: const IconThemeData(color: Colors.white),
-          textButtonTheme: TextButtonThemeData(
-            style: TextButton.styleFrom(foregroundColor: Colors.white),
-          ),
-        ),
+        data: _playerTheme(context),
         child: Scaffold(
           backgroundColor: const Color(0xff05060d),
           body: DecoratedBox(

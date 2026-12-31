@@ -257,22 +257,22 @@
 </p>
 
 <details dir="rtl">
-<summary><img src="https://api.iconify.design/lucide/images.svg?color=%23087F74" width="16" height="16" align="absmiddle" alt="" />&nbsp; <strong>گالری رابط کاربری بومی اندروید و دسکتاپ (نسخهٔ ۰.۶.۱۴ با داده‌های آزمایشی)</strong></summary>
+<summary><img src="https://api.iconify.design/lucide/images.svg?color=%23087F74" width="16" height="16" align="absmiddle" alt="" />&nbsp; <strong>رابط کاربری موبایل و دسکتاپ در نسخهٔ در حال توسعه</strong></summary>
 
 <br />
 
 <p align="center" dir="ltr">
-  <a href="docs/screenshots/0.6.14/music-header.png"><img src="docs/screenshots/0.6.14/music-header.png" width="32%" alt="موسیقی در گفتگوها" /></a>
-  <a href="docs/screenshots/0.6.14/dark-conversation.png"><img src="docs/screenshots/0.6.14/dark-conversation.png" width="32%" alt="محیط گفتگو" /></a>
-  <a href="docs/screenshots/0.6.14/contacts.png"><img src="docs/screenshots/0.6.14/contacts.png" width="32%" alt="جستجوی مخاطبین" /></a>
+  <img src="docs/screenshots/development/mobile-music-header-en.png" width="32%" alt="موسیقی در فهرست گفتگوها" />
+  <img src="docs/screenshots/development/mobile-dark-conversation-en.png" width="32%" alt="گفتگو با پوستهٔ تیره" />
+  <img src="docs/screenshots/development/mobile-contacts-en.png" width="32%" alt="جستجوی مخاطبان" />
   <br />
-  <a href="docs/screenshots/0.6.14/live-location.png"><img src="docs/screenshots/0.6.14/live-location.png" width="32%" alt="موقعیت مکانی زنده" /></a>
-  <a href="docs/screenshots/0.6.14/gallery.png"><img src="docs/screenshots/0.6.14/gallery.png" width="32%" alt="انتخابگر گالری" /></a>
-  <a href="docs/screenshots/0.6.14/oled-settings.png"><img src="docs/screenshots/0.6.14/oled-settings.png" width="32%" alt="تنظیمات در پوسته OLED" /></a>
+  <img src="docs/screenshots/development/mobile-live-location-en.png" width="32%" alt="اشتراک موقعیت زنده" />
+  <img src="docs/screenshots/development/mobile-gallery-en.png" width="32%" alt="انتخاب رسانه" />
+  <img src="docs/screenshots/development/mobile-oled-settings-en.png" width="32%" alt="تنظیمات OLED" />
+  <br />
+  <img src="docs/screenshots/development/desktop-dark-conversation-en.png" width="96%" alt="گفتگو و مشخصات مخاطب در دسکتاپ" />
 </p>
-<p align="center" dir="rtl">
-  <sub>پیش‌نمایش‌های فلاتر با حساب‌های ساختگی و نقشه &nbsp;·&nbsp; <a href="docs/screenshots/0.6.14/desktop-light-music-player-en.png">نمای پخش‌کننده و صف موسیقی دسکتاپ</a></sub>
-</p>
+<p align="center"><sub>رابط فلاتر در ابعاد موبایل و دسکتاپ با حساب‌ها و نقشهٔ آزمایشی. این تصاویر از اجرای تست ویجت‌ها به دست آمده‌اند و عملکرد روی دستگاه واقعی را تأیید نمی‌کنند. <a href="https://github.com/0800x/Loom/actions/runs/52907843471">7d6ea28</a></sub></p>
 
 </details>
 

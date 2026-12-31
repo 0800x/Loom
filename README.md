@@ -102,14 +102,18 @@ Two phones on the same Wi-Fi network can exchange end-to-end encrypted messages 
 2. **Create Your Account:** Register an identity (formatted like `@sam:chat.example.org`) and store your **24 recovery words** offline in a private location.
 3. **Verify Queued Delivery:** Add a contact by full handle and send a message. Take the recipient device offline, send a second message, and reconnect them to verify delivery—remembering that node envelope acceptance and device delivery receipt are distinct events.
 
-<p align="center">
-  <img src="docs/screenshots/0.6.14/dark-conversation.png" width="30%" alt="Conversation on Android" />
-  <img src="docs/screenshots/0.6.14/gallery.png" width="30%" alt="Choosing media" />
-  <img src="docs/screenshots/0.6.14/oled-settings.png" width="30%" alt="Settings in the OLED theme" />
+<p align="center" dir="ltr">
+  <img src="docs/screenshots/development/mobile-music-header-en.png" width="32%" alt="Music controls above the chat list" />
+  <img src="docs/screenshots/development/mobile-dark-conversation-en.png" width="32%" alt="Conversation in dark mode" />
+  <img src="docs/screenshots/development/mobile-contacts-en.png" width="32%" alt="Contact search" />
+  <br />
+  <img src="docs/screenshots/development/mobile-live-location-en.png" width="32%" alt="Live location options" />
+  <img src="docs/screenshots/development/mobile-gallery-en.png" width="32%" alt="Media picker" />
+  <img src="docs/screenshots/development/mobile-oled-settings-en.png" width="32%" alt="OLED settings" />
+  <br />
+  <img src="docs/screenshots/development/desktop-dark-conversation-en.png" width="96%" alt="Desktop conversation and contact details" />
 </p>
-<p align="center">
-  <sub><b>Native Flutter Interface</b> (0.6.14 gallery preview with fictional accounts) — Conversation thread, media picker, and OLED dark theme.</sub>
-</p>
+<p align="center"><sub>Flutter widgets rendered at phone and desktop sizes with sample accounts and a simulated map. These captures show the layout. Device behavior still needs separate testing. <a href="https://github.com/0800x/Loom/actions/runs/52907843471">7d6ea28</a></sub></p>
 
 ---
 

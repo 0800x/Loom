@@ -165,6 +165,10 @@ void main() {
     await tester.tap(find.textContaining('Evening Walk').first);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('full-player-transport')), findsOneWidget);
+    final controls = tester.element(
+      find.byKey(const ValueKey('full-player-transport')),
+    );
+    expect(Theme.of(controls).textTheme.bodyMedium?.fontFamily, 'Vazirmatn');
     await captureUxEvidence(tester, 'mobile-player-en');
     await tester.tap(find.byTooltip('Close').first);
     await tester.pumpAndSettle();
