@@ -1,7 +1,7 @@
 // Adapted from Ajaxy/telegram-tt@205684bc643666f9b8897a705d88a4b00aa69532.
 // Alexander Zinchuk and telegram-tt contributors, GPL-3.0-or-later.
 // Loom uses React pointer capture and a separate canvas for the exported pixels.
-import { useLayoutEffect, useState, type PointerEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import type { EditorLayer } from '../../../../types/mediaEditor';
 import { measureLayer } from '../render/layers';
 import { getSnapInset, type SnapAnchor } from './snapLayer';
@@ -19,6 +19,7 @@ type Props = {
 };
 
 export function LayersOverlay({canvas, layers, selectedId, guides, start, remove, editText}: Props) {
+  const deletePress = useRef<{pointer: number; id: string} | null>(null);
   const [size, setSize] = useState({width: 0, height: 0});
   useLayoutEffect(() => {
     const observer = new ResizeObserver(([entry]) => {
@@ -49,7 +50,28 @@ export function LayersOverlay({canvas, layers, selectedId, guides, start, remove
         onDoubleClick={() => { if (layer.text) editText(); }}>
         {selected && <>
           <button type="button" className="studio-layer-delete" aria-label="Delete selected layer"
-            onPointerDown={event => event.stopPropagation()} onClick={() => remove(layer.id)}>×</button>
+            onPointerDown={event => {
+              event.stopPropagation();
+              if (event.pointerType === 'mouse' || !event.isPrimary) return;
+              event.preventDefault();
+              deletePress.current = {pointer: event.pointerId, id: layer.id};
+              event.currentTarget.setPointerCapture(event.pointerId);
+            }}
+            onPointerCancel={() => { deletePress.current = null; }}
+            onPointerUp={event => {
+              const press = deletePress.current;
+              if (!press || press.pointer !== event.pointerId) return;
+              deletePress.current = null;
+              const bounds = event.currentTarget.getBoundingClientRect();
+              if (press.id === layer.id && event.clientX >= bounds.left && event.clientX <= bounds.right
+                && event.clientY >= bounds.top && event.clientY <= bounds.bottom) remove(layer.id);
+            }}
+            onClick={event => {
+              // Keyboard and mouse activate through click. A delayed synthetic
+              // click after touch must not delete the next selected layer.
+              if (!event.detail || (event.nativeEvent as globalThis.PointerEvent).pointerType !== 'touch'
+                && (event.nativeEvent as globalThis.PointerEvent).pointerType !== 'pen') remove(layer.id);
+            }}>×</button>
           <div className="studio-layer-handle" title="Resize and rotate"
             onPointerDown={event => { event.stopPropagation(); start(event, layer, true); }} />
         </>}
