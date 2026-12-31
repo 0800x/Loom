@@ -24,6 +24,7 @@ async function registerThroughUi(
   username: string,
   displayName: string,
   password: string,
+  remember = true,
 ): Promise<string> {
   await page.goto('/web/');
   await expect(page.getByRole('heading', { name: 'Sign in to Loom' })).toBeVisible();
@@ -32,6 +33,7 @@ async function registerThroughUi(
   await page.getByLabel('Display name', { exact: true }).fill(displayName);
   await page.getByLabel('Password (at least 12 characters)').fill(password);
   await page.getByLabel('Confirm password').fill(password);
+  if (!remember) await page.getByLabel(/Remember keys on this browser/).uncheck();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.locator('.mnemonic-word')).toHaveCount(24);
   const words = await page.locator('.mnemonic-word .word-text').allTextContents();
@@ -481,19 +483,7 @@ test('Glass panels, photo edits and encrypted audio across browsers', async ({ b
   await snap('09-actions');
   await a.keyboard.press('Escape');
   await a.getByLabel('Close info panel').click({ timeout: 4000 });
-  const wave = Buffer.alloc(80000 + 44, 128);
-  wave.write('RIFF');
-  wave.writeUInt32LE(wave.length - 8, 4);
-  wave.write('WAVEfmt ', 8);
-  wave.writeUInt32LE(16, 16);
-  wave.writeUInt16LE(1, 20);
-  wave.writeUInt16LE(1, 22);
-  wave.writeUInt32LE(8000, 24);
-  wave.writeUInt32LE(8000, 28);
-  wave.writeUInt16LE(1, 32);
-  wave.writeUInt16LE(8, 34);
-  wave.write('data', 36);
-  wave.writeUInt32LE(wave.length - 44, 40);
+  const wave = silentWave(10);
   await a
     .locator('.composer input[type=file]')
     .setInputFiles({ name: 'Artist - Midnight.wav', mimeType: 'application/octet-stream', buffer: wave });
@@ -1155,4 +1145,114 @@ test('Mobile layer controls target the touched sticker and keep handles out of t
     return canvas.toDataURL();
   }) === pixels).toBe(true);
   await page.close();
+});
+
+function silentWave(seconds: number) {
+  const wave = Buffer.alloc(seconds * 8000 + 44, 128);
+  wave.write('RIFF');
+  wave.writeUInt32LE(wave.length - 8, 4);
+  wave.write('WAVEfmt ', 8);
+  wave.writeUInt32LE(16, 16);
+  wave.writeUInt16LE(1, 20);
+  wave.writeUInt16LE(1, 22);
+  wave.writeUInt32LE(8000, 24);
+  wave.writeUInt32LE(8000, 28);
+  wave.writeUInt16LE(1, 32);
+  wave.writeUInt16LE(8, 34);
+  wave.write('data', 36);
+  wave.writeUInt32LE(wave.length - 44, 40);
+  return wave;
+}
+
+test('Music queue changes, repeat, resume and account wipe', async ({page}, testInfo) => {
+  await page.setViewportSize({width:360,height:780});
+  await registerThroughUi(page,'music_mobile_'+testInfo.repeatEachIndex,'Music Mobile','LoomDemoPassword!2');
+  await confirmBackupAndCreate(page);
+  const saved = page.getByRole('button',{name:'Open chat Saved Messages'});
+  await saved.click();
+  const songs = ['Dawn','Noon','Dusk'];
+  for (const [i,title] of songs.entries()) {
+    await page.locator('.composer input[type=file]').setInputFiles({
+      name:'Artist - '+title+'.wav', mimeType:'audio/wav', buffer:silentWave(22+i),
+    });
+    const accepted = page.waitForResponse(r => r.url().endsWith('/api/v1/messages')
+      && r.request().method()==='POST' && r.ok());
+    await page.locator('.studio').getByRole('button',{name:'Send',exact:true}).click();
+    await accepted;
+    await expect(page.locator('.Audio')).toHaveCount(i+1);
+  }
+  const first = page.locator('.Audio').filter({hasText:'Dawn'});
+  const title = page.locator('.track-title');
+  await first.getByLabel('Play music').click();
+  await expect(title).toContainText('0:22');
+  await first.getByLabel('Pause').click();
+  const seek = page.getByLabel('Seek audio');
+  await seek.fill('9');
+  await expect(title).toContainText('0:09');
+  await page.reload();
+  await saved.click();
+  await first.getByLabel('Play music').click();
+  await expect.poll(async () => Number(await seek.inputValue())).toBeGreaterThanOrEqual(9);
+  await page.getByLabel('Queue',{exact:true}).click();
+  const rows = page.locator('.playlist-entry .menu-item-label');
+  await expect(rows).toHaveText(songs);
+  await page.getByLabel('Play next: Dusk').click();
+  await expect(rows).toHaveText(['Dawn','Dusk','Noon']);
+  await page.getByLabel('Next track').click();
+  await expect(title).toContainText('Dusk');
+  await expect(title).toContainText('0:24');
+  await page.getByTitle('Shuffle',{exact:true}).click();
+  await expect(rows.first()).toHaveText('Dusk');
+  await page.getByLabel('Remove from queue: Noon').click();
+  await expect(rows).toHaveText(['Dusk','Dawn']);
+  await page.getByTitle('Repeat playlist',{exact:true}).click();
+  await page.getByTitle('Repeat song',{exact:true}).click();
+  await expect(page.getByTitle('Repeat playlist',{exact:true})).toHaveAttribute('aria-pressed','false');
+  await page.getByLabel('Toggle playback').click();
+  await seek.fill('23.6');
+  await expect(seek).toHaveValue('23.6');
+  await page.getByLabel('Toggle playback').click();
+  await expect.poll(async () => Number(await seek.inputValue())).toBeLessThan(3);
+  await expect(title).toContainText('Dusk');
+  await expect.poll(async () => Number(await seek.inputValue())).toBeGreaterThan(0.5);
+  await page.getByTitle('Repeat playlist',{exact:true}).click();
+  await page.getByLabel('Next track').click();
+  await expect(title).toContainText('Dawn');
+  await expect.poll(async () => Number(await seek.inputValue())).toBeGreaterThanOrEqual(9);
+  await page.getByLabel('Toggle playback').click();
+  await seek.fill('21.6');
+  await expect(seek).toHaveValue('21.6');
+  await page.getByLabel('Toggle playback').click();
+  await expect(title).toContainText('Dusk');
+  await page.getByLabel('Close player').click();
+  await expect(page.locator('.Audio')).toHaveCount(3);
+  const historyCount = () => page.evaluate(() => Object.keys(localStorage).filter(k=>k.startsWith('loom.music.')).length);
+  expect(await historyCount()).toBe(1);
+  await page.getByLabel('Back to chats').click();
+  await page.getByLabel('Main menu').click();
+  await page.getByText('Log out',{exact:true}).click();
+  await page.getByText('Log out & wipe keys',{exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Sign in to Loom'})).toBeVisible();
+  expect(await historyCount()).toBe(0);
+});
+
+test('Music queue resumes within a temporary session without persistent bookmarks', async ({page}) => {
+  await registerThroughUi(page,'music_temp','Session test','LoomDemoPassword!2',false);
+  await confirmBackupAndCreate(page);
+  await page.getByRole('button',{name:'Open chat Saved Messages'}).click();
+  await page.locator('.composer input[type=file]').setInputFiles({
+    name:'Private.wav',mimeType:'audio/wav',buffer:silentWave(22),
+  });
+  await page.locator('.studio').getByRole('button',{name:'Send',exact:true}).click();
+  const play = page.getByLabel('Play music');
+  await play.click();
+  await expect(page.locator('.track-title')).toContainText('0:22');
+  await page.getByLabel('Toggle playback').click();
+  await page.getByLabel('Seek audio').fill('8');
+  await expect(page.locator('.track-title')).toContainText('0:08');
+  await page.getByLabel('Close player').click();
+  await play.click();
+  await expect.poll(async () => Number(await page.getByLabel('Seek audio').inputValue())).toBeGreaterThanOrEqual(8);
+  await page.getByLabel('Close player').click();
+  expect(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('loom.music.')))).toBe(false);
 });

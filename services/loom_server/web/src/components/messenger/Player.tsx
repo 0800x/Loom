@@ -1,4 +1,4 @@
-import { bookmark, shuffledOrder, nextIndex, type RepeatMode } from '../../lib/loom/playback';
+import { bookmark, shuffledOrder, nextIndex, playNextOrder, withoutTrack, type RepeatMode } from '../../lib/loom/playback';
 import PlayerSeekLine from '../../../web-a/components/middle/panes/PlayerSeekLine';
 import {
   registerMediaSession, clearMediaSession, buildMediaMetadata, updateMetadata, setPlaybackState, setPositionState,
@@ -94,7 +94,7 @@ export function AudioRow({ message: m, session }: { message: Track; session: Loo
             max={duration}
             value={player.time}
             step=".1"
-            onChange={(e) => player.seek(+e.target.value)}
+            onInput={(e) => player.seek(e.currentTarget.valueAsNumber)}
           />
         ) : (
           <p className="performer" dir="auto">
@@ -130,6 +130,7 @@ export function Player({ children, session }: { children: ReactNode; session: Lo
   const [compact, setCompact] = useState(() => matchMedia('(max-width: 925px)').matches);
   const history = useRef<ReturnType<typeof bookmark> | undefined>(undefined);
   const savedAt = useRef(0);
+  const temporary = useRef(new Map<string, string>());
   function save() {
     const el = audio.current;
     if (el && history.current) {
@@ -141,9 +142,19 @@ export function Player({ children, session }: { children: ReactNode; session: Lo
     const media = matchMedia('(max-width: 925px)');
     const update = () => setCompact(media.matches);
     media.addEventListener('change', update);
+    const hidden = () => { if (document.hidden) save(); };
+    const clear = () => {
+      history.current = undefined;
+      temporary.current.clear();
+      close();
+    };
+    document.addEventListener('visibilitychange', hidden);
+    window.addEventListener('loom-session-cleared', clear);
     window.addEventListener('pagehide', save);
     return () => {
       media.removeEventListener('change', update);
+      document.removeEventListener('visibilitychange', hidden);
+      window.removeEventListener('loom-session-cleared', clear);
       window.removeEventListener('pagehide', save);
     };
   }, []);
@@ -154,6 +165,7 @@ export function Player({ children, session }: { children: ReactNode; session: Lo
     serial.current++;
     const el = audio.current;
     if (el) {
+      el.onloadedmetadata = null;
       el.pause();
       el.removeAttribute('src');
       el.load();
@@ -170,7 +182,11 @@ export function Player({ children, session }: { children: ReactNode; session: Lo
     expand(false);
   }
   function seek(n: number) {
-    if (audio.current && duration) audio.current.currentTime = Math.max(0, Math.min(duration, n));
+    const el = audio.current;
+    if (!el || !Number.isFinite(n) || !Number.isFinite(el.duration) || el.duration <= 0) return;
+    el.currentTime = Math.max(0, Math.min(el.duration, n));
+    tick(el.currentTime);
+    save();
   }
   function toggle() {
     const el = audio.current;
@@ -203,9 +219,15 @@ export function Player({ children, session }: { children: ReactNode; session: Lo
       sources.current.push(url);
       el.src = url;
       if (isMusic(m.content.attachment!) && session.vault) {
-        history.current = bookmark(session.vault.accountId, key(m));
+        history.current = bookmark(session.vault.accountId, key(m), session.savedSession ? undefined : temporary.current);
         const position = history.current.read();
-        if (position > 0) el.currentTime = position;
+        if (position > 0) {
+          el.onloadedmetadata = () => {
+            if (token !== serial.current) return;
+            el.onloadedmetadata = null;
+            if (position < el.duration - 1) seek(position);
+          };
+        }
       }
       el.playbackRate = speed;
       if (isMusic(m.content.attachment!))
@@ -248,6 +270,16 @@ export function Player({ children, session }: { children: ReactNode; session: Lo
   const index = queue.findIndex((m) => key(m) === key(track));
   // Adapted from telegram-tt 205684bc, AudioPlayer's shuffle and repeat actions.
   const sequence = shuffle ? order : queue.map((_, i) => i);
+  function playNext(picked: number) {
+    const next = playNextOrder(sequence, index, picked);
+    if (shuffle) setOrder(next);
+    else list(next.map(i => queue[i]));
+  }
+  function removeTrack(picked: number) {
+    if (picked === index) return;
+    list(queue.filter((_,i) => i !== picked));
+    if (shuffle) setOrder(withoutTrack(order, picked));
+  }
   function handleShuffleClick() {
     setOrder(shuffle ? [] : shuffledOrder(queue.length, index));
     mix(!shuffle);
@@ -362,17 +394,22 @@ export function Player({ children, session }: { children: ReactNode; session: Lo
                   />
                 </div>
                 {tags.cover && <img className="playlist-cover" src={tags.cover} alt="" />}
-                {sequence.map(i => (
-                  <button
-                    className="menu-item"
-                    key={key(queue[i])}
-                    aria-current={i === index}
-                    onClick={() => (i === index ? toggle() : void start(queue[i], queue))}
-                  >
-                    <Icon name={i === index && playing ? 'pause' : 'play'} />
-                    <span className="menu-item-label" dir="auto">{i === index ? tags.title : info(queue[i]).title}</span>
-                  </button>
-                ))}
+                {sequence.map(i => {
+                  const title = i === index ? tags.title : info(queue[i]).title;
+                  return <div key={key(queue[i])} className="playlist-entry">
+                    <button className="menu-item" aria-current={i === index}
+                      onClick={() => (i === index ? toggle() : void start(queue[i], queue))}>
+                      <Icon name={i === index && playing ? 'pause' : 'play'} />
+                      <span className="menu-item-label" dir="auto">{title}</span>
+                    </button>
+                    {i !== index && <>
+                      <button className="ui-icon-btn" title="Play next" aria-label={'Play next: ' + title}
+                        onClick={() => playNext(i)}><Icon name="skip-next" /></button>
+                      <button className="ui-icon-btn" title="Remove from queue" aria-label={'Remove from queue: ' + title}
+                        onClick={() => removeTrack(i)}><Icon name="close" /></button>
+                    </>}
+                  </div>;
+                })}
               </div>
             }
           >

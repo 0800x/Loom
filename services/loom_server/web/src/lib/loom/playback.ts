@@ -21,14 +21,34 @@ export function nextIndex(order: number[], index: number, delta: number, ended: 
   return order[(next + order.length) % order.length];
 }
 
+// Move only the requested item. The remaining shuffled sequence keeps its order.
+export function playNextOrder(order: number[], active: number, picked: number) {
+  if (picked === active || !order.includes(active) || !order.includes(picked)) return order;
+  const next = order.filter(i => i !== picked);
+  next.splice(next.indexOf(active) + 1, 0, picked);
+  return next;
+}
+
+export function withoutTrack(order: number[], removed: number) {
+  return order.filter(i => i !== removed).map(i => i > removed ? i - 1 : i);
+}
+
+const digest = (id: string) => bytesToHex(sha256(id)).slice(0, 32);
+const scopeFor = (account: string) => 'loom.music.' + digest(account);
+
+export function clearMusicHistory(account: string) {
+  try { localStorage.removeItem(scopeFor(account)); } catch { /* Storage may be disabled. */ }
+}
+
 // Account-scoped, bounded resume history for music only. Store neither message
 // identifiers nor metadata. Resume survives a new tab and browser restarts.
-export function bookmark(account: string, track: string) {
-  const digest = (id: string) => bytesToHex(sha256(id)).slice(0, 32);
-  const scope = 'loom.music.' + digest(account);
+export function bookmark(account: string, track: string, memory?: Map<string, string>) {
+  const scope = scopeFor(account);
   const id = digest(account + ':' + track);
   function entries(): [string, number][] {
-    const data = JSON.parse(localStorage.getItem(scope) || '[]');
+    const raw = memory ? memory.get(scope) : localStorage.getItem(scope);
+    let data: unknown;
+    try { data = JSON.parse(raw || '[]'); } catch { return []; }
     return Array.isArray(data) ? data.filter(v => Array.isArray(v) && typeof v[0] === 'string'
       && Number.isFinite(v[1]) && v[1] > 0) : [];
   }
@@ -41,7 +61,9 @@ export function bookmark(account: string, track: string) {
       try {
         const data = entries().filter(([k]) => k !== id);
         if (position >= 1 && position < duration - 1) data.unshift([id, position]);
-        localStorage.setItem(scope, JSON.stringify(data.slice(0, 30)));
+        const encoded = JSON.stringify(data.slice(0, 30));
+        if (memory) memory.set(scope, encoded);
+        else localStorage.setItem(scope, encoded);
       } catch { /* A storage policy must never block playback. */ }
     },
   };

@@ -1,3 +1,4 @@
+import { clearMusicHistory } from './playback';
 import { PrivateCache } from './privateCache';
 import { currentSlot as pushSlot } from './accounts';
 import {mediaKind,isMusic,inspectMedia,voiceBars,recordingPeaks,recordingDuration,audioDuration} from './media';
@@ -507,6 +508,7 @@ export class LoomSession {
     this.outboxCount = 0;
     this.resetInMemoryState();
     if (wipeLocalData) {
+      if (accountId && this.rememberSession) clearMusicHistory(accountId);
       await this.store.clearVault();
       if (accountId) {
         await this.store.clearEvents(accountId);

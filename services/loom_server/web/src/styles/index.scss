@@ -1437,3 +1437,12 @@ body.theme-dark {
   .Audio.inline { padding-right: 66px; }
   .asr-toggle { right: 22px; }
 }
+
+.playlist .playlist-entry {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  .menu-item { flex: 1; min-width: 0; }
+  .menu-item-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .ui-icon-btn { flex: 0 0 42px; min-height: 42px; }
+}

@@ -1,5 +1,9 @@
 ## 0.8.5 development on main
 
+- [x] [Checks on 2e23f25](https://github.com/0800x/Loom/actions/runs/52875210171) passed before the playback work.
+- [x] Web music supports Play next and Remove from queue without deleting messages. Seeking while paused updates the player immediately. Playback saves on tab hide and restores after metadata loads. Temporary sessions keep bookmarks in memory. Wiping a remembered account removes its playback history.
+- [x] Local Web production build and 50 Vitest tests passed. Two Chromium scenarios with silent WAVs and a local Node checked shuffle, queue edits, song and playlist looping, reload at a saved position, account wipe and temporary-session playback. These tests do not establish audible output, physical-device background playback, artwork or lock screen behavior.
+
 - [x] [Repository checks on f4349f1](https://github.com/0800x/Loom/actions/runs/52866592617) completed successfully before the editor changes.
 - [x] Ported Web A layer selection boxes, transform and deletion handles, and snap guides. Text and sticker layers can be duplicated and reordered. Text alignment and color can be changed after placement. Selection controls stay out of exported pixels.
 - [x] The Web build and 47 Vitest tests passed locally. Chromium at 360 × 780 passed three consecutive layer runs with synthetic touch input and a local Node. The test drags a sticker, selects it behind another layer, pinches, rotates and scales via the handle, invokes Undo by click, edits a Persian duplicate, and compares the received image to the preview canvas. Physical touch, including tapping Undo immediately after a gesture, remains unverified.
