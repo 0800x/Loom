@@ -1438,11 +1438,63 @@ if (process.env.LOOM_TEST_SFU_SECRET) for (const run of [1, 2]) test(`MLS group 
       });
       expect(peak).toBe(true);
     }));
+    // Synthetic display input only. Publication, frame crypto, SFU and decoding
+    // all use the same path as an interactive browser share.
+    await b.evaluate(() => {
+      let count = 0;
+      navigator.mediaDevices.getDisplayMedia = async () => {
+        if (++count === 2) await new Promise<void>(resolve => {
+          Object.assign(window, { finishPicker: resolve });
+        });
+        const canvas = document.createElement('canvas');
+        canvas.width = 480;
+        canvas.height = 270;
+        const ctx = canvas.getContext('2d')!;
+        const stream = canvas.captureStream(12);
+        Object.assign(window, { displayInput: stream });
+        let frame = 0;
+        const timer = setInterval(() => {
+          if (!stream.active) return clearInterval(timer);
+          ctx.fillStyle = '#ff00ff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = '#000';
+          ctx.fillRect((frame++ * 10) % 440, 0, 40, 40);
+        }, 80);
+        return stream;
+      };
+    });
+    const display = a.locator('.room-video video[data-source=screen_share]');
+    const start = b.getByRole('button', { name: 'Share screen', exact: true });
+    const ended = () => b.evaluate(() => !(window as any).displayInput.active);
+    await start.click();
+    await expect(display).toBeInViewport();
+    await expect.poll(() => display.evaluate((v: HTMLVideoElement) => {
+      if (!v.videoWidth || v.getVideoPlaybackQuality().totalVideoFrames < 5) return false;
+      const ctx = document.createElement('canvas').getContext('2d')!;
+      ctx.drawImage(v, 0, 0, 1, 1);
+      const [r, g, blue] = ctx.getImageData(0, 0, 1, 1).data;
+      return r > 180 && g < 75 && blue > 180;
+    }), { timeout: 20000 }).toBe(true);
+    await expect(a.locator('.room-video video[data-source=camera]')).toHaveCount(1);
+    if (run === 1) {
+      await b.getByRole('button', { name: 'Stop sharing', exact: true }).click();
+      await expect.poll(ended).toBe(true);
+      await expect(display).toHaveCount(0);
+      await start.click();
+      await expect(start).toBeDisabled();
+      await b.waitForFunction(() => !!(window as any).finishPicker);
+    }
     a.once('dialog', d => d.accept());
     const removed = a.waitForResponse(r => r.url().endsWith('/call/control') && r.ok());
     await a.locator('.speaker-row select').selectOption('remove');
     await removed;
     await expect(b.locator('.group-room')).toHaveCount(0);
+    if (run === 1) await b.evaluate(() => {
+      (window as any).displayInput = null;
+      (window as any).finishPicker();
+    });
+    await expect.poll(() => b.evaluate(() => (window as any).displayInput?.active)).toBe(false);
+    await expect(display).toHaveCount(0);
     await expect(a.locator('.room-video audio, .room-video video[data-source=camera]')).toHaveCount(0);
     await expect(a.locator('.room-video video[data-source=self]')).toHaveCount(1);
     await a.locator('.room-controls button[title=Leave]').click();

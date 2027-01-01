@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import type { Room } from 'livekit-client';
-import { mediaPolicy, reconcileSubscriptions, roomMedia } from '../src/lib/loom/roomMedia';
+import { publishDisplay, mediaPolicy, reconcileSubscriptions, roomMedia } from '../src/lib/loom/roomMedia';
 
 function fixture() {
   const host = { append: vi.fn(), ownerDocument: { createElement: vi.fn() } };
@@ -103,3 +103,40 @@ test('checks current admission, source, SDK grant, cipher and codec at subscribe
   refresh();
   expect(pub.track.attach).toHaveBeenCalledTimes(2);
 });
+
+test('muting a remote display removes the last visible frame without interrupting audio', () => {
+  const { screen, sync, audio } = fixture();
+  sync();
+  screen.isMuted = true;
+  sync();
+  expect(screen.element.remove).toHaveBeenCalledOnce();
+  expect(audio.track.detach).not.toHaveBeenCalled();
+});
+
+test.each(['leave', 'encryption', 'disconnect', 'publishing', 'failure', 'success'])(
+  'screen chooser lifecycle %s', async mode => {
+    const controller = new AbortController();
+    const video = { kind: 'video', source: 'screen_share', stop: vi.fn() };
+    const audio = { kind: 'audio', source: 'screen_share_audio', stop: vi.fn() };
+    const localParticipant = {
+      createScreenTracks: vi.fn(async () => [video, audio]),
+      publishTrack: vi.fn(async () => {
+        if (mode === 'publishing') controller.abort();
+        if (mode === 'failure') throw Error('publish failed');
+      }),
+      unpublishTrack: vi.fn(),
+    };
+    const state = { localParticipant, state: 'connected', isE2EEEnabled: true };
+    const result = publishDisplay(state as unknown as Room, controller.signal);
+    if (mode === 'leave') controller.abort();
+    if (mode === 'disconnect') state.state = 'disconnected';
+    if (mode === 'encryption') state.isE2EEEnabled = false;
+    if (mode === 'failure') await expect(result).rejects.toThrow('publish failed');
+    else await result;
+    expect(localParticipant.createScreenTracks).toHaveBeenCalledWith({ audio: false });
+    expect(audio.stop).toHaveBeenCalledOnce();
+    expect(video.stop).toHaveBeenCalledTimes(mode === 'success' ? 0 : 1);
+    expect(localParticipant.publishTrack).toHaveBeenCalledTimes(
+      ['publishing', 'failure', 'success'].includes(mode) ? 1 : 0);
+    expect(localParticipant.unpublishTrack).toHaveBeenCalledTimes(mode === 'publishing' ? 1 : 0);
+  });

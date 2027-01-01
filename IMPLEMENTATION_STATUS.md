@@ -1,5 +1,8 @@
 ## 0.8.5 development on main
 
+- [x] Group display capture on Web now checks the call again after the browser chooser returns. Leaving or losing permission invalidates pending captures. Muted remote video tiles detach immediately. Local web build and 63 Vitest cases passed.
+- [ ] Verify the new screen-share cases through the Node gateway in CI. The local SFU could not start because netlink was unavailable. The browser cases use a generated canvas and do not verify device capture, Android interoperability or physical media.
+
 - [x] [Checks on 1cbe7b5](https://github.com/0800x/Loom/actions/runs/53072665327) passed before the mixed gallery work, including Flutter interaction tests and analysis.
 - [x] Web A albums now lay out ordinary videos alongside photos. The gallery opens from either tile, decrypts videos on demand, pauses playback on navigation and retries failed requests. Downloads reuse the current account's cached blob. New Web messages preserve supported video MIME types inside the encrypted attachment descriptor. Existing clips without type metadata still use the legacy fallback.
 - [x] Local web build, 56 Vitest tests and five Chromium scenarios against a local Node passed. The mixed album case used generated PNGs and a canvas WebM at 360 × 780. It verified reload, a rejected download, retry, video decoding, keyboard focus, touch swipe, pause, two zoom taps and byte-identical downloads without further requests. Physical touch, Safari and native-to-Web codecs remain unverified.

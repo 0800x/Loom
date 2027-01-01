@@ -1,5 +1,5 @@
 import { callRoster } from '../../lib/loom/callRoster';
-import { mediaPolicy, reconcileSubscriptions, roomMedia } from '../../lib/loom/roomMedia';
+import { publishDisplay, mediaPolicy, reconcileSubscriptions, roomMedia } from '../../lib/loom/roomMedia';
 import { groupCode } from '../../lib/loom/callIdentity';
 import panel from '../../../web-a/components/calls/group/GroupCall.module.scss';
 import participant from '../../../web-a/components/calls/group/GroupCallParticipant.module.scss';
@@ -102,10 +102,34 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
       body,
     );
   }
+  const picker = useRef<AbortController | null>(null);
+  const [choosing, setChoosing] = useState(false);
+  async function toggleShare(room: Room) {
+    if (picker.current || active.current?.room !== room) return;
+    const pending = new AbortController();
+    picker.current = pending;
+    setChoosing(true);
+    try {
+      if (room.localParticipant.isScreenShareEnabled)
+        await room.localParticipant.setScreenShareEnabled(false);
+      else if (me?.camera) await publishDisplay(room, pending.signal);
+    } catch (error) {
+      if (active.current?.room === room && !(error instanceof DOMException && error.name === 'NotAllowedError'))
+        session.setError('Screen sharing unavailable');
+    } finally {
+      if (picker.current === pending) {
+        picker.current = null;
+        setChoosing(false);
+      }
+    }
+  }
   function leave() {
     const a = active.current;
     if (!a) return;
     active.current = null;
+    picker.current?.abort();
+    picker.current = null;
+    setChoosing(false);
     clearInterval(a.timer);
     if (a.participantId)
       void request('leave', { callId: a.callId, participantId: a.participantId }).catch(() => {});
@@ -199,6 +223,7 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
             if (active.current === a) leave();
           });
         }
+        if (!self.camera) picker.current?.abort();
         if (!self.camera && a.room?.localParticipant.isScreenShareEnabled) {
           void a.room.localParticipant.setScreenShareEnabled(false).catch(() => {
             if (active.current === a) leave();
@@ -445,17 +470,7 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
               call?.kind === 'video' &&
               me?.camera &&
               typeof navigator.mediaDevices?.getDisplayMedia === 'function' && (
-                <button
-                  onClick={() =>
-                    void room?.localParticipant
-                      .setScreenShareEnabled(
-                        !sharing,
-                        { audio: false },
-                        { videoCodec: 'vp8', simulcast: false },
-                      )
-                      .catch(() => session.setError('Screen sharing unavailable'))
-                  }
-                >
+                <button disabled={choosing} onClick={() => room && void toggleShare(room)}>
                   {sharing ? 'Stop sharing' : 'Share screen'}
                 </button>
               )}

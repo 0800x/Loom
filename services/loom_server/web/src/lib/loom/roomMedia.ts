@@ -52,7 +52,8 @@ export function roomMedia(host: HTMLElement) {
       }
       for (const peer of room.remoteParticipants.values()) {
         for (const pub of peer.trackPublications.values()) {
-          if (allowed(peer.identity, pub) && pub.isSubscribed && pub.track)
+          if (allowed(peer.identity, pub) && pub.isSubscribed && pub.track &&
+              !(pub.track.kind === 'video' && pub.isMuted))
             wanted.set(pub.track, pub.source);
         }
       }
@@ -83,4 +84,31 @@ export function roomMedia(host: HTMLElement) {
       }
     },
   };
+}
+
+// A chooser can outlive the room or a moderator's grant. Never hand a late
+// capture to the publisher, even if the participant has since rejoined.
+export async function publishDisplay(room: Room, signal: AbortSignal) {
+  const local = room.localParticipant;
+  const valid = () => !signal.aborted && room.state === 'connected' && room.isE2EEEnabled;
+  if (!valid()) return;
+  const tracks = await local.createScreenTracks({ audio: false });
+  const video = tracks.find(t => t.kind === 'video' && t.source === 'screen_share');
+  for (const track of tracks) if (track !== video) track.stop();
+  if (!video) throw Error('Missing display video');
+  const stop = () => video.stop();
+  if (!valid()) return stop();
+  signal.addEventListener('abort', stop, { once: true });
+  try {
+    await local.publishTrack(video, { source: video.source, videoCodec: 'vp8', simulcast: false });
+    if (!valid()) {
+      if (!signal.aborted) stop();
+      await local.unpublishTrack(video);
+    }
+  } catch (error) {
+    stop();
+    throw error;
+  } finally {
+    signal.removeEventListener('abort', stop);
+  }
 }
