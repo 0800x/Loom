@@ -2,7 +2,7 @@ import type { LoomSession } from './loom/session';
 import { fromBase64Url } from './loom/encoding';
 import { readMessage, stopReading } from '../speech/Reader';
 import { useEffect, useRef, useState } from 'react';
-import { currentSlot, slots, registered, selectSlot } from './loom/accounts';
+import { currentSlot, notificationSlot, registered, selectSlot } from './loom/accounts';
 
 let promptEvent: (Event & { prompt(): Promise<void> }) | undefined;
 window.addEventListener('beforeinstallprompt', event => {
@@ -40,10 +40,15 @@ export function useChatLinks(session:LoomSession) {
     const open = () => {
       const params = new URLSearchParams(location.hash.slice(1));
       const id = params.get('chat');
-      if (!id) return;
-      if (params.has('slot') && params.get('slot') !== String(currentSlot())) {
-        const slot = slots.find(s => String(s)===params.get('slot'));
-        if (slot !== undefined && registered(slot) && confirm('Open this notification in another Loom account?')) selectSlot(slot);
+      if (!params.has('chat')) return;
+      const slot = notificationSlot(location.hash);
+      if (!id || id.length > 200 || params.getAll('chat').length !== 1 ||
+          (params.has('slot') && slot === undefined)) {
+        history.replaceState(history.state, '', location.pathname + location.search);
+        return;
+      }
+      if (slot !== undefined && slot !== currentSlot()) {
+        if (registered(slot) && confirm('Open this notification in another Loom account?')) selectSlot(slot);
         else history.replaceState(history.state,'',location.pathname + location.search);
         return;
       }
@@ -57,7 +62,8 @@ export function useChatLinks(session:LoomSession) {
         event.ports[0]?.postMessage(currentSlot());
         return;
       }
-      if(event.data?.kind!=='open-chat' || !String(event.data.hash).startsWith('#chat=')) return;
+      if (event.data?.kind !== 'open-chat' || typeof event.data.hash !== 'string' ||
+          !event.data.hash.startsWith('#chat=') || notificationSlot(event.data.hash) !== currentSlot()) return;
       history.replaceState(history.state,'',event.data.hash);
       open();
     };

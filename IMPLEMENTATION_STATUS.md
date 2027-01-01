@@ -1,5 +1,8 @@
 ## 0.8.5 development on main
 
+- [x] Cold Web notification links can select a remembered account before opening IndexedDB, even when the default account is signed out. Confirmation changes only the current tab. Retry preserves the chat fragment after an offline launch.
+- [x] Local Web build, 67 Vitest tests, four Node push tests and three Chromium routing cases passed. The loopback HTTP listener was stopped and restarted for one case. The others used synthetic notification events or a simulated network failure. Closed-browser provider delivery and installed-device checks remain open.
+
 - [x] Candidate metadata for Web 0.8.5, Flutter 0.8.5+76 and Node 0.10.27. Node suite passed 192 cases locally. Moderated removal closes the shared room. New sessions use fresh room IDs. Device revocation requires MLS roster cleanup before starting another call.
 - [x] Web and Android inline transcript layouts with collapsible text and an Android clip cancellation token.
 - [ ] Verify signed upgrades and real Android and browser media, including reconnection and membership changes. Room retirement interrupts calls. It does not exclude an existing MLS member from future keys or implement in-place key rotation.

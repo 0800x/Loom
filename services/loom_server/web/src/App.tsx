@@ -1,5 +1,5 @@
 import { Accounts } from './components/messenger/Accounts';
-import { registerSlot } from './lib/loom/accounts';
+import { acceptNotificationSlot, currentSlot, notificationSlot, registered, registerSlot } from './lib/loom/accounts';
 import { Calls } from './components/messenger/Calls';
 import { IndexedDbStore } from './lib/loom/storage';
 import { useEffect, useRef, useState } from 'react';
@@ -17,6 +17,33 @@ function getSession(): LoomSession {
 }
 
 export default function App() {
+  const [target, setTarget] = useState(() => {
+    const slot = notificationSlot(location.hash);
+    return slot !== undefined && slot !== currentSlot() && registered(slot) ? slot : undefined;
+  });
+  if (target === undefined) return <SessionApp />;
+  function dismiss() {
+    history.replaceState(history.state, '', location.pathname + location.search);
+    setTarget(undefined);
+  }
+  return (
+    <main className="unlock">
+      <form onSubmit={event => {
+        event.preventDefault();
+        if (acceptNotificationSlot(target)) setTarget(undefined);
+        else dismiss();
+      }}>
+        <img width="80" src="/web/brand/loom-mark.svg" alt="Loom" />
+        <h2>Open chat in account {target + 1}?</h2>
+        <p>This changes only this tab. Your default account stays the same.</p>
+        <button className="btn btn-primary" type="submit">Open chat</button>
+        <button className="btn" type="button" onClick={dismiss}>Stay on current account</button>
+      </form>
+    </main>
+  );
+}
+
+function SessionApp() {
   const session = useSession(getSession());
   useEffect(() => {
     if (session.phase === 'ready' && session.savedSession) registerSlot(true);

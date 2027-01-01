@@ -1,6 +1,8 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 
 const SHOTS = process.env.LOOM_SCREENSHOT_DIR || '/tmp/loom-web-screenshots';
 mkdirSync(SHOTS, { recursive: true });
@@ -1854,4 +1856,104 @@ test('Contact directory supports Persian lookup, keyboard selection and mobile B
   } finally {
     await page.close();
   }
+});
+test('Notification routing survives offline retry with a signed-out default account', async ({ context, page }, testInfo) => {
+  await registerThroughUi(page,'cold_link_'+testInfo.repeatEachIndex,'Cold link','LoomDemoPassword!2');
+  const list = page.waitForResponse(r => r.url().endsWith('/api/v1/conversations') && r.ok());
+  await confirmBackupAndCreate(page);
+  const chat = (await (await list).json()).conversations.find((c: {kind:string}) => c.kind === 'self').id;
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller &&
+    localStorage.getItem('loom.web.account.0') === '1');
+  const link = '/web/#' + new URLSearchParams({chat, slot: '0'});
+  await page.evaluate(() => localStorage.setItem('loom.web.account', '3'));
+  await page.close();
+
+  const cold = await context.newPage();
+  await cold.setViewportSize({width:360,height:780});
+  // Chromium can keep an already-running service worker online when tabs
+  // go offline. Fail the worker's network leg, leaving its cache intact.
+  const worker = context.serviceWorkers().find(w => w.url().endsWith('/web/sw.js'))!;
+  await worker.evaluate(() => {
+    const original = self.fetch;
+    self.fetch = (input, init) => {
+      if (input instanceof Request && input.mode === 'navigate') {
+        self.fetch = original;
+        return Promise.reject(new TypeError('Simulated network loss'));
+      }
+      return original.call(self, input, init);
+    };
+  });
+  await cold.goto(link);
+  await expect(cold.getByText('Reconnect to your home node to open your chats.')).toBeVisible();
+  expect(await cold.evaluate(() => location.hash)).toBe(link.slice(5));
+  await cold.getByRole('link',{name:'Retry'}).click();
+  const prompt = cold.getByRole('heading', {name:'Open chat in account 1?'});
+  await expect(prompt).toBeVisible();
+  await expect(cold.getByLabel('Message text')).toHaveCount(0);
+  await cold.getByRole('button', {name:'Stay on current account'}).click();
+  await expect(cold.getByRole('heading',{name:'Sign in to Loom'})).toBeVisible();
+  expect(await cold.evaluate(() => location.hash)).toBe('');
+  await cold.close();
+
+  const accepted = await context.newPage();
+  await accepted.goto(link);
+  await accepted.getByRole('button', {name:'Open chat', exact:true}).click();
+  await expect(accepted.getByLabel('Message text')).toBeVisible();
+  expect(await accepted.evaluate(() => [
+    location.hash, sessionStorage.getItem('loom.web.account'), localStorage.getItem('loom.web.account'),
+  ])).toEqual(['', '0', '3']);
+  await accepted.goto(link + '&slot=1');
+  await expect.poll(() => accepted.evaluate(() => location.hash)).toBe('');
+  expect(await accepted.evaluate(() => sessionStorage.getItem('loom.web.account'))).toBe('0');
+});
+
+test('Notification routing keeps the fragment while the origin listener is stopped', async ({ context, page }) => {
+  // A separate loopback origin lets us shut down HTTP without killing the
+  // shared Node fixture. Only the worker and its two offline assets are served.
+  const hits: string[] = [];
+  const server = createServer((req, res) => {
+    const path = req.url!;
+    hits.push(path);
+    res.setHeader('Cache-Control', 'no-store');
+    if (path === '/web/') {
+      res.setHeader('Content-Type', 'text/html');
+      res.end('<main>Online</main>');
+    } else if (['/web/sw.js', '/web/offline.html', '/web/offline-retry.js'].includes(path)) {
+      res.setHeader('Content-Type', path.endsWith('.js') ? 'text/javascript' : 'text/html');
+      res.end(readFileSync(join('dist',path.slice(5))));
+    } else res.writeHead(404).end();
+  });
+  const listen = (port: number) => new Promise<void>((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, '127.0.0.1', () => { server.off('error', reject); resolve(); });
+  });
+  const stop = () => new Promise<void>(resolve => {
+    server.close(() => resolve());
+    server.closeAllConnections();
+  });
+  await listen(0);
+  try {
+    const port = (server.address() as AddressInfo).port;
+    const origin = 'http://127.0.0.1:' + port;
+    await page.goto(origin + '/web/');
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.register('/web/sw.js');
+      await navigator.serviceWorker.ready;
+    });
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await page.close();
+    await stop();
+    const cold = await context.newPage();
+    const target = origin + '/web/#chat=private-test-id&slot=2';
+    await cold.goto(target);
+    await expect(cold.getByRole('link',{name:'Retry'})).toBeVisible();
+    await listen(port);
+    await cold.getByRole('link',{name:'Retry'}).click();
+    await expect(cold.getByText('Online')).toBeVisible();
+    expect(cold.url()).toBe(target);
+    expect(hits.every(path => !path.includes('private-test-id'))).toBe(true);
+    const cached = await cold.evaluate(async () =>
+      (await (await caches.open('loom-static-v1')).keys()).map(r => new URL(r.url).pathname).sort());
+    expect(cached).toEqual(['/web/offline-retry.js','/web/offline.html']);
+  } finally { if (server.listening) await stop(); }
 });

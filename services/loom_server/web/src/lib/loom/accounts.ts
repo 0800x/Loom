@@ -28,3 +28,19 @@ export function registerSlot(present: boolean) {
   if (present) localStorage.setItem(key + '.' + id, '1');
   else localStorage.removeItem(key + '.' + id);
 }
+
+// A notification may start in a fresh window with a different default account.
+// Select only for this tab, before constructing the account's IndexedDB store.
+export function notificationSlot(hash: string): Slot | undefined {
+  const params = new URLSearchParams(hash.slice(1));
+  const chat = params.get('chat');
+  if (!chat || chat.length > 200 || params.getAll('chat').length !== 1 ||
+      params.getAll('slot').length !== 1) return;
+  return slots.find(slot => String(slot) === params.get('slot'));
+}
+
+export function acceptNotificationSlot(slot: Slot) {
+  if (notificationSlot(location.hash) !== slot || !registered(slot)) return false;
+  sessionStorage.setItem(key, String(slot));
+  return true;
+}

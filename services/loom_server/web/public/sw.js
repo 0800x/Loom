@@ -1,8 +1,9 @@
 // Keep private API responses, downloads, credentials and HTML out of Cache Storage.
 const cacheName = 'loom-static-v1';
 const offline = '/web/offline.html';
+const retry = '/web/offline-retry.js';
 self.addEventListener('install', (event) =>
-  event.waitUntil(caches.open(cacheName).then((cache) => cache.add(offline))),
+  event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll([offline, retry]))),
 );
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (event) => {
@@ -11,6 +12,8 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || url.origin !== location.origin || !url.pathname.startsWith('/web/')) return;
   if (request.mode === 'navigate') {
     event.respondWith(fetch(request).catch(() => caches.match(offline)));
+  } else if (url.pathname === retry && !url.search && request.destination === 'script') {
+    event.respondWith(caches.open(cacheName).then(async cache => (await cache.match(retry)) || fetch(request)));
   } else if (url.pathname.startsWith('/web/assets/') && !url.search && !request.headers.has('authorization')) {
     event.respondWith(
       (async () => {
@@ -21,7 +24,7 @@ self.addEventListener('fetch', (event) => {
         if (response.ok && !response.redirected && response.headers.get('cache-control')?.includes('immutable')) {
           try {
             await cache.put(request, response.clone());
-            const keys = (await cache.keys()).filter((k) => k.url !== location.origin + offline);
+            const keys = (await cache.keys()).filter((k) => k.url !== location.origin + offline && k.url !== location.origin + retry);
             for (const k of keys.slice(0, Math.max(0, keys.length - 48))) await cache.delete(k);
           } catch {
             /* Quota pressure should never block startup. */
