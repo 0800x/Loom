@@ -33,6 +33,11 @@ jobs:
         timeout-minutes: 3
         run: |
           PLAYWRIGHT_CHROMIUM_PATH="$(command -v google-chrome)" npx playwright test --trace off -g 'Mobile layer controls|Notification routing|Music queue|Legacy cache'
+      - name: Check contact lookup, mobile navigation and encrypted retry
+        working-directory: services/loom_server/web
+        timeout-minutes: 4
+        run: |
+          PLAYWRIGHT_CHROMIUM_PATH="$(command -v google-chrome)" npx playwright test --trace off -g 'Contact directory|Preserve contact focus|Mobile back stack'
       - name: Check recording gestures, mixed albums, round playback and offline Persian speech
         working-directory: services/loom_server/web
         timeout-minutes: 3
@@ -196,6 +201,12 @@ jobs:
       - working-directory: apps/loom
         if: always() && !cancelled()
         run: flutter analyze
+      - name: Verify database migration with the locked Linux SQLCipher source
+        run: |
+          bash scripts/check-sqlcipher-linux.sh
+          cd packages/loom_storage
+          dart pub get
+          dart test test/secure_sqlite_test.dart
       - name: Render messenger previews
         if: always() && !cancelled()
         working-directory: apps/loom

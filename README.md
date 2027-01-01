@@ -155,6 +155,12 @@ Open **Try Loom in your browser** on a trusted node, or navigate directly to `ht
 </p>
 
 <details>
+<summary>Development preview · Contacts on mobile</summary>
+<p align="center"><img src="docs/screenshots/web-a/contacts-mobile.png" width="260" alt="Development preview · Contacts on mobile" /></p>
+<p>Search by name, address or identity ID. Persian and Arabic variants of ک and ی match the same names. On mobile, Back returns from Add Contact to the list. This Chromium capture uses test accounts on a local Node.</p>
+</details>
+
+<details>
 <summary>Development preview · Local Persian transcription</summary>
 <p align="center"><img src="docs/screenshots/web-a/persian-voice.gif" width="288" alt="Recording a voice message and transcribing it in Persian in Loom Web" /></p>
 

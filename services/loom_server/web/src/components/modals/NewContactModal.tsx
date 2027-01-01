@@ -5,7 +5,8 @@ import { errorText } from '../../lib/loom/session';
 import { Icon } from '../ui/Icon';
 import { FormField } from '../ui/FormField';
 import { Modal } from '../ui/Modal';
-import { Avatar } from '../ui/Avatar';
+import ContactList from '../../../web-a/components/left/main/ContactList';
+import useHistoryBack from '../../../web-a/hooks/useHistoryBack';
 
 export function NewContactModal({
   contactsOnly,
@@ -25,8 +26,11 @@ export function NewContactModal({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useHistoryBack({ isActive: Boolean(contactsOnly && adding), onBack: () => add(false) });
+
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (busy || !address.trim()) return;
     setError(null);
     setBusy(true);
     try {
@@ -54,30 +58,33 @@ export function NewContactModal({
     }
   }
 
-  const filteredContacts = session.contacts
-    .slice()
-    .sort((a, b) => a.displayName.localeCompare(b.displayName))
-    .filter((c) => {
-      const q = search.trim().replace(/^@/, '').toLowerCase();
-      return !q || c.identityId.toLowerCase().includes(q) || c.displayName.toLowerCase().includes(q) || c.address.toLowerCase().includes(q);
-    });
+  async function removeAddress(value: string) {
+    setError(null);
+    setBusy(true);
+    try {
+      await session.removeContact(value);
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <Modal title={contactsOnly ? 'Contacts' : 'New message or contact'} onClose={onClose} width="30rem">
-      <section className="contact-directory">
+      {adding && <section className="contact-directory">
         {contactsOnly && (
-          <button className="menu-item" onClick={() => add(!adding)}>
-            <Icon name={adding ? 'close' : 'add-user'} />
-            {adding ? 'Cancel' : 'Add contact'}
+          <button className="menu-item" onClick={() => add(false)} disabled={busy}>
+            <Icon name="close" /> Cancel
           </button>
         )}
-        {adding && (
-          <form onSubmit={submit}>
+        <form onSubmit={submit}>
             <FormField
               label="Username or @user:domain"
               icon="user"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
+              autoFocus
               autoCapitalize="none"
               spellCheck={false}
               required
@@ -90,12 +97,6 @@ export function NewContactModal({
               value={alias}
               onChange={(e) => setAlias(e.target.value)}
             />
-            {error && (
-              <div className="auth-error" role="alert">
-                <Icon name="warning" />
-                <span>{error}</span>
-              </div>
-            )}
             <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
               <button type="submit" className="btn btn-primary" disabled={busy}>
                 {busy ? <span className="spinner" /> : <Icon name="send" size={18} />} Add & message
@@ -109,54 +110,26 @@ export function NewContactModal({
                 Open chat only
               </button>
             </div>
-          </form>
-        )}
-      </section>
-
-      <div className="modal-section">
-        <h4>Contacts ({session.contacts.length})</h4>
-        {session.contacts.length > 0 && (
-          <SearchInput placeholder="Filter contacts" value={search} onChange={setSearch} resultsItemSelector=".contact-directory .contact-info" />
-        )}
-        {filteredContacts.length === 0 ? (
-          <p style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>
-            {session.contacts.length === 0
-              ? 'Contacts you add here are pinned with their verified Loom identity fingerprint. (Contact lists are stored locally per browser.)'
-              : 'No matching contacts.'}
-          </p>
-        ) : (
-          filteredContacts.map((contact, i) => (
-            <div key={contact.address}>
-              {(!i ||
-                filteredContacts[i - 1].displayName[0]?.toUpperCase() !==
-                  contact.displayName[0]?.toUpperCase()) && (
-                <h4 className="letter">{contact.displayName[0]?.toUpperCase()}</h4>
-              )}
-              <div className="contact-row">
-                <Avatar name={contact.displayName} seed={contact.identityId} size={42} />
-                <button
-                  type="button"
-                  className="contact-info"
-                  style={{ border: 0, background: 'transparent', textAlign: 'left', padding: 0 }}
-                  onClick={() => void openAddress(contact.address)}
-                >
-                  <div className="contact-title">{contact.displayName}</div>
-                  <div className="contact-sub">{contact.address}</div>
-                </button>
-                <button
-                  type="button"
-                  className="ui-icon-btn"
-                  aria-label={`Remove ${contact.displayName}`}
-                  title="Remove contact"
-                  onClick={() => void session.removeContact(contact.address)}
-                >
-                  <Icon name="delete" size={18} />
-                </button>
-              </div>
-            </div>
-          ))
-        )}
-      </div>
+        </form>
+      </section>}
+      {error && (
+        <div className="auth-error" role="alert">
+          <Icon name="warning" />
+          <span>{error}</span>
+        </div>
+      )}
+      {(!contactsOnly || !adding) && (
+        <div className="modal-section contact-browser">
+          <h4>Contacts ({session.contacts.length})</h4>
+          {session.contacts.length > 0 && (
+            <SearchInput placeholder="Filter contacts" value={search} onChange={setSearch}
+              resultsItemSelector=".contact-browser .contact-info:not(:disabled)" />
+          )}
+          <ContactList contacts={session.contacts} filter={search} busy={busy}
+            onOpen={openAddress} onRemove={removeAddress}
+            onAdd={contactsOnly ? () => { setError(null); add(true); } : undefined} />
+        </div>
+      )}
 
       <div className="modal-section">
         <button

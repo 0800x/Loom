@@ -1,5 +1,9 @@
 ## 0.8.5 development on main
 
+- [x] Adapted the Web A contact list and floating action to local Loom contacts. Persian variants match in search without altering destination addresses. Checked keyboard selection, nested Back, focus on incoming messages and single delivery after offline retry with Chromium and a local Node. Web build and 67 Vitest cases passed. Recovery negative tests now use a fixed invalid checksum.
+- [x] Verified the migration harness with SQLCipher 4.10.0 using the pinned Linux plugin source and standalone Dart. Invalid replacement keys now drop the previous configuration. The new CI step checks migration and key replacement.
+- [ ] Verify a signed upgrade on physical Android with existing secure storage, pending sends and account switching before release.
+
 - [x] Web music now shows cover art on narrow screens, retains embedded titles and thumbnails for up to 12 recently played tracks in the current queue, and passes album names to Media Session. Thumbnails are generated locally at up to 512px. Closing the player or wiping the session releases the artwork.
 - [x] Web build and 64 Vitest tests passed locally. Three Chromium music scenarios passed with a local Node. The artwork case used silent WAV with ID3 tags and a generated PNG. An extended run verified that artwork could be decoded before logout and could no longer be loaded after logout, including after switching to the chat list. Physical lock screen and background audio remain unverified.
 

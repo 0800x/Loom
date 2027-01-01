@@ -1,0 +1,57 @@
+// FloatingActionButton transitions adapted from Telegram Web A @205684bc, GPL-3.0-or-later.
+.contact-browser .SearchInput { margin-bottom: .5rem; }
+.ContactList {
+  position: relative;
+  display: flex;
+  .contact-results, .contact-index {
+    max-height: min(48dvh, 29rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 4rem;
+  }
+  .contact-results { min-width: 0; flex: 1; }
+  .letter { margin: .5rem .75rem; }
+  .contact-row { gap: .25rem; padding: 0; }
+  .contact-info {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .5rem .25rem;
+    color: inherit;
+    text-align: start;
+    border: 0;
+    background: transparent;
+    border-radius: .75rem;
+  }
+  .contact-label { min-width: 0; }
+  .contact-label span { display: block; }
+  button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+  .contact-index button {
+    display: block;
+    min-width: 2rem;
+    min-height: 2rem;
+    border: 0;
+    color: var(--color-primary);
+    background: transparent;
+    font-weight: 600;
+  }
+  .FloatingActionButton {
+    position: absolute;
+    z-index: 2;
+    inset-inline-end: .5rem;
+    bottom: .5rem;
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 50%;
+    border: 0;
+    color: white;
+    background: var(--color-primary);
+    box-shadow: var(--shadow-glass);
+    display: grid;
+    place-items: center;
+    transition: transform .25s cubic-bezier(.34,1.56,.64,1), background-color .15s, opacity .15s;
+    &:active { transform: scale(.92); }
+    @media (prefers-reduced-motion: reduce) { transition: none; }
+  }
+  .contact-index + .FloatingActionButton { inset-inline-end: 2.5rem; }
+}

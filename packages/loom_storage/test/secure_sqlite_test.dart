@@ -18,6 +18,24 @@ void main() {
     );
   });
 
+  test('invalid replacement drops the previous account key', () {
+    for (final bad in ['!', base64UrlEncode(List.filled(31, 1))]) {
+      LoomSqliteEncryption.configureKey(
+        base64UrlEncode(List.filled(32, 7)),
+        requireCipher: true,
+      );
+      expect(
+        () => LoomSqliteEncryption.configureKey(bad, requireCipher: false),
+        throwsFormatException,
+      );
+      expect(LoomSqliteEncryption.configured, isFalse);
+      expect(
+        () => LoomSqliteEncryption.assertOpenable('next.sqlite3'),
+        throwsStateError,
+      );
+    }
+  });
+
   test('unconfigured databases keep legacy SQLite behavior', () {
     LoomSqliteEncryption.disable();
 

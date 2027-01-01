@@ -186,3 +186,12 @@ at 205684bc643666f9b8897a705d88a4b00aa69532 (Alexander Zinchuk and telegram-tt
 contributors, GPL-3.0-or-later) under `web-a/components/middle/`. The Loom
 version uses React, local decrypted blob URLs, recording duration metadata
 and the browser media element in place of Telegram's media pool.
+
+### Contact directory
+
+The contact list and floating add control in `web-a/components/left/main/ContactList.tsx`
+and `ContactList.scss` adapt upstream `src/components/left/main/ContactList.tsx`,
+`src/components/ui/FloatingActionButton.tsx` and its stylesheet at the revision
+above. Copyright Alexander Zinchuk and telegram-tt contributors, GPL-3.0-or-later.
+Loom uses local contacts, its own address resolver, alphabetical grouping and
+keyboard navigation. Telegram presence, stories and API calls are excluded.

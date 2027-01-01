@@ -1773,3 +1773,57 @@ test('Music queue retains embedded album art until dismissal without leaking to 
   await expect.poll(() => page.evaluate(() => navigator.mediaSession.metadata)).toBeNull();
   expect(await available(nextURL!)).toBe(false);
 });
+
+test('Contact directory supports Persian lookup, keyboard selection and mobile Back', async ({ browser }) => {
+  const page = await browser.newPage();
+  try {
+    for (const [user, name] of [['index_kian', 'کیان'], ['index_anna', 'Anna']]) {
+      const peer = await browser.newPage();
+      await registerThroughUi(peer, user, name, 'LoomDemoPassword!2');
+      await confirmBackupAndCreate(peer);
+      await peer.close();
+    }
+    await registerThroughUi(page, 'index_reader', 'Reader', 'LoomDemoPassword!2');
+    await confirmBackupAndCreate(page);
+    for (const [user, alias] of [['index_kian', 'کیان'], ['index_anna', 'Anna']]) {
+      await page.getByRole('button', { name: 'New message' }).last().click({timeout: 10000});
+      await page.getByLabel('Username or @user:domain').fill(user);
+      await page.getByLabel('Contact name').fill(alias);
+      await page.getByRole('button', { name: 'Add & message' }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    }
+    await page.getByLabel('Main menu').click();
+    await page.getByRole('button', { name: 'Contacts', exact: true }).click();
+    const modal = page.getByRole('dialog', { name: 'Contacts' });
+    const search = modal.getByLabel('Filter contacts');
+    const kian = modal.locator('.contact-info').filter({ hasText: 'کیان' });
+    await expect(modal.locator('.contact-info')).toHaveCount(2);
+    await expect(modal.getByRole('button', { name: 'Jump to ک' })).toBeVisible();
+    await modal.getByRole('button', { name: 'Jump to ک' }).click();
+    await expect(kian).toBeFocused();
+    await search.fill('كِيان');
+    await expect(modal.locator('.contact-info')).toHaveCount(1);
+    await search.press('ArrowDown');
+    await expect(kian).toBeFocused();
+    await kian.press('ArrowUp');
+    await expect(search).toBeFocused();
+    await search.fill('@INDEX_ANNA');
+    await search.press('Enter');
+    await expect(modal.locator('.contact-info').filter({ hasText: 'Anna' })).toBeFocused();
+    await search.fill('');
+    await page.setViewportSize({ width: 360, height: 780 });
+    await modal.getByLabel('Add contact').click();
+    await expect(modal.getByLabel('Username or @user:domain')).toBeFocused();
+    await page.goBack();
+    await expect(search).toBeVisible();
+    await expect(modal.locator('.contact-info')).toHaveCount(2);
+    expect(await modal.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await expect(modal).toHaveCSS("background-color", /^rgb\(/);
+    await page.screenshot({ path: join(SHOTS, 'contacts-mobile.png') });
+    await kian.click();
+    await expect(modal).toBeHidden();
+    await expect(page.locator('.middle-header')).toContainText('کیان');
+  } finally {
+    await page.close();
+  }
+});

@@ -101,9 +101,12 @@ abstract final class LoomDbEncryption {
 
   static void _validateKey(String encodedKey) {
     final decoded = base64Url.decode(base64Url.normalize(encodedKey));
-    if (decoded.length != 32) {
-      throw const FormatException('Invalid SQLCipher key material');
+    try {
+      if (decoded.length != 32) {
+        throw const FormatException('Invalid SQLCipher key material');
+      }
+    } finally {
+      decoded.fillRange(0, decoded.length, 0);
     }
-    decoded.fillRange(0, decoded.length, 0);
   }
 }

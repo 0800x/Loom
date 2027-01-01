@@ -71,8 +71,17 @@ describe('Loom TypeScript round-trips and security checks', () => {
     const restored = identityFromMnemonic(created.mnemonic.toUpperCase());
     expect(restored.identity).toEqual(created.material.identity);
     expect(identityFromMnemonic(createZeroMnemonic()).identity.publicKey).toBe(deriveIdentityFromEntropy(new Uint8Array(32)).identity.publicKey);
-    const bad = [...created.words]; bad[23] = bad[23] === 'abandon' ? 'ability' : 'abandon';
-    expect(() => identityFromMnemonic(bad)).toThrow();
+  });
+
+  it('rejects invalid recovery checksums, unknown words and incomplete phrases', () => {
+    // A random last-word replacement can produce another valid mnemonic.
+    // This fixed, all-dictionary-word input has an invalid checksum.
+    const badChecksum = Array<string>(24).fill('abandon');
+    expect(() => identityFromMnemonic(badChecksum)).toThrow(/checksum/);
+    const words = createZeroMnemonic().split(' ');
+    expect(() => identityFromMnemonic(words.slice(1))).toThrow(/exactly 24/);
+    words[0] = 'not-a-bip39-word';
+    expect(() => identityFromMnemonic(words)).toThrow(/invalid/);
   });
 
   it('builds and verifies device bundles and detects identity/key changes', () => {

@@ -40,25 +40,19 @@ export const SearchInput = memo(function SearchInput({
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-    if (e.key === 'Enter') {
-      if (onEnter) {
-        e.preventDefault();
-        onEnter();
-        return;
-      }
-
-      if (resultsItemSelector) {
-        const element = document.querySelector(resultsItemSelector) as HTMLElement;
-        if (element) {
-          element.focus();
-        }
-      }
+    if (e.key === 'Enter' && onEnter) {
+      e.preventDefault();
+      onEnter();
+      return;
     }
 
-    if (resultsItemSelector && e.key === 'ArrowDown') {
-      const element = document.querySelector(resultsItemSelector) as HTMLElement;
+    if (resultsItemSelector && (e.key === 'ArrowDown' || e.key === 'Enter')) {
+      const element = document.querySelector<HTMLElement>(resultsItemSelector);
       if (element) {
+        // Enter can activate the newly focused button in the same keystroke.
+        e.preventDefault();
         element.focus();
+        return;
       }
     }
 

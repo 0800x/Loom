@@ -710,7 +710,7 @@ body.theme-dark {
     height: 100%;
     border-radius: 22px;
     animation: open-pane 0.18s ease-out;
-    background: color-mix(in srgb, var(--inspector) 95%, transparent);
+    background: var(--color-background);
   }
   .modal-header {
     flex-direction: row-reverse;

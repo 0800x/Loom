@@ -26,15 +26,19 @@ abstract final class LoomSqliteEncryption {
   }
 
   static void configureKey(String encodedKey, {required bool requireCipher}) {
+    requireKey();
     final normalized = base64Url.normalize(encodedKey);
     final bytes = base64Url.decode(normalized);
-    if (bytes.length != 32) {
-      throw const FormatException('The SQLCipher key must contain 256 bits');
+    try {
+      if (bytes.length != 32) {
+        throw const FormatException('The SQLCipher key must contain 256 bits');
+      }
+      _keyHex =
+          bytes.map((value) => value.toRadixString(16).padLeft(2, '0')).join();
+      _required = requireCipher;
+    } finally {
+      bytes.fillRange(0, bytes.length, 0);
     }
-    _keyHex =
-        bytes.map((value) => value.toRadixString(16).padLeft(2, '0')).join();
-    _required = requireCipher;
-    bytes.fillRange(0, bytes.length, 0);
   }
 
   /// Refuses to open a file when encryption is required but no key is loaded.
