@@ -1,6 +1,6 @@
 # Linux Node updates
 
-Loom 0.8.4 bundles Manager 0.8.21. [راهنمای فارسی](node-upgrade.fa.md) Node 0.10.26 includes local HTTPS support for standalone installations. After upgrading, check **Calls → Set up group calls** in the Manager. [LiveKit setup](../docs/group-calls.md) is separate.
+Loom 0.8.5 bundles Manager 0.8.21. [راهنمای فارسی](node-upgrade.fa.md) Node 0.10.27 includes local HTTPS support for standalone installations. After upgrading, check **Calls → Set up group calls** in the Manager. [LiveKit setup](../docs/group-calls.md) is separate.
 
 The older CLI has no update command. The publisher channel selects dedicated Node releases. It deliberately ignores client preview tags. An existing preview image also used to prevent the next ZIP upgrade from finding the image line in Compose.
 
@@ -13,17 +13,17 @@ For a healthy Docker Node in the default path, back up data and configuration, c
 The rollback path prints before download. Older scripts download silently. Check the size of `upgrade.zip` in that directory. The command below shows progress and times out stalled transfers. Retry after the previous process exits.
 
 ```bash
-sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --connect-timeout 20 --max-time 90 --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/d1c1b0804e5b8dd4255324668fdf76f05d1c5ff5/easy.sh -o "$f"; echo "17442e3d9de286cd6e51883bc58244ef21ee6f3bd78a983e90310681bf7ba95f  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
+sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --connect-timeout 20 --max-time 90 --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/4eec0bd8ee1c97ef7551876970eb7e08f644de55/easy.sh -o "$f"; echo "bedb08f93b7e9d707a9f1009d330eb704b11832cba73af45d49ee1dc531c3989  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
 ```
 
-## Download progress on the development branch
+## Download progress
 
 The updated Linux preview helper reports bytes and throughput. With a known
 size, it also estimates the remaining download time. The Manager reserves the
 last part of its progress bar for checksum verification, extraction, preflight
 and service health. Interrupted downloads restart up to twice. A digest
 mismatch stops installation. Update both the helper and Manager to see this
-in the dashboard. The published 0.8.4 package predates this change.
+in the dashboard.
 
 ## One-time setup for an existing Linux installation
 
@@ -67,11 +67,11 @@ Check with **loom auto-update status**. Use **sudo loom auto-update off** to sto
 - Check the homepage and open `/web/` through the same HTTPS origin. A local certificate must be trusted by the browser separately. Verify its fingerprint with the operator over a trusted channel. Never distribute private keys. Only enter recovery details on a Node you trust to serve the client code.
 - Disabling hosting hides the link and blocks new page and realtime ticket requests. Revoke devices separately to sign out existing sessions. In Manager 0.8.21 use Services → Web client or Public page. Restart Node applies .env without restarting media services. MLS membership requires a Welcome for each browser device.
 
-## Development archives after 0.8.4
+## Updating a stopped Node
 
-The 0.8.4 command above still requires a healthy running service. New candidate archives also recognize an existing, cleanly stopped container. Check and install leave it stopped. To activate it, run `sudo loom start` and then `sudo loom doctor`. A successful offline install verifies the selected image and files only. Check health after starting. If the previous service crashed, ran out of memory or is unhealthy, diagnose it first. Keep the matching archive and its rollback snapshot.
+The 0.8.5 command above still requires a healthy running service. New candidate archives also recognize an existing, cleanly stopped container. Check and install leave it stopped. To activate it, run `sudo loom start` and then `sudo loom doctor`. A successful offline install verifies the selected image and files only. Check health after starting. If the previous service crashed, ran out of memory or is unhealthy, diagnose it first. Keep the matching archive and its rollback snapshot.
 
-### Optional local HTTP proxy in development builds
+### Optional local HTTP proxy
 
 The Linux Manager and preview helper read `/etc/loom/update-proxy` at update time.
 On an existing installation, put one line such as `http://127.0.0.1:10809` in

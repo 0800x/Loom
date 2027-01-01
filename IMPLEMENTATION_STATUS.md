@@ -1,6 +1,12 @@
-## 0.8.5 development on main
+## 0.8.5 public release
 
-- [x] [RC6](https://github.com/0800x/Loom/releases/tag/v0.8.5-rc.6) published from 604e225e4fa48f20cb3b41bfffaf8dd7d94080a4. All 40 assets checked against GitHub digests, including the checksums file. Latest remains 0.8.4. Keep the device and security gates open until verified.
+- [x] [Published as Latest](https://github.com/0800x/Loom/actions/runs/53214943288) at 840094590687c566d958672b513983bbd6b074b2. Verified 40 assets. Only BUILD-MANIFEST.json and SHA256SUMS differ from RC6. The build input in version.json records RC6. The published tag and source revision are in preview.json.
+- [x] Both Linux architectures selected v0.8.5 from the live GitHub feed with the preview helper. Nine updater tests passed. Pinned easy.sh to both archive pairs. Existing Android checks require opt-in and manual installation. Offline devices cannot receive a forced upgrade.
+- [ ] Test on physical devices and populated stores and finish the [security review](docs/security-0.8.5.md). Keep remaining cosmetic work for 0.8.6.
+
+## Build history
+
+- [x] [RC6](https://github.com/0800x/Loom/releases/tag/v0.8.5-rc.6) published from 604e225e4fa48f20cb3b41bfffaf8dd7d94080a4. All 40 assets checked against GitHub digests, including the checksums file. Keep the device and security gates open until verified.
 
 - [x] Easy Node validates the replacement IP/DNS leaf and matching key before moving the active TLS directory. Failed issuance cleans up staged keys. The operator share file now contains only the parsed certificate, matching the public download. Clients still require independent fingerprint confirmation.
 - [x] Eight local Node TLS and landing tests passed, including bad renewal and backup recovery checks. Easy HTTPS self-test passed with an OpenSSL fixture. The full validation script now also exercises the Go issuer without DNS. Go issuer and physical client enrollment were not run locally.
@@ -98,7 +104,7 @@
 - [x] [Chromium with a live local SFU](https://github.com/0800x/Loom/actions/runs/52865536013/job/163657695404) measured 30 advancing frames and nonzero audio at each matching receiver. A third receiver with a different key rendered zero frames and no audio. The fixture uses synthetic sources, test keys and a test roster. It does not cover the gateway, MLS negotiation or physical clients. The later TURN step failed on an unsupported coturn flag.
 - [x] Removed obsolete CLI and DTLS flags from the 4.18 TURN fixture and generated Linux config. Local setup tests passed 27 with 3 skipped. Docker was not available locally. [Web CI on 7d20443](https://github.com/0800x/Loom/actions/runs/52865924756/job/163659138590) passed both loopback TURN scenarios, including two-way video, inbound audio packets and switching from synthetic screen capture back to camera.
 - [x] Web push now separates notification tags by account and offers Open chat and Dismiss. A click probes controlled tabs for the target slot before sending the chat ID. Missing or unready tabs fall back to a cold link. Web build, 47 Vitest checks and four Node push tests passed. The first Chromium run lacked the MLS bundle. After restoring the local generated MLS module, all 17 scenarios passed with LOOM_SIGNALING_ONLY=1. Chromium with a local Node routed across two accounts and restored the correct saved note after all tabs closed. Push and click events, OS notification display, focus and window launch were simulated. Provider delivery with the browser closed and installed-device tests remain outstanding.
-- [ ] Release remains blocked on end-to-end media and revocation tests, platform coverage, storage migration and security review, remaining UI ports, deployment tests, documentation and signed builds. 0.8.4 remains the published package baseline.
+- [ ] Follow up on end-to-end media, revocation, platform coverage, storage migration, security review and deployment tests.
 
 - Group calls on Web now mount a muted local camera preview, prioritize the shared screen and reconcile encrypted remote tracks on reconnect and tab return. TypeScript, Vite and 46 Vitest checks passed, including two simulated media lifecycle checks. An actual LiveKit call between Android and Web remains unverified.
 - The preceding Web build passed 16 Chromium scenarios against a local Node with LOOM_SIGNALING_ONLY=1. These include the mobile album retry and split-stream playback with injected tracks. They do not establish device or relay interoperability.

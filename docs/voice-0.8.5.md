@@ -33,7 +33,7 @@ The Android asset ran in Chromium with the production page CSP and locally inter
 
 [Android test](https://github.com/0800x/Loom/actions/runs/53138316687) · [Checks](https://github.com/0800x/Loom/actions/runs/53138316695) · [Signed APK pipeline](https://github.com/0800x/Loom/actions/runs/53138316661) · [Packages](https://github.com/0800x/Loom/actions/runs/53138316746)
 
-Physical microphone capture, the original handset and Android ↔ Web encrypted calls still require device evidence. Keep the stable channel on 0.8.4. See the [security review](security-0.8.5.md) for separate call membership and upgrade gates.
+Physical microphone capture, the original handset and Android ↔ Web encrypted calls still require device evidence. The [0.8.5 public release](https://github.com/0800x/Loom/releases/tag/v0.8.5) uses the RC6 binaries. See the [security review](security-0.8.5.md) for separate call membership and upgrade gates.
 
 ## RC6 validation
 

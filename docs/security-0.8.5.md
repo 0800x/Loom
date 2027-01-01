@@ -1,6 +1,6 @@
 # Loom 0.8.5 development review
 
-**Stable release on hold.** This is a focused engineering review. It does
+**0.8.5 was published with outstanding verification work.** This is a focused engineering review. It does
 not certify a public release or replace independent assessment. Published
 0.8.4 binaries predate the changes described below.
 
@@ -48,10 +48,10 @@ See [group operations](group-calls.md) for admission, port forwarding and recove
 
 ## Published RC6 upgrade
 
-The [Android 15 x86_64 job](https://github.com/0800x/Loom/actions/runs/53214161412/job/164789642096) checked both pinned public APK hashes, launched 0.8.4 (4075), installed RC6 (4076) with adb install -r and launched it under the original package UID. The emulator had no account or messages. The [publication job](https://github.com/0800x/Loom/actions/runs/53213728313) checked all 40 uploaded digests. Stable remains 0.8.4.
+The [Android 15 x86_64 job](https://github.com/0800x/Loom/actions/runs/53214161412/job/164789642096) checked both pinned public APK hashes, launched 0.8.4 (4075), installed RC6 (4076) with adb install -r and launched it under the original package UID. The emulator had no account or messages. The [publication job](https://github.com/0800x/Loom/actions/runs/53213728313) checked all 40 uploaded digests. The public 0.8.5 APKs have the same hashes as RC6.
 
 ## Open release gates
 
 - Validate Android, desktop and browser media, screen sharing, routing, loss and reconnect on real devices. Repeat gateway admission with native peers and a live membership change.
 - Finish the repository-wide API, federation, DTN, installer, supply-chain and update review. Validate release signatures, restore and rollback using populated copies.
-- Complete remaining client parity and performance checks. Test ARM upgrades with existing encrypted histories and exercise desktop and node restore before promoting a stable release.
+- Complete remaining client parity and performance checks. Test ARM upgrades with existing encrypted histories and exercise desktop and node restore on existing installations.

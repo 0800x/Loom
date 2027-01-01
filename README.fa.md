@@ -7,7 +7,7 @@
 <p><strong>پیام‌رسان خصوصی و خودمیزبان برای وب، اندروید و دسکتاپ؛ کارآمد روی شبکهٔ داخلی و اینترنت.</strong></p>
 
 <p dir="ltr">
-  <a href="https://github.com/0800x/Loom/releases/tag/v0.8.4"><img src="https://img.shields.io/badge/Release-0.8.4_(Build_75)-087F74?style=for-the-badge" alt="0.8.4" /></a>
+  <a href="https://github.com/0800x/Loom/releases/tag/v0.8.5"><img src="https://img.shields.io/badge/Release-0.8.5_(Build_76)-087F74?style=for-the-badge" alt="0.8.5" /></a>
   <a href="https://github.com/0800x/Loom/actions/workflows/checks.yml"><img src="https://img.shields.io/github/actions/workflow/status/0800x/Loom/checks.yml?branch=main&label=Checks&style=for-the-badge" alt="Checks" /></a>
   <a href="https://github.com/0800x/Loom/commits/main"><img src="https://img.shields.io/github/last-commit/0800x/Loom?color=4462AA&label=Last_Commit&style=for-the-badge" alt="Last Commit" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0--only-087F74?style=for-the-badge" alt="License GPL-3.0-only" /></a>
@@ -59,13 +59,13 @@
   <sub><strong>نسخهٔ وب لوم روی شاخهٔ <code>main</code></strong> — گفتگوی رمزگذاری‌شده بین دو حساب آزمایشی از طریق نود محلی (حالت تیره دسکتاپ و روشن موبایل).</sub>
 </p>
 
-<h3 dir="rtl">وضعیت قابلیت‌ها در نسخهٔ <code>0.8.4</code></h3>
+<h3 dir="rtl">وضعیت قابلیت‌ها در نسخهٔ <code>0.8.5</code></h3>
 
 <table dir="rtl" width="100%">
   <thead>
     <tr>
       <th align="right">بخش</th>
-      <th align="right">امکانات آماده در بتای ۰.۸.۴</th>
+      <th align="right">امکانات آماده در بتای ۰.۸.۵</th>
       <th align="right">محدودیت‌های فعلی</th>
     </tr>
   </thead>
@@ -107,21 +107,21 @@
 <a id="download"></a>
 
 <details dir="rtl">
-<summary>پیش‌انتشار ۰٫۸٫۵، RC6، بیلد ۷۶ · نسخهٔ پایدار ۰٫۸٫۴ است</summary>
-<p><b>اندروید با امضای قبلی</b> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5-rc.6/Loom-0.8.5-arm64-v8a.apk">arm64-v8a</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5-rc.6/Loom-0.8.5-armeabi-v7a.apk">armeabi-v7a</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5-rc.6/Loom-0.8.5-x86_64.apk">x86_64</a></p>
-<p><b>دسکتاپ</b> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5-rc.6/Loom-0.8.5-windows-x64-installer.exe">Windows</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5-rc.6/Loom-0.8.5-linux-x64.tar.gz">Linux</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5-rc.6/Loom-0.8.5-macos-arm64-adhoc.dmg">macOS ARM64 (ad hoc)</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5-rc.6/Loom-0.8.5-macos-x64-adhoc.dmg">macOS Intel (ad hoc)</a></p>
-<p><b>نود ۰٫۱۰٫۲۷ با وب ۰٫۸٫۵</b> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5-rc.6/Loom-0.8.5-node-linux-amd64-offline.zip">Linux amd64 offline</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5-rc.6/Loom-0.8.5-node-linux-arm64-offline.zip">Linux arm64 offline</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5-rc.6/Loom-0.8.5-node-windows-x64-portable.zip">Windows portable</a></p>
-<p><a href="https://github.com/0800x/Loom/releases/tag/v0.8.5-rc.6">همهٔ فایل‌ها و تغییرات</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5-rc.6/SHA256SUMS">SHA256SUMS</a> · <a href="docs/voice-0.8.5.md">آزمون‌ها و محدودیت‌ها</a></p>
+<summary>دریافت نسخهٔ ۰٫۸٫۵، بیلد ۷۶ و بسته‌های آفلاین</summary>
+<p><b>اندروید با امضای قبلی</b> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-arm64-v8a.apk">arm64-v8a</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-armeabi-v7a.apk">armeabi-v7a</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-x86_64.apk">x86_64</a></p>
+<p><b>دسکتاپ</b> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-windows-x64-installer.exe">Windows</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-linux-x64.tar.gz">Linux</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-macos-arm64-adhoc.dmg">macOS ARM64 (ad hoc)</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-macos-x64-adhoc.dmg">macOS Intel (ad hoc)</a></p>
+<p><b>نود ۰٫۱۰٫۲۷ با وب ۰٫۸٫۵</b> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-node-linux-amd64-offline.zip">Linux amd64 offline</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-node-linux-arm64-offline.zip">Linux arm64 offline</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-node-windows-x64-portable.zip">Windows portable</a></p>
+<p><a href="https://github.com/0800x/Loom/releases/tag/v0.8.5">همهٔ فایل‌ها و تغییرات</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/SHA256SUMS">SHA256SUMS</a> · <a href="docs/voice-0.8.5.md">آزمون‌ها و محدودیت‌ها</a></p>
 <p>شبیه‌ساز اندروید ۱۵ در RC6 پیام‌های صوتی کوتاه فارسی و انگلیسی را به متن تبدیل کرد. پیش از ارتقا پشتیبان بگیرید. تماس اندروید با وب روی دستگاه فیزیکی هنوز تأیید نشده است.</p>
 </details>
 
-<h2 dir="rtl"><img src="https://api.iconify.design/lucide/download.svg?color=%23087F74" width="22" height="22" align="absmiddle" alt="" />&nbsp; دانلود کلاینت‌ها · بتای <code>0.8.4</code> (بیلد ۷۵)</h2>
+<h2 dir="rtl"><img src="https://api.iconify.design/lucide/download.svg?color=%23087F74" width="22" height="22" align="absmiddle" alt="" />&nbsp; دانلود کلاینت‌ها · بتای <code>0.8.5</code> (بیلد ۷۶)</h2>
 
 <table dir="rtl" width="100%">
   <tr>
     <td align="right">
       <img src="https://api.iconify.design/lucide/lightbulb.svg?color=%233FB950" width="17" height="17" align="absmiddle" alt="" />&nbsp; <strong>تازه‌های این نسخه</strong><br />
-      در <a href="services/loom_server/web/README.md#084-development-on-main">وب ۰.۸.۴</a> می‌توانید فایل ضبط‌شده را داخل گفتگو بازبینی کنید، عکس را بزرگ کنید، چند پیوست را هم‌زمان مدیریت کنید و متن فارسی یا انگلیسی را روی دستگاه به گفتار تبدیل کنید (<code dir="ltr">Settings → Security &amp; data → Read aloud on this device</code>؛ پخش نخست با <code dir="ltr">eSpeak NG</code> حدود ۱۸ مگابایت از نود دریافت می‌کند). نسخهٔ مک به تعویق افتاده است.
+      پیش از قطع اینترنت، برنامه و بستهٔ مناسب نود را دانلود کنید. بررسی خودکار اختیاری است. برای دریافت فوری از «بررسی نسخه جدید» استفاده کنید. <a href="docs/voice-0.8.5.md">نتایج آزمون پیام صوتی</a> · نسخه‌های مک امضای موردی دارند.
     </td>
   </tr>
 </table>
@@ -138,24 +138,24 @@
     <tr>
       <td align="right" nowrap><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/android/android-original.svg" width="20" height="20" align="absmiddle" alt="Android" />&nbsp; <strong>اندروید (Android)</strong></td>
       <td align="right">
-        <a href="https://github.com/0800x/Loom/releases/download/v0.8.4/Loom-0.8.4-arm64-v8a.apk"><img src="https://api.iconify.design/lucide/smartphone.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>ARM64</strong> (<code>.apk</code>)</a> &nbsp;·&nbsp;
-        <a href="https://github.com/0800x/Loom/releases/download/v0.8.4/Loom-0.8.4-armeabi-v7a.apk"><img src="https://api.iconify.design/lucide/smartphone.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>ARMv7</strong> (<code>.apk</code>)</a> &nbsp;·&nbsp;
-        <a href="https://github.com/0800x/Loom/releases/download/v0.8.4/Loom-0.8.4-x86_64.apk"><img src="https://api.iconify.design/lucide/cpu.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>x86_64</strong> (<code>.apk</code>)</a>
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-arm64-v8a.apk"><img src="https://api.iconify.design/lucide/smartphone.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>ARM64</strong> (<code>.apk</code>)</a> &nbsp;·&nbsp;
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-armeabi-v7a.apk"><img src="https://api.iconify.design/lucide/smartphone.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>ARMv7</strong> (<code>.apk</code>)</a> &nbsp;·&nbsp;
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-x86_64.apk"><img src="https://api.iconify.design/lucide/cpu.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>x86_64</strong> (<code>.apk</code>)</a>
       </td>
       <td align="right" nowrap><img src="https://api.iconify.design/lucide/badge-check.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" />&nbsp; امضای انتشار</td>
     </tr>
     <tr>
       <td align="right" nowrap><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/windows8/windows8-original.svg" width="20" height="20" align="absmiddle" alt="Windows" />&nbsp; <strong>ویندوز (Windows)</strong></td>
       <td align="right">
-        <a href="https://github.com/0800x/Loom/releases/download/v0.8.4/Loom-0.8.4-windows-x64-installer.exe"><img src="https://api.iconify.design/lucide/hard-drive-download.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" /> <strong>نصب‌کننده x64</strong> (<code>.exe</code>)</a> &nbsp;·&nbsp;
-        <a href="https://github.com/0800x/Loom/releases/download/v0.8.4/Loom-0.8.4-windows-x64-portable.zip"><img src="https://api.iconify.design/lucide/file-archive.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" /> <strong>نسخه پرتابل</strong> (<code>.zip</code>)</a>
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-windows-x64-installer.exe"><img src="https://api.iconify.design/lucide/hard-drive-download.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" /> <strong>نصب‌کننده x64</strong> (<code>.exe</code>)</a> &nbsp;·&nbsp;
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-windows-x64-portable.zip"><img src="https://api.iconify.design/lucide/file-archive.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" /> <strong>نسخه پرتابل</strong> (<code>.zip</code>)</a>
       </td>
       <td align="right" nowrap><img src="https://api.iconify.design/lucide/shield-off.svg?color=%23888888" width="15" height="15" align="absmiddle" alt="" />&nbsp; بدون امضا</td>
     </tr>
     <tr>
       <td align="right" nowrap><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/linux/linux-original.svg" width="20" height="20" align="absmiddle" alt="Linux" />&nbsp; <strong>لینوکس (Linux)</strong></td>
       <td align="right">
-        <a href="https://github.com/0800x/Loom/releases/download/v0.8.4/Loom-0.8.4-linux-x64.tar.gz"><img src="https://api.iconify.design/lucide/package.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" /> <strong>آرشیو x64</strong> (<code>.tar.gz</code>)</a>
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-linux-x64.tar.gz"><img src="https://api.iconify.design/lucide/package.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" /> <strong>آرشیو x64</strong> (<code>.tar.gz</code>)</a>
       </td>
       <td align="right" nowrap><img src="https://api.iconify.design/lucide/shield-off.svg?color=%23888888" width="15" height="15" align="absmiddle" alt="" />&nbsp; بدون امضا</td>
     </tr>
@@ -163,8 +163,8 @@
 </table>
 
 <p dir="ltr" align="right">
-  <a href="https://github.com/0800x/Loom/releases/tag/v0.8.4"><img src="https://img.shields.io/badge/All_Release_Files-v0.8.4-087F74?style=for-the-badge&logo=github" alt="تمام فایل‌های انتشار" /></a>
-  <a href="https://github.com/0800x/Loom/releases/download/v0.8.4/SHA256SUMS"><img src="https://img.shields.io/badge/Verify-SHA256SUMS-4462AA?style=for-the-badge&logo=gnuprivacyguard&logoColor=white" alt="SHA256SUMS" /></a>
+  <a href="https://github.com/0800x/Loom/releases/tag/v0.8.5"><img src="https://img.shields.io/badge/All_Release_Files-v0.8.5-087F74?style=for-the-badge&logo=github" alt="تمام فایل‌های انتشار" /></a>
+  <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/SHA256SUMS"><img src="https://img.shields.io/badge/Verify-SHA256SUMS-4462AA?style=for-the-badge&logo=gnuprivacyguard&logoColor=white" alt="SHA256SUMS" /></a>
 </p>
 
 <table dir="rtl" width="100%">
@@ -192,7 +192,7 @@
 
 <a id="loom-web"></a>
 
-<h2 dir="rtl"><img src="https://api.iconify.design/lucide/globe.svg?color=%23087F74" width="22" height="22" align="absmiddle" alt="" />&nbsp; لوم در مرورگر (<code>Web 0.8.4</code>) و نصب PWA</h2>
+<h2 dir="rtl"><img src="https://api.iconify.design/lucide/globe.svg?color=%23087F74" width="22" height="22" align="absmiddle" alt="" />&nbsp; لوم در مرورگر (<code>Web 0.8.5</code>) و نصب PWA</h2>
 
 <img src="docs/screenshots/web-a/navigation.gif" align="left" width="184" alt="حرکت بین گفتگوها و تغییر پوسته در نسخه وب" />
 
@@ -268,7 +268,7 @@
 </details>
 
 <details dir="rtl">
-<summary>پیش‌نمایش ۰٫۸٫۵ · پیام صوتی و تبدیل محلی گفتار در اندروید و وب</summary>
+<summary>۰٫۸٫۵ · پیام صوتی و تبدیل محلی گفتار در اندروید و وب</summary>
 <h4>اندروید · فلاتر، بیلد ۷۶</h4>
 <p align="center"><img src="docs/screenshots/development/voice-closed-fa.png" width="330" alt="پیام صوتی سه‌ثانیه‌ای" />
 <img src="docs/screenshots/development/voice-expanded-fa.png" width="330" alt="متن فارسی درون پیام" /></p>
@@ -290,7 +290,7 @@
 </p>
 
 <details dir="rtl">
-<summary><img src="https://api.iconify.design/lucide/images.svg?color=%23087F74" width="16" height="16" align="absmiddle" alt="" />&nbsp; <strong>رابط کاربری موبایل و دسکتاپ در نسخهٔ در حال توسعه</strong></summary>
+<summary><img src="https://api.iconify.design/lucide/images.svg?color=%23087F74" width="16" height="16" align="absmiddle" alt="" />&nbsp; <strong>رابط کاربری موبایل و دسکتاپ</strong></summary>
 
 <br />
 
@@ -366,7 +366,7 @@
 
 <h3 dir="rtl"><img src="https://api.iconify.design/lucide/hard-drive.svg?color=%234462AA" width="18" height="18" align="absmiddle" alt="" />&nbsp; دانلود سرور شبکهٔ داخلی و نصب آفلاین</h3>
 
-<p dir="rtl">پیش از انتقال فایل‌ها به شبکهٔ خصوصی، هش را با <a href="https://github.com/0800x/Loom/releases/download/v0.8.4/SHA256SUMS"><code>SHA256SUMS</code></a> مقایسه کنید:</p>
+<p dir="rtl">پیش از انتقال فایل‌ها به شبکهٔ خصوصی، هش را با <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/SHA256SUMS"><code>SHA256SUMS</code></a> مقایسه کنید:</p>
 
 <table dir="rtl" width="100%">
   <thead>
@@ -379,18 +379,18 @@
   <tbody>
     <tr>
       <td align="right" nowrap><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/windows8/windows8-original.svg" width="18" height="18" align="absmiddle" alt="Windows" />&nbsp; <strong>ویندوز ۶۴ بیتی (x64)</strong></td>
-      <td align="right"><a href="https://github.com/0800x/Loom/releases/download/v0.8.4/Loom-0.8.4-node-windows-x64-setup.exe"><img src="https://api.iconify.design/lucide/hard-drive-download.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" /> <strong>نصب‌کننده سرور</strong> (<code>.exe</code>)</a></td>
-      <td align="right"><a href="https://github.com/0800x/Loom/releases/download/v0.8.4/Loom-0.8.4-node-windows-x64-setup.exe"><img src="https://api.iconify.design/lucide/hard-drive-download.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" /> <strong>نصب‌کننده آفلاین</strong> (<code>.exe</code>)</a></td>
+      <td align="right"><a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-node-windows-x64-setup.exe"><img src="https://api.iconify.design/lucide/hard-drive-download.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" /> <strong>نصب‌کننده سرور</strong> (<code>.exe</code>)</a></td>
+      <td align="right"><a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-node-windows-x64-setup.exe"><img src="https://api.iconify.design/lucide/hard-drive-download.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" /> <strong>نصب‌کننده آفلاین</strong> (<code>.exe</code>)</a></td>
     </tr>
     <tr>
       <td align="right" nowrap><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/linux/linux-original.svg" width="18" height="18" align="absmiddle" alt="Linux" />&nbsp; <strong>لینوکس amd64 / x64</strong></td>
-      <td align="right"><a href="https://github.com/0800x/Loom/releases/download/v0.8.4/Loom-0.8.4-node-linux-amd64-easy.tar.gz"><img src="https://api.iconify.design/lucide/package.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>بسته Easy لینوکس x64</strong> (<code>.tar.gz</code>)</a></td>
-      <td align="right"><a href="https://github.com/0800x/Loom/releases/download/v0.8.4/Loom-0.8.4-node-linux-amd64-offline.zip"><img src="https://api.iconify.design/lucide/file-archive.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>بسته آفلاین amd64</strong> (<code>.zip</code>)</a></td>
+      <td align="right"><a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-node-linux-amd64-easy.tar.gz"><img src="https://api.iconify.design/lucide/package.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>بسته Easy لینوکس x64</strong> (<code>.tar.gz</code>)</a></td>
+      <td align="right"><a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-node-linux-amd64-offline.zip"><img src="https://api.iconify.design/lucide/file-archive.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>بسته آفلاین amd64</strong> (<code>.zip</code>)</a></td>
     </tr>
     <tr>
       <td align="right" nowrap><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/linux/linux-original.svg" width="18" height="18" align="absmiddle" alt="Linux ARM64" />&nbsp; <strong>لینوکس ARM64</strong></td>
-      <td align="right"><a href="https://github.com/0800x/Loom/releases/download/v0.8.4/Loom-0.8.4-node-linux-arm64-easy.tar.gz"><img src="https://api.iconify.design/lucide/package.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>بسته Easy لینوکس ARM64</strong> (<code>.tar.gz</code>)</a></td>
-      <td align="right"><a href="https://github.com/0800x/Loom/releases/download/v0.8.4/Loom-0.8.4-node-linux-arm64-offline.zip"><img src="https://api.iconify.design/lucide/file-archive.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>بسته آفلاین arm64</strong> (<code>.zip</code>)</a></td>
+      <td align="right"><a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-node-linux-arm64-easy.tar.gz"><img src="https://api.iconify.design/lucide/package.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>بسته Easy لینوکس ARM64</strong> (<code>.tar.gz</code>)</a></td>
+      <td align="right"><a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-node-linux-arm64-offline.zip"><img src="https://api.iconify.design/lucide/file-archive.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>بسته آفلاین arm64</strong> (<code>.zip</code>)</a></td>
     </tr>
   </tbody>
 </table>
@@ -406,26 +406,26 @@
   </thead>
   <tbody>
     <tr>
-      <td align="right" nowrap><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nodejs/nodejs-original.svg" width="17" height="17" align="absmiddle" alt="Node.js" />&nbsp; <a href="services/loom_server"><strong>Home Node</strong></a> (<code>0.10.26</code>)</td>
+      <td align="right" nowrap><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nodejs/nodejs-original.svg" width="17" height="17" align="absmiddle" alt="Node.js" />&nbsp; <a href="services/loom_server"><strong>Home Node</strong></a> (<code>0.10.27</code>)</td>
       <td align="right">
-        <a href="https://github.com/0800x/Loom/releases/download/v0.8.4/Loom-0.8.4-node-linux-amd64-source-bundle.tar.gz"><img src="https://api.iconify.design/lucide/package.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>لینوکس x64</strong> (<code>.tar.gz</code>)</a> &nbsp;·&nbsp;
-        <a href="https://github.com/0800x/Loom/releases/download/v0.8.4/Loom-0.8.4-node-linux-arm64-source-bundle.tar.gz"><img src="https://api.iconify.design/lucide/package.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>لینوکس ARM64</strong> (<code>.tar.gz</code>)</a> &nbsp;·&nbsp;
-        <a href="https://github.com/0800x/Loom/releases/download/v0.8.4/Loom-0.8.4-node-windows-amd64-source-bundle.zip"><img src="https://api.iconify.design/lucide/file-archive.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" /> <strong>ویندوز</strong> (<code>.zip</code>)</a>
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-node-linux-amd64-source-bundle.tar.gz"><img src="https://api.iconify.design/lucide/package.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>لینوکس x64</strong> (<code>.tar.gz</code>)</a> &nbsp;·&nbsp;
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-node-linux-arm64-source-bundle.tar.gz"><img src="https://api.iconify.design/lucide/package.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>لینوکس ARM64</strong> (<code>.tar.gz</code>)</a> &nbsp;·&nbsp;
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-node-windows-amd64-source-bundle.zip"><img src="https://api.iconify.design/lucide/file-archive.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" /> <strong>ویندوز</strong> (<code>.zip</code>)</a>
       </td>
     </tr>
     <tr>
       <td align="right" nowrap><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/rust/rust-original.svg" width="17" height="17" align="absmiddle" alt="Rust" />&nbsp; <a href="tools/loom_node_manager"><strong>Node Manager</strong></a> (<code>0.8.21</code>)</td>
       <td align="right">
-        <a href="https://github.com/0800x/Loom/releases/download/v0.8.4/Loom-0.8.4-manager-linux-amd64"><img src="https://api.iconify.design/lucide/terminal.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>لینوکس x64</strong></a> &nbsp;·&nbsp;
-        <a href="https://github.com/0800x/Loom/releases/download/v0.8.4/Loom-0.8.4-manager-linux-arm64"><img src="https://api.iconify.design/lucide/terminal.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>لینوکس ARM64</strong></a> &nbsp;·&nbsp;
-        <a href="https://github.com/0800x/Loom/releases/download/v0.8.4/Loom-0.8.4-manager-windows-amd64.exe"><img src="https://api.iconify.design/lucide/terminal-square.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" /> <strong>ویندوز</strong> (<code>.exe</code>)</a>
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-manager-linux-amd64"><img src="https://api.iconify.design/lucide/terminal.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>لینوکس x64</strong></a> &nbsp;·&nbsp;
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-manager-linux-arm64"><img src="https://api.iconify.design/lucide/terminal.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>لینوکس ARM64</strong></a> &nbsp;·&nbsp;
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-manager-windows-amd64.exe"><img src="https://api.iconify.design/lucide/terminal-square.svg?color=%234462AA" width="15" height="15" align="absmiddle" alt="" /> <strong>ویندوز</strong> (<code>.exe</code>)</a>
       </td>
     </tr>
     <tr>
       <td align="right" nowrap><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/docker/docker-original.svg" width="17" height="17" align="absmiddle" alt="Docker" />&nbsp; <a href="release/node-upgrade.fa.md"><strong>بسته‌های ارتقای سرور لینوکس</strong></a></td>
       <td align="right">
-        <a href="https://github.com/0800x/Loom/releases/download/v0.8.4/Loom-Node-0.10.26-Manager-0.8.21-linux-amd64.zip"><img src="https://api.iconify.design/lucide/arrow-up-circle.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>ارتقای amd64</strong> (<code>.zip</code>)</a> &nbsp;·&nbsp;
-        <a href="https://github.com/0800x/Loom/releases/download/v0.8.4/Loom-Node-0.10.26-Manager-0.8.21-linux-arm64.zip"><img src="https://api.iconify.design/lucide/arrow-up-circle.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>ارتقای arm64</strong> (<code>.zip</code>)</a>
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-Node-0.10.27-Manager-0.8.21-linux-amd64.zip"><img src="https://api.iconify.design/lucide/arrow-up-circle.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>ارتقای amd64</strong> (<code>.zip</code>)</a> &nbsp;·&nbsp;
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-Node-0.10.27-Manager-0.8.21-linux-arm64.zip"><img src="https://api.iconify.design/lucide/arrow-up-circle.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>ارتقای arm64</strong> (<code>.zip</code>)</a>
       </td>
     </tr>
   </tbody>
@@ -443,7 +443,7 @@
 <div dir="ltr">
 
 ```bash
-bash -c 'set -e; f=$(mktemp); curl -fsSL --connect-timeout 20 --max-time 90 --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/v0.8.4/easy.sh -o "$f"; echo "2b415bd3c293a16b14701818c18b9bff13d8ec1510bcba3879c35173eb47e73c  $f" | sha256sum -c -; bash "$f" easy; rm -f "$f"' && "$HOME/.local/bin/loom-easy"
+bash -c 'set -e; f=$(mktemp); curl -fsSL --connect-timeout 20 --max-time 90 --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/4eec0bd8ee1c97ef7551876970eb7e08f644de55/easy.sh -o "$f"; echo "bedb08f93b7e9d707a9f1009d330eb704b11832cba73af45d49ee1dc531c3989  $f" | sha256sum -c -; bash "$f" easy; rm -f "$f"' && "$HOME/.local/bin/loom-easy"
 ```
 
 </div>
@@ -524,7 +524,7 @@ bash setup.sh --web-on
 <div dir="ltr">
 
 ```bash
-sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --connect-timeout 20 --max-time 90 --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/v0.8.4/easy.sh -o "$f"; echo "2b415bd3c293a16b14701818c18b9bff13d8ec1510bcba3879c35173eb47e73c  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
+sudo bash -c 'set -e; f=$(mktemp); curl -fsSL --connect-timeout 20 --max-time 90 --retry 3 --proto "=https" --proto-redir "=https" https://raw.githubusercontent.com/0800x/Loom/4eec0bd8ee1c97ef7551876970eb7e08f644de55/easy.sh -o "$f"; echo "bedb08f93b7e9d707a9f1009d330eb704b11832cba73af45d49ee1dc531c3989  $f" | sha256sum -c -; bash "$f" upgrade; rm -f "$f"'
 ```
 
 </div>
