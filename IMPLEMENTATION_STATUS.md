@@ -1,5 +1,9 @@
 ## 0.8.5 development on main
 
+- [x] Easy Node validates the replacement IP/DNS leaf and matching key before moving the active TLS directory. Failed issuance cleans up staged keys. The operator share file now contains only the parsed certificate, matching the public download. Clients still require independent fingerprint confirmation.
+- [x] Eight local Node TLS and landing tests passed, including bad renewal and backup recovery checks. Easy HTTPS self-test passed with an OpenSSL fixture. The full validation script now also exercises the Go issuer without DNS. Go issuer and physical client enrollment were not run locally.
+- [x] [RC5 repository checks](https://github.com/0800x/Loom/actions/runs/53182135799) and [Android emulator voice tests](https://github.com/0800x/Loom/actions/runs/53182135711) passed on 4a44276 before these TLS changes. Device validation remains open.
+
 - [x] [Gateway run on 0f667f4](https://github.com/0800x/Loom/actions/runs/53178616169/job/164676947057) saw a live but transport-muted guest camera for 20 seconds. Web now drops a stalled enabled video subscription once after five seconds of sustained mute. A fresh roster and encryption check is required to subscribe again. Intentional mute and hidden tabs do not trigger recovery.
 - [x] Local web build and 69 Vitest cases passed. The added gateway case injects the mute flag after real frame delivery and checks for a replacement tile with decoded frames. It does not simulate physical-device interoperability.
 

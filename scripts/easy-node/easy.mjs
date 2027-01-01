@@ -1,7 +1,7 @@
 import { networkInterfaces, tmpdir, homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { rmSync, mkdirSync, existsSync, readFileSync, readdirSync, renameSync, writeFileSync, mkdtempSync } from 'node:fs';
-import { X509Certificate, createPrivateKey } from 'node:crypto';
+import { issueEasyTLS, readEasyTLS } from './src/bootstrap/easy_tls.ts';
 import { execFileSync } from 'node:child_process';
 import { createInterface } from 'node:readline/promises';
 import { get } from 'node:https';
@@ -23,7 +23,6 @@ const settings=join(root,'address.txt');
 const cli=createInterface({input:process.stdin,output:process.stdout});
 const privateIP=ip=>/^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(ip);
 const candidates=test?[]:Object.values(networkInterfaces()).flat().filter(a=>a.family==='IPv4'&&privateIP(a.address)).map(a=>a.address);
-const file=name=>readFileSync(join(tlsPath,name));
 const windowed=win && process.argv[2]==='--window';
 const ask=async (label,mode='input')=>{
  if(windowed)console.log('@loom:'+mode+':'+label.trim());
@@ -54,18 +53,17 @@ async function run(){
  }
  const [host,dns='']=readFileSync(settings,'utf8').trim().split(/\s+/);
  if(!test&&!candidates.includes(host))throw Error('Restore the original LAN address '+host+' on this computer. Data has not been reset.');
+ let material;
  if(!existsSync(tlsPath)||process.argv.includes('--renew')){
   if(!existsSync(tlsPath)&&existsSync(join(root,'data')))throw Error('Restore the TLS directory from backup.');
   if(existsSync(tlsPath)&&await ask('All clients will need to import the new certificate. Type RENEW  ')!=='RENEW')return;
-  const temp=mkdtempSync(join(root,'issue-'));
-  execFileSync(fileURLToPath(new URL(win?'./issue.exe':'./issue',import.meta.url)),dns?[host,dns]:[host],{cwd:temp});
-  const old=join(root,'previous-'+Date.now());
-  if(existsSync(tlsPath))renameSync(tlsPath,old);
-  try{renameSync(temp,tlsPath);}catch(err){if(existsSync(old))renameSync(old,tlsPath);throw err;}
+  material=issueEasyTLS(root,host,dns,temp=>{
+   execFileSync(fileURLToPath(new URL(win?'./issue.exe':'./issue',import.meta.url)),dns?[host,dns]:[host],{cwd:temp});
+  });
+ }else{
+  material=readEasyTLS(tlsPath,host,dns);
  }
- const cert=file('Loom-public.pem'),key=file('private.pem'),leaf=new X509Certificate(cert);
- if(leaf.ca||(dns&&!leaf.checkHost(dns,{wildcards:false}))||!leaf.checkIP(host)||!leaf.checkPrivateKey(createPrivateKey(key)))throw Error('Invalid local TLS certificate or key.');
- if(Date.now()<Date.parse(leaf.validFrom)||Date.now()>=Date.parse(leaf.validTo))throw Error('Check the clock or use Renew certificate.');
+ const {cert,key,leaf}=material;
  const port=test?17483:7483;
  const domain=(dns||host)+':'+port;
  const data=resolve(root,'data');

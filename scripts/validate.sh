@@ -24,7 +24,10 @@ printf '\n==> Validating Node server\n'
 (
   cd "$ROOT/services/loom_server"
   npm ci --ignore-scripts --no-audit --no-fund
-  npm test
+  issuer_dir="$(mktemp -d)"
+  trap 'rm -rf "$issuer_dir"' EXIT
+  go build -o "$issuer_dir/issue" "$ROOT/scripts/easy-node/certificate.go"
+  LOOM_TEST_EASY_ISSUER="$issuer_dir/issue" npm test
 )
 
 printf '\n==> Validating native cryptography\n'
