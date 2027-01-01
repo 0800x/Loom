@@ -1,0 +1,65 @@
+name: Publish verified RC
+on:
+  push:
+    branches: [main]
+    paths: [release/candidate.json]
+permissions: {}
+concurrency:
+  group: publish-loom-rc
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == '0800x/Loom' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Publish verified RC ')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify source, successful jobs and every candidate payload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python scripts/release.py preflight
+          python - <<'PY'
+          import json, runpy, sys
+          from pathlib import Path
+          sys.path.insert(0, 'scripts')
+          helper = runpy.run_path('scripts/stage-preview.py')
+          config = json.loads(Path('release/candidate.json').read_text())
+          helper['stage'](config, Path('preview-assets'))
+          PY
+          (cd preview-assets && sha256sum --check SHA256SUMS)
+          df -h .
+      - name: Publish a prerelease and verify uploaded digests without changing Latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          tag=$(jq -er .tag release/candidate.json)
+          revision=$(jq -er .revision release/candidate.json)
+          version=$(jq -er .version release/version.json)
+          suffix=$(jq -er .candidate release/version.json)
+          [[ "$tag" == "v$version-$suffix" && "$suffix" =~ ^rc\.[0-9]+$ ]]
+          test "$(gh api "$repo/branches/main" --jq .commit.sha)" = "$GITHUB_SHA"
+          latest=$(gh api "$repo/releases/latest" --jq .tag_name)
+          test "$latest" = "$(jq -er .tag release/preview.json)"
+          if git rev-parse --verify -q "refs/tags/$tag"; then
+            test "$(git rev-parse "refs/tags/$tag^{commit}")" = "$revision"
+          else
+            gh release create "$tag" preview-assets/* --prerelease --latest=false --target "$revision" --title "Loom $version $suffix" --notes-file release/DRAFT.md
+          fi
+          gh api "$repo/releases/tags/$tag" > "$RUNNER_TEMP/rc.json"
+          count=$(find preview-assets -maxdepth 1 -type f | wc -l)
+          jq -e --argjson count "$count" '.prerelease and (.draft|not) and (.assets|length == $count) and all(.assets[]; .state=="uploaded" and .size>0)' "$RUNNER_TEMP/rc.json"
+          for file in preview-assets/*; do
+            jq -e --arg name "${file##*/}" --arg digest "sha256:$(sha256sum "$file" | cut -d' ' -f1)" 'any(.assets[]; .name==$name and .digest==$digest)' "$RUNNER_TEMP/rc.json"
+          done
+          test "$(gh api "$repo/releases/latest" --jq .tag_name)" = "$latest"
+          test "$(gh api "$repo/git/ref/tags/$tag" --jq .object.sha)" = "$revision"
