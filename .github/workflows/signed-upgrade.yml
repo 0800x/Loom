@@ -1,0 +1,74 @@
+name: Verify published Android upgrade
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/signed-upgrade.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  upgrade:
+    if: github.repository == '0800x/Loom' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Fetch published x86_64 APKs and verify pinned digests
+        run: |
+          set -euo pipefail
+          base=https://github.com/0800x/Loom/releases/download
+          curl --retry 3 -fsSL "$base/v0.8.4/Loom-0.8.4-x86_64.apk" -o previous.apk
+          curl --retry 3 -fsSL "$base/v0.8.5-rc.3/Loom-0.8.5-x86_64.apk" -o candidate.apk
+          echo 'fac3a480b6edeb7165022c70b721dad671f845f483ef147eac548e8a16267cb6  previous.apk' | sha256sum -c
+          echo '215a90d56cf85717a01b7514ba2f96021fff024d8745a9f75b39d08c3b5a5008  candidate.apk' | sha256sum -c
+          sudo apt-get update -qq
+          sudo apt-get install -y libpulse0 libxkbcommon-x11-0 libxcb-cursor0
+      - name: Boot API 35 with a bounded wait
+        timeout-minutes: 7
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          sudo chown "$USER" /dev/kvm
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          sdkmanager 'system-images;android-35;google_apis;x86_64' emulator
+          echo no | avdmanager create avd --force -n loom -k 'system-images;android-35;google_apis;x86_64'
+          df -h .
+          emulator -list-avds
+          emulator -accel-check
+          adb start-server
+          for gpu in swiftshader auto off; do
+            nohup emulator -avd loom -no-window -no-boot-anim -no-snapshot -gpu "$gpu" -no-audio -camera-back none -memory 2048 -cores 2 -no-metrics > "$RUNNER_TEMP/emulator.log" 2>&1 </dev/null &
+            pid=$!
+            for attempt in {1..60}; do
+              kill -0 "$pid" 2>/dev/null || break
+              if timeout 4 adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then exit 0; fi
+              sleep 2
+            done
+            tail -60 "$RUNNER_TEMP/emulator.log"
+            kill "$pid" || true
+            sleep 3
+          done
+          exit 1
+      - name: Install 75 and update in place to 76 without clearing the app
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          trap 'adb emu kill || true' EXIT
+          adb shell input keyevent 82
+          app=app.loom.messenger
+          launch() {
+            adb shell am start -W -n "$app/.MainActivity"
+            sleep 8
+            adb shell pidof "$app"
+            adb shell dumpsys package "$app" > pkg.txt
+            grep -F "versionName=$1" pkg.txt
+            grep -F 'versionCode=' pkg.txt
+            adb shell pm list packages -U "$app" | grep -F "package:$app uid:" > "$1.uid"
+          }
+          adb install previous.apk
+          launch 0.8.4
+          adb install -r candidate.apk
+          launch 0.8.5
+          cmp 0.8.4.uid 0.8.5.uid
+          echo 'Signed update preserved the package UID and launched the new app'
