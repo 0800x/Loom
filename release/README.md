@@ -25,6 +25,8 @@ See [compatibility](../docs/compatibility.md) and the Linux upgrade guides in
 
 ## 0.8.5 development changelog
 
+- Contacts support keyboard navigation and Persian or Arabic spelling variants.
+  Invalid database key replacements now clear the previous configuration.
 - Group calls check source permissions and roster revisions. Web waits for
   LiveKit frame encryption and mounts the camera tile before adaptive streaming.
 - The Web editor supports layer selection, ordering and duplication. Music
@@ -41,6 +43,7 @@ media interoperability and signed upgrades still require verification.
 
 ## تغییرات نسخهٔ در حال توسعهٔ ۰٫۸٫۵
 
+- فهرست مخاطبان وب از پیمایش با صفحه‌کلید و جست‌وجوی شکل‌های فارسی و عربی حروف پشتیبانی می‌کند. اگر کلید جایگزین پایگاه داده نامعتبر باشد، تنظیمات کلید قبلی پاک می‌شود.
 - در تماس گروهی، مجوز هر منبع صدا و تصویر و ترتیب تغییرات اعضا بررسی می‌شود.
 - ویرایش لایه‌ها و صف پخش موسیقی در وب بهبود یافته است. پخش‌کنندهٔ بومی از قلم برنامه استفاده می‌کند.
 - هنگام انتقال پایگاه داده به SQLCipher، نسخه‌های نیمه‌کاره برای بازیابی حفظ می‌شوند. در ورود موقت وب، بارگذاری دوبارهٔ صفحه پیام‌های ارسال‌نشده را از حافظه پاک می‌کند.

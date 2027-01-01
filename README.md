@@ -155,6 +155,12 @@ Open **Try Loom in your browser** on a trusted node, or navigate directly to `ht
 </p>
 
 <details>
+<summary>Web development preview · Edit and send a photo</summary>
+<p align="center"><img src="docs/screenshots/web-a/photo-editor.gif" width="820" alt="Web development preview · Edit and send a photo" /></p>
+<p>Eight browser captures show the sender cropping a photo to 16∶9, adjusting exposure and using the drawing tool. The last two frames show delivery and zoom on the second account. Both accounts used the same local test Node.</p>
+</details>
+
+<details>
 <summary>Development preview · Contacts on mobile</summary>
 <p align="center"><img src="docs/screenshots/web-a/contacts-mobile.png" width="260" alt="Development preview · Contacts on mobile" /></p>
 <p>Search by name, address or identity ID. Persian and Arabic variants of ک and ی match the same names. On mobile, Back returns from Add Contact to the list. This Chromium capture uses test accounts on a local Node.</p>

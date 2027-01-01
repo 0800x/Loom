@@ -109,7 +109,6 @@ test.describe.serial('Loom Web against a real Loom Node', () => {
     expect(truncatedWords).toBe(0);
     expect(aliceMnemonic.split(' ').every((w) => w.length >= 3 && !w.includes('…'))).toBe(true);
     await a.waitForTimeout(350);
-    await a.screenshot({ path: join(SHOTS, '02-recovery-backup.png') });
     await confirmBackupAndCreate(a);
 
     bobMnemonic = await registerThroughUi(b, 'bob_demo', 'Bob Rivera', 'LoomDemoPassword!2');
@@ -165,8 +164,14 @@ test.describe.serial('Loom Web against a real Loom Node', () => {
     await a.getByRole('button', { name: 'Send message' }).click();
     await expect(a.locator('.bubble').filter({ hasText: 'My private Saved Messages note' })).toBeVisible();
 
-    // Open Alice's conversation with Bob for hero screenshots.
-    await a.locator('.chat-row').filter({ hasText: 'Bob Rivera' }).first().click();
+    // The pending bubble can appear before the list has reordered. Verify
+    // acceptance and the new leading row before clicking the other chat.
+    const saved = a.locator('.bubble').filter({ hasText: 'My private Saved Messages note' });
+    await expect(saved.locator('.meta-tick')).toHaveAttribute(
+      'title', /^(Accepted by Loom Node|Delivered to recipient device|Read by recipient)$/,
+    );
+    await expect(a.locator('.chat-list .chat-row').first()).toHaveAccessibleName('Open chat Saved Messages');
+    await a.getByRole('button', { name: 'Open chat Bob Rivera', exact: true }).click();
     await expect(a.locator('.bubble').filter({ hasText: 'cross-browser E2EE works' })).toBeVisible();
     await a.getByRole('button', { name: 'Main menu' }).click();
     await a.waitForTimeout(300);
@@ -509,27 +514,40 @@ test('Glass panels, photo edits and encrypted audio across browsers', async ({ b
   await a.keyboard.press('Escape');
   await expect(a.locator('.playlist')).toHaveCount(0);
   await a.getByLabel('Close player').click();
+  const captureEdit = async (page: Page, step: number) => {
+    if (!process.env.LOOM_REVIEW_SHOTS) return;
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: join(SHOTS, `photo-edit-${step}.png`) });
+  };
   await a.locator('.composer input[type=file]').setInputFiles('public/brand/icon-192.png');
+  await captureEdit(a, 0);
   await a.getByRole('button', { name: 'Crop', exact: true }).click();
+  await captureEdit(a, 1);
   await a.getByRole('button', { name: '16:9' }).click();
   await snap('11-editor');
+  await captureEdit(a, 2);
   await a.getByRole('button', { name: 'Adjust', exact: true }).click();
   const exposure = a.getByRole('slider', { name: 'Exposure' });
   await exposure.press('ArrowRight');
   await expect(exposure).toHaveValue('1');
+  await captureEdit(a, 3);
   await a.getByRole('button', { name: 'Draw', exact: true }).click();
   await a.getByRole('button', { name: 'Neon', exact: true }).click();
+  await captureEdit(a, 4);
   const picture = a.locator('.studio canvas');
   const before = await picture.evaluate((el: HTMLCanvasElement) => el.toDataURL());
   await picture.click();
   await expect.poll(() => picture.evaluate((el: HTMLCanvasElement) => el.toDataURL()) !== before).toBe(true);
   await snap('11b-draw');
+  await captureEdit(a, 5);
   await a.locator('.studio').getByRole('button', { name: 'Send', exact: true }).click();
   await expect(b.locator('.bubble img.media-image').last()).toBeVisible();
+  await captureEdit(b, 6);
   await b.locator('.bubble img.media-image').last().click();
   const zoom = b.getByLabel('Toggle photo zoom');
   await zoom.click();
   await expect(zoom).toHaveText('3.0×');
+  await captureEdit(b, 7);
   await b.keyboard.press('Escape');
   await expect(zoom).toHaveCount(0);
   await a.getByLabel('Main menu').click();

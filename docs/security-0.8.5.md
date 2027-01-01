@@ -30,6 +30,13 @@ See [group operations](group-calls.md) for admission, port forwarding and recove
 
 ## Test evidence
 
+- Local Chromium on bed145c passed 27 cases against the Node, including OpenMLS, encrypted media, retry, account switching and browser cache recovery. The local call test used signaling only. In a subsequent Firefox run the chat switch after sending a note timed out with Saved Messages still selected. List reordering was a possible cause. The test now checks the delivery tick and the updated list before selecting the named chat. The rerun passed seven Firefox and three Chromium cases. Rapid taps during reordering still need device testing.
+
+- [Browser media on bed145c](https://github.com/0800x/Loom/actions/runs/53104261502/job/164443794506) — synthetic capture via LiveKit yielded 104 and 101 frames with nonzero audio energy. Both advanced by 30 frames. The deliberately mismatched participant had no rendered track, frames or audio energy. Two MLS gateway runs with removal passed. Direct calls via loopback TURN included screen sharing and return to camera. These results concern browser endpoints. Sender binding, rotation after removal and native interoperability remain open.
+
+- [Native CI on bed145c](https://github.com/0800x/Loom/actions/runs/53104261502/job/164443794626) passed 100 design, 261 interaction and 15 preview tests. Flutter analysis reported no issues. SQLCipher 4.10.0 passed migration and recovery with the app dependency graph, and the separate storage tests confirmed refusal after an invalid replacement key.
+- Browser tests used disposable local accounts. The previous recovery page capture included test words. The suite now checks layout without saving that screenshot and disables automatic tracing. This change does not remove historical test files. Do not publish traces, failure snapshots or recovery screens.
+
 - Local Node suite at the inspected baseline — 192 passed. Manager Go tests passed. Setup ran 30 cases with 3 skips. Eight preview updater tests passed, including a loopback CONNECT proxy with a temporary trust anchor, an HTTPS redirect, an HTTP downgrade refusal and a wrong-host certificate refusal. The published amd64 ZIP passed digest and ZIP checks with the new downloader. Production Compose could not run locally without Docker.
 - Rust — 6 MLS tests, 8 session-provider tests and 2 additional integration tests passed. The provider experiment does not establish forward secrecy for deployed direct messaging.
 - Web — production build and 55 unit/integration tests passed. The local browser suite passed 22 cases with direct calls limited to signaling. An earlier run stalled at Connecting without a relay. Local SFU and TURN startup required network interfaces unavailable in the sandbox.

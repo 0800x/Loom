@@ -1,5 +1,8 @@
 ## 0.8.5 development on main
 
+- [x] [Web](https://github.com/0800x/Loom/actions/runs/53104261502/job/164443794506) and [Flutter](https://github.com/0800x/Loom/actions/runs/53104261502/job/164443794626) on bed145c passed, including MLS group media, wrong-key refusal, TURN, SQLCipher migration, key replacement and Flutter analysis. [Full validation](https://github.com/0800x/Loom/actions/runs/53104261502/job/164443794696) and contracts passed. The separate manager job was skipped. See the [test scope](docs/security-0.8.5.md).
+- [x] Chromium passed 27 cases on bed145c with local direct calls limited to signaling. After synchronizing chat selection with the delivery tick, Firefox 140.0.2 passed all seven cases in the new configuration and Chromium passed three targeted cases. The TypeScript to Python checks passed all five cases. Removed the disposable mnemonic capture and default trace retention. The bilingual READMEs now show an eight-frame Chromium capture of photo editing and receipt.
+
 - [x] Adapted the Web A contact list and floating action to local Loom contacts. Persian variants match in search without altering destination addresses. Checked keyboard selection, nested Back, focus on incoming messages and single delivery after offline retry with Chromium and a local Node. Web build and 67 Vitest cases passed. Recovery negative tests now use a fixed invalid checksum.
 - [x] Verified the migration harness with SQLCipher 4.10.0 using the pinned Linux plugin source and standalone Dart. Invalid replacement keys now drop the previous configuration. The new CI step checks migration and key replacement.
 - [ ] Verify a signed upgrade on physical Android with existing secure storage, pending sends and account switching before release.

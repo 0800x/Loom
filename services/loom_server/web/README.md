@@ -77,9 +77,20 @@ npx vitest run
 # Requires Chromium (set PLAYWRIGHT_CHROMIUM_PATH if not /usr/bin/chromium)
 LOOM_SCREENSHOT_DIR=/tmp/loom-web-screenshots npm run test:e2e
 
-# Independent cross-language crypto proof (TypeScript -> Python cryptography)
+# Firefox messaging, recovery, OpenMLS, reconnect and contacts
+npx playwright install firefox
+npx playwright test -c playwright.firefox.config.ts
+
+# Reproduce the eight photo editor frames in a disposable directory.
+LOOM_REVIEW_SHOTS=1 LOOM_SCREENSHOT_DIR="$(mktemp -d)" npx playwright test -g 'Glass panels'
+
+# Cross-language interoperability (TypeScript to Python cryptography)
 python3 scripts/verify-cross-language.py
 ```
+
+Browser tests use disposable identities. Leave tracing disabled for runs that
+include recovery or account creation. A Playwright trace can retain the page
+contents, including recovery words. Keep test results private.
 
 ## Security model notes
 

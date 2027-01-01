@@ -19,7 +19,7 @@ export default defineConfig({
       executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || '/usr/bin/chromium',
       args: [...(process.env.LOOM_TEST_MIC_WAV ? ['--use-file-for-fake-audio-capture=' + process.env.LOOM_TEST_MIC_WAV] : []), '--allow-loopback-in-peer-connection','--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],
     },
-    trace: 'retain-on-failure',
+    trace: 'off',
   },
   webServer: {
     command: `node --experimental-strip-types e2e/loom-server-launcher.mjs`,
