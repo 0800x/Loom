@@ -983,6 +983,7 @@ export class LoomSession {
       bytes: file.size,
       ...(kind==='audio'?{music,durationMs:await duration}:{}),
       ...(kind==='video_note'?{mime,durationMs:await duration}:{}),
+      ...(kind === 'video' && ['video/mp4','video/webm','video/quicktime','video/x-matroska'].includes(mime) ? {mime} : {}),
       ...dimensions,
       ...(kind === 'file' || kind === 'audio' ? { name: file.name.slice(0, 200) } : {}),
       ...((kind === 'image' && ['image/gif', 'image/webp', 'image/png', 'image/jpeg'].includes(mime)) ? { mime } : {}),

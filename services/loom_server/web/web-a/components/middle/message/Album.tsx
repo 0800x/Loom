@@ -8,7 +8,7 @@ export function photoLayout(messages: VisibleMessage[]) {
   const ratios: number[] = [];
   for (const message of messages) {
     const { attachment, text, reply, forwarded, location } = message.content;
-    if (attachment?.kind !== 'image' || attachment.mime === 'image/gif' || !message.readable ||
+    if ((attachment?.kind !== 'image' && attachment?.kind !== 'video') || attachment.mime === 'image/gif' || !message.readable ||
       text || reply || forwarded || location || message.reactions?.length || message.delivery === 'failed') return;
     const w = attachment.width;
     const h = attachment.height;

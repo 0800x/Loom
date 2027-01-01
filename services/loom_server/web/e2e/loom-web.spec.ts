@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const SHOTS = process.env.LOOM_SCREENSHOT_DIR || '/tmp/loom-web-screenshots';
@@ -935,9 +935,9 @@ test('Mobile album keeps its identity after a partial upload and fits the chat a
   expect(bounds!.x+bounds!.width).toBeLessThanOrEqual(360);
   expect(bounds!.height).toBeGreaterThan(100);
   await album.locator('img.media-image').nth(1).click();
-  await expect(page.getByLabel('Next photo')).toBeEnabled();
-  await page.getByLabel('Next photo').click();
-  await expect(page.getByLabel('Next photo')).toBeDisabled();
+  await expect(page.getByLabel('Next media')).toBeEnabled();
+  await page.getByLabel('Next media').click();
+  await expect(page.getByLabel('Next media')).toBeDisabled();
 });
 
 if (process.env.LOOM_TEST_MIC_WAV) test('Persian voice note uses the verified TinyASR pack locally', async ({page}) => {
@@ -1523,4 +1523,99 @@ test('Mobile recording review retains a voice clip after a rejected upload', asy
   await expect(review).toHaveCount(0);
   await expect(page.getByLabel('Play voice message')).toHaveCount(1);
   expect(attempts).toBe(2);
+});
+
+test('Mixed gallery loads encrypted WebM on demand and returns to a zoomable photo',async ({browser})=>{
+  const page = await browser.newPage({viewport:{width:360,height:780},hasTouch:true});
+  await registerThroughUi(page,'mixed_gallery','Gallery test','LoomDemoPassword!2');
+  await confirmBackupAndCreate(page);
+  await page.getByRole('button',{name:'Open chat Saved Messages'}).tap();
+  const files = await page.evaluate(async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 224;
+    canvas.height = 144;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#224d75';
+    ctx.fillRect(0,0,224,144);
+    const photo = canvas.toDataURL().split(',')[1];
+    const stream = canvas.captureStream(12);
+    const recorder = new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8'});
+    const chunks: Blob[] = [];
+    recorder.ondataavailable = event => chunks.push(event.data);
+    const stopped = new Promise<void>(resolve => { recorder.onstop = () => resolve(); });
+    recorder.start();
+    for (let i=0;i<16;i++) {
+      ctx.fillStyle = '#efbc41';
+      ctx.fillRect(i*10,20,10,50);
+      await new Promise(resolve => setTimeout(resolve,90));
+    }
+    recorder.stop();
+    await stopped;
+    stream.getTracks().forEach(track=>track.stop());
+    return {photo,video:Array.from(new Uint8Array(await new Blob(chunks).arrayBuffer()))};
+  });
+  const origin = Buffer.from(files.video);
+  await page.locator('.composer input[type=file]').setInputFiles([
+    {name:'start.png',mimeType:'image/png',buffer:Buffer.from(files.photo,'base64')},
+    {name:'middle.webm',mimeType:'video/webm',buffer:origin},
+    {name:'end.png',mimeType:'image/png',buffer:Buffer.from(files.photo,'base64')},
+  ]);
+  await page.getByRole('button',{name:'Send 3',exact:true}).click();
+  const album = page.getByRole('group',{name:'Album of 3 items'});
+  await expect(album.locator('.album-tile img.media-image')).toHaveCount(2);
+  await expect(page.locator('.message-row.own[data-message-id^="local:"]')).toHaveCount(0);
+  await page.reload();
+  await page.getByRole('button',{name:'Open chat Saved Messages'}).tap();
+  const photos = album.locator('.album-tile img.media-image');
+  await expect(photos).toHaveCount(2);
+  let downloads = 0;
+  await page.route('**/api/v1/attachments/*',route=>{
+    downloads++;
+    return downloads === 1 ? route.fulfill({status:503,json:{error:'temporary'}}) : route.continue();
+  });
+  await photos.first().tap();
+  await expect(page.locator('.viewer-slide img')).toBeVisible();
+  expect(downloads).toBe(0);
+  await page.getByLabel('Next media').tap();
+  await page.getByRole('button',{name:'Retry',exact:true}).tap();
+  const video = page.getByLabel('Gallery video');
+  await expect.poll(()=>video.evaluate((v:HTMLVideoElement)=>v.videoWidth)).toBe(224);
+  expect(downloads).toBe(2);
+  const saved = page.waitForEvent('download');
+  await page.getByRole('button',{name:'Download original'}).tap();
+  const download = await saved;
+  expect(download.suggestedFilename()).toMatch(/\.webm$/);
+  expect(readFileSync(await download.path()).equals(origin)).toBe(true);
+  await download.delete();
+  expect(downloads).toBe(2);
+  await video.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(video).toBeVisible();
+  const previous = await video.elementHandle();
+  const bounds = (await video.boundingBox())!;
+  const cdp = await page.context().newCDPSession(page);
+  const x = bounds.x + bounds.width*.75, y = bounds.y + bounds.height*.45;
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-120,y}]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await expect(page.getByLabel('Next media')).toBeDisabled();
+  expect(await previous!.evaluate((v:HTMLVideoElement)=>v.paused)).toBe(true);
+  await page.getByLabel('Toggle photo zoom').tap();
+  await expect(page.getByLabel('Toggle photo zoom')).toHaveText('3.0×');
+  await page.getByLabel('Toggle photo zoom').tap();
+  await expect(page.getByLabel('Toggle photo zoom')).toHaveText('1.0×');
+  await page.getByLabel('Close dialog').tap();
+  await album.getByLabel('Open video').tap();
+  await expect(video).toBeVisible();
+  expect(downloads).toBe(2);
+  await page.getByLabel('Previous media').tap();
+  await expect(page.getByLabel('Previous media')).toBeDisabled();
+  const originalPhoto = page.waitForEvent('download');
+  await page.getByRole('button',{name:'Download original'}).tap();
+  const photoDownload = await originalPhoto;
+  expect(photoDownload.suggestedFilename()).toMatch(/\.png$/);
+  expect(readFileSync(await photoDownload.path()).equals(Buffer.from(files.photo,'base64'))).toBe(true);
+  await photoDownload.delete();
+  expect(downloads).toBe(2);
+  await page.close();
 });

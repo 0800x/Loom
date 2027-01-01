@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { RoundVideo } from '../../../web-a/components/middle/message/RoundVideo';
 import { MapPreview } from './MapPreview';
 import { savedGifs, toggleGif } from '../../lib/loom/savedGifs';
@@ -35,6 +36,8 @@ function safeFilename(raw: unknown, fallback: string): string {
 }
 
 function mimeFor(media: Record<string, unknown>, name: string): string {
+  if (media.kind === 'video' && typeof media.mime === 'string' &&
+    ['video/mp4','video/webm','video/quicktime','video/x-matroska'].includes(media.mime)) return media.mime;
   if (media.kind === 'video_note' && (media.mime === 'video/webm' || media.mime === 'video/mp4')) return media.mime;
   if (typeof media.mime === 'string' && /^image\/(jpeg|png|webp|gif)$/.test(media.mime)) return media.mime;
   if (mediaKind(media) === 'audio')
@@ -136,13 +139,17 @@ async function downloadMedia(id: string, media: Record<string, unknown>, session
   const clear = await decryptMediaBytes(encrypted, String(media.key ?? ''), Number(media.bytes ?? 0));
   const blob = new Blob([clear], { type: mimeFor(media, name) });
   const url = URL.createObjectURL(blob);
+  saveUrl(url, name);
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+function saveUrl(url: string, name: string) {
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = name;
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 export function MediaAttachment({ message, session }: { message: VisibleMessage; session: LoomSession }) {
@@ -244,7 +251,7 @@ export function MediaAttachment({ message, session }: { message: VisibleMessage;
           </div>
         )}
         {isGif(message) && <SaveGif session={session} media={media} id={id} />}
-        {lightbox && url && <PhotoViewer message={message} session={session} close={() => setLightbox(false)} />}
+        {lightbox && url && <MediaGallery message={message} session={session} close={() => setLightbox(false)} />}
       </div>
     );
   }
@@ -253,14 +260,20 @@ export function MediaAttachment({ message, session }: { message: VisibleMessage;
     <Transcript key={id} source={async () => {
       return attachmentFile(message, session);
     }} /> : null;
-  if (kind === 'video' || kind === 'video_note') {
+  if (kind === 'video') {
+    return <div className="media-block">
+      <button type="button" className="image-placeholder gallery-video-tile" onClick={() => setLightbox(true)}
+        aria-label="Open video">
+        <Icon name="play" size={28} /><span>{formatBytes(bytes)}</span>
+      </button>
+      {lightbox && <MediaGallery message={message} session={session} close={() => setLightbox(false)} />}
+    </div>;
+  }
+  if (kind === 'video_note') {
     return (
       <div className="media-block">
-        {url && kind === 'video_note' ? (
+        {url ? (
           <RoundVideo key={url} url={url} durationMs={Number(media.durationMs)}
-            onError={() => { setUrl(null); setError('Playback failed'); }} />
-        ) : url ? (
-          <video className="media-image" src={url} controls autoPlay playsInline
             onError={() => { setUrl(null); setError('Playback failed'); }} />
         ) : (
           <button
@@ -401,39 +414,66 @@ export async function loadFile(session: LoomSession, id: string, media: Record<s
     ? recording(file, Number(media.durationMs)) : file;
 }
 
-function PhotoViewer({message, session, close}: {message: VisibleMessage; session: LoomSession; close(): void}) {
+const galleryExtensions = new Map([
+  ['video/webm','webm'], ['video/mp4','mp4'], ['video/quicktime','mov'], ['video/x-matroska','mkv'],
+  ['image/jpeg','jpg'], ['image/png','png'], ['image/gif','gif'], ['image/webp','webp'],
+]);
+
+function MediaGallery({message, session, close}: {message: VisibleMessage; session: LoomSession; close(): void}) {
   const group = useContext(GroupQueue);
   const gallery = (group.length ? group : session.visibleMessages(message.conversationId))
     .filter(m => m.conversationId === message.conversationId && m.readable && m.content.attachment &&
-      mediaKind(m.content.attachment) === 'image' && attachmentIdFromMedia(m.content.attachment));
+      ['image','video'].includes(mediaKind(m.content.attachment)) && attachmentIdFromMedia(m.content.attachment));
   const [selected, select] = useState(message.clientId);
   const index = gallery.findIndex(m => m.clientId === selected);
   const active = gallery[index] || message;
   const media = active.content.attachment!;
   const id = attachmentIdFromMedia(media)!;
-  const name = safeFilename(media.name, 'photo-' + id.slice(4,10) + '.jpg');
-  const [photo, show] = useState<{id:string; src:string}>();
-  const [error, fail] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    fail(false);
-    getBlobUrl(id, media, session, name).then(src => { if (alive) show({id,src}); })
-      .catch(() => { if (alive) fail(true); });
-    return () => { alive = false; };
-  }, [id, session, name]);
+  const video = mediaKind(media) === 'video';
+  const extension = galleryExtensions.get(String(media.mime)) ?? (video ? 'mp4' : 'jpg');
+  const name = safeFilename(media.name, (video ? 'video-' : 'photo-') + id.slice(4,10) + '.' + extension);
+  const [downloadError, setDownloadError] = useState('');
   const move = (step: number) => {
     if (index >= 0 && gallery[index + step]) select(gallery[index + step].clientId);
   };
-  return <Modal title={index >= 0 ? (index+1) + ' / ' + gallery.length : name}
+  // Escape the tile's clipping and transform context, including on mobile.
+  return createPortal(<Modal title={index >= 0 ? (index+1) + ' / ' + gallery.length : name}
     subtitle={formatBytes(Number(media.bytes || 0))} onClose={close} width="min(64rem, 100vw)"
     footer={<>
-      <button className="ui-icon-btn" disabled={index <= 0} onClick={() => move(-1)} aria-label="Previous photo">‹</button>
-      <button className="btn btn-secondary" onClick={() => void downloadMedia(id,media,session,name).catch(() => fail(true))}>
+      <button className="ui-icon-btn" disabled={index <= 0} onClick={() => move(-1)} aria-label="Previous media">‹</button>
+      <button className="btn btn-secondary" onClick={() => {
+        setDownloadError('');
+        void getBlobUrl(id,media,session,name).then(url => saveUrl(url,name)).catch(() => setDownloadError(id));
+      }}>
         <Icon name="download" size={17} /> Download original
       </button>
-      <button className="ui-icon-btn" disabled={index < 0 || index >= gallery.length-1} onClick={() => move(1)} aria-label="Next photo">›</button>
+      <button className="ui-icon-btn" disabled={index < 0 || index >= gallery.length-1} onClick={() => move(1)} aria-label="Next media">›</button>
     </>}>
-    {error ? <p role="alert">Photo unavailable</p> : photo?.id === id ?
-      <MediaViewerSlides key={id} src={photo.src} name={name} move={move} close={close} /> : <p>Decrypting…</p>}
-  </Modal>;
+    {downloadError === id && <p role="alert">Download failed. Please retry.</p>}
+    <GallerySlide key={id} {...{id,media,session,name,video,move,close}} />
+  </Modal>, document.body);
+}
+
+function GallerySlide({id, media, session, name, video, move, close}: {
+  id: string; media: Record<string, unknown>; session: LoomSession; name: string;
+  video: boolean; move(step: number): void; close(): void;
+}) {
+  const [src, show] = useState('');
+  const [error, fail] = useState(false);
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    getBlobUrl(id, media, session, name).then(url => { if (alive) show(url); })
+      .catch(() => { if (alive) fail(true); });
+    return () => { alive = false; };
+  }, [id, session, name, attempt, media]);
+  if (error) return <div role="alert">Media unavailable
+    <button className="btn btn-secondary" onClick={() => {
+      show('');
+      fail(false);
+      retry(n => n + 1);
+    }}>Retry</button>
+  </div>;
+  if (!src) return <p role="status">Decrypting…</p>;
+  return <MediaViewerSlides {...{src,name,video,move,close}} onError={() => fail(true)} />;
 }

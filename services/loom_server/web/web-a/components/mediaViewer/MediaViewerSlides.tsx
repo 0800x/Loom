@@ -8,17 +8,25 @@ const identity = { x: 0, y: 0, scale: 1 };
 type Point = { x: number; y: number };
 const clamp = (x: number, bound: number) => Math.min(bound, Math.max(-bound, x));
 
-export function MediaViewerSlides({src, name, move, close}: {
-  src: string; name: string; move(step: number): void; close(): void;
+export function MediaViewerSlides({src, name, move, close, video = false, onError}: {
+  src: string; name: string; video?: boolean; onError?(): void; move(step: number): void; close(): void;
 }) {
   const image = useRef<HTMLImageElement>(null);
+  const player = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const el = player.current;
+    return () => el?.pause();
+  }, []);
   const pointers = useRef(new Map<number, Point>()).current;
   const start = useRef<Point | null>(null);
   const lastTap = useRef({x:0,y:0,time:0});
+  const zoomTap = useRef<Point | null>(null);
   const current = useRef(identity);
+  const toggleZoom = () => zoom(current.current.scale === 1 ? DOUBLE_TAP_ZOOM : 1);
   const [transform, render] = useState(identity);
   function update(scale: number, x: number, y: number) {
-    const img = image.current!;
+    const img = image.current;
+    if (!img) return;
     const stage = img.parentElement!;
     current.current = {
       x: clamp(x, Math.max(0, (img.clientWidth * scale - stage.clientWidth) / 2)),
@@ -27,6 +35,7 @@ export function MediaViewerSlides({src, name, move, close}: {
     render(current.current);
   }
   function zoom(target: number, center?: Point, dragX = 0, dragY = 0) {
+    if (!image.current) return;
     const last = current.current;
     const rect = image.current!.parentElement!.getBoundingClientRect();
     const cx = center ? center.x - rect.left - rect.width / 2 : 0;
@@ -38,6 +47,7 @@ export function MediaViewerSlides({src, name, move, close}: {
   }
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLVideoElement) return;
       if (e.key === 'ArrowLeft') move(-1);
       if (e.key === 'ArrowRight') move(1);
       if (e.key === '+' || e.key === '=') zoom(current.current.scale + .5);
@@ -52,7 +62,9 @@ export function MediaViewerSlides({src, name, move, close}: {
     onWheel={e => zoom(current.current.scale * Math.exp(-e.deltaY * .002), {x:e.clientX,y:e.clientY})}
     onPointerDown={e => {
       if (e.button || pointers.size >= 2) return;
-      e.currentTarget.setPointerCapture(e.pointerId);
+      // Keep native playback and seek controls outside slide gestures.
+      if (video && player.current && e.clientY >= player.current.getBoundingClientRect().bottom - 64) return;
+      if (!video) e.currentTarget.setPointerCapture(e.pointerId);
       const point = {x:e.clientX,y:e.clientY};
       start.current = pointers.size === 0 ? point : null;
       pointers.set(e.pointerId, point);
@@ -70,6 +82,8 @@ export function MediaViewerSlides({src, name, move, close}: {
       if (before > 0) zoom(last.scale * Math.hypot(next.x-other.x,next.y-other.y) / before,
         {x:(prev.x+other.x)/2,y:(prev.y+other.y)/2},dx/2,dy/2);
     }}
+    onPointerCancel={e => { if (pointers.delete(e.pointerId)) start.current = null; }}
+    onPointerLeave={e => { if (video && pointers.delete(e.pointerId)) start.current = null; }}
     onLostPointerCapture={e => { if (pointers.delete(e.pointerId)) start.current = null; }}
     onPointerUp={e => {
       const origin = start.current;
@@ -87,11 +101,24 @@ export function MediaViewerSlides({src, name, move, close}: {
         else if (Math.abs(x) >= SWIPE_X_THRESHOLD) move(x < 0 ? 1 : -1);
       }
     }}>
-    <img ref={image} alt={name} draggable={false} src={src}
+    {video ? <video key={src} ref={player} src={src} controls playsInline autoPlay aria-label="Gallery video"
+      onError={onError} /> : <>
+    <img onError={onError} ref={image} alt={name} draggable={false} src={src}
       style={{transform:'translate3d('+transform.x+'px,'+transform.y+'px,0) scale('+transform.scale+')'}} />
     <button type="button" className="viewer-zoom" aria-label="Toggle photo zoom"
-      onPointerDown={e => e.stopPropagation()} onClick={() => zoom(transform.scale === 1 ? DOUBLE_TAP_ZOOM : 1)}>
+      onPointerDown={e => {
+        e.stopPropagation();
+        zoomTap.current = e.isPrimary && e.pointerType === 'touch' ? {x:e.clientX,y:e.clientY} : null;
+      }}
+      onPointerCancel={() => { zoomTap.current = null; }}
+      onPointerUp={e => {
+        // Chromium can suppress the click immediately following a slide swipe.
+        const origin = zoomTap.current;
+        if (origin && e.isPrimary && Math.hypot(e.clientX-origin.x,e.clientY-origin.y) < 8) toggleZoom();
+      }}
+      onClick={e => { if (!zoomTap.current || !e.detail) toggleZoom(); }}>
       {transform.scale.toFixed(1)}×
     </button>
+    </>}
   </div>;
 }

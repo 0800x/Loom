@@ -1,5 +1,9 @@
 ## 0.8.5 development on main
 
+- [x] [Checks on 1cbe7b5](https://github.com/0800x/Loom/actions/runs/53072665327) passed before the mixed gallery work, including Flutter interaction tests and analysis.
+- [x] Web A albums now lay out ordinary videos alongside photos. The gallery opens from either tile, decrypts videos on demand, pauses playback on navigation and retries failed requests. Downloads reuse the current account's cached blob. New Web messages preserve supported video MIME types inside the encrypted attachment descriptor. Existing clips without type metadata still use the legacy fallback.
+- [x] Local web build, 56 Vitest tests and five Chromium scenarios against a local Node passed. The mixed album case used generated PNGs and a canvas WebM at 360 × 780. It verified reload, a rejected download, retry, video decoding, keyboard focus, touch swipe, pause, two zoom taps and byte-identical downloads without further requests. Physical touch, Safari and native-to-Web codecs remain unverified.
+
 - [x] [Web CI on 5ccd107](https://github.com/0800x/Loom/actions/runs/53072187476/job/164342015102) passed the new recording tests, local SFU, TURN and MLS gateway scenarios. The local Chromium run passed 24 cases with direct calls limited to signaling. The optional Persian ASR fixture and live SFU were not enabled locally.
 - [x] Flutter uses the same release decision for voice and video. Only the gesture that successfully finishes an unlocked recording can request automatic submission. Stop on a locked recording keeps a draft for review. The queued upload retains the callbacks selected at submission.
 - [x] Dart 3.14.5 ran all 14 shared media draft scenarios with a fake recorder and temporary files. Focused controller and scenario analysis passed. Flutter widget execution and physical camera, microphone, orientation and permission checks were not run locally.
@@ -83,7 +87,7 @@ Client and Web labels advance together. Node 0.10.26, Terminal Manager 0.8.21 an
 | --- | --- | --- |
 | Recording review | Implemented | Recorder, MediaStudio and RecordingReview use VoiceRecordBar and LiveWaveformRenderer in the composer. Media stays in memory. Device codecs, Safari, switching cameras and A/V sync on real phones need coverage. |
 | Attachments | Partially Implemented | AttachmentModalItem, PreviewPlayback and MediaStudio add removal, sequential encrypted sends and playback controls. Each item has independent edits and a caption. Encrypted messages share an album ID. Plain photo sets use a mosaic and mixed or captioned sets use stacked rows. |
-| Viewer | Partially Implemented | MediaViewerSlides and MediaAttachment bring double-tap, wheel, pinch, bounded pan, adjacent loaded photos and vertical dismissal. Native touch testing and mixed photo/video navigation remain. |
+| Viewer | Partially Implemented | MediaViewerSlides and MediaAttachment bring double-tap, wheel, pinch, bounded pan, mixed photo/video navigation and vertical dismissal. Physical touch and cross-platform codec checks remain. |
 | Speech | Partially Implemented | Reader, synthesis.worker and browserFeatures support opt-in local eSpeak NG WASM or local system voices, playback cancellation, cached pack removal and script-based routing. Arabic-script text maps to Persian in automatic mode. No linguistic detection or naturalness rating. LocalSpeech can transfer a TinyASR transcript into the recording caption. |
 | Web A | Partially Implemented | Exact upstream paths and boundaries in [UPSTREAM-NOTICE](services/loom_server/web/UPSTREAM-NOTICE.md). Remaining checklist below includes editor layers, camera switching, real device tests, live dictation and closed-app push. |
 

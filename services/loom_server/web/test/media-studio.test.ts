@@ -71,3 +71,14 @@ it('fits two to ten images in the Web A mosaic without overlap or invalid bounds
     expect(photoLayout(photos)).toBeUndefined();
   }
 });
+
+it('lays out ordinary videos next to photos while keeping clips and captions out of the mosaic', () => {
+  const tile = (kind: string, text = '') => ({
+    readable: true, reactions: [], content: { text, attachment: {kind} },
+  } as unknown as VisibleMessage);
+  expect(photoLayout([tile('image'), tile('video')])?.items).toHaveLength(2);
+  for (const kind of ['video_note','file','audio']) {
+    expect(photoLayout([tile('image'), tile(kind)])).toBeUndefined();
+  }
+  expect(photoLayout([tile('video','توضیح'),tile('image')])).toBeUndefined();
+});
