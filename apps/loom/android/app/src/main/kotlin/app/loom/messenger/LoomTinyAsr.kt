@@ -132,13 +132,22 @@ internal class LoomTinyAsr(private val context: Activity, messenger: BinaryMesse
             javaScriptEnabled = true
         }
         val base = "https://loom.invalid/"
+        // Some WebViews also intercept the main document for loadDataWithBaseURL.
+        // Serve the same inert shell there, never the default 404 or a model.
+        val html = """<!doctype html><html data-loom-asr="1"><head><meta charset="utf-8">
+            <meta http-equiv="Content-Security-Policy"
+            content="default-src 'none'; script-src 'wasm-unsafe-eval'; connect-src 'self'; base-uri 'none'">
+            </head><body></body></html>"""
         browser.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest) = true
             @Deprecated("Older WebView")
             override fun shouldOverrideUrlLoading(v: WebView, url: String) = true
             override fun shouldInterceptRequest(v: WebView, request: WebResourceRequest): WebResourceResponse {
                 val url = request.url.toString()
-                val stream = when (url) {
+                if (request.isForMainFrame && url == base && request.method == "GET") {
+                    return WebResourceResponse("text/html", "UTF-8", html.byteInputStream())
+                }
+                val stream = if (request.isForMainFrame || request.method != "GET" || v !== view) null else when (url) {
                     base + "clip" -> clip?.inputStream()
                     base + "decoded" -> clip?.let { bytes ->
                         runCatching { decodeVoiceAac(bytes) { view !== v }.inputStream() }.getOrNull()
@@ -155,17 +164,31 @@ internal class LoomTinyAsr(private val context: Activity, messenger: BinaryMesse
             override fun onPageFinished(v: WebView, url: String) {
                 if (v !== view || started) return
                 started = true
-                poll(v)
+                // Keep bundled code out of the HTML parser. A missing document,
+                // parse error or failed start must not look like slow inference.
+                trace("bootstrap")
+                val start = """(() => {
+                    if (document.baseURI !== '$base' ||
+                        document.documentElement.getAttribute('data-loom-asr') !== '1') return 'document';
+                    $script
+                    window.pushSpeech = pushSpeech;
+                    void openSpeech('$lang', ${clip == null});
+                    return window.stage ? 'started' : 'script';
+                })()"""
+                v.evaluateJavascript(start) { reply ->
+                    if (v !== view || pending == null) return@evaluateJavascript
+                    when (reply) {
+                        "\"started\"" -> poll(v)
+                        "\"document\"" -> close("document")
+                        else -> close("bootstrap")
+                    }
+                }
             }
             override fun onRenderProcessGone(v: WebView, detail: RenderProcessGoneDetail): Boolean {
                 if (v === view) close("renderer")
                 return true
             }
         }
-        val html = """<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy"
-            content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; connect-src 'self'; base-uri 'none'">
-            <script>$script
-            openSpeech('$lang', ${clip == null});</script>"""
         trace("loading")
         browser.loadDataWithBaseURL(base, html, "text/html", "UTF-8", null)
     }

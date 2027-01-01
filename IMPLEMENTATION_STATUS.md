@@ -1,5 +1,8 @@
 ## 0.8.5 development on main
 
+- [x] [Android API 35 on 84fdecf](https://github.com/0800x/Loom/actions/runs/53143925634/job/164567698030) stalled at the page stage before TinyASR reported model loading. Start the bundled script explicitly on the marked local document, fail fast on missing startup and keep network access blocked.
+- [x] Chromium exercised the Android bootstrap with verified model assets and synthesized Persian and English WAVs. Both returned expected keywords with transcription errors. Live open and finish, corrupted pack rejection and wrong document rejection passed. This does not verify Android WebView or microphone capture.
+
 - [x] Web voice transcription can be cancelled during download and decoding. Pending operations stop updating the bubble after cancellation or timeout. Unrelated account storage events no longer clear transcripts. Worker deadlines cover pack operations and clip inference.
 - [x] Local build, 67 Vitest tests and Chromium with the three verified TinyASR files passed. The Persian input was synthesized with eSpeak NG. A separate controlled decoder test covered cancellation, a late rejection, retry and an injected timeout. These checks do not establish physical Android microphone or WebView behavior.
 
