@@ -1,3 +1,4 @@
+import { RoundVideo } from '../../../web-a/components/middle/message/RoundVideo';
 import { MapPreview } from './MapPreview';
 import { savedGifs, toggleGif } from '../../lib/loom/savedGifs';
 import { MediaViewerSlides } from '../../../web-a/components/mediaViewer/MediaViewerSlides';
@@ -255,9 +256,11 @@ export function MediaAttachment({ message, session }: { message: VisibleMessage;
   if (kind === 'video' || kind === 'video_note') {
     return (
       <div className="media-block">
-        {url ? (
+        {url && kind === 'video_note' ? (
+          <RoundVideo key={url} url={url} durationMs={Number(media.durationMs)}
+            onError={() => { setUrl(null); setError('Playback failed'); }} />
+        ) : url ? (
           <video className="media-image" src={url} controls autoPlay playsInline
-            style={kind === 'video_note' ? { borderRadius: '50%', aspectRatio: '1', objectFit: 'cover', width: 'min(16rem, 60vw)' } : undefined}
             onError={() => { setUrl(null); setError('Playback failed'); }} />
         ) : (
           <button

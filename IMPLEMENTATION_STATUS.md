@@ -1,5 +1,9 @@
 ## 0.8.5 development on main
 
+- [x] [Checks on e24b1e3](https://github.com/0800x/Loom/actions/runs/52946712096) passed, including Manager, before the recording changes.
+- [x] Web now sends both voice and round video on ordinary hold release. Sliding up keeps recording until Finish opens review. An upload failure opens review for manual retry only if the original recorder is still mounted. Ported Web A round playback, touch ring seeking and keyboard controls for video messages. Ordinary videos retain browser controls.
+- [x] Local web build, 55 Vitest tests and three Chromium scenarios against a local Node passed. At 360 × 780 these covered cancellation, direct send, locked review, Persian captions, offline Persian synthesis playback state, ring seeking with media time checks, and a rejected upload followed by one manual retry. Camera, microphone and touch were synthetic. No physical device, audible output, camera switching or A/V sync verification.
+
 - [x] [Checks at aa2640d](https://github.com/0800x/Loom/actions/runs/52910430648) passed Web, contracts, Messenger and the repository suite. The live Manager channel lookup failed before the Docker test. Run Docker independently of the external lookup.
 - [x] Added bounded Git tag discovery for publisher API outages with full revision matching against the published asset. Added an optional protected loopback HTTP proxy file for Manager transfers and the preview helper. Nine Python updater tests, Go tests and vet passed. The local isolated Manager network check could not resolve external hosts. Keep CI network validation enabled.
 

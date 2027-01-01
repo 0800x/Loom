@@ -224,7 +224,7 @@ export function GroupChat({
               session={session} choose={pick} insert={e=>write(t=>t+e)}/>}
             {!file && <Dictation key={'dictate'+id} insert={part => write(t => [t, part].filter(Boolean).join(' ').slice(0, 32000))} />}
             {!text.trim() ? (
-              <Recorder sendVoice={async file => {
+              <Recorder sendRecording={async file => {
                 await session.sendFile(id, file, '');
                 void refresh();
               }} key={id} insert={part=>write(t=>[t,part].filter(Boolean).join(' ').slice(0,32000))} choose={(fs) => pick(Array.from(fs))} error={fail} />

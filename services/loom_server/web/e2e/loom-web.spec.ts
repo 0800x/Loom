@@ -694,12 +694,10 @@ test('Mobile recording review and offline Persian read aloud', async ({page}) =>
     await page.mouse.down();
     await expect(page.getByTestId('voice-record-bar')).toBeVisible();
     await page.waitForTimeout(1200);
-    if (kind === 'voice') {
-      const rect = (await page.getByLabel('Finish recording').boundingBox())!;
-      await page.mouse.move(rect.x + 12, rect.y - 100);
-    }
+    const rect = (await page.getByLabel('Finish recording').boundingBox())!;
+    await page.mouse.move(rect.x + 12, rect.y - 100);
     await page.mouse.up();
-    if (kind === 'voice') await page.getByLabel('Finish recording').click();
+    await page.getByLabel('Finish recording').click();
     const review = page.locator('.record-review');
     await expect(review).toBeVisible();
     await expect(page.locator('.studio-shade')).toHaveCount(0);
@@ -1452,4 +1450,77 @@ if (process.env.LOOM_TEST_SFU_SECRET) for (const run of [1, 2]) test(`MLS group 
   } finally {
     await Promise.all([a.close(), b.close()]);
   }
+});
+
+test('Round video touch release sends once, cancel discards, and the ring seeks', async ({browser}, testInfo) => {
+  const page = await browser.newPage({viewport:{width:360,height:780},hasTouch:true});
+  await registerThroughUi(page,'round_touch_'+testInfo.repeatEachIndex,'Round test','LoomDemoPassword!2');
+  await confirmBackupAndCreate(page);
+  await page.getByRole('button',{name:'Open chat Saved Messages'}).tap();
+  await page.getByLabel('Record voice message').tap();
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type:'touchStart'|'touchMove'|'touchEnd',x=0,y=0) =>
+    cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
+  const button = page.getByLabel('Record video message');
+  await expect(button).toBeVisible();
+  for (const cancel of [true,false]) {
+    const rect = (await button.boundingBox())!;
+    const x = rect.x + rect.width/2, y = rect.y + rect.height/2;
+    await touch('touchStart',x,y);
+    await expect(page.getByTestId('voice-record-bar')).toBeVisible();
+    await page.waitForTimeout(cancel ? 650 : 2400);
+    if (cancel) await touch('touchMove',x-100,y);
+    await touch('touchEnd');
+    await expect(button).toBeVisible();
+    await expect(page.locator('.record-review')).toHaveCount(0);
+  }
+  const load = page.getByRole('button',{name:/Load video/});
+  await expect(load).toHaveCount(1);
+  await load.tap();
+  const ring = page.getByRole('slider',{name:'Seek video message'});
+  await expect(ring).toBeVisible();
+  const video = page.locator('.RoundVideo video');
+  await expect(video).not.toHaveAttribute('controls','');
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.videoWidth)).toBeGreaterThan(0);
+  await page.getByLabel('Pause video message').tap();
+  const box = (await ring.boundingBox())!;
+  await touch('touchStart',box.x+box.width*.975,box.y+box.height*.5);
+  await touch('touchMove',box.x+box.width*.5,box.y+box.height*.975);
+  await touch('touchEnd');
+  const ratio = async () => Number(await ring.getAttribute('aria-valuenow')) / Number(await ring.getAttribute('aria-valuemax'));
+  await expect.poll(ratio).toBeCloseTo(.5,1);
+  const position = () => video.evaluate((v: HTMLVideoElement) => v.currentTime);
+  await expect.poll(position).toBeGreaterThan(.8);
+  await ring.press('Home');
+  await expect.poll(ratio).toBe(0);
+  await expect.poll(position).toBeLessThan(.05);
+  await page.getByLabel('Play video message').tap();
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(.1);
+  await page.close();
+});
+
+test('Mobile recording review retains a voice clip after a rejected upload', async ({page}) => {
+  await page.setViewportSize({width:360,height:780});
+  await registerThroughUi(page,'retry_clip','Retry clip','LoomDemoPassword!2');
+  await confirmBackupAndCreate(page);
+  await page.getByRole('button',{name:'Open chat Saved Messages'}).click();
+  let attempts = 0;
+  await page.route('**/api/v1/attachments', route => {
+    attempts++;
+    if (attempts === 1) return route.fulfill({status:503,json:{error:'temporary'}});
+    return route.continue();
+  });
+  await page.getByLabel('Record voice message').hover();
+  await page.mouse.down();
+  await expect(page.getByTestId('voice-record-bar')).toBeVisible();
+  await page.waitForTimeout(1000);
+  await page.mouse.up();
+  const review = page.getByLabel('Voice message preview');
+  await expect(review).toBeVisible();
+  expect(attempts).toBe(1);
+  await expect(page.locator('.voice-clip')).toHaveCount(0);
+  await review.getByLabel('Send',{exact:true}).click();
+  await expect(review).toHaveCount(0);
+  await expect(page.getByLabel('Play voice message')).toHaveCount(1);
+  expect(attempts).toBe(2);
 });

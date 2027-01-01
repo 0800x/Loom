@@ -177,3 +177,12 @@ snap guides from Ajaxy/telegram-tt at 205684bc643666f9b8897a705d88a4b00aa69532,
 and telegram-tt contributors, GPL-3.0-or-later). Loom's counterpart in
 `web-a/components/ui/mediaEditor/canvas/` uses React, ResizeObserver and the
 pointer capture and undo history in `src/components/messenger/MediaStudio.tsx`.
+
+### Round video message playback
+
+Adapted `src/components/middle/message/RoundVideo.{tsx,scss}` and
+`src/components/middle/hooks/useRoundVideoSeek.ts` from Ajaxy/telegram-tt
+at 205684bc643666f9b8897a705d88a4b00aa69532 (Alexander Zinchuk and telegram-tt
+contributors, GPL-3.0-or-later) under `web-a/components/middle/`. The Loom
+version uses React, local decrypted blob URLs, recording duration metadata
+and the browser media element in place of Telegram's media pool.

@@ -33,6 +33,11 @@ jobs:
         timeout-minutes: 3
         run: |
           PLAYWRIGHT_CHROMIUM_PATH="$(command -v google-chrome)" npx playwright test --trace off -g 'Mobile layer controls|Notification routing|Music queue|Legacy cache'
+      - name: Check recording gestures, round playback and offline Persian speech
+        working-directory: services/loom_server/web
+        timeout-minutes: 3
+        run: |
+          PLAYWRIGHT_CHROMIUM_PATH="$(command -v google-chrome)" npx playwright test --trace off -g 'Round video touch|Mobile recording review'
       - name: Check encrypted audio and video through a local LiveKit SFU
         working-directory: services/loom_server/web
         timeout-minutes: 6

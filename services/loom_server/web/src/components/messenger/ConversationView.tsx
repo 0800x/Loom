@@ -828,7 +828,7 @@ export function ConversationView({
                   session={session} choose={chooseFiles} insert={insertEmoji}/>}
                 {!selectedFile && <Dictation key={'dictate'+conversationId} insert={part => setText(t => [t, part].filter(Boolean).join(' ').slice(0, 32000))} />}
                 {!selectedFile && !editingMessage && !text.trim() ? (
-                  <Recorder sendVoice={async file => {
+                  <Recorder sendRecording={async file => {
                     await session.sendFile(conversationId, file, '', replyTarget);
                     setReplyTarget(null);
                     scrollToBottom(true);

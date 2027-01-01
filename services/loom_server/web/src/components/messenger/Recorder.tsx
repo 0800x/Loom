@@ -19,15 +19,16 @@ type Capture = {
   finish: (direct?: boolean) => void;
 };
 
-export function Recorder({ choose, error, insert, sendVoice }: { sendVoice: (file: File) => Promise<void>; insert: (text: string) => void; choose: (files: File[]) => void; error: (msg: string) => void }) {
+export function Recorder({ choose, error, insert, sendRecording }: { sendRecording: (file: File) => Promise<void>; insert: (text: string) => void; choose: (files: File[]) => void; error: (msg: string) => void }) {
   const request = useRef<AbortController | null>(null);
   const [capture, setCapture] = useState<Capture>();
   const [mode, setMode] = useState<'voice' | 'video'>();
   const [paused, setPaused] = useState(false);
   const [locked, setLocked] = useState(false);
-  const drag = useRef<{ x: number; y: number; start: number } | null>(null);
+  const drag = useRef<{ x: number; y: number; pointerId: number } | null>(null);
   const [video, selectVideo] = useState(false);
   const hold = useRef<number | undefined>(undefined);
+  const mounted = useRef(false);
   const finishing = useRef(false);
   const pending = useRef(false);
   function resetPress() {
@@ -48,11 +49,13 @@ export function Recorder({ choose, error, insert, sendVoice }: { sendVoice: (fil
   }
 
   useEffect(() => {
+    mounted.current = true;
     const escape = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && request.current) { e.stopPropagation(); cancel(); }
     };
     window.addEventListener('keydown', escape, true);
     return () => {
+      mounted.current = false;
       window.removeEventListener('keydown', escape, true);
       resetPress();
       request.current?.abort();
@@ -96,7 +99,7 @@ export function Recorder({ choose, error, insert, sendVoice }: { sendVoice: (fil
         if (recorder.state === 'inactive') return;
         total = elapsed();
         finished = true;
-        autoSend = direct && !video;
+        autoSend = direct;
         recorder.stop();
       };
       const toggle = () => {
@@ -128,8 +131,11 @@ export function Recorder({ choose, error, insert, sendVoice }: { sendVoice: (fil
         cancel();
         recording(file, total);
         if (!autoSend) choose([file]);
-        else if (total >= 300) void sendVoice(file).catch(() => {
-          error('Voice upload failed. Review before retrying.');
+        else if (total >= 300) void sendRecording(file).catch(() => {
+          // A keyed composer may have been replaced while uploading. Never
+          // insert an earlier chat's private clip into the new conversation.
+          if (!mounted.current) return;
+          error('Recording upload failed. Review before retrying.');
           choose([file]);
         });
       };
@@ -159,10 +165,11 @@ export function Recorder({ choose, error, insert, sendVoice }: { sendVoice: (fil
       onContextMenu={e => e.preventDefault()}
       onPointerDown={e => {
         if (!e.isPrimary || e.button !== 0) return;
+        if (drag.current) return;
         finishing.current = !!capture;
         if (mode) return;
         e.currentTarget.setPointerCapture(e.pointerId);
-        drag.current = { x: e.clientX, y: e.clientY, start: performance.now() };
+        drag.current = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
         pending.current = true;
         hold.current = window.setTimeout(() => {
           pending.current = false;
@@ -171,7 +178,7 @@ export function Recorder({ choose, error, insert, sendVoice }: { sendVoice: (fil
       }}
       onPointerMove={e => {
         const point = drag.current;
-        if (!point || !e.isPrimary) return;
+        if (!point || point.pointerId !== e.pointerId || !e.isPrimary) return;
         if (point.x - e.clientX > 72) cancel();
         else if (point.y - e.clientY > 60) {
           if (pending.current) { resetPress(); return; }
@@ -179,10 +186,11 @@ export function Recorder({ choose, error, insert, sendVoice }: { sendVoice: (fil
           setLocked(true);
         }
       }}
-      onLostPointerCapture={() => { if (drag.current) cancel(); }}
-      onPointerCancel={() => { if (drag.current) cancel(); }}
+      onLostPointerCapture={e => { if (drag.current?.pointerId === e.pointerId) cancel(); }}
+      onPointerCancel={e => { if (drag.current?.pointerId === e.pointerId) cancel(); }}
       onPointerUp={e => {
         if (!e.isPrimary || e.button !== 0) return;
+        if (drag.current && drag.current.pointerId !== e.pointerId) return;
         const point = drag.current, tap = pending.current;
         resetPress();
         if (point && tap) selectVideo(v=>!v);
