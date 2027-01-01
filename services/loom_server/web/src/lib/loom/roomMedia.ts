@@ -33,6 +33,28 @@ export function reconcileSubscriptions(room: Room, allowed: ReturnType<typeof me
   }
 }
 
+function allowFullscreen(el: HTMLMediaElement) {
+  const doc = el.ownerDocument;
+  if (!doc?.fullscreenEnabled || !el.requestFullscreen) return;
+  el.tabIndex = 0;
+  el.setAttribute('role', 'button');
+  el.setAttribute('aria-label', el.dataset.source === 'screen_share'
+    ? 'Toggle shared screen fullscreen' : 'Toggle camera fullscreen');
+  el.title = 'Toggle fullscreen';
+  const toggle = () => {
+    const action = doc.fullscreenElement === el ? doc.exitFullscreen() : el.requestFullscreen();
+    // A denied fullscreen request must leave inline playback intact.
+    void action.catch(() => {});
+  };
+  el.onclick = toggle;
+  el.onkeydown = event => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!event.repeat) toggle();
+  };
+}
+
 export function roomMedia(host: HTMLElement) {
   const mounted = new Map<Track, HTMLMediaElement>();
   function remove(track: Track, element: HTMLMediaElement) {
@@ -70,6 +92,7 @@ export function roomMedia(host: HTMLElement) {
           (el as HTMLVideoElement).playsInline = true;
           el.muted = true;
           if (source === 'self') el.setAttribute('aria-label', 'Your camera');
+          else allowFullscreen(el);
         }
         host.append(el);
         if (track.kind === 'video') {

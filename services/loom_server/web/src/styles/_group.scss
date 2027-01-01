@@ -180,6 +180,20 @@
       max-height: 220px;
       aspect-ratio: auto 16 / 9;
       object-fit: contain;
+      &[role="button"] {
+        cursor: zoom-in;
+        &:focus-visible {
+          outline: 2px solid var(--color-primary);
+          outline-offset: -3px;
+        }
+        &:fullscreen {
+          width: 100vw;
+          height: 100dvh;
+          max-height: none;
+          background: black;
+          cursor: zoom-out;
+        }
+      }
       &[data-source="self"] {
         transform: scaleX(-1);
       }

@@ -899,9 +899,9 @@ test('Remembered account is sealed and map providers load only on request', asyn
   await expect(page.locator('.location-card')).toContainText('35.72000');
 });
 
-test('Mobile album keeps its identity after a partial upload and fits the chat after reload',async ({page})=>{
+test('Mobile album keeps its identity after a partial upload and fits the chat after reload',async ({page}, testInfo)=>{
   await page.setViewportSize({width:360,height:780});
-  await registerThroughUi(page,'album_mobile','Album Mobile','LoomDemoPassword!2');
+  await registerThroughUi(page,'album_mobile_'+testInfo.repeatEachIndex,'Album Mobile','LoomDemoPassword!2');
   await confirmBackupAndCreate(page);
   await page.getByRole('button',{name:'Open chat Saved Messages'}).click();
   let requests=0;
@@ -931,9 +931,14 @@ test('Mobile album keeps its identity after a partial upload and fits the chat a
   await page.reload();
   await page.getByRole('button',{name:'Open chat Saved Messages'}).click();
   await expect(album.locator('.album-tile img.media-image')).toHaveCount(3);
-  const bounds=await album.boundingBox();
-  expect(bounds!.x+bounds!.width).toBeLessThanOrEqual(360);
-  expect(bounds!.height).toBeGreaterThan(100);
+  // Image nodes mount during the mobile chat slide. Check the settled layout.
+  await expect(async () => {
+    const bounds = await album.boundingBox();
+    expect(bounds).not.toBeNull();
+    expect(bounds!.x).toBeGreaterThanOrEqual(0);
+    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(360);
+    expect(bounds!.height).toBeGreaterThan(100);
+  }).toPass({ timeout: 3000 });
   await album.locator('img.media-image').nth(1).click();
   await expect(page.getByLabel('Next media')).toBeEnabled();
   await page.getByLabel('Next media').click();
@@ -1477,6 +1482,10 @@ if (process.env.LOOM_TEST_SFU_SECRET) for (const run of [1, 2]) test(`MLS group 
     }), { timeout: 20000 }).toBe(true);
     await expect(a.locator('.room-video video[data-source=camera]')).toHaveCount(1);
     if (run === 1) {
+      await display.click();
+      await expect(a.locator('video:fullscreen')).toHaveCount(1);
+      await display.press('Enter');
+      await expect(a.locator('video:fullscreen')).toHaveCount(0);
       await b.getByRole('button', { name: 'Stop sharing', exact: true }).click();
       await expect.poll(ended).toBe(true);
       await expect(display).toHaveCount(0);

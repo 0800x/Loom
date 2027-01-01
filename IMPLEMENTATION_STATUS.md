@@ -1,5 +1,8 @@
 ## 0.8.5 development on main
 
+- [x] [Web CI on 61b7abf](https://github.com/0800x/Loom/actions/runs/53085032347/job/164383334691) measured the album during mobile navigation. Wait for both edges to fit within 360px and keep the minimum height check. Use distinct accounts for repeats. Three consecutive Chromium runs passed locally.
+- [x] Web remote cameras and shared screens support native fullscreen where available. Local Chromium with a canvas and synthetic track attachment verified tap, Enter, Space and removal at 360 × 780. Web build and 63 Vitest cases passed.
+
 - [x] Group display capture on Web now checks the call again after the browser chooser returns. Leaving or losing permission invalidates pending captures. Muted remote video tiles detach immediately. Local web build and 63 Vitest cases passed.
 - [ ] Verify the new screen-share cases through the Node gateway in CI. The local SFU could not start because netlink was unavailable. The browser cases use a generated canvas and do not verify device capture, Android interoperability or physical media.
 
@@ -20,7 +23,7 @@
 
 - [x] [Flutter validation on d1c0f95](https://github.com/0800x/Loom/actions/runs/52909869493/job/163804562728) passed 100 design tests, 247 interactions, 15 preview cases and analysis. Local Web build, 55 Vitest tests and an OpenMLS round trip in Chromium passed.
 - [x] Candidate installation now stages each replacement beside its destination and checks container state and local files again after loading the image. Verified open handles, permissions, failed copy preservation and staging cleanup on a temporary filesystem.
-- [ ] Verify the new running and stopped Docker upgrade checks in the Manager job. The stopped path only handles existing containers. A successful stopped install cannot confirm readiness until startup. Single-file replacement does not make the entire installation transactional.
+- [x] [Manager CI](https://github.com/0800x/Loom/actions/runs/52946712096/job/163925992132) passed running and stopped Docker upgrade checks and published channel lookup. The stopped path only handles existing containers. A successful stopped install cannot confirm readiness until startup. Single-file replacement does not make the entire installation transactional.
 
 - [x] Native media now checks source grants and connected state during subscription and display. Reject stale joins, ignore delayed heartbeat/control revisions and leave on a failed revocation. Test physical Android and desktop media separately.
 - [x] [Web CI on 541b154](https://github.com/0800x/Loom/actions/runs/52909111901/job/163802101775) timed out waiting for remote video through the MLS gateway. LiveKit samples dimensions and visibility at attach. Mounted video before attaching and reserved initial dimensions. [Web CI on d1c0f95](https://github.com/0800x/Loom/actions/runs/52909869493/job/163804563061) passed two independent gateway calls with advancing video and nonzero audio on both ends. The separate incorrect-key receiver rendered zero frames and no audio. Keep the release blocked pending stability and device testing.
