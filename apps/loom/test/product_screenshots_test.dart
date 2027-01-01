@@ -17,7 +17,7 @@ import 'package:loom_next/features/media/presentation/playback_host.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'package:loom_calls/loom_calls.dart';
-import 'package:loom_models/loom_models.dart';
+import 'package:loom_models/loom_models.dart' hide LoomDeliveryState;
 import 'package:loom_next/features/calls/presentation/active_call_screen.dart';
 import 'active_call_ux_test.dart' show PreviewCallEngine;
 import 'support/ux_evidence.dart';
@@ -47,6 +47,7 @@ void main() {
                   time: '18:23',
                   mine: true,
                   delivery: LoomDeliveryState.read,
+                  deliveryLabel: 'خوانده‌شده',
                   presentation: LoomMessagePresentation.voice,
                   content: LoomVoiceNoteBody(
                     onToggle: () => change(() => expanded = !expanded),

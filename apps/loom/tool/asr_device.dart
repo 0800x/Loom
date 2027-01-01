@@ -27,14 +27,16 @@ Future<void> main() async {
       final expected = lang == 'fa'
           ? RegExp('سلام')
           : RegExp('one|two|three|123', caseSensitive: false);
-      if (text == null || !expected.hasMatch(text))
+      if (text == null || !expected.hasMatch(text)) {
         throw StateError('Unexpected $lang transcript');
+      }
       debugPrint('ASR_DEVICE recognized $lang');
     }
     final recorder = AudioRecorder();
     try {
-      if (!await recorder.hasPermission())
+      if (!await recorder.hasPermission()) {
         throw StateError('Microphone denied');
+      }
       final path = '$root/mic.m4a';
       await recorder.start(
         const RecordConfig(
@@ -46,8 +48,9 @@ Future<void> main() async {
         path: path,
       );
       await Future<void>.delayed(const Duration(seconds: 3));
-      if (await recorder.stop() != path || await File(path).length() < 128)
+      if (await recorder.stop() != path || await File(path).length() < 128) {
         throw StateError('Missing audio');
+      }
       await recognize(2, 'fa', 'mic.m4a');
       debugPrint('ASR_DEVICE microphone AAC decoded');
     } finally {
@@ -58,13 +61,14 @@ Future<void> main() async {
       'lang': 'fa',
       'clip': await File('$root/fa.m4a').readAsBytes(),
     });
-    await engine.invokeMethod<void>('cancelClip', 3);
+    final cancelled = engine.invokeMethod<void>('cancelClip', 3);
     try {
       await pending;
       throw StateError('Cancellation ignored');
     } on PlatformException catch (e) {
       if (e.details != 'cancelled') rethrow;
     }
+    await cancelled;
     debugPrint('ASR_DEVICE PASS');
   } on PlatformException catch (e) {
     debugPrint('ASR_DEVICE FAIL ${e.code} ${e.details}');

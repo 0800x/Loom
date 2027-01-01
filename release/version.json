@@ -6,7 +6,7 @@
   "githubTag": "v0.8.5",
   "prerelease": false,
   "published": false,
-  "candidate": "rc.1",
+  "candidate": "rc.2",
   "androidBuild": 76,
   "components": {
     "client": "0.8.5+76",
