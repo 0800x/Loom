@@ -16,7 +16,6 @@ jobs:
     timeout-minutes: 90
     env:
       FLUTTER_VERSION: '3.47.0'
-      LOOM_ANDROID_ENGINEERING_UNSIGNED: "true"
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # actions/checkout@v5
         with:
@@ -101,6 +100,7 @@ jobs:
         run: |
           export LOOM_ANDROID_PROJECT_DIR="$PWD/android"
           flutter build apk --debug --target-platform android-x64 -t tool/asr_device.dart
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify build/app/outputs/flutter-apk/app-debug.apk
       - name: Verify the pack and prepare short human speech samples
         timeout-minutes: 15
         run: |
