@@ -48,6 +48,8 @@ export function AudioRow({ message: m, session }: { message: Track; session: Loo
     group = useContext(GroupQueue),
     a = m.content.attachment!,
     music = isMusic(a);
+  // Telegram Web A common/helpers/waveform.ts (GPL-3.0), normalized
+  // peaks and DOM bars in place of canvas spikes.
   const peaks = music ? [] : voiceBars(a.waveform);
   const active = key(player.track) === key(m),
     tags = active ? player.tags : player.metadata.get(key(m)) ?? info(m);
@@ -83,7 +85,7 @@ export function AudioRow({ message: m, session }: { message: Track; session: Loo
          {music ? <strong dir="auto">{tags.title}</strong> :
           <div className="voice-bars" aria-hidden="true">
             {peaks.length ? peaks.map((peak, i) =>
-              <i key={i} style={{height: (3 + 21 * peak) + 'px'}} />)
+              <i key={i} style={{height: Math.max(2, 23 * peak) + 'px', opacity: active && duration > 0 && i < peaks.length * player.time / duration ? 1 : .5}} />)
               : <span>Voice message</span>}
           </div>}
         {active && duration > 0 ? (

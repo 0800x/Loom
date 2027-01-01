@@ -203,3 +203,10 @@ All three workflows used the same revision on main.
 - Verified · [v0.8.3](https://github.com/0800x/Loom/releases/tag/v0.8.3) published with 39 assets. [Publication checks](https://github.com/0800x/Loom/actions/runs/52596278098) passed. Both READMEs now show Web desktop and phone layouts, the player, group history and navigation.
 - Implemented · [Installer update](https://github.com/0800x/Loom/commit/d1c1b0804e5b8dd4255324668fdf76f05d1c5ff5) checks Docker health before downloading, reports progress and limits stalled transfers. The Python preview updater streams to disk. Existing installations retain their installed updater until replaced. The original tag is unchanged.
 - Verified · Local simulated stopped and healthy Node checks, curl timeout propagation and archive digest acceptance and rejection. A live Docker upgrade remains untested.
+
+### 0.8.5+76 RC — Android three-second voice clips
+- [x] Replace detached WebView delayed polling with a main-looper watchdog, classify errors, retry empty short utterances and add bounded local AAC fallback.
+- [x] Adapt Telegram Android voice geometry and Web A playback rendering independently. Keep the existing MLS room retirement and upgrade controls.
+- [x] Web 0.8.5 build, 67 tests and Chromium Persian model test. Android JS under Chromium recognized human Persian and English WAV + PCM. Chromium alone rejected M4A.
+- [ ] Verify actual Android WebView AAC, recording, cancellation and app lifecycle. Check physical microphone and Android ↔ Web media on devices.
+- [ ] Refresh both galleries from candidate renders, verify artifacts and publish only a non-latest RC. Leave unrelated polish for 0.8.6.

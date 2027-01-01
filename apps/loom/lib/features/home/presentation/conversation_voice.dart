@@ -29,6 +29,7 @@ class _VoiceMessageState extends State<_VoiceMessage> {
   static const _asr = MethodChannel('loom/tinyasr');
   int? _request;
   bool _speechError = false;
+  String? _failure;
 
   Future<void> _cancelSpeech(int id) async {
     try {
@@ -60,6 +61,7 @@ class _VoiceMessageState extends State<_VoiceMessage> {
     setState(() {
       _request = id;
       _speechError = false;
+      _failure = null;
     });
     try {
       final support = await getApplicationSupportDirectory();
@@ -67,7 +69,9 @@ class _VoiceMessageState extends State<_VoiceMessage> {
       _restoreLiveLanguage(Directory('${support.path}/tinyasr-v1'));
       final language = _liveSpeechLanguage.value;
       final String? result;
-      if (language == null || widget.bytes.length > 24 * 1024 * 1024) {
+      if (_repairSpeechPack ||
+          language == null ||
+          widget.bytes.length > 24 * 1024 * 1024) {
         if (!mounted) return;
         result = await _showTinyAsr(context, widget.bytes, true);
       } else {
@@ -83,6 +87,12 @@ class _VoiceMessageState extends State<_VoiceMessage> {
       _transcript = result.trim().isEmpty ? null : result.trim();
       _speechError = _transcript == null;
       _expanded = !_speechError;
+    } on PlatformException catch (error) {
+      if (mounted && active()) {
+        _failure = _speechFailure(context, error.details);
+        _speechError = true;
+        if (error.details == 'pack') _repairSpeechPack = true;
+      }
     } catch (_) {
       if (active()) _speechError = true;
     } finally {
@@ -184,7 +194,9 @@ class _VoiceMessageState extends State<_VoiceMessage> {
   Widget build(BuildContext context) => LoomAppLock.instance.locked
       ? const SizedBox.shrink()
       : ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: LoomSizing.audioRowMin),
+          constraints: BoxConstraints(
+            minHeight: widget.music ? LoomSizing.audioRowMin : 48,
+          ),
           child: _file != null
               ? LoomVoiceNoteBody(
                   audio: LoomAudioTile(
@@ -208,6 +220,7 @@ class _VoiceMessageState extends State<_VoiceMessage> {
                   transcript: _expanded ? _transcript : null,
                   busy: _request != null,
                   failed: _speechError,
+                  failure: _failure,
                 )
               : _failed
               ? IconButton(
@@ -648,11 +661,13 @@ class LoomVoiceNoteBody extends StatelessWidget {
     this.transcript,
     this.busy = false,
     this.failed = false,
+    this.failure,
   });
   final Widget audio;
   final VoidCallback? onToggle;
   final String? transcript;
   final bool busy, failed;
+  final String? failure;
   @override
   Widget build(BuildContext context) {
     final text = transcript;
@@ -677,8 +692,8 @@ class LoomVoiceNoteBody extends StatelessWidget {
                 padding: EdgeInsets.zero,
                 icon: Container(
                   alignment: Alignment.center,
-                  width: 36,
-                  height: 30,
+                  width: 32,
+                  height: 26,
                   decoration: BoxDecoration(
                     color: accent.withValues(alpha: text == null ? .12 : .2),
                     borderRadius: BorderRadius.circular(9),
@@ -693,7 +708,7 @@ class LoomVoiceNoteBody extends StatelessWidget {
                         )
                       : FittedBox(
                           child: Text(
-                            '→A',
+                            text == null ? '→A' : '↑A',
                             textDirection: TextDirection.ltr,
                             style: TextStyle(
                               color: accent,
@@ -730,11 +745,12 @@ class LoomVoiceNoteBody extends StatelessWidget {
               ? TextButton(
                   onPressed: onToggle,
                   child: Text(
-                    tr(
-                      context,
-                      'No transcript · Retry',
-                      'متنی دریافت نشد · تلاش دوباره',
-                    ),
+                    failure ??
+                        tr(
+                          context,
+                          'No transcript · Retry',
+                          'متنی دریافت نشد · تلاش دوباره',
+                        ),
                   ),
                 )
               : const SizedBox.shrink(),

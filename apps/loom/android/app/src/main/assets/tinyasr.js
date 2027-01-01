@@ -14,7 +14,8 @@ const assets = {
   ]
 };
 async function asset(cache, file, install) {
-    const url = self.location.origin + '/' + file;
+    window.stage = 'pack';
+    const url = new URL(file, document.baseURI);
     const response = await fetch(url, { cache: "no-store" });
     if (!response?.ok || response.redirected)
         throw Error('Speech pack unavailable. Ask your node operator to install it.');
@@ -22,6 +23,7 @@ async function asset(cache, file, install) {
     const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), n => n.toString(16).padStart(2, '0')).join('');
     if (hash !== assets[file][1])
         throw Error('Speech pack integrity check failed');
+    window.stage = 'model';
     return bytes;
 }
 async function unpack(input) {
@@ -118,17 +120,38 @@ async function initialize(cache, lang, live) {
 let engine;
 async function openSpeech(lang, live) {
     try {
+        window.stage = 'webview';
+        if (!window.isSecureContext || !crypto.subtle || !window.WebAssembly ||
+            !window.DecompressionStream) throw Error('Unsupported runtime');
         engine = await initialize(null, lang, live);
         if (live) {
             window.response = { text:'' };
             return;
         }
-        const audio = await (await fetch('/clip', {cache:'no-store'})).arrayBuffer();
-        const decoded = await new OfflineAudioContext(1,1,16000).decodeAudioData(audio);
+        window.stage = 'decode';
+        const response = await fetch(new URL('clip', document.baseURI), {cache:'no-store'});
+        if (!response.ok) throw Error('Missing clip');
+        const audio = await response.arrayBuffer();
+        const decode = bytes => new OfflineAudioContext(1,1,16000).decodeAudioData(bytes);
+        const decoded = await decode(audio).catch(async () => {
+            const local = await fetch(new URL('decoded', document.baseURI), {cache:'no-store'});
+            if (!local.ok) throw Error('Unsupported audio');
+            return decode(await local.arrayBuffer());
+        });
         if (decoded.duration > 300) throw Error('Clip too long');
-        window.response = {text: engine(decoded.getChannelData(0))};
+        window.stage = 'inference';
+        const samples = decoded.getChannelData(0);
+        let text = engine(samples);
+        // Short utterances ending at the recording boundary can miss VAD
+        // finalization. Retry only empty results with quiet leading/trailing PCM.
+        if (!text && decoded.duration <= 10) {
+            const padded = new Float32Array(samples.length + 24000);
+            padded.set(samples, 8000);
+            text = engine(padded);
+        }
+        window.response = {text};
     } catch (_) {
-        window.response = {error:true};
+        window.response = {error:window.stage};
     }
 }
 function pushSpeech(chunk) {
@@ -137,6 +160,6 @@ function pushSpeech(chunk) {
         const bytes = Uint8Array.from(atob(chunk), c => c.charCodeAt(0));
         return {text:engine(Float32Array.from(new Int16Array(bytes.buffer), n => n / 32768))};
     } catch (_) {
-        return {error:true};
+        return {error:'inference'};
     }
 }

@@ -45,7 +45,8 @@ void main() {
                 builder: (context, change) => LoomMessageBubble(
                   text: '',
                   time: '18:23',
-                  mine: false,
+                  mine: true,
+                  delivery: LoomDeliveryState.read,
                   presentation: LoomMessagePresentation.voice,
                   content: LoomVoiceNoteBody(
                     onToggle: () => change(() => expanded = !expanded),
@@ -53,7 +54,7 @@ void main() {
                     audio: LoomAudioTile(
                       file: File('voice-fixture.ogg'),
                       title: 'پیام صوتی',
-                      duration: const Duration(seconds: 19),
+                      duration: const Duration(seconds: 3),
                       foreground: context.loom.primary,
                       waveform: const [
                         .2,
@@ -102,6 +103,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text(transcript), findsNothing);
+    expect(
+      tester.getTopLeft(find.text('18:23')).dy -
+          tester.getBottomLeft(find.byType(LoomAudioTile)).dy,
+      lessThanOrEqualTo(2),
+    );
     await captureUxEvidence(tester, 'voice-closed-fa');
     await tester.tap(find.text('→A'));
     await tester.pumpAndSettle();
@@ -115,7 +121,7 @@ void main() {
       lessThanOrEqualTo(tester.getTopLeft(find.text('18:23')).dy),
     );
     await captureUxEvidence(tester, 'voice-expanded-fa');
-    await tester.tap(find.text('→A'));
+    await tester.tap(find.text('↑A'));
     await tester.pumpAndSettle();
     expect(find.byType(SelectableText), findsNothing);
     expect(tester.takeException(), isNull);

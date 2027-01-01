@@ -18,6 +18,36 @@ const _speechFiles = <String, (String, String)>{
 // Enable the extra PCM feed only after the user installs the local model.
 final _liveSpeechLanguage = ValueNotifier<String?>(null);
 
+bool _repairSpeechPack = false;
+
+String _speechFailure(BuildContext context, Object? stage) => switch (stage) {
+  'pack' => tr(
+    context,
+    'Check or reinstall speech pack',
+    'بستهٔ گفتار را دوباره نصب کنید',
+  ),
+  'decode' => tr(
+    context,
+    'Cannot decode audio · Retry',
+    'خواندن صدا ممکن نشد · تلاش دوباره',
+  ),
+  'timeout' => tr(
+    context,
+    'Timed out · Retry',
+    'زمان تبدیل تمام شد · تلاش دوباره',
+  ),
+  'renderer' || 'webview' || 'model' || 'script' => tr(
+    context,
+    'Check Android WebView · Retry',
+    'WebView اندروید را بررسی کنید · تلاش دوباره',
+  ),
+  _ => tr(
+    context,
+    'Transcription failed · Retry',
+    'تبدیل انجام نشد · تلاش دوباره',
+  ),
+};
+
 void _restoreLiveLanguage(Directory dir) {
   try {
     final preference = File('${dir.path}/live.lang');
@@ -106,9 +136,11 @@ class _SpeechPanelState extends State<_SpeechPanel>
         _dir = dir;
         _restoreLiveLanguage(dir);
         _lang = _liveSpeechLanguage.value ?? _lang;
-        _installed = _speechFiles.keys.every(
-          (name) => File('${dir.path}/$name').existsSync(),
-        );
+        _installed =
+            !_repairSpeechPack &&
+            _speechFiles.keys.every(
+              (name) => File('${dir.path}/$name').existsSync(),
+            );
         if (_installed && widget.clip != null && _active) await _recognize();
       }),
     );
@@ -166,6 +198,14 @@ class _SpeechPanelState extends State<_SpeechPanel>
     });
     try {
       await task();
+    } on PlatformException catch (error) {
+      if (mounted && _active) {
+        if (error.details == 'pack') {
+          _repairSpeechPack = true;
+          _installed = false;
+        }
+        _status = _speechFailure(context, error.details);
+      }
     } catch (_) {
       if (mounted && _active) {
         _status = tr(
@@ -205,11 +245,13 @@ class _SpeechPanelState extends State<_SpeechPanel>
         setState(() => _status = item.key);
         final home = widget.node;
         final local = !_useOrigin && home != null && home.scheme == 'https';
-        final request = await client.getUrl(
-          local
-              ? home.resolve('/web/speech/${item.key}')
-              : Uri.parse(item.value.$1),
-        );
+        final request = await client
+            .getUrl(
+              local
+                  ? home.resolve('/web/speech/${item.key}')
+                  : Uri.parse(item.value.$1),
+            )
+            .timeout(const Duration(seconds: 25));
         if (local) request.followRedirects = false;
         final response = await request.close().timeout(
           const Duration(seconds: 60),
@@ -241,6 +283,7 @@ class _SpeechPanelState extends State<_SpeechPanel>
         await File('$path.part').writeAsBytes(bytes, flush: true);
         await File('$path.part').rename(path);
       }
+      _repairSpeechPack = false;
       _installed = true;
       await _saveLanguage(_lang);
       _status = '';

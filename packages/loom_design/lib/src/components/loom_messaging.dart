@@ -511,7 +511,9 @@ class LoomMessageBubble extends StatelessWidget {
                   ? p.bubbleOutgoing
                   : p.bubbleIncoming;
 
+          final voice = presentation == LoomMessagePresentation.voice;
           final metadata = Wrap(
+            textDirection: voice ? TextDirection.ltr : null,
             alignment: WrapAlignment.end,
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 4,
@@ -747,9 +749,13 @@ class LoomMessageBubble extends StatelessWidget {
                     ),
                   if (!overlay && (!music || text.isNotEmpty))
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(10, 2, 10, 5),
+                      padding: voice
+                          ? const EdgeInsets.only(right: 4, bottom: 4)
+                          : const EdgeInsets.fromLTRB(10, 2, 10, 5),
                       child: Align(
-                        alignment: AlignmentDirectional.centerEnd,
+                        alignment: voice
+                            ? Alignment.centerRight
+                            : AlignmentDirectional.centerEnd,
                         child: metadata,
                       ),
                     ),
@@ -813,7 +819,7 @@ class LoomMessageBubble extends StatelessWidget {
                                         : presentation ==
                                                 LoomMessagePresentation.voice
                                             ? const EdgeInsets.fromLTRB(
-                                                10, 6, 6, 0)
+                                                8, 4, 4, 0)
                                             : EdgeInsets.zero,
                                     decoration: BoxDecoration(
                                       color: round || sticker

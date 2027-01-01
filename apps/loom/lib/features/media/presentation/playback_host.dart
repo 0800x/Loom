@@ -557,7 +557,7 @@ class LoomAudioTile extends StatelessWidget {
           child: AnimatedContainer(
             duration: _motionDuration(context, 240),
             curve: LoomMotion.emphasized,
-            margin: embedded
+            margin: embedded || !music
                 ? EdgeInsets.zero
                 : const EdgeInsets.symmetric(vertical: 4),
             padding: music && !embedded
@@ -590,6 +590,7 @@ class LoomAudioTile extends StatelessWidget {
                   )
                 : null,
             child: Row(
+              textDirection: music ? null : TextDirection.ltr,
               children: [
                 if (music && !embedded)
                   SizedBox.square(
@@ -661,6 +662,7 @@ class LoomAudioTile extends StatelessWidget {
                           ],
                         )
                       : Column(
+                          textDirection: music ? null : TextDirection.ltr,
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -754,7 +756,7 @@ class LoomWaveform extends StatelessWidget {
         waveform,
         progress,
         foreground,
-        foreground.withValues(alpha: .32),
+        foreground.withValues(alpha: .64),
       ),
     ),
   );
@@ -782,7 +784,9 @@ class _WavePainter extends CustomPainter {
     }
     // Render the measured envelope smoothly. Interpolation keeps short clips
     // dense without inventing random amplitudes or changing stored samples.
-    final count = (size.width / 5).floor().clamp(1, 64).toInt();
+    // Ported from Telegram Android SeekBarWaveform.java (GPL-2.0-or-later,
+    // Copyright Nikolai Kudashov, 2013-2018). Loom stores normalized peaks.
+    final count = (size.width / 3).floor().clamp(1, 180).toInt();
     for (var i = 0; i < count; i++) {
       final position = count == 1 ? 0.0 : i * (peaks.length - 1) / (count - 1);
       final left = position.floor(), right = position.ceil();
@@ -790,13 +794,13 @@ class _WavePainter extends CustomPainter {
       final a = peaks[left].clamp(0.0, 1.0).toDouble();
       final b = peaks[right].clamp(0.0, 1.0).toDouble();
       final peak = a + (b - a) * fraction;
-      final h = 3 + peak * (size.height - 3);
+      final h = 2 + peak * 14;
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          Rect.fromLTWH(i * size.width / count, (size.height - h) / 2, 3, h),
+          Rect.fromLTWH(i * size.width / count, (size.height - h) / 2, 2, h),
           const Radius.circular(2),
         ),
-        Paint()..color = i / count <= progress ? active : inactive,
+        Paint()..color = i / count < progress ? active : inactive,
       );
     }
   }
