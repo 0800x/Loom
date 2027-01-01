@@ -111,7 +111,9 @@
 <p><b>اندروید با امضای قبلی</b> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-arm64-v8a.apk">arm64-v8a</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-armeabi-v7a.apk">armeabi-v7a</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-x86_64.apk">x86_64</a></p>
 <p><b>دسکتاپ</b> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-windows-x64-installer.exe">Windows</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-linux-x64.tar.gz">Linux</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-macos-arm64-adhoc.dmg">macOS ARM64 (ad hoc)</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-macos-x64-adhoc.dmg">macOS Intel (ad hoc)</a></p>
 <p><b>نود ۰٫۱۰٫۲۷ با وب ۰٫۸٫۵</b> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-node-linux-amd64-offline.zip">Linux amd64 offline</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-node-linux-arm64-offline.zip">Linux arm64 offline</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-node-windows-x64-portable.zip">Windows portable</a></p>
+<p><b>لینوکس آسان</b> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-node-linux-amd64-easy.tar.gz">amd64</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-node-linux-arm64-easy.tar.gz">arm64</a> &nbsp; | &nbsp; <b>مک، فایل ZIP</b> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-macos-arm64-adhoc.zip">Apple Silicon</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-macos-x64-adhoc.zip">Intel</a></p>
 <p><a href="https://github.com/0800x/Loom/releases/tag/v0.8.5">همهٔ فایل‌ها و تغییرات</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/SHA256SUMS">SHA256SUMS</a> · <a href="docs/voice-0.8.5.md">آزمون‌ها و محدودیت‌ها</a></p>
+<p>هش فایل SHA256SUMS برای بررسی آفلاین<br/><code dir="ltr">d5d4dcd090e38189f12c67e60d9f7b12c511d8146c2cc6e0895af9b81b06e576</code></p>
 <p>شبیه‌ساز اندروید ۱۵ در RC6 پیام‌های صوتی کوتاه فارسی و انگلیسی را به متن تبدیل کرد. پیش از ارتقا پشتیبان بگیرید. تماس اندروید با وب روی دستگاه فیزیکی هنوز تأیید نشده است.</p>
 </details>
 
@@ -259,6 +261,22 @@
 <summary>پیش‌نمایش وب · ویرایش و ارسال عکس</summary>
 <p align="center"><img src="docs/screenshots/web-a/photo-editor.gif" width="820" alt="پیش‌نمایش وب · ویرایش و ارسال عکس" /></p>
 <p>هشت تصویر از اجرای واقعی مرورگر، برش عکس با نسبت ۱۶ به ۹، تنظیم نور و نقاشی را نشان می‌دهند. در دو تصویر آخر، حساب دوم عکس را دریافت و بزرگ‌نمایی می‌کند. هر دو حساب به یک نود آزمایشی محلی متصل بودند.</p>
+</details>
+
+<details dir="rtl">
+<summary>وب ۰٫۸٫۵ در عرض موبایل · آلبوم، لایه‌ها و صف پخش</summary>
+<p>دو عکس و یک ویدیو را با هم بفرستید. در گالری با کشیدن انگشت بین آن‌ها جابه‌جا شوید. اگر دریافت ویدیو قطع شد، از همان‌جا دوباره تلاش کنید یا فایل اصلی را ذخیره کنید.</p>
+<p align="center" dir="ltr">
+  <img src="docs/screenshots/web-a/0.8.5/album-preview.jpg" width="30%" alt="پیش‌نمایش سه پیوست" />
+  <img src="docs/screenshots/web-a/0.8.5/album-sent.jpg" width="30%" alt="آلبوم بعد از باز کردن دوبارهٔ گفتگو" />
+  <img src="docs/screenshots/web-a/0.8.5/album-video.jpg" width="30%" alt="پخش ویدیو در آلبوم" />
+</p>
+<p>در ویرایشگر روی استیکر بزنید و با دو انگشت اندازه‌اش را تغییر دهید. در صف پخش، تصویر هر قطعه کنار نام آن می‌ماند، حتی وقتی قطعهٔ بعدی کاور ندارد.</p>
+<p align="center" dir="ltr">
+  <img src="docs/screenshots/web-a/0.8.5/layers.jpg" width="30%" alt="تغییر اندازهٔ استیکر با دو انگشت" />
+  <img src="docs/screenshots/web-a/0.8.5/music-list.jpg" width="30%" alt="صف پخش و تصویر آلبوم" />
+</p>
+<p><em>این تصاویر در کرومیوم با عرض ۳۶۰ پیکسل، نود محلی، حساب آزمایشی و رسانه‌های ساختگی ثبت شده‌اند.</em></p>
 </details>
 
 <details dir="rtl">

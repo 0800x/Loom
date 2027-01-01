@@ -78,7 +78,9 @@ Two phones on the same Wi-Fi network can exchange end-to-end encrypted messages 
 <p><b>Signed Android</b> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-arm64-v8a.apk">arm64-v8a</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-armeabi-v7a.apk">armeabi-v7a</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-x86_64.apk">x86_64</a></p>
 <p><b>Desktop</b> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-windows-x64-installer.exe">Windows</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-linux-x64.tar.gz">Linux</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-macos-arm64-adhoc.dmg">macOS ARM64 (ad hoc)</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-macos-x64-adhoc.dmg">macOS Intel (ad hoc)</a></p>
 <p><b>Node 0.10.27 with Web 0.8.5</b> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-node-linux-amd64-offline.zip">Linux amd64 offline</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-node-linux-arm64-offline.zip">Linux arm64 offline</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-node-windows-x64-portable.zip">Windows portable</a></p>
+<p><b>Linux Easy</b> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-node-linux-amd64-easy.tar.gz">amd64</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-node-linux-arm64-easy.tar.gz">arm64</a> &nbsp; | &nbsp; <b>macOS ZIP</b> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-macos-arm64-adhoc.zip">Apple Silicon</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-macos-x64-adhoc.zip">Intel</a></p>
 <p><a href="https://github.com/0800x/Loom/releases/tag/v0.8.5">All assets and release notes</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/SHA256SUMS">SHA256SUMS</a> · <a href="docs/voice-0.8.5.md">Tests and limitations</a></p>
+<p>SHA-256 of SHA256SUMS for offline verification<br/><code dir="ltr">d5d4dcd090e38189f12c67e60d9f7b12c511d8146c2cc6e0895af9b81b06e576</code></p>
 <p>The Android 15 emulator recognized short Persian and English voice notes. Back up before upgrading. Android-to-Web calls still need physical device testing.</p>
 </details>
 
@@ -167,6 +169,22 @@ Open **Try Loom in your browser** on a trusted node, or navigate directly to `ht
 <summary>Web development preview · Edit and send a photo</summary>
 <p align="center"><img src="docs/screenshots/web-a/photo-editor.gif" width="820" alt="Web development preview · Edit and send a photo" /></p>
 <p>Eight browser captures show the sender cropping a photo to 16∶9, adjusting exposure and using the drawing tool. The last two frames show delivery and zoom on the second account. Both accounts used the same local test Node.</p>
+</details>
+
+<details>
+<summary>Web 0.8.5 at phone width · Albums, layers and the playback queue</summary>
+<p>Send two photos and a video together. Swipe between items in the gallery, retry an interrupted video download or save the original file.</p>
+<p align="center" dir="ltr">
+  <img src="docs/screenshots/web-a/0.8.5/album-preview.jpg" width="30%" alt="Three attachments before sending" />
+  <img src="docs/screenshots/web-a/0.8.5/album-sent.jpg" width="30%" alt="Album after reopening the chat" />
+  <img src="docs/screenshots/web-a/0.8.5/album-video.jpg" width="30%" alt="Video playback in the album" />
+</p>
+<p>Tap a sticker and pinch to resize it. In the queue, each track keeps its own artwork even when the next track has no cover.</p>
+<p align="center" dir="ltr">
+  <img src="docs/screenshots/web-a/0.8.5/layers.jpg" width="30%" alt="Pinch to resize a sticker" />
+  <img src="docs/screenshots/web-a/0.8.5/music-list.jpg" width="30%" alt="Playback queue with cover art" />
+</p>
+<p><em>Captured in Chromium at 360 px on a local Node using a test account and synthetic media.</em></p>
 </details>
 
 <details>

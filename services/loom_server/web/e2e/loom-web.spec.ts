@@ -1117,6 +1117,7 @@ test('Notification routing selects a ready account tab and cold links restore th
 
 test('Mobile layer controls target the touched sticker and keep handles out of the export', async ({ browser }, testInfo) => {
   const page = await browser.newPage({ viewport: {width: 360, height: 780}, hasTouch: true });
+  await page.emulateMedia({colorScheme:'dark'});
   await registerThroughUi(page, 'layer_mob_' + testInfo.repeatEachIndex, 'Layer test', 'LoomDemoPassword!2');
   await confirmBackupAndCreate(page);
   await page.getByRole('button', {name:'Open chat Saved Messages'}).tap();
@@ -1165,6 +1166,9 @@ test('Mobile layer controls target the touched sticker and keep handles out of t
   await cdp.send('Input.dispatchTouchEvent', {type:'touchEnd',touchPoints:[]});
   const size = page.getByRole('slider',{name:'Layer size'});
   await expect.poll(async () => Number(await size.inputValue())).toBeGreaterThan(140);
+  if (process.env.LOOM_SCREENSHOT_DIR) {
+    await page.screenshot({path:join(SHOTS, 'layers.jpg'),quality:92,animations:'disabled'});
+  }
   await page.getByLabel('Undo', {exact:true}).click();
   await expect(size).toHaveValue('100');
   const handle = page.locator('.studio-layer-handle');
@@ -1642,6 +1646,39 @@ test('Mobile recording review retains a voice clip after a rejected upload', asy
   expect(attempts).toBe(2);
 });
 
+// Distinct fixtures let the gallery test detect reordered or duplicated photos.
+async function landscape(page: Page, dusk: boolean, size = 224) {
+  return page.evaluate(({dusk, size}) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size === 224 ? 144 : size;
+    const c = canvas.getContext('2d')!;
+    c.scale(size/224,canvas.height/144);
+    const sky = c.createLinearGradient(0,0,0,100);
+    sky.addColorStop(0,dusk ? '#30356f' : '#007a99');
+    sky.addColorStop(1,dusk ? '#ff9364' : '#fee8a9');
+    c.fillStyle = sky;
+    c.fillRect(0,0,224,144);
+    c.fillStyle = '#fff3bc';
+    c.beginPath();
+    c.arc(dusk ? 68 : 148,55,21,0,2*Math.PI);
+    c.fill();
+    const colors = dusk ? ['#a95873','#683968','#30214b'] : ['#429a9e','#12657b','#102f4c'];
+    colors.forEach((color, i) => {
+      c.fillStyle = color;
+      c.beginPath();
+      c.moveTo(0,144);
+      for (let x=0;x<=224;x++) {
+        const offset = (dusk ? -x : x) + i*60;
+        c.lineTo(x, 81 + i*20 + 15*Math.sin(offset/24) + 4*Math.sin(offset/7));
+      }
+      c.lineTo(224,144);
+      c.fill();
+    });
+    return canvas.toDataURL().split(',')[1];
+  }, {dusk, size});
+}
+
 test('Mixed gallery loads encrypted WebM on demand and returns to a zoomable photo',async ({browser})=>{
   const page = await browser.newPage({viewport:{width:360,height:780},hasTouch:true});
   await registerThroughUi(page,'mixed_gallery','Gallery test','LoomDemoPassword!2');
@@ -1654,7 +1691,6 @@ test('Mixed gallery loads encrypted WebM on demand and returns to a zoomable pho
     const ctx = canvas.getContext('2d')!;
     ctx.fillStyle = '#224d75';
     ctx.fillRect(0,0,224,144);
-    const photo = canvas.toDataURL().split(',')[1];
     const stream = canvas.captureStream(12);
     const recorder = new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8'});
     const chunks: Blob[] = [];
@@ -1669,14 +1705,19 @@ test('Mixed gallery loads encrypted WebM on demand and returns to a zoomable pho
     recorder.stop();
     await stopped;
     stream.getTracks().forEach(track=>track.stop());
-    return {photo,video:Array.from(new Uint8Array(await new Blob(chunks).arrayBuffer()))};
+    return {video:Array.from(new Uint8Array(await new Blob(chunks).arrayBuffer()))};
   });
   const origin = Buffer.from(files.video);
+  const start = await landscape(page,false);
+  const end = await landscape(page,true);
   await page.locator('.composer input[type=file]').setInputFiles([
-    {name:'start.png',mimeType:'image/png',buffer:Buffer.from(files.photo,'base64')},
+    {name:'start.png',mimeType:'image/png',buffer:Buffer.from(start,'base64')},
     {name:'middle.webm',mimeType:'video/webm',buffer:origin},
-    {name:'end.png',mimeType:'image/png',buffer:Buffer.from(files.photo,'base64')},
+    {name:'end.png',mimeType:'image/png',buffer:Buffer.from(end,'base64')},
   ]);
+  if (process.env.LOOM_SCREENSHOT_DIR) {
+    await page.screenshot({path:join(SHOTS, 'album-preview.jpg'),quality:92,animations:'disabled'});
+  }
   await page.getByRole('button',{name:'Send 3',exact:true}).click();
   const album = page.getByRole('group',{name:'Album of 3 items'});
   await expect(album.locator('.album-tile img.media-image')).toHaveCount(2);
@@ -1685,6 +1726,19 @@ test('Mixed gallery loads encrypted WebM on demand and returns to a zoomable pho
   await page.getByRole('button',{name:'Open chat Saved Messages'}).tap();
   const photos = album.locator('.album-tile img.media-image');
   await expect(photos).toHaveCount(2);
+  const skyColors = await photos.evaluateAll(async images => Promise.all(images.map(async image => {
+    const img = image as HTMLImageElement;
+    await img.decode();
+    const c = document.createElement('canvas').getContext('2d')!;
+    c.drawImage(img,0,0);
+    const [red,green] = c.getImageData(5,5,1,1).data;
+    return green - red;
+  })));
+  expect(skyColors[0]).toBeGreaterThan(70);
+  expect(skyColors[1]).toBeLessThan(30);
+  if (process.env.LOOM_SCREENSHOT_DIR) {
+    await page.screenshot({path:join(SHOTS, 'album-sent.jpg'),quality:92,animations:'disabled'});
+  }
   let downloads = 0;
   await page.route('**/api/v1/attachments/*',route=>{
     downloads++;
@@ -1698,6 +1752,9 @@ test('Mixed gallery loads encrypted WebM on demand and returns to a zoomable pho
   const video = page.getByLabel('Gallery video');
   await expect.poll(()=>video.evaluate((v:HTMLVideoElement)=>v.videoWidth)).toBe(224);
   expect(downloads).toBe(2);
+  if (process.env.LOOM_SCREENSHOT_DIR) {
+    await page.screenshot({path:join(SHOTS, 'album-video.jpg'),quality:92,animations:'disabled'});
+  }
   const saved = page.waitForEvent('download');
   await page.getByRole('button',{name:'Download original'}).tap();
   const download = await saved;
@@ -1731,7 +1788,7 @@ test('Mixed gallery loads encrypted WebM on demand and returns to a zoomable pho
   await page.getByRole('button',{name:'Download original'}).tap();
   const photoDownload = await originalPhoto;
   expect(photoDownload.suggestedFilename()).toMatch(/\.png$/);
-  expect(readFileSync(await photoDownload.path()).equals(Buffer.from(files.photo,'base64'))).toBe(true);
+  expect(readFileSync(await photoDownload.path()).equals(Buffer.from(start,'base64'))).toBe(true);
   await photoDownload.delete();
   expect(downloads).toBe(2);
   await page.close();
@@ -1765,14 +1822,7 @@ test('Music queue retains embedded album art until dismissal without leaking to 
   await registerThroughUi(page,'art_mobile_'+testInfo.repeatEachIndex,'Art Mobile','LoomDemoPassword!2');
   await confirmBackupAndCreate(page);
   await page.getByRole('button',{name:'Open chat Saved Messages'}).click();
-  const png = await page.evaluate(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 800;
-    const ctx = canvas.getContext('2d')!;
-    ctx.fillStyle = '#5720ac';
-    ctx.fillRect(0,0,800,800);
-    return canvas.toDataURL().split(',')[1];
-  });
+  const png = await landscape(page,true,800);
   const files = [waveWithCover(Buffer.from(png,'base64')), silentWave(40)];
   for (const [i,buffer] of files.entries()) {
     await page.locator('.composer input[type=file]').setInputFiles({
@@ -1804,6 +1854,9 @@ test('Music queue retains embedded album art until dismissal without leaking to 
   await page.getByLabel('Queue',{exact:true}).click();
   const row = page.locator('.playlist-entry').filter({hasText:'Morning'});
   await expect(row.locator('img')).toHaveAttribute('src',url!);
+  if (process.env.LOOM_SCREENSHOT_DIR) {
+    await page.screenshot({path:join(SHOTS, 'music-list.jpg'),quality:92,animations:'disabled'});
+  }
   await row.locator('.menu-item').click();
   await expect(cover).toHaveAttribute('src',url!);
   await page.getByLabel('Close player').click();
