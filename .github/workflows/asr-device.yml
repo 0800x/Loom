@@ -101,33 +101,59 @@ jobs:
         run: |
           export LOOM_ANDROID_PROJECT_DIR="$PWD/android"
           flutter build apk --debug --target-platform android-x64 -t tool/asr_device.dart
-      - name: Exercise detached WebView, human speech, AAC recorder and cancellation
+      - name: Verify the pack and prepare short human speech samples
         timeout-minutes: 15
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y ffmpeg
+          sudo apt-get install -y ffmpeg libpulse0 libxkbcommon-x11-0 libxcb-cursor0
           node services/loom_server/web/scripts/install-speech.mjs
-          curl -fsSL --retry 3 'https://upload.wikimedia.org/wikipedia/commons/3/3b/Fa-%D8%B3%D9%84%D8%A7%D9%85.ogg' -o fa.ogg
-          curl -fsSL --retry 3 https://raw.githubusercontent.com/Uberi/speech_recognition/master/examples/english.wav -o en.wav
+          curl --max-time 60 -fsSL --retry 3 'https://upload.wikimedia.org/wikipedia/commons/3/3b/Fa-%D8%B3%D9%84%D8%A7%D9%85.ogg' -o fa.ogg
+          curl --max-time 60 -fsSL --retry 3 https://raw.githubusercontent.com/Uberi/speech_recognition/master/examples/english.wav -o en.wav
           echo '5608a3f5d657a2e7b353f6cfdfc08dd9683fce253deeceefde589c906e2e6e97  fa.ogg' | sha256sum -c
           echo 'a7c98ae0f53d5f4cd166483f807ebf9643a86e1e13da0c20b9d4f1c1f05a1d0a  en.wav' | sha256sum -c
           ffmpeg -loglevel error -i fa.ogg -af apad -t 3 -ac 1 -ar 44100 -c:a aac -b:a 64k fa.m4a
           ffmpeg -loglevel error -i en.wav -ac 1 -ar 44100 -c:a aac -b:a 64k en.m4a
+      - name: Boot API 35 with a bounded wait
+        timeout-minutes: 7
+        run: |
+          set -euo pipefail
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           sudo chown "$USER" /dev/kvm
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           sdkmanager 'system-images;android-35;google_apis;x86_64' emulator
-          echo no | avdmanager create avd -n loom -k 'system-images;android-35;google_apis;x86_64'
-          emulator -avd loom -no-window -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          echo no | avdmanager create avd --force -n loom -k 'system-images;android-35;google_apis;x86_64'
+          df -h .
+          emulator -list-avds
+          emulator -accel-check
+          adb start-server
+          for gpu in swiftshader auto off; do
+            nohup emulator -avd loom -no-window -no-boot-anim -no-snapshot -gpu "$gpu" -no-audio -camera-back none -memory 2048 -cores 2 -no-metrics > "$RUNNER_TEMP/emulator.log" 2>&1 </dev/null &
+            pid=$!
+            for attempt in {1..60}; do
+              kill -0 "$pid" 2>/dev/null || break
+              if timeout 4 adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then exit 0; fi
+              sleep 2
+            done
+            tail -60 "$RUNNER_TEMP/emulator.log"
+            kill "$pid" || true
+            sleep 3
+          done
+          exit 1
+      - name: Run the debug APK on the booted device
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
           trap 'adb emu kill || true' EXIT
-          adb wait-for-device
-          until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done
+          adb devices -l
           adb shell input keyevent 82
-          adb install -g apps/loom/build/app/outputs/flutter-apk/app-debug.apk
+          timeout 90 adb install -g apps/loom/build/app/outputs/flutter-apk/app-debug.apk
           app=app.loom.messenger
           adb shell run-as "$app" mkdir -p files/tinyasr-v1
           for asset in services/loom_server/web/public/speech/*; do
-            adb shell -T "run-as $app sh -c 'cat > files/tinyasr-v1/${asset##*/}'" < "$asset"
+            timeout 45 adb shell -T "run-as $app sh -c 'cat > files/tinyasr-v1/${asset##*/}'" < "$asset"
           done
           for file in fa.m4a en.m4a; do adb shell -T "run-as $app sh -c 'cat > files/$file'" < "$file"; done
           adb logcat -c
