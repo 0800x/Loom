@@ -1,5 +1,8 @@
 ## 0.8.5 development on main
 
+- [x] Web voice transcription can be cancelled during download and decoding. Pending operations stop updating the bubble after cancellation or timeout. Unrelated account storage events no longer clear transcripts. Worker deadlines cover pack operations and clip inference.
+- [x] Local build, 67 Vitest tests and Chromium with the three verified TinyASR files passed. The Persian input was synthesized with eSpeak NG. A separate controlled decoder test covered cancellation, a late rejection, retry and an injected timeout. These checks do not establish physical Android microphone or WebView behavior.
+
 - [x] Cold Web notification links can select a remembered account before opening IndexedDB, even when the default account is signed out. Confirmation changes only the current tab. Retry preserves the chat fragment after an offline launch.
 - [x] Local Web build, 67 Vitest tests, four Node push tests and three Chromium routing cases passed. The loopback HTTP listener was stopped and restarted for one case. The others used synthetic notification events or a simulated network failure. Closed-browser provider delivery and installed-device checks remain open.
 

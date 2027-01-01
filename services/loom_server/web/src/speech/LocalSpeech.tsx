@@ -10,29 +10,45 @@ function available() {
 
 function useTask() {
   const running = useRef<Worker | null>(null);
+  const timeout = useRef<number | undefined>(undefined);
   const [status, report] = useState('');
   const [busy, setBusy] = useState(false);
   function cancel() {
+    clearTimeout(timeout.current);
     running.current?.terminate();
     running.current = null;
   }
   useEffect(() => cancel, []);
   function start(action: object, done: (value: string) => void, transfer: Transferable[] = []) {
     cancel();
-    const worker = running.current = new SpeechWorker();
+    let worker: Worker;
+    try { worker = running.current = new SpeechWorker(); }
+    catch {
+      setBusy(false);
+      report('Local speech unavailable on this device');
+      return;
+    }
     setBusy(true);
     function finish(error = '') {
+      if (running.current !== worker) return;
       cancel();
       setBusy(false);
       report(error);
     }
-    worker.onerror = () => finish('Local speech unavailable on this device');
+    const pcm = 'pcm' in action && action.pcm instanceof Float32Array ? action.pcm : null;
+    const limit = pcm ? Math.max(45000, pcm.length / 16000 * 2000) : 180000;
+    timeout.current = window.setTimeout(() => finish(pcm
+      ? 'Transcription timed out. Try again.'
+      : 'Speech pack operation timed out. Try again.'), limit);
+    worker.onerror = worker.onmessageerror = () => finish('Local speech unavailable on this device');
     worker.onmessage = ({ data }) => {
+      if (running.current !== worker) return;
       if (data.progress) { report(data.progress); return; }
       finish(data.error);
       if (!data.error) done(data.text);
     };
-    worker.postMessage(action, transfer);
+    try { worker.postMessage(action, transfer); }
+    catch { finish('Local speech unavailable on this device'); }
   }
   return {start, status, busy, report, stop: () => {cancel(); setBusy(false); report('');}};
 }
@@ -85,15 +101,28 @@ export function Transcript({source, insert}: {source: () => Promise<Blob>; inser
   const [text, show] = useState('');
   const [collapsed, collapse] = useState(false);
   const [decoding, setDecoding] = useState(false);
-  const alive = useRef(true);
+  const revision = useRef(0);
+  const deadline = useRef<number | undefined>(undefined);
   const task = useTask();
+  function cancel() {
+    revision.current++;
+    clearTimeout(deadline.current);
+    setDecoding(false);
+    task.stop();
+  }
   useEffect(() => {
-    alive.current = true;
-    const update = () => { select(localStorage.getItem(key())); show(''); collapse(false); task.stop(); };
+    const update = (event: Event) => {
+      if (event instanceof StorageEvent && event.key !== null && event.key !== key()) return;
+      cancel();
+      select(localStorage.getItem(key()));
+      show('');
+      collapse(false);
+    };
     window.addEventListener('loom-speech', update);
     window.addEventListener('storage', update);
     return () => {
-      alive.current = false;
+      revision.current++;
+      clearTimeout(deadline.current);
       window.removeEventListener('loom-speech', update);
       window.removeEventListener('storage', update);
     };
@@ -101,28 +130,44 @@ export function Transcript({source, insert}: {source: () => Promise<Blob>; inser
   const [setup, openSetup] = useState(false);
   if (!available() || (insert && !language)) return null;
   async function transcribe(lang = language) {
+    const request = ++revision.current;
+    const current = () => request === revision.current;
+    clearTimeout(deadline.current);
+    deadline.current = window.setTimeout(() => {
+      if (!current()) return;
+      cancel();
+      task.report('Loading audio timed out. Try again.');
+    }, 45000);
     try {
       setDecoding(true);
       task.report('Decoding…');
       const audio = await source();
+      if (!current()) return;
       if (audio.size > 24 * 1024 * 1024) throw Error('Clip too large for local transcription');
       const decoder = new OfflineAudioContext(1, 1, 16000);
-      const decoded = await decoder.decodeAudioData(await audio.arrayBuffer());
+      const bytes = await audio.arrayBuffer();
+      if (!current()) return;
+      const decoded = await decoder.decodeAudioData(bytes);
       if (decoded.duration > 300) throw Error('Choose a clip under five minutes');
-      if (!alive.current || lang !== localStorage.getItem(key())) return;
+      if (!current() || lang !== localStorage.getItem(key())) return;
       const pcm = decoded.getChannelData(0).slice();
       task.report('Transcribing…');
       task.start({lang, pcm}, result => show(result || 'No speech detected'), [pcm.buffer]);
     } catch (e) {
-      task.report(e instanceof Error ? e.message : 'Audio decoding unavailable');
-    } finally { setDecoding(false); }
+      if (current()) task.report(e instanceof Error ? e.message : 'Audio decoding unavailable');
+    } finally {
+      if (current()) {
+        clearTimeout(deadline.current);
+        setDecoding(false);
+      }
+    }
   }
   const expanded = !!text && !collapsed;
-  const label = task.busy ? 'Cancel transcription' : expanded ? 'Hide transcript' : text ? 'Show transcript' : 'Transcribe';
+  const label = task.busy || decoding ? 'Cancel transcription' : expanded ? 'Hide transcript' : text ? 'Show transcript' : 'Transcribe';
   return <div className="voice-transcript" onClick={e => e.stopPropagation()}>
     <button type="button" className="asr-toggle" aria-label={label} title={label}
-      aria-expanded={expanded || setup} disabled={decoding}
-      onClick={task.busy ? task.stop : !language ? () => openSetup(!setup) : text ? () => collapse(!collapsed) : () => transcribe()}>
+      aria-expanded={expanded || setup}
+      onClick={task.busy || decoding ? cancel : !language ? () => openSetup(!setup) : text ? () => collapse(!collapsed) : () => transcribe()}>
       <span dir="ltr">{task.busy || decoding ? <span className="spinner" /> : '→A'}</span>
     </button>
     {setup && !language && <SpeechSettings onReady={lang => {

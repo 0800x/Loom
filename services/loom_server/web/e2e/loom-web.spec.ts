@@ -1957,3 +1957,59 @@ test('Notification routing keeps the fragment while the origin listener is stopp
     expect(cached).toEqual(['/web/offline-retry.js','/web/offline.html']);
   } finally { if (server.listening) await stop(); }
 });
+
+test('Mobile recording review cancels a pending voice decode and ignores stale completion', async ({page}, testInfo) => {
+  await page.setViewportSize({width:360,height:780});
+  await registerThroughUi(page,'cancel_clip_'+testInfo.repeatEachIndex,'Clip cancellation','LoomDemoPassword!2');
+  await confirmBackupAndCreate(page);
+  await page.getByRole('button',{name:'Open chat Saved Messages'}).click();
+  await page.getByLabel('Record voice message').hover();
+  await page.mouse.down();
+  await expect(page.getByTestId('voice-record-bar')).toBeVisible();
+  await page.waitForTimeout(1100);
+  await page.mouse.up();
+  const clip = page.locator('.voice-clip');
+  await expect(clip).toBeVisible();
+  await page.evaluate(() => {
+    localStorage.setItem('loom.speech.0', 'fa');
+    window.dispatchEvent(new Event('loom-speech'));
+    const pending: Array<(error: Error) => void> = [];
+    Object.assign(window, { pending });
+    OfflineAudioContext.prototype.decodeAudioData = () =>
+      new Promise<AudioBuffer>((_, reject) => pending.push(reject));
+  });
+  const button = clip.locator('.asr-toggle');
+  const status = clip.getByRole('status');
+  await button.click();
+  await expect.poll(() => page.evaluate(() => (window as any).pending.length)).toBe(1);
+  await expect(button).toHaveAccessibleName('Cancel transcription');
+  await button.click();
+  await expect(status).toBeEmpty();
+  await button.click();
+  await expect.poll(() => page.evaluate(() => (window as any).pending.length)).toBe(2);
+  await page.evaluate(() => {
+    window.dispatchEvent(new StorageEvent('storage', {key:'loom.speech.1'}));
+    (window as any).pending[0](new Error('stale result'));
+  });
+  await expect(status).toHaveText('Decoding…');
+  await expect(button).toHaveAccessibleName('Cancel transcription');
+  await page.evaluate(() => (window as any).pending[1](new Error('current failure')));
+  await expect(status).toHaveText('current failure');
+  await expect(button).toHaveAccessibleName('Transcribe');
+  await page.evaluate(() => {
+    const original = window.setTimeout.bind(window);
+    window.setTimeout = ((fn: TimerHandler, delay?: number, ...args: unknown[]) => {
+      if (delay === 45000 && typeof fn === 'function') {
+        Object.assign(window, { expireDecode: fn });
+      }
+      return original(fn, delay, ...args);
+    }) as typeof window.setTimeout;
+  });
+  await button.click();
+  await expect.poll(() => page.evaluate(() => (window as any).pending.length)).toBe(3);
+  await page.evaluate(() => (window as any).expireDecode());
+  await expect(status).toHaveText('Loading audio timed out. Try again.');
+  await expect(button).toHaveAccessibleName('Transcribe');
+  await page.evaluate(() => (window as any).pending[2](new Error('late after timeout')));
+  await expect(status).toHaveText('Loading audio timed out. Try again.');
+});
