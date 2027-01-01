@@ -35,6 +35,12 @@ The Android asset ran in Chromium with the production page CSP and locally inter
 
 Physical microphone capture, the original handset and Android ↔ Web encrypted calls still require device evidence. Keep the stable channel on 0.8.4. See the [security review](security-0.8.5.md) for separate call membership and upgrade gates.
 
+## RC5 validation
+
+The [RC5 source](https://github.com/0800x/Loom/commit/4a442767630c4d416d6edada9ea3fd71267416c3) includes the group video receiver retry. On that exact revision the [Android 15 emulator](https://github.com/0800x/Loom/actions/runs/53182135711/job/164688054605) passed the short Persian M4A (12.034 s including cold startup), English M4A (5.199 s), AAC recorder output (2.124 s) and cancellation checks. The input files used human speech, and the test required recognized keywords. The recorder test used a virtual input with host audio disabled. No physical microphone or ARM device was attached.
+
+[Android signing](https://github.com/0800x/Loom/actions/runs/53182135756/job/164691489475) · [Web tests](https://github.com/0800x/Loom/actions/runs/53182135799/job/164688164903) · [Flutter renders](https://github.com/0800x/Loom/actions/runs/53182135799/job/164688164920) · [Desktop and Node packages](https://github.com/0800x/Loom/actions/runs/53182135724)
+
 ## RC4 validation
 
 On [a85ae5b](https://github.com/0800x/Loom/commit/a85ae5b5a20aa55b013bb022fcd0078662cbf3e7), the [Android 15 test](https://github.com/0800x/Loom/actions/runs/53180010258/job/164681348594) repeated the fixture checks successfully. Cold Persian recognition took 12.315 seconds, English 3.527 seconds and decoding the emulator recorder output took 2.302 seconds including model initialization. Initial model loading remains noticeable. The test uses the Flutter method channel through a debug entry point. The virtual recorder has no physical audio input.
