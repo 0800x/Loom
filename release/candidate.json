@@ -1,10 +1,11 @@
 {
   "version": "0.8.5",
-  "revision": "e6dc27e676d9dc1a245fcc1d3c2c88ba631d04ff",
-  "android": 53138316661,
-  "checks": 53138316695,
-  "packages": 53138316746,
-  "tag": "v0.8.5-rc.3",
+  "revision": "604e225e4fa48f20cb3b41bfffaf8dd7d94080a4",
+  "android": 53184398701,
+  "checks": 53184398659,
+  "packages": 53184398700,
+  "speech": 53184398662,
+  "tag": "v0.8.5-rc.6",
   "upgradeArchives": [
     "Loom-Node-0.10.27-Manager-0.8.21-linux-amd64.zip",
     "Loom-Node-0.10.27-Manager-0.8.21-linux-arm64.zip"
