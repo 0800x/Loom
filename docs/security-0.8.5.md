@@ -1,6 +1,6 @@
 # Loom 0.8.5 development review
 
-**Release decision — hold.** This is a focused engineering review. It does
+**Stable release on hold.** This is a focused engineering review. It does
 not certify a public release or replace independent assessment. Published
 0.8.4 binaries predate the changes described below.
 
@@ -42,7 +42,9 @@ See [group operations](group-calls.md) for admission, port forwarding and recove
 - Web — production build and 55 unit/integration tests passed. The local browser suite passed 22 cases with direct calls limited to signaling. An earlier run stalled at Connecting without a relay. Local SFU and TURN startup required network interfaces unavailable in the sandbox.
 - [Browser media on b717ee6](https://github.com/0800x/Loom/actions/runs/52907243059/job/163795874347) — two real browser accounts created an MLS group, joined through the Node gateway, matched comparison codes, received video frames and nonzero audio samples and stopped remote playback on participant removal. Separate tests exercised an incorrect frame key, direct voice and video via loopback TURN, and synthetic screen sharing. All used simulated capture devices. Kicking a participant does not demonstrate key rotation.
 - [Flutter checks before the migration extraction](https://github.com/0800x/Loom/actions/runs/52907243059/job/163795874381) passed. Local testing used standalone Dart 3.13.0 and SQLCipher 4.6.1 and 4.10.0 on Linux. Reproduce the latter with `bash scripts/check-sqlcipher-linux.sh` after resolving the app dependencies. It verifies the Linux plugin archive and its amalgamation before compiling against system OpenSSL. A populated WAL fixture retained the schema version and messages, conversations and pending operations after migration. Missing and incorrect keys left the original bytes and staged recovery file intact. The check covered interruption between renames and rejected a backup with mismatched counts. Run `dart run tool/check_cipher_migration.dart /path/to/libsqlcipher.so` from `packages/loom_storage` after installing its dependencies. This check uses a synthetic schema. It does not exercise OS credential storage or certify a packaged upgrade.
-- Speech — the three pinned pack files passed SHA-256 verification. Chromium processed synthetic Persian speech and reinstalled an evicted pack. The [capture](screenshots/web-a/persian-voice.gif) shows recognition errors. Human speech, English accuracy, long recordings, device performance and offline Docker packaging remain unverified.
+- [Voice RC evidence](voice-0.8.5.md) — Chromium processed short human Persian and English samples and repaired an evicted model cache. The file-fed browser microphone cannot measure microphone quality. The Android JS fixture separated invalid audio from invalid pack bytes. Existing 0.10.26 model files match the new pins. The node can observe model downloads. No audio upload is required for recognition.
+- [Browser checks on e6dc27e](https://github.com/0800x/Loom/actions/runs/53138316695/job/164550196160) exercised two-way relayed video, switching back from screen sharing and both MLS room removal cases. Physical Android interoperability and in-place rekey remain open.
+- Linux [amd64](https://github.com/0800x/Loom/actions/runs/53138316746/job/164551089031) and [arm64](https://github.com/0800x/Loom/actions/runs/53138316746/job/164551089070) candidate upgrade and rollback jobs passed. This checks isolated installations. It does not establish safety on an operator's populated deployment.
 
 ## Open release gates
 

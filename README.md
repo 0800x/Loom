@@ -167,15 +167,22 @@ Open **Try Loom in your browser** on a trusted node, or navigate directly to `ht
 </details>
 
 <details>
-<summary>Development preview · Local Persian transcription</summary>
-<p align="center"><img src="docs/screenshots/web-a/persian-voice.gif" width="288" alt="Recording a voice message and transcribing it in Persian in Loom Web" /></p>
-
-This browser capture uses synthetic Persian speech and the real TinyASR model.
-Choose **Transcribe → فارسی** to run inference locally. The first use downloads
-the pack from the Home Node. Recognition can mishear words. Check the original
-audio before relying on the transcript.
-
-[Development security review and test coverage](docs/security-0.8.5.md)
+<summary>0.8.5 preview · Voice messages and local transcription on Android and Web</summary>
+<h4>Android · Flutter build 76</h4>
+<p align="center"><img src="docs/screenshots/development/voice-closed-fa.png" width="330" alt="Three-second voice message" />
+<img src="docs/screenshots/development/voice-expanded-fa.png" width="330" alt="Expanded Persian transcript" /></p>
+<p align="center"><img src="docs/screenshots/development/voice-fa.gif" width="330" alt="Flutter voice message in both states" /></p>
+<p>Flutter rendered the production widgets with a fixture waveform and text. The GIF alternates the two test states. These renders do not measure recognition quality or show a physical phone.</p>
+<h4>Web · Persian and English</h4>
+<p align="center"><img src="docs/screenshots/web-a/persian-closed.png" width="220" alt="Persian · Voice message" />
+<img src="docs/screenshots/web-a/persian-transcript.png" width="220" alt="Persian · Transcript" />
+<img src="docs/screenshots/web-a/persian-dark.png" width="220" alt="Persian · Dark theme" /></p>
+<p align="center"><img src="docs/screenshots/web-a/english-closed.png" width="220" alt="English · Voice message" />
+<img src="docs/screenshots/web-a/english-transcript.png" width="220" alt="English · Transcript" />
+<img src="docs/screenshots/web-a/english-dark.png" width="220" alt="English · Dark theme" /></p>
+<p align="center"><img src="docs/screenshots/web-a/persian-voice.gif" width="260" alt="Recording and recognizing Persian in Chromium" /></p>
+<p>Chromium recorded two human speech samples through a file-fed microphone. TinyASR ran locally. Select →A and choose a language to download the pack. Collapse and reopen a transcript without repeating recognition.</p>
+<p>Node 0.10.26 works with the pack installed. Docker builds of 0.10.27 include it by default. <a href="docs/voice-0.8.5.md">Sample sources, integrity and troubleshooting</a> · <a href="docs/security-0.8.5.md">Security limitations</a></p>
 </details>
 <p align="center">
   <sub>Adapted from <a href="services/loom_server/web/UPSTREAM-NOTICE.md">Telegram Web A</a> UI components — backed exclusively by Loom accounts, formats, MLS groups, and calling services (cannot sign in to Telegram).</sub>

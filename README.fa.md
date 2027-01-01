@@ -259,10 +259,22 @@
 </details>
 
 <details dir="rtl">
-<summary>پیش‌نمایش نسخهٔ در حال توسعه · تبدیل پیام صوتی فارسی به متن</summary>
-<p align="center"><img src="docs/screenshots/web-a/persian-voice.gif" width="288" alt="ضبط پیام صوتی و تبدیل آن به متن فارسی در لوم وب" /></p>
-<p>این تصویر از اجرای واقعی مدل TinyASR در مرورگر با صدای مصنوعی فارسی تهیه شده است. روی پیام صوتی گزینهٔ Transcribe و سپس «فارسی» را انتخاب کنید. مرورگر در اولین استفاده فایل‌های مدل را از نود می‌گیرد و صدا را روی دستگاه پردازش می‌کند. ممکن است بعضی کلمات اشتباه تشخیص داده شوند. برای اطمینان، صوت اصلی را هم گوش کنید.</p>
-<p><a href="docs/security-0.8.5.md">بررسی امنیتی نسخهٔ در حال توسعه و نتایج آزمون‌ها</a></p>
+<summary>پیش‌نمایش ۰٫۸٫۵ · پیام صوتی و تبدیل محلی گفتار در اندروید و وب</summary>
+<h4>اندروید · فلاتر، بیلد ۷۶</h4>
+<p align="center"><img src="docs/screenshots/development/voice-closed-fa.png" width="330" alt="پیام صوتی سه‌ثانیه‌ای" />
+<img src="docs/screenshots/development/voice-expanded-fa.png" width="330" alt="متن فارسی درون پیام" /></p>
+<p align="center"><img src="docs/screenshots/development/voice-fa.gif" width="330" alt="دو حالت نمایش پیام صوتی" /></p>
+<p>این تصاویر خروجی ویجت‌های واقعی فلاتر با متن و موج نمونه‌اند. GIF دو حالت آزمون را نشان می‌دهد. این بخش ضبط گوشی یا معیار دقت تشخیص گفتار نیست.</p>
+<h4>وب · فارسی و انگلیسی</h4>
+<p align="center"><img src="docs/screenshots/web-a/persian-closed.png" width="220" alt="فارسی · پیام صوتی" />
+<img src="docs/screenshots/web-a/persian-transcript.png" width="220" alt="فارسی · متن باز" />
+<img src="docs/screenshots/web-a/persian-dark.png" width="220" alt="فارسی · حالت تیره" /></p>
+<p align="center"><img src="docs/screenshots/web-a/english-closed.png" width="220" alt="انگلیسی · پیام صوتی" />
+<img src="docs/screenshots/web-a/english-transcript.png" width="220" alt="انگلیسی · متن باز" />
+<img src="docs/screenshots/web-a/english-dark.png" width="220" alt="انگلیسی · حالت تیره" /></p>
+<p align="center"><img src="docs/screenshots/web-a/persian-voice.gif" width="260" alt="ضبط و تبدیل محلی گفتار فارسی در کرومیوم" /></p>
+<p>مرورگر برای این آزمایش دو نمونهٔ صدای انسانی را از ورودی مجازی دریافت کرد. مدل واقعی TinyASR روی همان دستگاه اجرا شد. با دکمهٔ →A زبان را انتخاب کنید. پس از دریافت بسته، باز و بسته کردن متن به پردازش دوباره نیاز ندارد.</p>
+<p>نود ۰٫۱۰٫۲۶ با بستهٔ مدل سازگار است. در نسخهٔ ۰٫۱۰٫۲۷ بسته به‌صورت پیش‌فرض در ساخت Docker قرار می‌گیرد. <a href="docs/voice-0.8.5.md">منبع نمونه‌ها، بررسی فایل‌ها و رفع خطا</a> · <a href="docs/security-0.8.5.md">محدودیت‌های امنیتی</a></p>
 </details>
 <p align="center" dir="rtl">
   <sub>اجزای رابط کاربری از <a href="services/loom_server/web/UPSTREAM-NOTICE.md">Telegram Web A</a> اقتباس شده‌اند، اما تمام حساب‌ها، قالب پیام‌ها، گروه‌های MLS و تماس‌ها اختصاصی لوم هستند (امکان ورود به تلگرام وجود ندارد).</sub>

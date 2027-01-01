@@ -209,4 +209,6 @@ All three workflows used the same revision on main.
 - [x] Adapt Telegram Android voice geometry and Web A playback rendering independently. Keep the existing MLS room retirement and upgrade controls.
 - [x] Web 0.8.5 build, 67 tests and Chromium Persian model test. Android JS under Chromium recognized human Persian and English WAV + PCM. Chromium alone rejected M4A.
 - [ ] Verify actual Android WebView AAC, recording, cancellation and app lifecycle. Check physical microphone and Android ↔ Web media on devices.
-- [ ] Refresh both galleries from candidate renders, verify artifacts and publish only a non-latest RC. Leave unrelated polish for 0.8.6.
+- [x] Updated both README galleries. [Candidate evidence](docs/voice-0.8.5.md) covers device limits, human speech, timeout, fallback and compatibility. Flutter CI passed 100 design, 261 interaction and 16 preview cases with clean analysis. The widget test uses fixture text. Physical font rendering, including the arrow next to A, needs device comparison.
+- [x] Repeated local Node suite (192 passed), updater (9), assembly (7), release metadata (10). The 0.10.26 and 0.10.27 test servers returned identical speech files. Checked SHA-256 of all three models inside both Linux offline, Easy and source packages and the Windows Node source bundle.
+- [ ] Verify publication and retain v0.8.4 as Latest. Defer unrelated polish to 0.8.6.
