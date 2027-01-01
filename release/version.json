@@ -3,10 +3,10 @@
   "version": "0.8.5",
   "channel": "beta",
   "releaseBranch": "main",
-  "githubTag": "v0.8.5-rc.4",
+  "githubTag": "v0.8.5-rc.5",
   "prerelease": true,
   "published": false,
-  "candidate": "rc.4",
+  "candidate": "rc.5",
   "androidBuild": 76,
   "components": {
     "client": "0.8.5+76",

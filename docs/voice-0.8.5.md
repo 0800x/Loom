@@ -35,6 +35,12 @@ The Android asset ran in Chromium with the production page CSP and locally inter
 
 Physical microphone capture, the original handset and Android ↔ Web encrypted calls still require device evidence. Keep the stable channel on 0.8.4. See the [security review](security-0.8.5.md) for separate call membership and upgrade gates.
 
+## RC4 validation
+
+On [a85ae5b](https://github.com/0800x/Loom/commit/a85ae5b5a20aa55b013bb022fcd0078662cbf3e7), the [Android 15 test](https://github.com/0800x/Loom/actions/runs/53180010258/job/164681348594) repeated the fixture checks successfully. Cold Persian recognition took 12.315 seconds, English 3.527 seconds and decoding the emulator recorder output took 2.302 seconds including model initialization. Initial model loading remains noticeable. The test uses the Flutter method channel through a debug entry point. The virtual recorder has no physical audio input.
+
+[Android signing](https://github.com/0800x/Loom/actions/runs/53180010364/job/164685043098) verified all three ABIs against the approved signer. [Repository checks](https://github.com/0800x/Loom/actions/runs/53180010336) include the Flutter voice renders and Web regression tests. [Desktop and Node](https://github.com/0800x/Loom/actions/runs/53180010310) produce the embedded Web client with the Node packages.
+
 ## Historical RC3 binary checks
 
 For e6dc27e, [CI checked all three APK signer digests](https://github.com/0800x/Loom/actions/runs/53138316661/job/164554295448) against the existing approved certificate. Each downloaded APK matched its SHA-256 manifest, and its assets/tinyasr.js matched this revision. Signer continuity does not test a populated Android upgrade. The Linux arm64 and amd64 offline ZIPs, Easy archives and source bundles, and the Windows Node source bundle each contained all three files with matching hashes.

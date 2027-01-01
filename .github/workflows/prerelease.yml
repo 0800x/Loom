@@ -32,9 +32,11 @@ jobs:
           sys.path.insert(0, 'scripts')
           helper = runpy.run_path('scripts/stage-preview.py')
           config = json.loads(Path('release/candidate.json').read_text())
+          helper['check_run']('asr-device', config['speech'], config['revision'])
           helper['stage'](config, Path('preview-assets'))
           PY
           (cd preview-assets && sha256sum --check SHA256SUMS)
+          python scripts/verify-speech-release.py
           df -h .
       - name: Publish a prerelease and verify uploaded digests without changing Latest
         env:
