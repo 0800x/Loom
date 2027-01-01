@@ -2,12 +2,12 @@
 # Loom LAN setup or one-time upgrade of a healthy Docker Node.
 set -euo pipefail
 umask 077
-version=0.8.4
-tag=v0.8.4
+version=0.8.5
+tag=v0.8.5
 base="https://github.com/0800x/Loom/releases/download/$tag"
 case "$(uname -sm)" in
-  'Linux x86_64') arch=amd64; pin=2ca697bdb5302054628526a7b35deda19dc299aa33b62491ca3cf33429757bf3 ;;
-  'Linux aarch64') arch=arm64; pin=dfd6a1b0004d47373cee35e45f4a30153af55f6df24ea8004cb8d8a4c9fd3774 ;;
+  'Linux x86_64') arch=amd64; pin=4cd7a651a05cad6663595bf37e30c98e593f9a14c167170610ae0e799a7743a4; easy_pin=e7994322a876c677ae1de9be9c85629b95be054fbb79567cfe43964da77dab9a ;;
+  'Linux aarch64') arch=arm64; pin=e11b828b0939a17d899ad61b87ab64c204ac6467f6a34c6656370fc239f21221; easy_pin=97384ded8b16e30c2c1792e05c7d62eec754bf5e74b7133cb322d7b2c7b08cf3 ;;
   *) echo 'Requires Linux x86_64 or aarch64.' >&2; exit 1 ;;
 esac
 download() {
@@ -48,13 +48,13 @@ case "${1:-easy}" in
       echo 'Node must be healthy before upgrading. If stopped, run loom start. Check sudo loom doctor and retry when healthy.' >&2
       exit 1
     fi
-    work=$(mktemp -d /root/loom-0.8.4.XXXXXXXX)
+    work=$(mktemp -d /root/loom-0.8.5.XXXXXXXX)
     echo "Keep for rollback: $work"
     cd "$work"
-    download "Loom-Node-0.10.26-Manager-0.8.21-linux-$arch.zip" upgrade.zip
+    download "Loom-Node-0.10.27-Manager-0.8.21-linux-$arch.zip" upgrade.zip
     echo "$pin  upgrade.zip" | sha256sum -c -
     if command -v unzip >/dev/null; then unzip -q upgrade.zip; else python3 -I -m zipfile -e upgrade.zip .; fi
-    [[ $(cat version.txt) == "$version" && $(cat revision.txt) == "6f13b34fe7b7c423081118241df0ab595c6bbab5" ]] || { echo 'Unexpected build identity.' >&2; exit 1; }
+    [[ $(cat version.txt) == "$version" && $(cat revision.txt) == "604e225e4fa48f20cb3b41bfffaf8dd7d94080a4" ]] || { echo 'Unexpected build identity.' >&2; exit 1; }
     echo 'Archive verified. Installing Node and waiting for health checks...'
     bash node-candidate.sh --install
     if [[ $1 == upgrade-track && ! -f /etc/loom/preview-updates ]]; then bash node-candidate.sh --enable-preview-updates; fi
@@ -71,7 +71,7 @@ case "${1:-easy}" in
     download SHA256SUMS "$work/sums"
     download "$name" "$work/$name"
     hash=$(awk -v file="$name" '$2==file {print $1}' "$work/sums")
-    [[ $hash =~ ^[0-9a-f]{64}$ ]]
+    [[ $hash == "$easy_pin" ]] || { echo "Unexpected Easy Node digest." >&2; exit 1; }
     (cd "$work"; echo "$hash  $name" | sha256sum -c -)
     mkdir "$work/app"
     tar -xzf "$work/$name" --no-same-owner -C "$work/app"
