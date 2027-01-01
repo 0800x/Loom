@@ -13,13 +13,18 @@ Future<void> main() async {
     final root = (await getApplicationSupportDirectory()).path;
     Future<String?> recognize(int id, String lang, String name) async {
       final bytes = await File('$root/$name').readAsBytes();
-      return engine
+      final watch = Stopwatch()..start();
+      final result = await engine
           .invokeMethod<String>('open', {
             'lang': lang,
             'clipId': id,
             'clip': bytes,
           })
-          .timeout(const Duration(seconds: 40));
+          .timeout(const Duration(seconds: 75));
+      debugPrint(
+        'ASR_DEVICE $name completed in ${watch.elapsedMilliseconds} ms',
+      );
+      return result;
     }
 
     for (final lang in ['fa', 'en']) {

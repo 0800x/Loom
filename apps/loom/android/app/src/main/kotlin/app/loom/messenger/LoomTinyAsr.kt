@@ -1,7 +1,10 @@
 package app.loom.messenger
 
 import android.annotation.SuppressLint
-import android.content.Context
+import android.app.Activity
+import android.view.View
+import android.view.ViewGroup
+import android.content.pm.ApplicationInfo
 import android.os.Handler
 import android.os.Looper
 import android.util.Base64
@@ -13,14 +16,21 @@ import java.io.ByteArrayInputStream
 import java.io.File
 
 /** Offline WASM runtime. No JS bridge, browser navigation or remote resource loading. */
-internal class LoomTinyAsr(private val context: Context, messenger: BinaryMessenger) {
+internal class LoomTinyAsr(private val context: Activity, messenger: BinaryMessenger) {
     private val channel = MethodChannel(messenger, "loom/tinyasr")
     private var clipId: Number? = null
     @Volatile private var view: WebView? = null
     private var pending: MethodChannel.Result? = null
 
-    // View.postDelayed queues work until attachment. This offscreen WebView
-    // never joins a window, even when a clip completes successfully.
+    // Never depend on view attachment to schedule retries or deadlines.
+    private val debug = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+    private var stage = ""
+    private fun trace(value: String) {
+        if (debug && stage != value) {
+            stage = value
+            android.util.Log.i("LoomSpeech", "stage=$value")
+        }
+    }
     private val main = Handler(Looper.getMainLooper())
     private val deadline = Runnable { close("timeout") }
 
@@ -84,10 +94,16 @@ internal class LoomTinyAsr(private val context: Context, messenger: BinaryMessen
 
     private fun poll(browser: WebView) {
         if (browser !== view) return
-        browser.evaluateJavascript("window.response || null") {
+        browser.evaluateJavascript("window.response || {waiting: window.stage || 'page'}") {
             if (browser !== view || pending == null) return@evaluateJavascript
-            if (it == "null") main.postDelayed({ poll(browser) }, 100L)
-            else receive(browser, it)
+            val state = runCatching { JSONObject(it).optString("waiting") }.getOrNull()
+            if (state.isNullOrEmpty()) {
+                receive(browser, it)
+            } else {
+                // Never forward text, URLs or exception strings to diagnostics.
+                if (state in setOf("page", "webview", "model", "pack", "decode", "inference")) trace(state)
+                main.postDelayed({ poll(browser) }, 150L)
+            }
         }
     }
 
@@ -95,9 +111,19 @@ internal class LoomTinyAsr(private val context: Context, messenger: BinaryMessen
     private fun open(lang: String, clip: ByteArray?) {
         require(lang in setOf("fa", "en") && (clip?.size ?: 0) <= 24 * 1024 * 1024)
         val script = context.assets.open("tinyasr.js").bufferedReader().use { it.readText() }
+        trace("creating")
+        arm(if (clip == null || clip.size <= 256 * 1024) 60000L else 115000L)
         val browser = WebView(context)
         view = browser
-        arm(if (clip == null || clip.size <= 256 * 1024) 35000L else 115000L)
+        // Give Chromium a foreground lifecycle. Detached renderers can be
+        // throttled or discarded while the first model is still loading.
+        browser.isFocusable = false
+        browser.isClickable = false
+        browser.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        browser.alpha = 0f
+        browser.translationX = -2f
+        context.addContentView(browser, ViewGroup.LayoutParams(1, 1))
+        trace("attached")
         browser.settings.apply {
             allowFileAccess = false
             allowContentAccess = false
@@ -140,6 +166,7 @@ internal class LoomTinyAsr(private val context: Context, messenger: BinaryMessen
             content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; connect-src 'self'; base-uri 'none'">
             <script>$script
             openSpeech('$lang', ${clip == null});</script>"""
+        trace("loading")
         browser.loadDataWithBaseURL(base, html, "text/html", "UTF-8", null)
     }
 
@@ -150,7 +177,10 @@ internal class LoomTinyAsr(private val context: Context, messenger: BinaryMessen
         pending = null
         val old = view
         view = null
-        old?.destroy()
+        if (old != null) {
+            (old.parent as? ViewGroup)?.removeView(old)
+            old.destroy()
+        }
     }
 
     fun dispose() {

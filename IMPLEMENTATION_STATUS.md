@@ -217,4 +217,6 @@ All three workflows used the same revision on main.
 - [ ] Verify actual Android WebView AAC, recording, cancellation and app lifecycle. Check physical microphone and Android ↔ Web media on devices.
 - [x] Updated both README galleries. [Candidate evidence](docs/voice-0.8.5.md) covers device limits, human speech, timeout, fallback and compatibility. Flutter CI passed 100 design, 261 interaction and 16 preview cases with clean analysis. The widget test uses fixture text. Physical font rendering, including the arrow next to A, needs device comparison.
 - [x] Repeated local Node suite (192 passed), updater (9), assembly (7), release metadata (10). The 0.10.26 and 0.10.27 test servers returned identical speech files. Checked SHA-256 of all three models inside both Linux offline, Easy and source packages and the Windows Node source bundle.
-- [ ] Verify publication and retain v0.8.4 as Latest. Defer unrelated polish to 0.8.6.
+- [x] [v0.8.5-rc.3](https://github.com/0800x/Loom/releases/tag/v0.8.5-rc.3) from e6dc27e676d9dc1a245fcc1d3c2c88ba631d04ff. [Publication](https://github.com/0800x/Loom/actions/runs/53140691671) verified 40 assets and retained v0.8.4 as Latest. Includes both macOS architectures with ad hoc signatures.
+- [x] Signed x86_64 APK upgrade on Android 15 (4075 to 4076) retained the package UID. No real account or message database was used.
+- [ ] Defer unrelated polish to 0.8.6. Continue device call interoperability, live key rotation and populated upgrade checks before stable promotion.

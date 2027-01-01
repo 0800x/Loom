@@ -110,7 +110,7 @@ void main() {
       lessThanOrEqualTo(2),
     );
     await captureUxEvidence(tester, 'voice-closed-fa');
-    await tester.tap(find.text('→A'));
+    await tester.tap(find.byIcon(LoomIcons.arrow_forward_rounded));
     await tester.pumpAndSettle();
     final selected = find.byType(SelectableText);
     expect(
@@ -122,7 +122,7 @@ void main() {
       lessThanOrEqualTo(tester.getTopLeft(find.text('18:23')).dy),
     );
     await captureUxEvidence(tester, 'voice-expanded-fa');
-    await tester.tap(find.text('↑A'));
+    await tester.tap(find.byIcon(LoomIcons.arrow_upward_rounded));
     await tester.pumpAndSettle();
     expect(find.byType(SelectableText), findsNothing);
     expect(tester.takeException(), isNull);

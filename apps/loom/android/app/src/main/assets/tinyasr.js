@@ -133,10 +133,20 @@ async function openSpeech(lang, live) {
         if (!response.ok) throw Error('Missing clip');
         const audio = await response.arrayBuffer();
         const decode = bytes => new OfflineAudioContext(1,1,16000).decodeAudioData(bytes);
-        const decoded = await decode(audio).catch(async () => {
+        const withDeadline = async bytes => {
+            let timer;
+            try {
+                return await Promise.race([decode(bytes), new Promise((_, reject) => {
+                    timer = setTimeout(() => reject(Error('Audio decode timeout')), 8000);
+                })]);
+            } finally {
+                clearTimeout(timer);
+            }
+        };
+        const decoded = await withDeadline(audio).catch(async () => {
             const local = await fetch(new URL('decoded', document.baseURI), {cache:'no-store'});
             if (!local.ok) throw Error('Unsupported audio');
-            return decode(await local.arrayBuffer());
+            return withDeadline(await local.arrayBuffer());
         });
         if (decoded.duration > 300) throw Error('Clip too long');
         window.stage = 'inference';

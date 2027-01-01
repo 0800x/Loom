@@ -1,5 +1,7 @@
 # Voice messages in 0.8.5+76
 
+**RC3 Android limitation** — the [API 35 fixture](https://github.com/0800x/Loom/actions/runs/53142243301/job/164562406827) timed out after 40 seconds on the first Persian M4A. The first polling fix alone was insufficient. The following account describes RC3. Main now attaches a noninteractive transparent WebView and bounds each Web Audio decode attempt at eight seconds. The new cold startup budget is 60 seconds including WebView construction.
+
 ## A short clip could wait for two minutes
 
 The Android recognizer creates an offscreen WebView and never adds it to a window. The first JavaScript check often runs before WASM and the weights are ready. The old retry used View.postDelayed on that detached view. Android can hold that callback until the view attaches. Dart had a 120-second timeout, but the native poll had no deadline. This is a code-level explanation consistent with the report. There is no trace from the reporting handset.
@@ -42,3 +44,7 @@ For e6dc27e, [CI checked all three APK signer digests](https://github.com/0800x/
 | arm64-v8a | ba0b25c42b64416e20e93d27effef3f09fda0b63f87ef1e84a463a1533f5c5d6 |
 | armeabi-v7a | 5cc40011d1c95a629e7bd1ca44cffda882360a579cea8f757bc4ec2b3ca8ee18 |
 | x86_64 | 215a90d56cf85717a01b7514ba2f96021fff024d8745a9f75b39d08c3b5a5008 |
+
+### Published APK upgrade
+
+On an Android 15 x86_64 emulator, the [signed upgrade job](https://github.com/0800x/Loom/actions/runs/53141100041/job/164558805356) downloaded both public APKs, verified the pinned hashes, launched 0.8.4 (4075), installed 0.8.5 (4076) with adb install -r and launched it with the same package UID. The device had no populated account. This did not test message history, database recovery or physical ARM hardware.

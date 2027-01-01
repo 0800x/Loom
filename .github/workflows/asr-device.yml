@@ -158,11 +158,11 @@ jobs:
           for file in fa.m4a en.m4a; do adb shell -T "run-as $app sh -c 'cat > files/$file'" < "$file"; done
           adb logcat -c
           adb shell am start -n "$app/.MainActivity"
-          for i in {1..90}; do
+          for i in {1..135}; do
             result=$(adb logcat -d -s flutter:I | grep ASR_DEVICE || true)
-            if [[ "$result" == *PASS* ]]; then echo "$result"; exit 0; fi
+            if [[ "$result" == *PASS* ]]; then echo "$result"; adb logcat -d -s LoomSpeech:I; exit 0; fi
             if [[ "$result" == *FAIL* ]]; then break; fi
             sleep 2
           done
-          adb logcat -d -s flutter:I AndroidRuntime:E chromium:E | tail -80
+          adb logcat -d -s flutter:I AndroidRuntime:E chromium:E LoomSpeech:I | tail -80
           exit 1

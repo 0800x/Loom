@@ -706,16 +706,27 @@ class LoomVoiceNoteBody extends StatelessWidget {
                             color: accent,
                           ),
                         )
-                      : FittedBox(
-                          child: Text(
-                            text == null ? '→A' : '↑A',
-                            textDirection: TextDirection.ltr,
-                            style: TextStyle(
+                      : Row(
+                          mainAxisSize: MainAxisSize.min,
+                          textDirection: TextDirection.ltr,
+                          children: [
+                            Icon(
+                              text == null
+                                  ? LoomIcons.arrow_forward_rounded
+                                  : LoomIcons.arrow_upward_rounded,
+                              size: 14,
                               color: accent,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
                             ),
-                          ),
+                            Text(
+                              'A',
+                              textScaler: TextScaler.noScaling,
+                              style: TextStyle(
+                                color: accent,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
                         ),
                 ),
               ),
