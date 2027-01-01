@@ -1,5 +1,8 @@
 ## 0.8.5 development on main
 
+- [x] [API 35 offline test](https://github.com/0800x/Loom/actions/runs/53178616219/job/164676947069) passed on 0f667f4. Human Persian and English M4A recognition, emulator AAC recording/decoding and cancellation passed. The device test uses a debug entry point. Physical audio and encrypted Android ↔ Web calls remain open.
+- [x] Refreshed the three-second Flutter renders with separate direction icons and mapped local document startup failures to an actionable WebView message.
+
 - [x] [Android API 35 on 84fdecf](https://github.com/0800x/Loom/actions/runs/53143925634/job/164567698030) stalled at the page stage before TinyASR reported model loading. Start the bundled script explicitly on the marked local document, fail fast on missing startup and keep network access blocked.
 - [x] Chromium exercised the Android bootstrap with verified model assets and synthesized Persian and English WAVs. Both returned expected keywords with transcription errors. Live open and finish, corrupted pack rejection and wrong document rejection passed. This does not verify Android WebView or microphone capture.
 

@@ -36,6 +36,11 @@ String _speechFailure(BuildContext context, Object? stage) => switch (stage) {
     'Timed out · Retry',
     'زمان تبدیل تمام شد · تلاش دوباره',
   ),
+  'document' || 'origin' || 'bootstrap' => tr(
+    context,
+    'Android WebView could not start local transcription · Retry',
+    'تشخیص گفتار محلی در WebView شروع نشد · تلاش دوباره',
+  ),
   'renderer' || 'webview' || 'model' || 'script' => tr(
     context,
     'Check Android WebView · Retry',

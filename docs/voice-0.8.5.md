@@ -1,12 +1,12 @@
 # Voice messages in 0.8.5+76
 
-**RC3 Android limitation** — the [API 35 fixture](https://github.com/0800x/Loom/actions/runs/53142243301/job/164562406827) timed out after 40 seconds on the first Persian M4A. The first polling fix alone was insufficient. The following account describes RC3. Main now attaches a noninteractive transparent WebView and bounds each Web Audio decode attempt at eight seconds. The new cold startup budget is 60 seconds including WebView construction.
+## Android startup and the three-second recording
 
-## A short clip could wait for two minutes
+RC3 [timed out after 40 seconds](https://github.com/0800x/Loom/actions/runs/53142243301/job/164562406827). Moving retries from a detached View to the main looper alone was insufficient. [Stage tracing](https://github.com/0800x/Loom/actions/runs/53143925634/job/164567698030) located the stall before model loading. The [next test](https://github.com/0800x/Loom/actions/runs/53176344323/job/164672165726) found that the expected local document marker was missing.
 
-The Android recognizer creates an offscreen WebView and never adds it to a window. The first JavaScript check often runs before WASM and the weights are ready. The old retry used View.postDelayed on that detached view. Android can hold that callback until the view attaches. Dart had a 120-second timeout, but the native poll had no deadline. This is a code-level explanation consistent with the report. There is no trace from the reporting handset.
+RC4 attaches a noninteractive transparent WebView. It serves the exact local HTTPS document from memory via shouldInterceptRequest, validates the origin and marker and starts bundled code explicitly. Unrecognized requests receive an error. Debug traces contain stage names without transcripts. A [debug APK on Android 15 x86_64](https://github.com/0800x/Loom/actions/runs/53178616219/job/164676947069) recognized the three-second Persian M4A in 10.534 seconds and the English M4A in 3.928 seconds. The emulator recorded and decoded three seconds of AAC and cancellation returned the expected error. The emulator ran without host audio. Recognition used human speech fixtures and keyword assertions. These timings include initialization and are not physical phone benchmarks.
 
-The new retry runs on the main looper. Each engine owns its pending result, stops its callbacks on close and handles renderer loss. Inline cancellation identifies the clip, so an old bubble cannot cancel a newer clip. A short input of at most 256 KiB has 35 seconds to open, larger ones 115 seconds. Each live push or finish has 30 seconds. These limits start after model download. File size is capped at 24 MiB and decoded duration at five minutes. A short empty result gets one more attempt with quiet PCM at the boundaries. Silence can still produce spurious words.
+The native startup deadline is 60 seconds for live input and clips up to 256 KiB, 115 seconds for larger clips. Each Web Audio decode attempt has eight seconds and live push or finish has 30 seconds. These limits start after model download. Clip size is capped at 24 MiB and decoded duration at five minutes. A short empty result gets one retry with quiet PCM at its boundaries. Silence can still produce spurious words.
 
 The local page has no general network or file access. The client verifies the three pinned SHA-256 hashes at installation and checks them again in the WebView. A failed pack check offers reinstallation. The first decoder is Web Audio. If it rejects an AAC recording, the local Android MediaExtractor and MediaCodec fallback reads memory, accepts mono or stereo 16-bit output, and limits fallback PCM to 12 MiB and the decode loop to ten seconds. Long clips can exceed that limit. Decoded PCM, audio and text exist in application memory. Locking or cancelling cannot guarantee erasure from a compromised device.
 
@@ -35,7 +35,7 @@ The Android asset ran in Chromium with the production page CSP and locally inter
 
 Physical microphone capture, the original handset and Android ↔ Web encrypted calls still require device evidence. Keep the stable channel on 0.8.4. See the [security review](security-0.8.5.md) for separate call membership and upgrade gates.
 
-## Candidate binary checks
+## Historical RC3 binary checks
 
 For e6dc27e, [CI checked all three APK signer digests](https://github.com/0800x/Loom/actions/runs/53138316661/job/164554295448) against the existing approved certificate. Each downloaded APK matched its SHA-256 manifest, and its assets/tinyasr.js matched this revision. Signer continuity does not test a populated Android upgrade. The Linux arm64 and amd64 offline ZIPs, Easy archives and source bundles, and the Windows Node source bundle each contained all three files with matching hashes.
 
@@ -45,6 +45,6 @@ For e6dc27e, [CI checked all three APK signer digests](https://github.com/0800x/
 | armeabi-v7a | 5cc40011d1c95a629e7bd1ca44cffda882360a579cea8f757bc4ec2b3ca8ee18 |
 | x86_64 | 215a90d56cf85717a01b7514ba2f96021fff024d8745a9f75b39d08c3b5a5008 |
 
-### Published APK upgrade
+### Published RC3 APK upgrade
 
 On an Android 15 x86_64 emulator, the [signed upgrade job](https://github.com/0800x/Loom/actions/runs/53141100041/job/164558805356) downloaded both public APKs, verified the pinned hashes, launched 0.8.4 (4075), installed 0.8.5 (4076) with adb install -r and launched it with the same package UID. The device had no populated account. This did not test message history, database recovery or physical ARM hardware.
