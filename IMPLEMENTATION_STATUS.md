@@ -1,5 +1,7 @@
 ## 0.8.5 development on main
 
+- [x] [RC6](https://github.com/0800x/Loom/releases/tag/v0.8.5-rc.6) published from 604e225e4fa48f20cb3b41bfffaf8dd7d94080a4. All 40 assets checked against GitHub digests, including the checksums file. Latest remains 0.8.4. Keep the device and security gates open until verified.
+
 - [x] Easy Node validates the replacement IP/DNS leaf and matching key before moving the active TLS directory. Failed issuance cleans up staged keys. The operator share file now contains only the parsed certificate, matching the public download. Clients still require independent fingerprint confirmation.
 - [x] Eight local Node TLS and landing tests passed, including bad renewal and backup recovery checks. Easy HTTPS self-test passed with an OpenSSL fixture. The full validation script now also exercises the Go issuer without DNS. Go issuer and physical client enrollment were not run locally.
 - [x] [RC5 repository checks](https://github.com/0800x/Loom/actions/runs/53182135799) and [Android emulator voice tests](https://github.com/0800x/Loom/actions/runs/53182135711) passed on 4a44276 before these TLS changes. Device validation remains open.
@@ -227,7 +229,8 @@ All three workflows used the same revision on main.
 - [x] Replace detached WebView delayed polling with a main-looper watchdog, classify errors, retry empty short utterances and add bounded local AAC fallback.
 - [x] Adapt Telegram Android voice geometry and Web A playback rendering independently. Keep the existing MLS room retirement and upgrade controls.
 - [x] Web 0.8.5 build, 67 tests and Chromium Persian model test. Android JS under Chromium recognized human Persian and English WAV + PCM. Chromium alone rejected M4A.
-- [ ] Verify actual Android WebView AAC, recording, cancellation and app lifecycle. Check physical microphone and Android ↔ Web media on devices.
+- [x] [RC6 Android 15 WebView](https://github.com/0800x/Loom/actions/runs/53184398662/job/164695248599) recognized human Persian and English M4As. The emulator recorded and decoded AAC and handled cancellation.
+- [ ] Check app backgrounding, physical microphone and Android ↔ Web media on devices.
 - [x] Updated both README galleries. [Candidate evidence](docs/voice-0.8.5.md) covers device limits, human speech, timeout, fallback and compatibility. Flutter CI passed 100 design, 261 interaction and 16 preview cases with clean analysis. The widget test uses fixture text. Physical font rendering, including the arrow next to A, needs device comparison.
 - [x] Repeated local Node suite (192 passed), updater (9), assembly (7), release metadata (10). The 0.10.26 and 0.10.27 test servers returned identical speech files. Checked SHA-256 of all three models inside both Linux offline, Easy and source packages and the Windows Node source bundle.
 - [x] [v0.8.5-rc.3](https://github.com/0800x/Loom/releases/tag/v0.8.5-rc.3) from e6dc27e676d9dc1a245fcc1d3c2c88ba631d04ff. [Publication](https://github.com/0800x/Loom/actions/runs/53140691671) verified 40 assets and retained v0.8.4 as Latest. Includes both macOS architectures with ad hoc signatures.

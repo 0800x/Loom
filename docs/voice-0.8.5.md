@@ -35,6 +35,12 @@ The Android asset ran in Chromium with the production page CSP and locally inter
 
 Physical microphone capture, the original handset and Android ↔ Web encrypted calls still require device evidence. Keep the stable channel on 0.8.4. See the [security review](security-0.8.5.md) for separate call membership and upgrade gates.
 
+## RC6 validation
+
+On [604e225](https://github.com/0800x/Loom/commit/604e225e4fa48f20cb3b41bfffaf8dd7d94080a4), the [Android 15 WebView test](https://github.com/0800x/Loom/actions/runs/53184398662/job/164695248599) recognized the three-second Persian M4A in 7.803 seconds including cold startup and the English M4A in 2.875 seconds. Both used recorded human speech with keyword assertions. The emulator recorded AAC and processed its output in 1.629 seconds. Cancellation passed. Host audio was disabled, so this run covers the recorder and decoder without testing a physical microphone.
+
+[Android signing](https://github.com/0800x/Loom/actions/runs/53184398701/job/164698993428) verified the approved signer for all three architectures. [Desktop and Node packaging](https://github.com/0800x/Loom/actions/runs/53184398700) passed after retrying Windows dependency installation. See the [repository checks](https://github.com/0800x/Loom/actions/runs/53184398659) and [publication checks](https://github.com/0800x/Loom/actions/runs/53213728313) for package and speech asset verification.
+
 ## RC5 validation
 
 The [RC5 source](https://github.com/0800x/Loom/commit/4a442767630c4d416d6edada9ea3fd71267416c3) includes the group video receiver retry. On that exact revision the [Android 15 emulator](https://github.com/0800x/Loom/actions/runs/53182135711/job/164688054605) passed the short Persian M4A (12.034 s including cold startup), English M4A (5.199 s), AAC recorder output (2.124 s) and cancellation checks. The input files used human speech, and the test required recognized keywords. The recorder test used a virtual input with host audio disabled. No physical microphone or ARM device was attached.
