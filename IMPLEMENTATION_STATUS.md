@@ -1,5 +1,8 @@
 ## 0.8.5 development on main
 
+- [x] [Gateway run on 0f667f4](https://github.com/0800x/Loom/actions/runs/53178616169/job/164676947057) saw a live but transport-muted guest camera for 20 seconds. Web now drops a stalled enabled video subscription once after five seconds of sustained mute. A fresh roster and encryption check is required to subscribe again. Intentional mute and hidden tabs do not trigger recovery.
+- [x] Local web build and 69 Vitest cases passed. The added gateway case injects the mute flag after real frame delivery and checks for a replacement tile with decoded frames. It does not simulate physical-device interoperability.
+
 - [x] [API 35 offline test](https://github.com/0800x/Loom/actions/runs/53178616219/job/164676947069) passed on 0f667f4. Human Persian and English M4A recognition, emulator AAC recording/decoding and cancellation passed. The device test uses a debug entry point. Physical audio and encrypted Android ↔ Web calls remain open.
 - [x] Refreshed the three-second Flutter renders with separate direction icons and mapped local document startup failures to an actionable WebView message.
 

@@ -24,10 +24,46 @@ export function mediaPolicy(room: Room, participants: Admission[], self: string)
   };
 }
 
-export function reconcileSubscriptions(room: Room, allowed: ReturnType<typeof mediaPolicy>) {
+// The SFU can acknowledge a subscription while the browser track remains
+// transport-muted. Give startup time, then drop that subscription once.
+// Only a subsequent roster reconciliation may request it again.
+export function videoRecovery() {
+  const mutedSince = new WeakMap<RemoteTrackPublication, number>();
+  const retried = new WeakSet<RemoteTrackPublication>();
+  return (pub: RemoteTrackPublication, now: number, visible: boolean) => {
+    const track = pub.track;
+    if (!visible || !pub.isSubscribed || !pub.isEnabled || pub.isMuted ||
+        track?.kind !== 'video' || track.mediaStreamTrack.readyState !== 'live') {
+      mutedSince.delete(pub);
+      return false;
+    }
+    if (!track.mediaStreamTrack.muted) {
+      mutedSince.delete(pub);
+      retried.delete(pub);
+      return false;
+    }
+    if (retried.has(pub)) return false;
+    const since = mutedSince.get(pub);
+    if (since === undefined || now - since > 12000) {
+      mutedSince.set(pub, now);
+      return false;
+    }
+    if (now - since < 5000) return false;
+    retried.add(pub);
+    mutedSince.delete(pub);
+    return true;
+  };
+}
+
+export function reconcileSubscriptions(room: Room, allowed: ReturnType<typeof mediaPolicy>,
+    recover?: ReturnType<typeof videoRecovery>) {
   for (const peer of room.remoteParticipants.values()) {
     for (const pub of peer.trackPublications.values()) {
       const want = allowed(peer.identity, pub);
+      if (want && recover?.(pub, performance.now(), room.state === 'connected' && !document.hidden)) {
+        pub.setSubscribed(false);
+        continue;
+      }
       if (want !== pub.isDesired || (want && !pub.isSubscribed)) pub.setSubscribed(want);
     }
   }

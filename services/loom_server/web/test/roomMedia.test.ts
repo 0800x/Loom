@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import type { Room } from 'livekit-client';
-import { publishDisplay, mediaPolicy, reconcileSubscriptions, roomMedia } from '../src/lib/loom/roomMedia';
+import { videoRecovery, publishDisplay, mediaPolicy, reconcileSubscriptions, roomMedia } from '../src/lib/loom/roomMedia';
 
 function fixture() {
   const host = { append: vi.fn(), ownerDocument: { createElement: vi.fn() } };
@@ -140,3 +140,44 @@ test.each(['leave', 'encryption', 'disconnect', 'publishing', 'failure', 'succes
       ['publishing', 'failure', 'success'].includes(mode) ? 1 : 0);
     expect(localParticipant.unpublishTrack).toHaveBeenCalledTimes(mode === 'publishing' ? 1 : 0);
   });
+
+test('retries a transport-muted video once per stall and never on intentional pause', () => {
+  const recover = videoRecovery();
+  const stream = { readyState: 'live', muted: true };
+  const pub = { isSubscribed: true, isEnabled: true, isMuted: false,
+    track: { kind: 'video', mediaStreamTrack: stream } };
+  const check = (now: number, visible = true) => recover(pub as unknown as Parameters<typeof recover>[0], now, visible);
+  expect(check(0)).toBe(false);
+  expect(check(4999)).toBe(false);
+  expect(check(5000)).toBe(true);
+  pub.isSubscribed = false;
+  expect(check(7500)).toBe(false);
+  pub.isSubscribed = true;
+  expect(check(10000)).toBe(false);
+  expect(check(16000)).toBe(false);
+  stream.muted = false;
+  expect(check(17000)).toBe(false);
+  stream.muted = true;
+  expect(check(18000)).toBe(false);
+  expect(check(24000, false)).toBe(false);
+  expect(check(25000)).toBe(false);
+  pub.isMuted = true;
+  expect(check(31000)).toBe(false);
+  pub.isMuted = false;
+  expect(check(32000)).toBe(false);
+  pub.isEnabled = false;
+  expect(check(38000)).toBe(false);
+  pub.isEnabled = true;
+  expect(check(39000)).toBe(false);
+  expect(check(55000)).toBe(false);
+  expect(check(60000)).toBe(true);
+});
+
+test('revoked publications can never enter video recovery', () => {
+  const pub = { isDesired: true, isSubscribed: true, setSubscribed: vi.fn() };
+  const room = { remoteParticipants: [{identity:'revoked',trackPublications:[pub]}] };
+  const recover = vi.fn(() => true);
+  reconcileSubscriptions(room as unknown as Room, () => false, recover);
+  expect(recover).not.toHaveBeenCalled();
+  expect(pub.setSubscribed).toHaveBeenCalledExactlyOnceWith(false);
+});

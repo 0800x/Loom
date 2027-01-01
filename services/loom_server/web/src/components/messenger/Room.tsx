@@ -1,5 +1,5 @@
 import { callRoster } from '../../lib/loom/callRoster';
-import { publishDisplay, mediaPolicy, reconcileSubscriptions, roomMedia } from '../../lib/loom/roomMedia';
+import { videoRecovery, publishDisplay, mediaPolicy, reconcileSubscriptions, roomMedia } from '../../lib/loom/roomMedia';
 import { groupCode } from '../../lib/loom/callIdentity';
 import panel from '../../../web-a/components/calls/group/GroupCall.module.scss';
 import participant from '../../../web-a/components/calls/group/GroupCallParticipant.module.scss';
@@ -280,6 +280,7 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
       const allowed = () => mediaPolicy(room, policy.participants, joined.participantId);
       if (!media.current) throw Error('Missing media panel');
       const tracks = roomMedia(media.current);
+      const recover = videoRecovery();
       function syncMedia() {
         if (active.current !== a) return;
         tracks.sync(room, allowed());
@@ -300,7 +301,7 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
       };
       function refreshSubscriptions() {
         if (active.current !== a) return;
-        reconcileSubscriptions(room, allowed());
+        reconcileSubscriptions(room, allowed(), recover);
         syncMedia();
       }
       function playback() {

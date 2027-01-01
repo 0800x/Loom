@@ -1474,6 +1474,32 @@ if (process.env.LOOM_TEST_SFU_SECRET) for (const run of [1, 2]) test(`MLS group 
       });
       expect(peak).toBe(true);
     }));
+    if (run === 2) {
+      // Inject only the browser's stuck mute flag on the guest's first
+      // receiver. Leave subscription, authorization and decoding on the SFU.
+      const camera = b.locator('.room-video video[data-source=camera]');
+      await camera.evaluate((el: HTMLVideoElement) => {
+        const track = (el.srcObject as MediaStream).getVideoTracks()[0];
+        el.dataset.stalled = 'true';
+        const native = Object.getOwnPropertyDescriptor(MediaStreamTrack.prototype, 'muted')!.get!;
+        Object.defineProperty(track, 'muted', {
+          configurable: true,
+          get() {
+            if (el.isConnected) return true;
+            Reflect.deleteProperty(track, 'muted');
+            return native.call(track);
+          },
+        });
+      });
+      await expect(b.locator('video[data-stalled=true]')).toHaveCount(0, { timeout: 15000 });
+      await expect(camera).toBeInViewport();
+      await expect.poll(() => camera.evaluate((el: HTMLVideoElement) => {
+        const track = (el.srcObject as MediaStream | null)?.getVideoTracks()[0];
+        return track?.readyState === 'live' && !track.muted && el.videoWidth > 0 &&
+          !el.paused && el.getVideoPlaybackQuality().totalVideoFrames > 5;
+      })).toBe(true);
+      await expect(b.locator('.room-video audio')).toHaveCount(1);
+    }
     // Synthetic display input only. Publication, frame crypto, SFU and decoding
     // all use the same path as an interactive browser share.
     await b.evaluate(() => {
