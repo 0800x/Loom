@@ -1236,9 +1236,7 @@ class _RichMessageContentState extends State<_RichMessageContent> {
                 .toList() ??
             <double>[];
         return ConstrainedBox(
-          constraints: BoxConstraints(
-            minHeight: isMusic ? 52 : 48,
-          ),
+          constraints: BoxConstraints(minHeight: isMusic ? 52 : 48),
           child: Row(
             children: [
               if (_cover != null)
