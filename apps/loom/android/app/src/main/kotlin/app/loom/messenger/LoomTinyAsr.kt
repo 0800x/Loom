@@ -132,8 +132,8 @@ internal class LoomTinyAsr(private val context: Activity, messenger: BinaryMesse
             javaScriptEnabled = true
         }
         val base = "https://loom.invalid/"
-        // Some WebViews also intercept the main document for loadDataWithBaseURL.
-        // Serve the same inert shell there, never the default 404 or a model.
+        // Serve a single in-memory page at the same origin as the local assets.
+        // No data URL, network fallback, iframe or cross-origin navigation.
         val html = """<!doctype html><html data-loom-asr="1"><head><meta charset="utf-8">
             <meta http-equiv="Content-Security-Policy"
             content="default-src 'none'; script-src 'wasm-unsafe-eval'; connect-src 'self'; base-uri 'none'">
@@ -145,7 +145,9 @@ internal class LoomTinyAsr(private val context: Activity, messenger: BinaryMesse
             override fun shouldInterceptRequest(v: WebView, request: WebResourceRequest): WebResourceResponse {
                 val url = request.url.toString()
                 if (request.isForMainFrame && url == base && request.method == "GET") {
-                    return WebResourceResponse("text/html", "UTF-8", html.byteInputStream())
+                    if (debug) android.util.Log.i("LoomSpeech", "stage=shell")
+                    return WebResourceResponse("text/html", "UTF-8", 200, "OK",
+                        mapOf("Cache-Control" to "no-store"), html.byteInputStream())
                 }
                 val stream = if (request.isForMainFrame || request.method != "GET" || v !== view) null else when (url) {
                     base + "clip" -> clip?.inputStream()
@@ -160,16 +162,22 @@ internal class LoomTinyAsr(private val context: Activity, messenger: BinaryMesse
                     if (stream == null) 404 else 200, if (stream == null) "Denied" else "OK",
                     mapOf("Cache-Control" to "no-store"), stream ?: ByteArrayInputStream(byteArrayOf()))
             }
+            override fun onReceivedError(v: WebView, request: WebResourceRequest, error: WebResourceError) {
+                if (v === view && request.isForMainFrame) {
+                    if (debug) trace("load-error-" + error.errorCode)
+                    close("document")
+                }
+            }
             private var started = false
             override fun onPageFinished(v: WebView, url: String) {
-                if (v !== view || started) return
+                if (v !== view || started || url != base) return
                 started = true
                 // Keep bundled code out of the HTML parser. A missing document,
                 // parse error or failed start must not look like slow inference.
                 trace("bootstrap")
                 val start = """(() => {
-                    if (document.baseURI !== '$base' ||
-                        document.documentElement.getAttribute('data-loom-asr') !== '1') return 'document';
+                    if (document.baseURI !== '$base') return 'origin';
+                    if (document.documentElement.getAttribute('data-loom-asr') !== '1') return 'document';
                     $script
                     window.pushSpeech = pushSpeech;
                     void openSpeech('$lang', ${clip == null});
@@ -180,6 +188,7 @@ internal class LoomTinyAsr(private val context: Activity, messenger: BinaryMesse
                     when (reply) {
                         "\"started\"" -> poll(v)
                         "\"document\"" -> close("document")
+                        "\"origin\"" -> close("origin")
                         else -> close("bootstrap")
                     }
                 }
@@ -190,7 +199,7 @@ internal class LoomTinyAsr(private val context: Activity, messenger: BinaryMesse
             }
         }
         trace("loading")
-        browser.loadDataWithBaseURL(base, html, "text/html", "UTF-8", null)
+        browser.loadUrl(base)
     }
 
     private fun close(reason: String = "cancelled") {
