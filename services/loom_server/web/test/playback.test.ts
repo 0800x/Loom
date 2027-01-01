@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { bookmark, nextIndex, shuffledOrder, playNextOrder, withoutTrack, clearMusicHistory } from '../src/lib/loom/playback';
+import { queueMetadata, bookmark, nextIndex, shuffledOrder, playNextOrder, withoutTrack, clearMusicHistory } from '../src/lib/loom/playback';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -70,4 +70,23 @@ it('repairs malformed playback history on the next save', () => {
   expect(entry.read()).toBe(0);
   entry.save(8,100);
   expect(entry.read()).toBe(8);
+});
+
+it('bounds playlist artwork, retains revisited covers and revokes each retired URL', () => {
+  const revokeObjectURL = vi.fn();
+  vi.stubGlobal('URL', { revokeObjectURL });
+  const cache = queueMetadata();
+  for (let i = 0; i < 12; i++) {
+    cache.remember(String(i), { title: String(i), artist: 'A', cover: 'blob:' + i });
+  }
+  cache.remember('0', cache.get('0')!);
+  cache.remember('12', { title: '12', artist: 'A' });
+  expect(cache.get('1')).toBeUndefined();
+  expect(revokeObjectURL).toHaveBeenCalledExactlyOnceWith('blob:1');
+  cache.retain(new Set(['0']));
+  expect(cache.get('0')?.cover).toBe('blob:0');
+  cache.remove('0');
+  cache.retain(new Set());
+  expect(revokeObjectURL).toHaveBeenCalledTimes(12);
+  expect(new Set(revokeObjectURL.mock.calls.flat()).size).toBe(12);
 });

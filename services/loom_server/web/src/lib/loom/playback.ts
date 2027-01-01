@@ -68,3 +68,49 @@ export function bookmark(account: string, track: string, memory?: Map<string, st
     },
   };
 }
+
+export type MusicTags = { title: string; artist: string; album?: string; cover?: string };
+
+// Only keep artwork for recently played items in the current queue. Never
+// prefetch encrypted attachments just to populate the playlist.
+export function queueMetadata() {
+  const entries = new Map<string, MusicTags>();
+  function remove(id: string) {
+    const cover = entries.get(id)?.cover;
+    if (cover) URL.revokeObjectURL(cover);
+    entries.delete(id);
+  }
+  return {
+    remove,
+    retain(ids: Set<string>) {
+      for (const id of entries.keys()) if (!ids.has(id)) remove(id);
+    },
+    get(id: string) { return entries.get(id); },
+    remember(id: string, tags: MusicTags) {
+      if (entries.get(id)?.cover !== tags.cover) remove(id);
+      entries.delete(id);
+      entries.set(id, tags);
+      if (entries.size > 12) remove(entries.keys().next().value!);
+    },
+  };
+}
+
+export async function albumThumbnail(pictures: import('music-metadata').IPicture[] = []) {
+  const usable = pictures.filter(p => p.data.length < 5_000_000 && /^image\/(jpeg|png|webp)$/.test(p.format));
+  const picture = usable.find(p => /front/i.test(p.type || '')) ?? usable[0];
+  if (!picture) return;
+  const blob = new Blob([new Uint8Array(picture.data)], { type: picture.format });
+  const image = await createImageBitmap(blob);
+  try {
+    const canvas = document.createElement('canvas');
+    const scale = Math.min(1, 512 / Math.max(image.width, image.height));
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/webp', 0.9));
+  } finally {
+    image.close();
+  }
+}

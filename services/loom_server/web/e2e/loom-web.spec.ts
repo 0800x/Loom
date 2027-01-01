@@ -1680,3 +1680,96 @@ test('Mixed gallery loads encrypted WebM on demand and returns to a zoomable pho
   expect(downloads).toBe(2);
   await page.close();
 });
+
+function waveWithCover(png: Buffer) {
+  function frame(name: string, data: Buffer) {
+    const header = Buffer.alloc(10);
+    header.write(name);
+    header.writeUInt32BE(data.length, 4);
+    return Buffer.concat([header, data]);
+  }
+  const frames = Buffer.concat([
+    frame('TIT2', Buffer.from('\0Morning')),
+    frame('TALB', Buffer.from('\0Daylight')),
+    frame('TPE1', Buffer.from('\0Fixture')),
+    frame('APIC', Buffer.concat([Buffer.from('\0image/png\0\x03\0'), png])),
+  ]);
+  const header = Buffer.alloc(18);
+  header.write('id3 ');
+  header.writeUInt32LE(frames.length + 10, 4);
+  header.write('ID3\x03', 8);
+  for (let i = 0; i < 4; i++) header[17 - i] = (frames.length >>> (i * 7)) & 127;
+  const wave = Buffer.concat([silentWave(40), header, frames, Buffer.alloc(frames.length % 2)]);
+  wave.writeUInt32LE(wave.length - 8, 4);
+  return wave;
+}
+
+test('Music queue retains embedded album art until dismissal without leaking to the next track', async ({page}, testInfo) => {
+  await page.setViewportSize({width:360,height:780});
+  await registerThroughUi(page,'art_mobile_'+testInfo.repeatEachIndex,'Art Mobile','LoomDemoPassword!2');
+  await confirmBackupAndCreate(page);
+  await page.getByRole('button',{name:'Open chat Saved Messages'}).click();
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 800;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#5720ac';
+    ctx.fillRect(0,0,800,800);
+    return canvas.toDataURL().split(',')[1];
+  });
+  const files = [waveWithCover(Buffer.from(png,'base64')), silentWave(40)];
+  for (const [i,buffer] of files.entries()) {
+    await page.locator('.composer input[type=file]').setInputFiles({
+      name:'Unknown - Track'+i+'.wav', mimeType:'audio/wav', buffer,
+    });
+    const sent = page.waitForResponse(r => r.url().endsWith('/api/v1/messages')
+      && r.request().method()==='POST' && r.ok());
+    await page.locator('.studio').getByRole('button',{name:'Send',exact:true}).click();
+    await sent;
+  }
+  await page.reload();
+  await page.getByRole('button',{name:'Open chat Saved Messages'}).click();
+  await page.getByLabel('Play music').first().click();
+  const strip = page.locator('.player-strip');
+  await expect(strip).toContainText('Morning');
+  const cover = strip.locator('img');
+  await expect(cover).toBeInViewport();
+  await expect.poll(() => cover.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(512);
+  const url = await cover.getAttribute('src');
+  expect(url).toMatch(/^blob:/);
+  await expect.poll(() => page.evaluate(() => {
+    const meta = navigator.mediaSession.metadata;
+    return [meta?.title,meta?.artist,meta?.album,meta?.artwork[0]?.src];
+  })).toEqual(['Morning','Fixture','Daylight',url]);
+  await page.getByLabel('Next track').click();
+  await expect(strip).toContainText('Track1');
+  await expect(cover).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => navigator.mediaSession.metadata?.artwork.length)).toBe(0);
+  await page.getByLabel('Queue',{exact:true}).click();
+  const row = page.locator('.playlist-entry').filter({hasText:'Morning'});
+  await expect(row.locator('img')).toHaveAttribute('src',url!);
+  await row.locator('.menu-item').click();
+  await expect(cover).toHaveAttribute('src',url!);
+  await page.getByLabel('Close player').click();
+  await expect(strip).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => navigator.mediaSession.metadata)).toBeNull();
+  const available = (url: string) => page.evaluate(async src => {
+    const image = new Image();
+    image.src = src;
+    try { await image.decode(); return true; } catch { return false; }
+  }, url);
+  expect(await available(url!)).toBe(false);
+  await page.getByLabel('Play music').first().click();
+  await expect(cover).toBeVisible();
+  const nextURL = await cover.getAttribute('src');
+  expect(nextURL).not.toBe(url);
+  expect(await available(nextURL!)).toBe(true);
+  await page.getByLabel('Back to chats').click();
+  await expect(cover).toBeInViewport();
+  await page.getByLabel('Main menu').click();
+  await page.getByText('Log out',{exact:true}).click();
+  await page.getByText('Log out & wipe keys',{exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Sign in to Loom'})).toBeVisible();
+  await expect.poll(() => page.evaluate(() => navigator.mediaSession.metadata)).toBeNull();
+  expect(await available(nextURL!)).toBe(false);
+});

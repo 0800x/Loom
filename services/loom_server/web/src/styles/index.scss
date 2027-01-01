@@ -1452,3 +1452,10 @@ body.theme-dark {
   .menu-item-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .ui-icon-btn { flex: 0 0 42px; min-height: 42px; }
 }
+.playlist-entry .queue-thumb {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 7px;
+  object-fit: cover;
+}

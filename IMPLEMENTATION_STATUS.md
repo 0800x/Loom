@@ -1,10 +1,13 @@
 ## 0.8.5 development on main
 
+- [x] Web music now shows cover art on narrow screens, retains embedded titles and thumbnails for up to 12 recently played tracks in the current queue, and passes album names to Media Session. Thumbnails are generated locally at up to 512px. Closing the player or wiping the session releases the artwork.
+- [x] Web build and 64 Vitest tests passed locally. Three Chromium music scenarios passed with a local Node. The artwork case used silent WAV with ID3 tags and a generated PNG. An extended run verified that artwork could be decoded before logout and could no longer be loaded after logout, including after switching to the chat list. Physical lock screen and background audio remain unverified.
+
 - [x] [Web CI on 61b7abf](https://github.com/0800x/Loom/actions/runs/53085032347/job/164383334691) measured the album during mobile navigation. Wait for both edges to fit within 360px and keep the minimum height check. Use distinct accounts for repeats. Three consecutive Chromium runs passed locally.
 - [x] Web remote cameras and shared screens support native fullscreen where available. Local Chromium with a canvas and synthetic track attachment verified tap, Enter, Space and removal at 360 × 780. Web build and 63 Vitest cases passed.
 
 - [x] Group display capture on Web now checks the call again after the browser chooser returns. Leaving or losing permission invalidates pending captures. Muted remote video tiles detach immediately. Local web build and 63 Vitest cases passed.
-- [ ] Verify the new screen-share cases through the Node gateway in CI. The local SFU could not start because netlink was unavailable. The browser cases use a generated canvas and do not verify device capture, Android interoperability or physical media.
+- [x] [Checks on 7c2fce8](https://github.com/0800x/Loom/actions/runs/53085409805/job/164384611770) passed both group screen-share cases through the Node gateway, including fullscreen, explicit stop, participant removal and a late chooser result. The local SFU could not start because netlink was unavailable. The browser cases use a generated canvas and do not verify device capture, Android interoperability or physical media.
 
 - [x] [Checks on 1cbe7b5](https://github.com/0800x/Loom/actions/runs/53072665327) passed before the mixed gallery work, including Flutter interaction tests and analysis.
 - [x] Web A albums now lay out ordinary videos alongside photos. The gallery opens from either tile, decrypts videos on demand, pauses playback on navigation and retries failed requests. Downloads reuse the current account's cached blob. New Web messages preserve supported video MIME types inside the encrypted attachment descriptor. Existing clips without type metadata still use the legacy fallback.

@@ -1,4 +1,4 @@
-import { bookmark, shuffledOrder, nextIndex, playNextOrder, withoutTrack, type RepeatMode } from '../../lib/loom/playback';
+import { queueMetadata, albumThumbnail, type MusicTags as Tags, bookmark, shuffledOrder, nextIndex, playNextOrder, withoutTrack, type RepeatMode } from '../../lib/loom/playback';
 import PlayerSeekLine from '../../../web-a/components/middle/panes/PlayerSeekLine';
 import {
   registerMediaSession, clearMediaSession, buildMediaMetadata, updateMetadata, setPlaybackState, setPositionState,
@@ -13,7 +13,6 @@ import { isMusic, mediaKind, voiceBars } from '../../lib/loom/media';
 import { attachmentFile } from './MediaAttachment';
 
 type Track = VisibleMessage;
-type Tags = { title: string; artist: string; cover?: string };
 const empty = { title: '', artist: '' };
 function info(m: Track): Tags {
   const a = m.content.attachment!;
@@ -34,6 +33,7 @@ type Playback = {
   playing: boolean;
   loading: boolean;
   tags: Tags;
+  metadata: ReturnType<typeof queueMetadata>;
   time: number;
   duration: number;
   start: (m: Track, q: Track[]) => void;
@@ -50,7 +50,7 @@ export function AudioRow({ message: m, session }: { message: Track; session: Loo
     music = isMusic(a);
   const peaks = music ? [] : voiceBars(a.waveform);
   const active = key(player.track) === key(m),
-    tags = active ? player.tags : info(m);
+    tags = active ? player.tags : player.metadata.get(key(m)) ?? info(m);
   const duration = active ? player.duration : Number(a.durationMs || 0) / 1000;
   return (
     <div className="Audio inline">
@@ -114,6 +114,7 @@ export function Player({ children, session }: { children: ReactNode; session: Lo
   const audio = useRef<HTMLAudioElement>(null),
     serial = useRef(0),
     sources = useRef<string[]>([]);
+  const [metadata] = useState(queueMetadata);
   const [track, now] = useState<Track>(),
     [queue, list] = useState<Track[]>([]),
     [tags, describe] = useState<Tags>(empty);
@@ -173,9 +174,13 @@ export function Player({ children, session }: { children: ReactNode; session: Lo
     sources.current.forEach((u) => URL.revokeObjectURL(u));
     sources.current = [];
   }
-  useEffect(() => () => reset(), []);
+  useEffect(() => () => {
+    reset();
+    metadata.retain(new Set());
+  }, [metadata]);
   function close() {
     reset();
+    metadata.retain(new Set());
     now(undefined);
     list([]);
     describe(empty);
@@ -206,7 +211,10 @@ export function Player({ children, session }: { children: ReactNode; session: Lo
     const tracks = active === -1 ? [m] : q;
     list(tracks);
     if (tracks !== queue) setOrder(shuffle ? shuffledOrder(tracks.length, Math.max(active, 0)) : []);
-    describe(info(m));
+    metadata.retain(new Set(tracks.map(key)));
+    const known = metadata.get(key(m));
+    if (known) metadata.remember(key(m), known);
+    describe(known ?? info(m));
     tick(0);
     length(0);
     play(false);
@@ -230,27 +238,22 @@ export function Player({ children, session }: { children: ReactNode; session: Lo
         }
       }
       el.playbackRate = speed;
-      if (isMusic(m.content.attachment!))
+      if (!known && isMusic(m.content.attachment!))
         void import('music-metadata')
           .then(async ({ parseBlob }) => {
             const { common } = await parseBlob(file, { duration: false });
             if (token !== serial.current) return;
-            const picture = common.picture?.[0];
-            let cover: string | undefined;
-            if (
-              picture &&
-              picture.data.length < 5_000_000 &&
-              /^image\/(jpeg|png|webp)$/.test(picture.format)
-            ) {
-              cover = URL.createObjectURL(new Blob([new Uint8Array(picture.data)], { type: picture.format }));
-              sources.current.push(cover);
-            }
+            const thumbnail = await albumThumbnail(common.picture).catch(() => undefined);
+            if (token !== serial.current) return;
             const fallback = info(m);
-            describe({
+            const details = {
               title: common.title || fallback.title,
               artist: common.artist || fallback.artist,
-              cover,
-            });
+              album: common.album,
+              cover: thumbnail ? URL.createObjectURL(thumbnail) : undefined,
+            };
+            metadata.remember(key(m), details);
+            describe(details);
           })
           .catch(() => {});
       await el.play();
@@ -277,6 +280,7 @@ export function Player({ children, session }: { children: ReactNode; session: Lo
   }
   function removeTrack(picked: number) {
     if (picked === index) return;
+    metadata.remove(key(queue[picked]));
     list(queue.filter((_,i) => i !== picked));
     if (shuffle) setOrder(withoutTrack(order, picked));
   }
@@ -322,6 +326,7 @@ export function Player({ children, session }: { children: ReactNode; session: Lo
     updateMetadata(buildMediaMetadata({
       title: tags.title,
       artist: tags.artist === track.senderAddress ? 'Loom' : tags.artist,
+      album: tags.album,
       artwork: tags.cover ? [{ src: tags.cover }] : undefined,
     }));
   }, [track, tags]);
@@ -337,7 +342,7 @@ export function Player({ children, session }: { children: ReactNode; session: Lo
 
   const host = document.getElementById(compact && !session.activeConversationId ? 'LoomPlayerHost' : 'MiddleColumn');
   return (
-    <State.Provider value={{ track, playing, loading, tags, time, duration, start, toggle, seek }}>
+    <State.Provider value={{ track, playing, loading, tags, metadata, time, duration, start, toggle, seek }}>
       {children}
       <audio
         ref={audio}
@@ -395,10 +400,12 @@ export function Player({ children, session }: { children: ReactNode; session: Lo
                 </div>
                 {tags.cover && <img className="playlist-cover" src={tags.cover} alt="" />}
                 {sequence.map(i => {
-                  const title = i === index ? tags.title : info(queue[i]).title;
+                  const item = i === index ? tags : metadata.get(key(queue[i])) ?? info(queue[i]);
+                  const { title } = item;
                   return <div key={key(queue[i])} className="playlist-entry">
                     <button className="menu-item" aria-current={i === index}
                       onClick={() => (i === index ? toggle() : void start(queue[i], queue))}>
+                      {item.cover && <img className="queue-thumb" src={item.cover} alt="" />}
                       <Icon name={i === index && playing ? 'pause' : 'play'} />
                       <span className="menu-item-label" dir="auto">{title}</span>
                     </button>
