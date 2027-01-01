@@ -1418,14 +1418,29 @@ body.theme-dark {
 
 .voice-clip {
   position: relative;
-  .Audio.inline { padding-right: 44px; width: min(18rem, 61vw); box-sizing: border-box; }
+  --voice-accent: var(--color-primary);
+  .play-disc { background: var(--voice-accent); color: white; }
+  .voice-bars, .asr-toggle { color: var(--voice-accent); }
+  .duration { font-size: .79rem; font-variant-numeric: tabular-nums; opacity: .8; }
+  .audio-info { direction: ltr; text-align: left; }
+  .asr-toggle:focus-visible { outline: 2px solid currentColor; }
+  .asr-toggle[aria-expanded=true] { background: color-mix(in srgb, currentColor 18%, transparent); }
+  [role=status]:not(:empty) { font-size: 1rem; user-select: text; white-space: pre-wrap; }
+  @media (prefers-reduced-motion: no-preference) {
+    [role=status]:not(:empty) { animation: transcript-in .16s ease-out; }
+  }
+  .Audio.inline { padding-right: 44px; width: 100%; min-width: min(18rem, 61vw); box-sizing: border-box; }
   .voice-bars { display: flex; align-items: center; gap: min(1.5%, 2px); height: 26px; overflow: hidden; }
   .voice-bars i { flex: 1; min-width: 1px; max-width: 4px; border-radius: 2px; background: currentColor; }
-  .asr-toggle { position: absolute; top: 5px; right: 0; }
+  .asr-toggle { position: absolute; top: 2px; right: 0; }
 }
+@keyframes transcript-in { from { opacity: 0; transform: translateY(-3px); } }
+.own .voice-clip { --voice-accent: color-mix(in srgb, var(--color-text-own) 20%, var(--color-primary)); }
+body.theme-dark .voice-clip { --voice-accent: #78c4fa; }
+body.theme-dark .own .voice-clip { --voice-accent: white; .play-disc { color: var(--color-background-own); } }
 .voice-transcript {
   .asr-toggle {
-    color: inherit; border: 0; border-radius: 10px; padding: 0;
+    border: 0; border-radius: 9px; padding: 0;
     background: color-mix(in srgb, currentColor 12%, transparent);
     min-width: 38px; min-height: 34px; font-size: 15px; font-weight: 600;
   }

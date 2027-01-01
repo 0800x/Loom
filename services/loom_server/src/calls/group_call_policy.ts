@@ -25,7 +25,9 @@ export function callPermission(a:GroupCallAuthority,p:GroupCallParticipant,now=D
 }
 export function refreshCallAuthority(a:GroupCallAuthority,now=Date.now()) {
   const c=a.call;if(!c||c.phase==='ended')return;
-  if(c.epoch!==a.group.epoch||a.paused){c.phase='ended';c.endedAt=now;c.revision++;return;}
+  // End the old key lifetime even when a device is revoked before its MLS commit.
+  const revoked = c.participants.some(p => !callMember(a,p));
+  if(c.epoch!==a.group.epoch||a.paused||revoked){c.phase='ended';c.endedAt=now;c.revision++;return;}
   for(const p of c.participants) if(['joining','connected'].includes(p.state)&&(!callMember(a,p)||p.leaseUntil<=now)) {p.state='left';p.handRaisedAt=undefined;c.revision++;}
   if(now-c.startedAt>120000&&!c.participants.some(p=>['joining','connected'].includes(p.state))) {c.phase='ended';c.endedAt=now;c.revision++;}
 }
@@ -37,6 +39,8 @@ export function startGroupCall(a:GroupCallAuthority,kind:unknown,mode:unknown,no
   if(!isCallAdmin(a.actor)&&(!a.memberStart||mode!=='open'))callError(403,'group_call_admin_required');
   if(a.paused)callError(423,'group_paused');
   if(!['audio','video'].includes(String(kind))||!['open','approval'].includes(String(mode)))callError(400,'invalid_group_call');
+  // A revoked credential can still hold this epoch's exporter. Wait for MLS removal.
+  if(a.group.members.some(m=>!a.activeDevices.has(m.deviceId)))callError(409,'group_call_membership_update_required');
   if(a.call?.phase==='active')callError(409,'group_call_exists');
   const id=randomUUID();a.call={id,groupId:a.group.id,room:'gc_'+id,epoch:a.group.epoch,revision:1,phase:'active',startedAt:now,kind:kind as 'audio'|'video',mode:mode as 'open'|'approval',joinLocked:false,participants:[]};return a.call;
 }
@@ -101,7 +105,10 @@ export function controlGroupCall(a:GroupCallAuthority,b:Record<string,unknown>,n
     case 'revoke_speak':p.granted=false;p.suspended=true;p.handRaisedAt=undefined;break;
     case 'disable_camera':p.cameraBlocked=true;break;
     case 'allow_camera':p.cameraBlocked=false;break;
-    case 'remove':p.state='banned';p.handRaisedAt=undefined;break;
+    case 'remove':
+      // All participants share one MLS exporter. Stop every publisher using it.
+      p.state='banned';p.handRaisedAt=undefined;
+      c.phase='ended';c.endedAt=now;break;
     default:callError(400,'invalid_group_call_action');
   }c.revision++;
 }

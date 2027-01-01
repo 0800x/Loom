@@ -440,13 +440,15 @@ class LoomAudioTile extends StatelessWidget {
           ),
           iconSize: music && !embedded ? 20 : 24,
           style: IconButton.styleFrom(
-            foregroundColor: music && (!embedded || hasCover)
+            foregroundColor: !music || !embedded || hasCover
                 ? Colors.white
                 : color,
             // A dark player cover gets a bright frosted control; in a chat
             // bubble, inherit the bubble's own foreground instead of creating
             // a second high-contrast card treatment.
-            backgroundColor: hasCover
+            backgroundColor: !music
+                ? color
+                : hasCover
                 ? Colors.black38
                 : music && !embedded
                 ? Colors.white.withValues(alpha: .24)
@@ -482,7 +484,7 @@ class LoomAudioTile extends StatelessWidget {
                   dimension: 18,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: color,
+                    color: music ? color : Colors.white,
                   ),
                 )
               : LoomComposerMorph(
@@ -711,7 +713,7 @@ class LoomAudioTile extends StatelessWidget {
                           ],
                         ),
                 ),
-                if (!music && !compact)
+                if (!music && !compact && active)
                   TextButton(
                     style: TextButton.styleFrom(
                       foregroundColor: color,

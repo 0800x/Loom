@@ -1,17 +1,17 @@
-# Loom 0.8.4 · Build 75
+# Loom 0.8.5 · Build 76
 
-- Review voice and round video recordings in the composer. Tap to switch modes or hold to record.
-- Edit photos separately, send encrypted albums and retry the remaining files after an interrupted upload.
-- Use local dictation with the optional TinyASR pack and read Persian text aloud with an available local voice.
-- Web calling adds screen sharing. Automated direct-call tests used synthetic media. Android-to-web group audio and video, closed-app push and Windows installation still need physical-device verification.
+Candidate for testing with Node 0.10.27 and Web 0.8.5. Back up the node and recovery data before upgrading.
 
-Back up your node and recovery data before upgrading. Android APKs are release signed. Windows and Linux clients are unsigned. macOS is deferred for this release.
+- Expand Persian or English transcripts directly below voice messages in Web and Android after local setup. Transcription can make mistakes.
+- Removing a participant ends the shared room for everyone. Removing someone from future key access requires an MLS membership change before restarting. There is no seamless in-call rekey.
+- Database migration checks the export and preserves recovery files on failure. Contact search accepts Persian and Arabic spelling variants.
+- Physical Android-to-Web media and signed upgrades are still under evaluation.
 
 ## فارسی
 
-- با یک ضربه بین ضبط صدا و ویدیوی گرد جابه‌جا شوید. برای ضبط دکمه را نگه دارید و پیش از ارسال نتیجه را ببینید.
-- عکس‌های آلبوم را جداگانه ویرایش کنید. اگر بارگذاری قطع شد، ارسال فایل‌های باقی‌مانده را دوباره امتحان کنید.
-- دیکته با بستهٔ اختیاری TinyASR و خواندن متن فارسی با صدای محلی در دسترس است.
-- اشتراک صفحه به تماس وب اضافه شده است. تماس گروهی بین اندروید و وب، اعلان در حالت بسته و نصب ویندوز هنوز روی دستگاه واقعی تأیید نشده‌اند.
+این نسخه برای آزمایش با نود ۰٫۱۰٫۲۷ و وب ۰٫۸٫۵ آماده شده است. پیش از ارتقا از نود و اطلاعات بازیابی پشتیبان بگیرید.
 
-پیش از ارتقا از نود و اطلاعات بازیابی نسخهٔ پشتیبان بگیرید. امضای انتشار برای APK اندروید است. نسخه‌های ویندوز و لینوکس بدون امضا هستند و نسخهٔ مک به تعویق افتاده است.
+- پس از راه‌اندازی محلی، متن فارسی یا انگلیسی زیر پیام صوتی باز می‌شود. تشخیص گفتار ممکن است اشتباه کند.
+- حذف شرکت‌کننده، تماس را برای همه پایان می‌دهد. برای قطع دسترسی به کلیدهای آینده باید پیش از تماس جدید، عضویت او در گروه MLS لغو شود. تغییر کلید بدون قطع تماس هنوز پشتیبانی نمی‌شود.
+- هنگام انتقال پایگاه داده، نسخهٔ جدید بررسی می‌شود و در صورت خطا فایل‌های بازیابی حفظ می‌شوند.
+- تبادل رسانه بین گوشی اندرویدی و وب و ارتقای نسخهٔ امضاشده هنوز نیاز به آزمایش دارند.

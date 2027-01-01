@@ -373,7 +373,7 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
     try {
       await request('control', { callId: call.id, action, expectedRevision: call.revision, ...extra });
       if (a !== active.current) return;
-      if (action === 'end') leave();
+      if (action === 'end' || action === 'remove') leave();
     } catch {
       if (a === active.current) session.setError('Call changed or action unavailable. Try again.');
     }
@@ -507,7 +507,7 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
                           const action = e.target.value;
                           if (
                             action &&
-                            (action !== 'remove' || confirm('Remove this participant from this call?'))
+                            (action !== 'remove' || confirm('End this call for everyone and retire its key? Group members can join future calls. To exclude someone from future keys, remove them from the group.'))
                           )
                             void control(action, { participantId: p.id });
                         }}
@@ -522,7 +522,7 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
                             {p.camera ? 'Disable camera' : 'Allow camera'}
                           </option>
                         )}
-                        <option value="remove">Remove</option>
+                        <option value="remove">Remove and end call</option>
                       </select>
                     )}
                   </div>

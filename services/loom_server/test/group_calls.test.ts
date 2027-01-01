@@ -66,8 +66,10 @@ test('moderation changes actual SFU sources; account removal blocks rejoin and o
   await f.calls.control(f.sessions[0],'group-1',{callId:f.id,action:'allow_speak',participantId:member.participantId});assert.deepEqual(grant(),{subscribe:true,microphone:true,camera:true});
   await f.calls.control(f.sessions[0],'group-1',{callId:f.id,action:'mute',participantId:member.participantId});assert.deepEqual(grant(),{subscribe:true,microphone:false,camera:true});
   await f.calls.control(f.sessions[0],'group-1',{callId:f.id,action:'disable_camera',participantId:member.participantId});assert.deepEqual(grant(),{subscribe:true,microphone:false,camera:false});
-  await f.calls.control(f.sessions[0],'group-1',{callId:f.id,action:'remove',participantId:member.participantId});assert.ok(f.media.removed.includes(member.participantId));
-  await assert.rejects(f.calls.authorize(member.token),/removed/);await assert.rejects(f.calls.join(f.sessions[1],'group-1',{callId:f.id}),/removed/);
+  await f.calls.control(f.sessions[0],'group-1',{callId:f.id,action:'remove',participantId:member.participantId});assert.ok(f.media.closed.includes('gc_'+f.id));
+  await assert.rejects(f.calls.authorize(member.token),/removed/);await assert.rejects(f.calls.join(f.sessions[1],'group-1',{callId:f.id}),/changed/);
+  await assert.rejects(f.calls.authorize(owner.token),/removed/);
+  await assert.rejects(f.calls.heartbeat(f.sessions[0],'group-1',{callId:f.id}),/changed/);
   await f.calls.webhook(JSON.stringify({id:'late',event:'participant_joined',room:{name:'gc_'+f.id},participant:{identity:member.participantId,sid:'new'}}),'signed');
   assert.equal((await f.calls.view(f.sessions[0],'group-1')).call!.participants.some(p=>p.id===member.participantId),false);
  }finally{await f.cleanup();}
@@ -76,9 +78,14 @@ test('revoked devices and changed MLS epochs invalidate media and empty ended DT
  const f=await setup();try{
   const member=await f.join(1),admission=await f.calls.authorize(member.token);
   f.db.prepare("UPDATE devices SET revoked_at='revoked' WHERE id='device-b'").run();assert.equal(await f.calls.stillAuthorized(admission),false);await assert.rejects(f.calls.authorize(member.token),/removed/);
-  await f.calls.membershipChanged('group-1');assert.ok(f.media.removed.includes(member.participantId));
+  await f.calls.membershipChanged('group-1');assert.ok(f.media.closed.includes('gc_'+f.id));
+  await assert.rejects(f.calls.start(f.sessions[0],'group-1',{kind:'video',mode:'open'}),/membership_update_required/);
   await f.store.commit(f.sessions[0],'group-1',1,{operationId:'remove-b',epoch:2,title:'Friends',members:[f.members[0]],commit:wire,welcomes:{},claims:{}});await f.calls.membershipChanged('group-1');assert.ok(f.media.closed.includes('gc_'+f.id));
   const call=(await f.calls.view(f.sessions[0],'group-1')).call!;assert.equal(call.phase,'ended');assert.deepEqual(call.participants,[]);
+  const fresh=(await f.calls.start(f.sessions[0],'group-1',{kind:'video',mode:'open'})).call!;
+  assert.notEqual(fresh.id,f.id);
+  assert.equal(fresh.epoch,2);
+  await assert.rejects(f.calls.authorize(member.token));
  }finally{await f.cleanup();}
 });
 test('hand requests rate limit, settings CAS and expired authorization fail closed',async()=>{

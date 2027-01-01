@@ -13,6 +13,7 @@ import java.io.File
 /** Offline WASM runtime. No JS bridge, browser navigation or remote resource loading. */
 internal class LoomTinyAsr(private val context: Context, messenger: BinaryMessenger) {
     private val channel = MethodChannel(messenger, "loom/tinyasr")
+    private var clipId: Number? = null
     private var view: WebView? = null
     private var pending: MethodChannel.Result? = null
 
@@ -20,12 +21,18 @@ internal class LoomTinyAsr(private val context: Context, messenger: BinaryMessen
         channel.setMethodCallHandler { call, result ->
             try {
                 when (call.method) {
+                    "cancelClip" -> {
+                        val id = call.arguments as? Number
+                        if (id != null && id.toLong() == clipId?.toLong()) close()
+                        result.success(null)
+                    }
                     "cancel" -> {
                         close()
                         result.success(null)
                     }
                     "open" -> {
                         close()
+                        clipId = call.argument<Number>("clipId")
                         pending = result
                         open(call.argument<String>("lang") ?: "fa", call.argument<ByteArray>("clip"))
                     }
@@ -108,6 +115,7 @@ internal class LoomTinyAsr(private val context: Context, messenger: BinaryMessen
     }
 
     private fun close() {
+        clipId = null
         pending?.error("asr", "Speech unavailable", null)
         pending = null
         val old = view

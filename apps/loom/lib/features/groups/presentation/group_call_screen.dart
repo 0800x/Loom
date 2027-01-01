@@ -567,7 +567,7 @@ class _LoomGroupCallScreenState extends State<LoomGroupCallScreen> {
           title: Text(
             action == 'end'
                 ? tr(c, 'End call for everyone?', 'تماس برای همه پایان یابد؟')
-                : tr(c, 'Remove from this call?', 'از این تماس خارج شود؟'),
+                : tr(c, 'Remove and end call?', 'حذف و پایان تماس برای همه؟'),
           ),
           content: Text(
             action == 'end'
@@ -578,8 +578,8 @@ class _LoomGroupCallScreenState extends State<LoomGroupCallScreen> {
                   )
                 : tr(
                     c,
-                    'They cannot rejoin this call.',
-                    'این فرد نمی‌تواند دوباره وارد همین تماس شود.',
+                    'The call ends for everyone. Remove the member from the group to exclude them from future keys.',
+                    'تماس برای همه تمام می‌شود. برای قطع دسترسی به کلیدهای آینده، عضو را از گروه حذف کنید.',
                   ),
           ),
           actions: [

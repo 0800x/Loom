@@ -90,7 +90,7 @@ Open the ordinary group chat and tap its call button. Owners/admins start a voic
 or video call, choose everyone-can-speak or approval-to-speak, lock admission and
 end the call for everyone. Members join an existing call and raise/lower a hand.
 Admins grant/revoke speaking, block microphone/camera, decline requests or remove
-an account. Only owners moderate other admins. Removal lasts for that room.
+an account. Only owners moderate other admins. Removal ends the room for all participants. Start another call to derive new media keys.
 
 Joining leaves microphone/camera off. Granting permission never enables capture;
 the user turns it on explicitly. Minimize to chat, then tap the ongoing call banner
@@ -117,7 +117,7 @@ depend on the node reporting permissions accurately.
 
 The shared key covers the MLS group. The call roster controls media access,
 but does not cryptographically identify individual senders. A participant
-removed only from a call can retain the current key. End the call and remove
+removed only from a call can retain the current key. The Node ends that room. Remove
 the device from the MLS group before starting a new room for confidential
 discussion. A new MLS epoch ends the current room. There is no in-place rekey.
 
@@ -128,7 +128,7 @@ Server leases expire after fifteen seconds with a three-second enforcement sweep
 The Node gateway verifies current device, membership, room and lease for every
 connection and periodically afterwards. Even SFU-refreshed JWTs are reissued with
 zero grants; signed join webhooks apply fresh source permissions. Revocation
-removes publications; removal closes signaling and evicts the participant.
+removes publications; removal closes the whole room. A revoked device in the MLS roster blocks creation until the group commits its removal.
 Control-plane outages can delay remote enforcement: this is not atomic revocation
 across network partitions. Previously admitted recipients cannot be made to
 forget keys or media. Node/SFU can still observe membership, timings and speaking

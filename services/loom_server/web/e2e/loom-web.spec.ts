@@ -989,6 +989,8 @@ if (process.env.LOOM_TEST_MIC_WAV) test('Persian voice note uses the verified Ti
     if (req.url().includes('/web/speech/')) downloads.push(new URL(req.url()).pathname);
   });
   await clip.waitFor();
+  await expect(clip.locator('.voice-bars i')).toHaveCount(32);
+  await page.screenshot({path:join(SHOTS,'persian-closed.png')});
   await capture();
   await clip.getByRole('button', {name:'Transcribe', exact:true}).click();
   await capture();
@@ -1010,7 +1012,16 @@ if (process.env.LOOM_TEST_MIC_WAV) test('Persian voice note uses the verified Ti
   await capture();
   await page.screenshot({path:join(SHOTS,'persian-transcript.png')});
   await clip.getByRole('button', {name:'Hide transcript'}).click();
+  await expect(clip.getByRole('status')).toBeEmpty();
+  await clip.getByRole('button', {name:'Show transcript'}).click();
+  await expect(clip.getByRole('status')).toHaveCSS('direction','rtl');
+  expect(downloads).toHaveLength(3);
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await expect(page.locator('body')).toHaveClass(/theme-dark/);
+  await page.screenshot({path:join(SHOTS,'persian-dark.png')});
   await page.evaluate(() => caches.delete('loom-speech-72d3693'));
+  await page.reload();
+  if (!await clip.isVisible()) await page.getByRole('button', {name:'Open chat Saved Messages'}).click();
   await clip.getByRole('button', {name:'Transcribe', exact:true}).click();
   await clip.getByRole('button', {name:'Repair speech pack'}).click();
   await expect(clip.getByRole('status')).toHaveText(/[آ-ی]/, {timeout: 45000});
@@ -1523,8 +1534,7 @@ if (process.env.LOOM_TEST_SFU_SECRET) for (const run of [1, 2]) test(`MLS group 
     await expect.poll(() => b.evaluate(() => (window as any).displayInput?.active)).toBe(false);
     await expect(display).toHaveCount(0);
     await expect(a.locator('.room-video audio, .room-video video[data-source=camera]')).toHaveCount(0);
-    await expect(a.locator('.room-video video[data-source=self]')).toHaveCount(1);
-    await a.locator('.room-controls button[title=Leave]').click();
+    await expect(a.locator('.group-room')).toHaveCount(0);
     await expect(a.locator('.room-video')).toHaveCount(0);
   } finally {
     await Promise.all([a.close(), b.close()]);

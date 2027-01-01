@@ -25,32 +25,77 @@ class _VoiceMessageState extends State<_VoiceMessage> {
   String? _transcript;
   bool _expanded = false;
 
+  static int _sequence = 0;
+  static const _asr = MethodChannel('loom/tinyasr');
+  int? _request;
+  bool _speechError = false;
+
+  Future<void> _cancelSpeech(int id) async {
+    try {
+      await _asr.invokeMethod<void>('cancelClip', id);
+    } on PlatformException {
+      // The WebView may already have been disposed during an app lock.
+    }
+  }
+
+  void _resetSpeech() {
+    final pending = _request;
+    _request = null;
+    if (pending != null) unawaited(_cancelSpeech(pending));
+    _transcript = null;
+    _expanded = _speechError = false;
+  }
+
   Future<void> _toggleText() async {
-    final id = widget.messageId;
+    if (_request != null) {
+      setState(_resetSpeech);
+      return;
+    }
     if (_transcript != null) {
       setState(() => _expanded = !_expanded);
       return;
     }
-    final result = await _showTinyAsr(context, widget.bytes, true);
-    if (!mounted ||
-        id != widget.messageId ||
-        LoomAppLock.instance.locked ||
-        result == null ||
-        result.isEmpty) {
-      return;
-    }
+    final id = ++_sequence;
+    bool active() => mounted && id == _request && !LoomAppLock.instance.locked;
     setState(() {
-      _transcript = result;
-      _expanded = true;
+      _request = id;
+      _speechError = false;
     });
+    try {
+      final support = await getApplicationSupportDirectory();
+      if (!active()) return;
+      _restoreLiveLanguage(Directory('${support.path}/tinyasr-v1'));
+      final language = _liveSpeechLanguage.value;
+      final String? result;
+      if (language == null || widget.bytes.length > 24 * 1024 * 1024) {
+        if (!mounted) return;
+        result = await _showTinyAsr(context, widget.bytes, true);
+      } else {
+        result = await _asr
+            .invokeMethod<String>('open', {
+              'clipId': id,
+              'lang': language,
+              'clip': widget.bytes,
+            })
+            .timeout(const Duration(seconds: 120));
+      }
+      if (!active() || result == null) return;
+      _transcript = result.trim().isEmpty ? null : result.trim();
+      _speechError = _transcript == null;
+      _expanded = !_speechError;
+    } catch (_) {
+      if (active()) _speechError = true;
+    } finally {
+      unawaited(_cancelSpeech(id));
+      if (mounted && _request == id) setState(() => _request = null);
+    }
   }
 
   @override
   void didUpdateWidget(covariant _VoiceMessage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.messageId != widget.messageId) {
-      _transcript = null;
-      _expanded = false;
+      _resetSpeech();
     }
   }
 
@@ -66,8 +111,7 @@ class _VoiceMessageState extends State<_VoiceMessage> {
 
   void _locked() {
     if (LoomAppLock.instance.locked) {
-      _transcript = null;
-      _expanded = false;
+      _resetSpeech();
       unawaited(_remove());
     }
   }
@@ -130,6 +174,7 @@ class _VoiceMessageState extends State<_VoiceMessage> {
 
   @override
   void dispose() {
+    _resetSpeech();
     LoomAppLock.instance.removeListener(_locked);
     unawaited(_remove(notify: false));
     super.dispose();
@@ -141,73 +186,28 @@ class _VoiceMessageState extends State<_VoiceMessage> {
       : ConstrainedBox(
           constraints: const BoxConstraints(minHeight: LoomSizing.audioRowMin),
           child: _file != null
-              ? Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      textDirection: TextDirection.ltr,
-                      children: [
-                        Expanded(
-                          child: LoomAudioTile(
-                            file: _file!,
-                            music: widget.music,
-                            sourceId: widget.messageId,
-                            duration: widget.duration,
-                            foreground: widget.mine
-                                ? context.loom.textPrimary
-                                : null,
-                            title:
-                                widget.title ??
-                                tr(context, 'Voice message', 'پیام صوتی'),
-                            subtitle: '',
-                            embedded: widget.music,
-                            waveform: widget.waveform,
-                          ),
-                        ),
-                        if (Platform.isAndroid && !widget.music)
-                          IconButton(
-                            tooltip: tr(context, 'Transcribe', 'تبدیل به متن'),
-                            onPressed: _toggleText,
-                            icon: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: context.loom.primary.withValues(
-                                  alpha: .13,
-                                ),
-                                borderRadius: BorderRadius.circular(9),
-                              ),
-                              child: Text(
-                                _expanded ? '↑' : '→A',
-                                textDirection: TextDirection.ltr,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    AnimatedSize(
-                      duration: const Duration(milliseconds: 180),
-                      alignment: Alignment.topCenter,
-                      child: _expanded && _transcript != null
-                          ? Padding(
-                              padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
-                              child: SelectableText(
-                                _transcript!,
-                                textDirection:
-                                    RegExp(r'[؀-ۿ]').hasMatch(_transcript!)
-                                    ? TextDirection.rtl
-                                    : TextDirection.ltr,
-                                style: const TextStyle(height: 1.55),
-                              ),
-                            )
-                          : const SizedBox.shrink(),
-                    ),
-                  ],
+              ? LoomVoiceNoteBody(
+                  audio: LoomAudioTile(
+                    file: _file!,
+                    music: widget.music,
+                    sourceId: widget.messageId,
+                    duration: widget.duration,
+                    foreground: widget.music
+                        ? (widget.mine ? context.loom.textPrimary : null)
+                        : context.loom.primary,
+                    title:
+                        widget.title ??
+                        tr(context, 'Voice message', 'پیام صوتی'),
+                    subtitle: '',
+                    embedded: widget.music,
+                    waveform: widget.waveform,
+                  ),
+                  onToggle: Platform.isAndroid && !widget.music
+                      ? _toggleText
+                      : null,
+                  transcript: _expanded ? _transcript : null,
+                  busy: _request != null,
+                  failed: _speechError,
                 )
               : _failed
               ? IconButton(
@@ -637,4 +637,109 @@ class _VideoProgressRing extends CustomPainter {
   @override
   bool shouldRepaint(covariant _VideoProgressRing old) =>
       old.progress != progress || old.color != color;
+}
+
+/// The surrounding message bubble owns the timestamp and delivery status.
+class LoomVoiceNoteBody extends StatelessWidget {
+  const LoomVoiceNoteBody({
+    super.key,
+    required this.audio,
+    this.onToggle,
+    this.transcript,
+    this.busy = false,
+    this.failed = false,
+  });
+  final Widget audio;
+  final VoidCallback? onToggle;
+  final String? transcript;
+  final bool busy, failed;
+  @override
+  Widget build(BuildContext context) {
+    final text = transcript;
+    final accent = context.loom.primary;
+    final label = busy
+        ? tr(context, 'Cancel transcription', 'لغو تبدیل')
+        : text == null
+        ? tr(context, 'Transcribe', 'تبدیل به متن')
+        : tr(context, 'Hide transcript', 'بستن متن');
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          textDirection: TextDirection.ltr,
+          children: [
+            Expanded(child: audio),
+            if (onToggle != null)
+              IconButton(
+                tooltip: label,
+                onPressed: onToggle,
+                padding: EdgeInsets.zero,
+                icon: Container(
+                  alignment: Alignment.center,
+                  width: 36,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: text == null ? .12 : .2),
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: busy
+                      ? SizedBox.square(
+                          dimension: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: accent,
+                          ),
+                        )
+                      : FittedBox(
+                          child: Text(
+                            '→A',
+                            textDirection: TextDirection.ltr,
+                            style: TextStyle(
+                              color: accent,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                ),
+              ),
+          ],
+        ),
+        AnimatedSize(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 180),
+          alignment: Alignment.topCenter,
+          child: text != null
+              ? SizedBox(
+                  width: double.infinity,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(2, 6, 2, 2),
+                    child: SelectableText(
+                      text,
+                      textDirection: RegExp(r'[؀-ۿ]').hasMatch(text)
+                          ? TextDirection.rtl
+                          : TextDirection.ltr,
+                      textAlign: TextAlign.start,
+                      style: const TextStyle(height: 1.55, fontSize: 16),
+                    ),
+                  ),
+                )
+              : failed
+              ? TextButton(
+                  onPressed: onToggle,
+                  child: Text(
+                    tr(
+                      context,
+                      'No transcript · Retry',
+                      'متنی دریافت نشد · تلاش دوباره',
+                    ),
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
+      ],
+    );
+  }
 }

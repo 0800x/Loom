@@ -448,10 +448,18 @@ mod tests {
         a.accept_pending(id, &pins3).unwrap();
         b.receive(id, &add.commit, &pins3).unwrap();
         c.join(id, add.welcome.as_ref().unwrap(), &pins3).unwrap();
+        let context = b"Loom-GroupCall-v1:12345678-1234-1234-1234-123456789abc";
+        let prior = b.export_call_key(id, context, 2).unwrap();
+        assert_eq!(prior, c.export_call_key(id, context, 2).unwrap());
         let pins2 = vec![a.pin(), c.pin()];
         let remove = a.remove(id, &[b"bob".to_vec()]).unwrap();
         a.accept_pending(id, &pins2).unwrap();
         c.receive(id, &remove.commit, &pins2).unwrap();
+        let fresh = a.export_call_key(id, context, 3).unwrap();
+        assert_ne!(prior, fresh);
+        assert_eq!(fresh, c.export_call_key(id, context, 3).unwrap());
+        assert!(b.export_call_key(id, context, 3).is_err());
+        assert!(c.export_call_key(id, context, 2).is_err());
         let (_, wire) = a.encrypt(id, b"after removal").unwrap();
         assert!(b.receive(id, &wire, &pins2).is_err());
         assert!(matches!(

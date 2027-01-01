@@ -83,12 +83,13 @@ export function SpeechSettings({onReady}: {onReady?: (lang: string) => void} = {
 export function Transcript({source, insert}: {source: () => Promise<Blob>; insert?: (text: string) => void}) {
   const [language, select] = useState(localStorage.getItem(key()));
   const [text, show] = useState('');
+  const [collapsed, collapse] = useState(false);
   const [decoding, setDecoding] = useState(false);
   const alive = useRef(true);
   const task = useTask();
   useEffect(() => {
     alive.current = true;
-    const update = () => { select(localStorage.getItem(key())); show(''); task.stop(); };
+    const update = () => { select(localStorage.getItem(key())); show(''); collapse(false); task.stop(); };
     window.addEventListener('loom-speech', update);
     window.addEventListener('storage', update);
     return () => {
@@ -116,12 +117,13 @@ export function Transcript({source, insert}: {source: () => Promise<Blob>; inser
       task.report(e instanceof Error ? e.message : 'Audio decoding unavailable');
     } finally { setDecoding(false); }
   }
-  const label = task.busy ? 'Cancel transcription' : text ? 'Hide transcript' : 'Transcribe';
+  const expanded = !!text && !collapsed;
+  const label = task.busy ? 'Cancel transcription' : expanded ? 'Hide transcript' : text ? 'Show transcript' : 'Transcribe';
   return <div className="voice-transcript" onClick={e => e.stopPropagation()}>
     <button type="button" className="asr-toggle" aria-label={label} title={label}
-      aria-expanded={!!text || setup} disabled={decoding}
-      onClick={task.busy ? task.stop : !language ? () => openSetup(!setup) : text ? () => show('') : () => transcribe()}>
-      <span dir="ltr">{task.busy || decoding ? '…' : text ? '↑' : '→A'}</span>
+      aria-expanded={expanded || setup} disabled={decoding}
+      onClick={task.busy ? task.stop : !language ? () => openSetup(!setup) : text ? () => collapse(!collapsed) : () => transcribe()}>
+      <span dir="ltr">{task.busy || decoding ? <span className="spinner" /> : '→A'}</span>
     </button>
     {setup && !language && <SpeechSettings onReady={lang => {
       openSetup(false);
@@ -129,7 +131,7 @@ export function Transcript({source, insert}: {source: () => Promise<Blob>; inser
     }} />}
     {language && !task.busy && !decoding && /speech pack/i.test(task.status) &&
       <button type="button" onClick={() => task.start({install:true}, () => void transcribe())}>Repair speech pack</button>}
-    <div role="status" dir="auto">{task.status || text}</div>
-    {text && insert && text !== 'No speech detected' && <button type="button" onClick={() => insert(text)}>Use as caption</button>}
+    <div role="status" dir="auto" aria-busy={task.busy || decoding}>{task.status || (expanded ? text : null)}</div>
+    {expanded && insert && text !== 'No speech detected' && <button type="button" onClick={() => insert(text)}>Use as caption</button>}
   </div>;
 }

@@ -26,6 +26,100 @@ import 'widget_smoke_test.dart' show host;
 // Real production widgets with explicit fictional fixtures. No account/network.
 void main() {
   setUpAll(loadUxFonts);
+  testWidgets('Voice transcript expands in the Persian message bubble', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 350);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    var expanded = false;
+    const transcript =
+        'سلام، امروز هوا خیلی خوبه. عصر که رسیدی به من خبر بده تا با هم بریم قدم بزنیم.';
+    await tester.pumpWidget(
+      host(
+        RepaintBoundary(
+          child: Scaffold(
+            body: Center(
+              child: StatefulBuilder(
+                builder: (context, change) => LoomMessageBubble(
+                  text: '',
+                  time: '18:23',
+                  mine: false,
+                  presentation: LoomMessagePresentation.voice,
+                  content: LoomVoiceNoteBody(
+                    onToggle: () => change(() => expanded = !expanded),
+                    transcript: expanded ? transcript : null,
+                    audio: LoomAudioTile(
+                      file: File('voice-fixture.ogg'),
+                      title: 'پیام صوتی',
+                      duration: const Duration(seconds: 19),
+                      foreground: context.loom.primary,
+                      waveform: const [
+                        .2,
+                        .7,
+                        .4,
+                        .9,
+                        .6,
+                        .1,
+                        .4,
+                        .5,
+                        .75,
+                        .3,
+                        .2,
+                        .9,
+                        .5,
+                        .2,
+                        .5,
+                        .3,
+                        .8,
+                        .6,
+                        .1,
+                        .4,
+                        .5,
+                        .9,
+                        .2,
+                        .1,
+                        .45,
+                        .6,
+                        .3,
+                        .2,
+                        .1,
+                        .3,
+                        .8,
+                        .4,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        locale: const Locale('fa'),
+        theme: LoomTheme.dark(fontFamily: 'Vazirmatn'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(transcript), findsNothing);
+    await captureUxEvidence(tester, 'voice-closed-fa');
+    await tester.tap(find.text('→A'));
+    await tester.pumpAndSettle();
+    final selected = find.byType(SelectableText);
+    expect(
+      tester.widget<SelectableText>(selected).textDirection,
+      TextDirection.rtl,
+    );
+    expect(
+      tester.getBottomLeft(selected).dy,
+      lessThanOrEqualTo(tester.getTopLeft(find.text('18:23')).dy),
+    );
+    await captureUxEvidence(tester, 'voice-expanded-fa');
+    await tester.tap(find.text('→A'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SelectableText), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('Contacts, local search and location modes', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);

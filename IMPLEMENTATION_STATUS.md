@@ -1,5 +1,9 @@
 ## 0.8.5 development on main
 
+- [x] Candidate metadata for Web 0.8.5, Flutter 0.8.5+76 and Node 0.10.27. Node suite passed 192 cases locally. Moderated removal closes the shared room. New sessions use fresh room IDs. Device revocation requires MLS roster cleanup before starting another call.
+- [x] Web and Android inline transcript layouts with collapsible text and an Android clip cancellation token.
+- [ ] Verify signed upgrades and real Android and browser media, including reconnection and membership changes. Room retirement interrupts calls. It does not exclude an existing MLS member from future keys or implement in-place key rotation.
+
 - [x] [Web](https://github.com/0800x/Loom/actions/runs/53104261502/job/164443794506) and [Flutter](https://github.com/0800x/Loom/actions/runs/53104261502/job/164443794626) on bed145c passed, including MLS group media, wrong-key refusal, TURN, SQLCipher migration, key replacement and Flutter analysis. [Full validation](https://github.com/0800x/Loom/actions/runs/53104261502/job/164443794696) and contracts passed. The separate manager job was skipped. See the [test scope](docs/security-0.8.5.md).
 - [x] Chromium passed 27 cases on bed145c with local direct calls limited to signaling. After synchronizing chat selection with the delivery tick, Firefox 140.0.2 passed all seven cases in the new configuration and Chromium passed three targeted cases. The TypeScript to Python checks passed all five cases. Removed the disposable mnemonic capture and default trace retention. The bilingual READMEs now show an eight-frame Chromium capture of photo editing and receipt.
 
