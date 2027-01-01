@@ -551,6 +551,7 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
   void didUpdateWidget(covariant _InlineVoiceComposer old) {
     super.didUpdateWidget(old);
     if (old.controller != widget.controller) {
+      if (_voice.active && _voice.phase != VoicePhase.sending) _cancel();
       old.controller.removeListener(_changed);
       widget.controller.addListener(_changed);
     }
@@ -624,12 +625,23 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
 
   Future<void> _sendVoice() async {
     if (_retaking) return;
+    final epoch = _gestureEpoch;
+    final draft = _voice;
     await _closePreview();
-    if (!mounted || _retaking || LoomAppLock.instance.locked) return;
-    await _voice.send(
-      (file, peaks, duration) => _video
-          ? widget.onVideoSend(file, duration)
-          : widget.onVoiceSend(file, peaks, duration),
+    if (!mounted ||
+        _retaking ||
+        epoch != _gestureEpoch ||
+        draft != _voice ||
+        LoomAppLock.instance.locked) {
+      return;
+    }
+    // The queued upload must retain the destination from this gesture.
+    final sendVideo = widget.onVideoSend;
+    final sendVoice = widget.onVoiceSend;
+    final video = _video;
+    await draft.send(
+      (file, peaks, duration) =>
+          video ? sendVideo(file, duration) : sendVoice(file, peaks, duration),
     );
   }
 
@@ -1261,9 +1273,7 @@ class _InlineVoiceComposerState extends State<_InlineVoiceComposer>
                       if (!held || _voice.phase == VoicePhase.locked) return;
                       final preparing =
                           _video && _voice.phase == VoicePhase.starting;
-                      final direct =
-                          !_video && _voice.phase == VoicePhase.recording;
-                      await _voice.release();
+                      final direct = await _voice.releaseForSend();
                       if (direct &&
                           mounted &&
                           epoch == _gestureEpoch &&

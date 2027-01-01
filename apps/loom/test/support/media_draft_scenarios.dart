@@ -69,6 +69,39 @@ Future<void> makeDraft(
 }
 
 final Map<String, Future<void> Function()> mediaDraftScenarios = {
+  for (final kind in ['voice', 'video'])
+    '$kind release submits once and locked release waits for review': () async {
+      final backend = FakeRecorder();
+      final controller = VoiceDraftController(
+        backend,
+        maxDuration: Duration(seconds: kind == 'video' ? 60 : 300),
+      );
+      try {
+        await controller.start();
+        await Future<void>.delayed(const Duration(milliseconds: 800));
+        final first = controller.releaseForSend();
+        check(
+          !await controller.releaseForSend(),
+          'duplicate release submitted',
+        );
+        check(await first, 'ordinary release did not submit');
+        check(!await controller.releaseForSend(), 'draft was submitted twice');
+        await controller.send((_, _, _) async => true);
+        check(controller.phase == VoicePhase.idle, 'send did not finish');
+
+        await controller.start();
+        controller.lock();
+        await Future<void>.delayed(const Duration(milliseconds: 800));
+        check(!await controller.releaseForSend(), 'lock was ignored');
+        check(controller.phase == VoicePhase.locked, 'lock stopped capture');
+        await controller.stop();
+        check(controller.phase == VoicePhase.draft, 'missing locked preview');
+        check(!await controller.releaseForSend(), 'review was submitted');
+      } finally {
+        await controller.cancel();
+        controller.dispose();
+      }
+    },
   'rapid start requests produce exactly one native recording': () async {
     final backend = FakeRecorder()..permissionGate = Completer<bool>();
     final controller = VoiceDraftController(backend);
@@ -86,11 +119,12 @@ final Map<String, Future<void> Function()> mediaDraftScenarios = {
     await controller.start();
     await Future<void>.delayed(const Duration(milliseconds: 730));
     backend.stopGate = Completer<File?>();
-    final stop = controller.stop();
+    final stop = controller.releaseForSend();
     await Future<void>.delayed(Duration.zero);
     final cancel = controller.cancel();
     backend.stopGate!.complete(backend.file);
-    await Future.wait([stop, cancel]);
+    check(!await stop, 'cancelled capture requested upload');
+    await cancel;
     check(
       controller.phase == VoicePhase.idle &&
           controller.file == null &&

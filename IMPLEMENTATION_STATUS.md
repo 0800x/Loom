@@ -1,5 +1,9 @@
 ## 0.8.5 development on main
 
+- [x] [Web CI on 5ccd107](https://github.com/0800x/Loom/actions/runs/53072187476/job/164342015102) passed the new recording tests, local SFU, TURN and MLS gateway scenarios. The local Chromium run passed 24 cases with direct calls limited to signaling. The optional Persian ASR fixture and live SFU were not enabled locally.
+- [x] Flutter uses the same release decision for voice and video. Only the gesture that successfully finishes an unlocked recording can request automatic submission. Stop on a locked recording keeps a draft for review. The queued upload retains the callbacks selected at submission.
+- [x] Dart 3.14.5 ran all 14 shared media draft scenarios with a fake recorder and temporary files. Focused controller and scenario analysis passed. Flutter widget execution and physical camera, microphone, orientation and permission checks were not run locally.
+
 - [x] [Checks on e24b1e3](https://github.com/0800x/Loom/actions/runs/52946712096) passed, including Manager, before the recording changes.
 - [x] Web now sends both voice and round video on ordinary hold release. Sliding up keeps recording until Finish opens review. An upload failure opens review for manual retry only if the original recorder is still mounted. Ported Web A round playback, touch ring seeking and keyboard controls for video messages. Ordinary videos retain browser controls.
 - [x] Local web build, 55 Vitest tests and three Chromium scenarios against a local Node passed. At 360 × 780 these covered cancellation, direct send, locked review, Persian captions, offline Persian synthesis playback state, ring seeking with media time checks, and a rejected upload followed by one manual retry. Camera, microphone and touch were synthetic. No physical device, audible output, camera switching or A/V sync verification.

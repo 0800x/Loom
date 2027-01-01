@@ -138,6 +138,15 @@ class VoiceDraftController extends MediaDraftNotifier {
     _notify();
   }
 
+  /// Only the gesture that stopped this capture can submit its draft.
+  /// A locked recording or an existing draft always needs explicit approval.
+  Future<bool> releaseForSend() async {
+    final epoch = _epoch;
+    final held = phase == VoicePhase.recording;
+    await release();
+    return held && _valid(epoch) && phase == VoicePhase.draft;
+  }
+
   Future<void> release() {
     if (phase == VoicePhase.starting) {
       return _lockRequested ? Future.value() : cancel();
