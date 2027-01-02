@@ -149,7 +149,7 @@ class LoomEncryptedMedia {
     final box = await _cipher.encrypt(clear, secretKey: key, aad: _aad);
     return (
       bytes: Uint8List.fromList(box.concatenation()),
-      key: base64UrlEncode(await key.extractBytes()),
+      key: base64UrlEncode(await key.extractBytes()).replaceAll('=', ''),
     );
   }
 
@@ -190,7 +190,14 @@ class LoomEncryptedMedia {
     String encodedKey,
     int expectedBytes,
   ) async {
-    final key = base64Url.decode(encodedKey);
+    if (!RegExp(r'^[A-Za-z0-9_-]{43}=?$').hasMatch(encodedKey)) {
+      throw const FormatException('Invalid attachment key');
+    }
+    final canonical = encodedKey.replaceAll('=', '');
+    final key = base64Url.decode(base64Url.normalize(canonical));
+    if (base64UrlEncode(key).replaceAll('=', '') != canonical) {
+      throw const FormatException('Invalid attachment key');
+    }
     if (key.length != 32 ||
         expectedBytes < 1 ||
         expectedBytes > maxBytes ||

@@ -110,7 +110,7 @@ class _SharedMediaThumbnailState extends State<_SharedMediaThumbnail> {
 
   String get _home {
     final address = widget.message.record.senderAddress;
-    return address.substring(address.lastIndexOf(':') + 1);
+    return address.substring(address.indexOf(':', 1) + 1);
   }
 
   void _queue() {

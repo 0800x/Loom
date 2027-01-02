@@ -36,9 +36,10 @@ function safeFilename(raw: unknown, fallback: string): string {
 }
 
 function mimeFor(media: Record<string, unknown>, name: string): string {
-  if (media.kind === 'video' && typeof media.mime === 'string' &&
-    ['video/mp4','video/webm','video/quicktime','video/x-matroska'].includes(media.mime)) return media.mime;
-  if (media.kind === 'video_note' && (media.mime === 'video/webm' || media.mime === 'video/mp4')) return media.mime;
+  const videoMime = media.videoMime ?? media.mime;
+  if (media.kind === 'video' && typeof videoMime === 'string' &&
+    ['video/mp4','video/webm','video/quicktime','video/x-matroska'].includes(videoMime)) return videoMime;
+  if (media.kind === 'video_note' && (videoMime === 'video/webm' || videoMime === 'video/mp4')) return videoMime;
   if (typeof media.mime === 'string' && /^image\/(jpeg|png|webp|gif)$/.test(media.mime)) return media.mime;
   if (mediaKind(media) === 'audio')
     return audioType(name) || (name.endsWith('.webm') ? 'audio/webm' : 'audio/mpeg');
@@ -430,7 +431,7 @@ function MediaGallery({message, session, close}: {message: VisibleMessage; sessi
   const media = active.content.attachment!;
   const id = attachmentIdFromMedia(media)!;
   const video = mediaKind(media) === 'video';
-  const extension = galleryExtensions.get(String(media.mime)) ?? (video ? 'mp4' : 'jpg');
+  const extension = galleryExtensions.get(String(media.videoMime ?? media.mime)) ?? (video ? 'mp4' : 'jpg');
   const name = safeFilename(media.name, (video ? 'video-' : 'photo-') + id.slice(4,10) + '.' + extension);
   const [downloadError, setDownloadError] = useState('');
   const move = (step: number) => {

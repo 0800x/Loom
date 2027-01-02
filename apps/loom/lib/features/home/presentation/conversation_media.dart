@@ -671,7 +671,7 @@ class _RichMessageContentState extends State<_RichMessageContent> {
   Timer? _clock;
   String get _home {
     final address = widget.message.record.senderAddress;
-    return address.substring(address.lastIndexOf(':') + 1);
+    return address.substring(address.indexOf(':', 1) + 1);
   }
 
   String get _hero =>

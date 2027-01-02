@@ -1113,7 +1113,7 @@ class _LoomGroupsScreenState extends State<LoomGroupsScreen>
                                                         .onboarding
                                                         .nodes
                                                         .selectedEndpoint
-                                                        ?.host ??
+                                                        ?.authority ??
                                                     '',
                                               ),
                                             if (message.text.isNotEmpty)

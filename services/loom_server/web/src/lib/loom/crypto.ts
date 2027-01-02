@@ -73,7 +73,7 @@ export interface MessageContentDocument {
   text: string;
   reply?: { clientId: string; text: string; sender: string };
   attachment?: Record<string, unknown>;
-  location?: { lat: number; lon: number };
+  location?: { lat: number; lon: number; at?: number };
   control?: Record<string, unknown>;
   forwarded?: boolean;
 }
@@ -496,7 +496,7 @@ export function decodeMessageContent(value: string): MessageContentDocument {
     text: data.text,
     ...(data.reply && typeof data.reply === 'object' ? { reply: data.reply as MessageContentDocument['reply'] } : {}),
     ...(data.attachment && typeof data.attachment === 'object' ? { attachment: data.attachment as Record<string, unknown> } : {}),
-    ...(data.location && typeof data.location === 'object' ? { location: data.location as { lat: number; lon: number } } : {}),
+    ...(data.location && typeof data.location === 'object' ? { location: data.location as { lat: number; lon: number; at?: number } } : {}),
     ...(data.control && typeof data.control === 'object' ? { control: data.control as Record<string, unknown> } : {}),
     ...(data.forwarded === true ? { forwarded: true } : {}),
   };
@@ -510,8 +510,14 @@ export async function encryptMediaBytes(clear: Uint8Array): Promise<{ bytes: Uin
 }
 
 export async function decryptMediaBytes(encrypted: Uint8Array, encodedKey: string, expectedBytes: number): Promise<Uint8Array<ArrayBuffer>> {
-  const key = fromBase64Url(encodedKey);
-  if (key.length !== 32 || expectedBytes < 1 || expectedBytes > 128 * 1024 * 1024 || encrypted.length !== expectedBytes + 28) {
+  // Flutter 0.8.6 and earlier used Dart's padded base64UrlEncode.
+  // Limit compatibility to exactly one 32-byte media key, leaving token
+  // and identity decoders strict.
+  if (!/^[A-Za-z0-9_-]{43}=?$/.test(encodedKey)) throw new Error('Invalid attachment key');
+  const canonical = encodedKey.replace(/=$/, '');
+  const key = fromBase64Url(canonical);
+  if (toBase64Url(key) !== canonical) throw new Error('Invalid attachment key');
+  if (key.length !== 32 || !Number.isSafeInteger(expectedBytes) || expectedBytes < 1 || expectedBytes > 128 * 1024 * 1024 || encrypted.length !== expectedBytes + 28) {
     throw new Error('Invalid encrypted media size');
   }
   return aesGcmDecrypt(key, encrypted.slice(0, 12), encrypted.slice(12, encrypted.length - 16), encrypted.slice(encrypted.length - 16), utf8('loom.media.v1'));

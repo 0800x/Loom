@@ -7,6 +7,8 @@ import { LoomNodeServer } from '../../src/bootstrap/server.ts';
 import type { LoomNodeConfig } from '../../src/config/config.ts';
 import { LoomSession, type VisibleMessage } from '../src/lib/loom/session';
 import { MemoryStore } from '../src/lib/loom/storage';
+import fixture from './fixtures/media-interop.json';
+import { fromBase64 } from '../src/lib/loom/encoding';
 import { decryptMediaBytes } from '../src/lib/loom/crypto';
 
 async function freePort(): Promise<number> {
@@ -132,10 +134,24 @@ describe('LoomSession end-to-end against a real LoomNodeServer', () => {
     const mediaMsg = bob.visibleMessages(bConv).find((m) => m.content.attachment)!;
     const media = mediaMsg.content.attachment as { url: string; key: string; bytes: number; name?: string };
     expect(media.name).toBe('notes.txt');
+    expect(new URL(media.url).host).toBe(domain);
     const attId = media.url.split('/').pop()!;
     const encryptedDownload = await bob.api.downloadAttachment(attId);
     const decrypted = await decryptMediaBytes(encryptedDownload, media.key, media.bytes);
     expect(new TextDecoder().decode(decrypted)).toBe(payloadText);
+
+    // Independent AES-GCM ciphertext using the deployed Flutter padded key.
+    // Upload/download the exact bytes through the real Node, then decrypt
+    // without modifying the attachment or asking the Node for its key.
+    const nativeCiphertext = fromBase64(fixture.encrypted.replace(/-/g, '+').replace(/_/g, '/'));
+    const nativePlaintext = fromBase64(fixture.clear.replace(/-/g, '+').replace(/_/g, '/'));
+    const nativeReceipt = await alice.api.uploadEncryptedAttachment({
+      conversationId: aConv, encryptedBytes: nativeCiphertext,
+      contentType: 'application/octet-stream',
+    });
+    const nativeDownload = await bob.api.downloadAttachment(nativeReceipt.attachmentId);
+    expect(nativeDownload).toEqual(nativeCiphertext);
+    expect(await decryptMediaBytes(nativeDownload, fixture.paddedKey, nativePlaintext.length)).toEqual(nativePlaintext);
 
     // Bob sends a Saved Message so linked/recovered devices with same entropy can read it.
     await bob.openSavedMessages();

@@ -1004,13 +1004,13 @@ export class LoomSession {
     const media: Record<string, unknown> = {
       kind, ...album,
       ...(kind === 'audio' && !music && recordingPeaks.has(file)
-        ? { waveform: voiceBars(recordingPeaks.get(file), 100) } : {}),
-      url: `${this.runtimeOrigin()}/api/v1/attachments/${receipt.attachmentId}`,
+        ? { waveform: voiceBars(recordingPeaks.get(file), 32) } : {}),
+      url: new URL(`/api/v1/attachments/${receipt.attachmentId}`, this.serverInfo.endpoint).href,
       key: encrypted.key,
       bytes: file.size,
       ...(kind==='audio'?{music,durationMs:await duration}:{}),
-      ...(kind==='video_note'?{mime,durationMs:await duration}:{}),
-      ...(kind === 'video' && ['video/mp4','video/webm','video/quicktime','video/x-matroska'].includes(mime) ? {mime} : {}),
+      ...(kind==='video_note'?{durationMs:await duration}:{}),
+      ...((kind === 'video' || kind === 'video_note') && ['video/mp4','video/webm','video/quicktime','video/x-matroska'].includes(mime) ? {videoMime:mime} : {}),
       ...dimensions,
       ...(kind === 'file' || kind === 'audio' ? { name: file.name.slice(0, 200) } : {}),
       ...((kind === 'image' && ['image/gif', 'image/webp', 'image/png', 'image/jpeg'].includes(mime)) ? { mime } : {}),
@@ -1027,7 +1027,7 @@ export class LoomSession {
 
   async sendLocation(conversationId: string, lat: number, lon: number): Promise<void> {
     if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) throw new Error('Invalid location coordinates');
-    const doc: MessageContentDocument = { text: '', location: { lat, lon } };
+    const doc: MessageContentDocument = { text: '', location: { lat, lon, at: Date.now() } };
     await this.enqueue(conversationId, encodeMessageContent(doc), 'text', null, doc);
   }
 

@@ -160,3 +160,19 @@ describe('Loom TypeScript round-trips and security checks', () => {
 import { entropyToMnemonic } from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english';
 function createZeroMnemonic(): string { return entropyToMnemonic(new Uint8Array(32), wordlist); }
+
+it('opens existing padded Flutter attachment keys and unpadded Web keys without weakening token validation', async () => {
+  const vector = JSON.parse(readFileSync(new URL('./fixtures/media-interop.json', import.meta.url), 'utf8'));
+  const encrypted = fromBase64Url(vector.encrypted.replace(/=+$/, ''));
+  const clear = fromBase64Url(vector.clear.replace(/=+$/, ''));
+  for (const key of [vector.paddedKey, vector.unpaddedKey]) {
+    expect(await decryptMediaBytes(encrypted, key, clear.length)).toEqual(clear);
+  }
+  expect(() => fromBase64Url(vector.paddedKey)).toThrow('invalid_base64url');
+  for (const invalid of [vector.paddedKey + '=', vector.unpaddedKey.slice(1), vector.unpaddedKey + 'A', vector.unpaddedKey + '\n']) {
+    await expect(decryptMediaBytes(encrypted, invalid, clear.length)).rejects.toThrow();
+  }
+  const tampered = encrypted.slice();
+  tampered[tampered.length - 1] ^= 1;
+  await expect(decryptMediaBytes(tampered, vector.paddedKey, clear.length)).rejects.toThrow();
+});

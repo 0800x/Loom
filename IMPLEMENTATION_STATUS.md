@@ -1,3 +1,11 @@
+## 0.8.7 media interoperability hotfix
+
+- [x] Confirmed deployed Flutter padded attachment keys were rejected by Web. Accept only canonical padded/unpadded 32-byte media keys, preserving strict token parsing and AES-GCM authentication.
+- [x] Web descriptors now keep waveform within prior Flutter limits and put video MIME in an additive field. Flutter recognizes old Web MIME and waveforms. Preserve full sender authority including local HTTPS ports. Publish the attachment URL using the configured Node endpoint.
+- [x] Shared fixture generated with independent Python AES-GCM; Web tests passed 83/83 including legacy key decoding and tamper rejection. Real Node integration tests validate advertised authority and actual downloaded bytes.
+- [ ] Verify on the installed Android and Windows browser using the same node. Existing cross-node forwarded attachment URLs and mismatched advertised authorities may still need resending. No certificate bypass or arbitrary origin fetch.
+- [ ] Build/test signed Android 0.8.7+78, embedded Web 0.8.7 and Node 0.10.28; publish after verification.
+
 ## 0.8.6+77 Android file hotfix
 
 - [x] [Published Android 0.8.6](https://github.com/0800x/Loom/releases/tag/v0.8.6) from 61843af3b4e11e8703de3ba3ea9bd79572932df7. All three public downloads matched SHA256SUMS. Desktop and Node downloads remain on 0.8.5.

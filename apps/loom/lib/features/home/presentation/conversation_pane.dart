@@ -1745,7 +1745,7 @@ class _ConversationPaneState extends State<_ConversationPane>
       }
       bytes = await LoomEncryptedMedia.download(
         media,
-        sender.substring(sender.lastIndexOf(':') + 1),
+        sender.substring(sender.indexOf(':', 1) + 1),
         cancelled: () => !mounted || LoomAppLock.instance.locked,
       );
       if (!mounted ||

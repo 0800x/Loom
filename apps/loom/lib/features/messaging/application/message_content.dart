@@ -201,12 +201,28 @@ class LoomMessageContent {
       }
       if ((media['animated'] != null && media['animated'] is! bool) ||
           (media['mime'] != null &&
-              !const [
-                'image/gif',
-                'image/webp',
-                'image/png',
-                'image/jpeg',
-              ].contains(media['mime'])) ||
+              !(media['kind'] == 'video' || media['kind'] == 'video_note'
+                      ? const [
+                          'video/mp4',
+                          'video/webm',
+                          'video/quicktime',
+                          'video/x-matroska',
+                        ]
+                      : const [
+                          'image/gif',
+                          'image/webp',
+                          'image/png',
+                          'image/jpeg',
+                        ])
+                  .contains(media['mime'])) ||
+          (media['videoMime'] != null &&
+              (!const ['video', 'video_note'].contains(media['kind']) ||
+                  !const [
+                    'video/mp4',
+                    'video/webm',
+                    'video/quicktime',
+                    'video/x-matroska',
+                  ].contains(media['videoMime']))) ||
           (media['sticker'] != null &&
               (media['sticker'] is! bool || media['kind'] != 'image'))) {
         throw const FormatException('Invalid animated image metadata');
@@ -223,7 +239,7 @@ class LoomMessageContent {
           (music != null && music is! bool) ||
           (peaks != null &&
               (peaks is! List ||
-                  peaks.length > 64 ||
+                  peaks.length > 100 ||
                   peaks.any(
                     (v) => v is! num || !v.isFinite || v < 0 || v > 1,
                   )))) {
@@ -239,7 +255,8 @@ class LoomMessageContent {
           !lon.isFinite ||
           lat.abs() > 90 ||
           lon.abs() > 180 ||
-          point['at'] is! int) {
+          (point['at'] is! int &&
+              !(point['at'] == null && point['session'] == null))) {
         throw const FormatException('Invalid location');
       }
       if (point['session'] != null &&
