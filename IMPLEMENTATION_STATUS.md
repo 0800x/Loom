@@ -4,6 +4,11 @@
 - [x] Both Linux architectures selected v0.8.5 from the live GitHub feed with the preview helper. Nine updater tests passed. Pinned easy.sh to both archive pairs. Existing Android checks require opt-in and manual installation. Offline devices cannot receive a forced upgrade.
 - [ ] Test on physical devices and populated stores and finish the [security review](docs/security-0.8.5.md). Keep remaining cosmetic work for 0.8.6.
 
+## After publication on main
+
+- [x] Both guides include the checksum list digest and all 25 direct package and checksum links. Five Chromium screenshots use synthetic media. The mixed album test now checks photo order after reload and original bytes after navigating back from video.
+- [ ] [Gateway test on c4b7ed2](https://github.com/0800x/Loom/actions/runs/53219409295/job/164806223505) saw a live but transport-muted camera on the owner for 20 seconds. Web group rooms now use a single VP8 camera layer with a 540p capture target and explicit roster subscriptions independent of tile layout. This can increase inbound bandwidth for small or hidden tiles. The Web build and 69 local tests passed. Verify repeated SFU joins, background behavior, bandwidth and physical Android interoperability. This change is outside the published packages.
+
 ## Build history
 
 - [x] [RC6](https://github.com/0800x/Loom/releases/tag/v0.8.5-rc.6) published from 604e225e4fa48f20cb3b41bfffaf8dd7d94080a4. All 40 assets checked against GitHub digests, including the checksums file. Keep the device and security gates open until verified.

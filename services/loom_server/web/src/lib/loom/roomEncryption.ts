@@ -1,4 +1,4 @@
-import { ExternalE2EEKeyProvider, Room, RoomEvent } from 'livekit-client';
+import { ExternalE2EEKeyProvider, Room, RoomEvent, VideoPresets } from 'livekit-client';
 import workerURL from 'livekit-client/e2ee-worker?url';
 import { nativeFrameMaterial } from './callIdentity';
 
@@ -21,8 +21,16 @@ export function encryptedRoom(keyProvider: ExternalE2EEKeyProvider, fail: () => 
   try {
     const room = new Room({
       encryption: { keyProvider, worker },
-      adaptiveStream: true,
-      publishDefaults: { videoCodec: 'vp8' },
+      // A receiver waiting for its first frame can stay transport-muted
+      // when the initial layout suppresses the adaptive layer. Subscribe
+      // explicitly through the roster and send one bounded camera stream.
+      adaptiveStream: false,
+      videoCaptureDefaults: { resolution: VideoPresets.h540.resolution },
+      publishDefaults: {
+        videoCodec: 'vp8',
+        simulcast: false,
+        videoEncoding: VideoPresets.h540.encoding,
+      },
     });
     worker.addEventListener('error', fail);
     worker.addEventListener('messageerror', fail);
