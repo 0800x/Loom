@@ -1091,7 +1091,9 @@ class _ConversationPaneState extends State<_ConversationPane>
           confirmLabel: tr(context, 'Send', 'ارسال'),
         );
         if (!mounted || !authorized() || messaging.pendingMedia != pending ||
-            widget.conversation?.id != conversation.id) return;
+            widget.conversation?.id != conversation.id) {
+          return;
+        }
         if (confirmed != true) {
           messaging.discardPendingMedia();
           return;
@@ -1108,7 +1110,9 @@ class _ConversationPaneState extends State<_ConversationPane>
           messaging.discardPendingMedia();
         }
         if (!mounted || !authorized() ||
-            widget.conversation?.id != conversation.id) return;
+            widget.conversation?.id != conversation.id) {
+          return;
+        }
         if (ok && composer.text == submitted.text) composer.clear();
         if (!ok) {
           _showComingSoon(context, tr(context,

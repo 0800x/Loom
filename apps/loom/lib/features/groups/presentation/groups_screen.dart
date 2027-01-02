@@ -669,7 +669,9 @@ class _LoomGroupsScreenState extends State<LoomGroupsScreen>
         ),
       );
       if (confirmed != true || !mounted || _selected != id ||
-          authorized?.call() == false) return;
+          authorized?.call() == false) {
+        return;
+      }
       final previous =
           groups.messages[id]?.map((m) => m.operationId).toSet() ?? <String>{};
       final caption = _text.text;

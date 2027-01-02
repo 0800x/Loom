@@ -17,5 +17,6 @@
   "compatibilityEpoch": 1,
   "acceptsEarlierNamespace": false,
   "protocolNamespace": "Loom",
+  "hotfixFor": "0.8.5",
   "previousClient": "0.8.5+76"
 }

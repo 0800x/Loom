@@ -1,6 +1,8 @@
 // Isolated debug target for a disposable emulator. Only fixture results are checked.
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:loom_next/features/messaging/application/encrypted_media.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
@@ -11,6 +13,29 @@ Future<void> main() async {
   const engine = MethodChannel('loom/tinyasr');
   try {
     final root = (await getApplicationSupportDirectory()).path;
+    const documents = MethodChannel('loom/documents');
+    if (await documents.invokeMethod<bool>('available') != true) {
+      throw StateError('Expected Android share intent');
+    }
+    final path = await documents.invokeMethod<String>('import', 1024 * 1024);
+    if (path == null) throw StateError('Share import failed');
+    final file = File(path);
+    try {
+      final original = await File('$root/fa.m4a').readAsBytes();
+      final bytes = await file.readAsBytes();
+      if (!listEquals(bytes, original) ||
+          await documents.invokeMethod<bool>('available') != false) {
+        throw StateError('Imported attachment mismatch or duplicate');
+      }
+      final sealed = await LoomEncryptedMedia.encrypt(bytes);
+      final clear = await LoomEncryptedMedia.decrypt(
+        sealed.bytes, sealed.key, original.length,
+      );
+      if (!listEquals(clear, original)) throw StateError('Attachment mismatch');
+      debugPrint('ASR_DEVICE Android share import and attachment round trip OK');
+    } finally {
+      await file.delete();
+    }
     Future<String?> recognize(int id, String lang, String name) async {
       final bytes = await File('$root/$name').readAsBytes();
       final watch = Stopwatch()..start();

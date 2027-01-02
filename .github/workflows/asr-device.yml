@@ -156,8 +156,16 @@ jobs:
             timeout 45 adb shell -T "run-as $app sh -c 'cat > files/tinyasr-v1/${asset##*/}'" < "$asset"
           done
           for file in fa.m4a en.m4a; do adb shell -T "run-as $app sh -c 'cat > files/$file'" < "$file"; done
+          adb push fa.m4a /sdcard/Music/loom-fixture.m4a
+          adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Music/loom-fixture.m4a
+          for i in {1..30}; do
+            row=$(adb shell content query --uri content://media/external/audio/media --projection _id:_display_name | grep -F 'loom-fixture.m4a' | head -1 || true)
+            if [[ "$row" =~ _id=([0-9]+) ]]; then media_id=${BASH_REMATCH[1]}; break; fi
+            sleep 1
+          done
+          test -n "${media_id:-}"
           adb logcat -c
-          adb shell am start -n "$app/.MainActivity"
+          adb shell am start -n "$app/.MainActivity" -a android.intent.action.SEND -t audio/mp4 --eu android.intent.extra.STREAM "content://media/external/audio/media/$media_id"
           for i in {1..135}; do
             result=$(adb logcat -d -s flutter:I | grep ASR_DEVICE || true)
             if [[ "$result" == *PASS* ]]; then echo "$result"; adb logcat -d -s LoomSpeech:I; exit 0; fi
