@@ -1,5 +1,5 @@
 import { callRoster } from '../../lib/loom/callRoster';
-import { videoRecovery, publishDisplay, mediaPolicy, reconcileSubscriptions, roomMedia } from '../../lib/loom/roomMedia';
+import { videoRecovery, publishCapture, stopInput, publishDisplay, mediaPolicy, reconcileSubscriptions, roomMedia } from '../../lib/loom/roomMedia';
 import { groupCode } from '../../lib/loom/callIdentity';
 import panel from '../../../web-a/components/calls/group/GroupCall.module.scss';
 import participant from '../../../web-a/components/calls/group/GroupCallParticipant.module.scss';
@@ -105,27 +105,25 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
   const picker = useRef<AbortController | null>(null);
   const [choosing, setChoosing] = useState(false);
   type Input = 'microphone' | 'camera';
-  const opening = useRef<{ source: Input; revoked: boolean } | null>(null);
+  const opening = useRef<{ source: Input; controller: AbortController } | null>(null);
   const [publishing, setPublishing] = useState(false);
   async function toggleInput(room: Room, source: Input, enable: boolean) {
     // Avoid competing initial negotiations. Mute and stop must still work
     // while the browser is waiting for permission for the other input.
     if (active.current?.room !== room || (enable && (!me?.[source] || opening.current || picker.current))) return;
-    const pending = { source, revoked: false };
+    const pending = { source, controller: new AbortController() };
     if (enable) {
       opening.current = pending;
       setPublishing(true);
     }
     const local = room.localParticipant;
-    const apply = (on: boolean) => source === 'microphone'
-      ? local.setMicrophoneEnabled(on)
-      : local.setCameraEnabled(on);
     try {
-      await apply(enable);
-      if (enable && (active.current?.room !== room || pending.revoked)) await apply(false);
+      if (enable) await publishCapture(room, source, pending.controller.signal);
+      else if (opening.current?.source === source) opening.current.controller.abort();
+      else await stopInput(room, source);
     } catch {
-      if (active.current?.room === room) {
-        if (!enable || pending.revoked) leave();
+      if (active.current?.room === room && !pending.controller.signal.aborted) {
+        if (!enable) leave();
         session.setError(source === 'microphone' ? 'Microphone unavailable' : 'Camera unavailable');
       }
     } finally {
@@ -162,6 +160,7 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
     const a = active.current;
     if (!a) return;
     active.current = null;
+    opening.current?.controller.abort();
     opening.current = null;
     setPublishing(false);
     picker.current?.abort();
@@ -254,10 +253,10 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
         policy = next;
         update(next);
         own(self);
-        if (opening.current && !self[opening.current.source]) opening.current.revoked = true;
-        if (!self.microphone && a.room?.localParticipant.isMicrophoneEnabled) {
+        if (opening.current && !self[opening.current.source]) opening.current.controller.abort();
+        if (!self.microphone && opening.current?.source !== 'microphone' && a.room?.localParticipant.isMicrophoneEnabled) {
           M(false);
-          void a.room.localParticipant.setMicrophoneEnabled(false).catch(() => {
+          void stopInput(a.room, 'microphone').catch(() => {
             if (active.current === a) leave();
           });
         }
@@ -267,9 +266,9 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
             if (active.current === a) leave();
           });
         }
-        if (!self.camera && a.room?.localParticipant.isCameraEnabled) {
+        if (!self.camera && opening.current?.source !== 'camera' && a.room?.localParticipant.isCameraEnabled) {
           V(false);
-          void a.room.localParticipant.setCameraEnabled(false).catch(() => {
+          void stopInput(a.room, 'camera').catch(() => {
             if (active.current === a) leave();
           });
         }

@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import type { Room } from 'livekit-client';
-import { videoRecovery, publishDisplay, mediaPolicy, reconcileSubscriptions, roomMedia } from '../src/lib/loom/roomMedia';
+import { videoRecovery, publishCapture, stopInput, publishDisplay, mediaPolicy, reconcileSubscriptions, roomMedia } from '../src/lib/loom/roomMedia';
 
 function fixture() {
   const host = { append: vi.fn(), ownerDocument: { createElement: vi.fn() } };
@@ -186,3 +186,47 @@ test('revoked publications can never enter video recovery', () => {
   expect(recover).not.toHaveBeenCalled();
   expect(pub.setSubscribed).toHaveBeenCalledExactlyOnceWith(false);
 });
+
+for (const source of ['microphone', 'camera'] as const) {
+  test.each(['leave', 'disconnect', 'encryption', 'pending', 'failure', 'success'])(
+    source + ' permission and publication lifecycle %s', async mode => {
+      const controller = new AbortController();
+      const mic = source === 'microphone';
+      const track = { source, kind: mic ? 'audio' : 'video', stop: vi.fn() };
+      const extra = { source: 'screen_share', kind: 'video', stop: vi.fn() };
+      const localParticipant = {
+        createTracks: vi.fn(async () => [extra, track]),
+        trackPublications: new Map([['input', { source, track }]]),
+        publishTrack: vi.fn(async () => {
+          if (mode === 'pending') {
+            controller.abort();
+            expect(track.stop).toHaveBeenCalledOnce();
+          }
+          if (mode === 'failure') throw Error('failed');
+        }),
+        unpublishTrack: vi.fn(),
+      };
+      const state = { localParticipant, state: 'connected', isE2EEEnabled: true };
+      const room = state as unknown as Room;
+      const result = publishCapture(room, source, controller.signal);
+      if (mode === 'leave') controller.abort();
+      if (mode === 'disconnect') state.state = 'disconnected';
+      if (mode === 'encryption') state.isE2EEEnabled = false;
+      if (mode === 'failure') await expect(result).rejects.toThrow('failed');
+      else await result;
+      expect(localParticipant.createTracks).toHaveBeenCalledWith({ audio: mic, video: !mic });
+      expect(extra.stop).toHaveBeenCalledOnce();
+      expect(localParticipant.publishTrack).toHaveBeenCalledTimes(
+        ['pending', 'failure', 'success'].includes(mode) ? 1 : 0);
+      expect(track.stop).toHaveBeenCalledTimes(mode === 'success' ? 0 : 1);
+      if (mode === 'success') {
+        controller.abort();
+        expect(track.stop).not.toHaveBeenCalled();
+        await stopInput(room, source);
+        expect(localParticipant.unpublishTrack).toHaveBeenCalledWith(track, true);
+      } else if (mode === 'pending') {
+        expect(localParticipant.unpublishTrack).toHaveBeenCalledWith(track, false);
+      } else expect(localParticipant.unpublishTrack).not.toHaveBeenCalled();
+    },
+  );
+}

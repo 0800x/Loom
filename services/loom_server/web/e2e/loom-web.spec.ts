@@ -1605,6 +1605,26 @@ if (process.env.LOOM_TEST_SFU_SECRET) for (const run of [1, 2]) test(`MLS group 
       await start.click();
       await expect(start).toBeDisabled();
       await b.waitForFunction(() => !!(window as any).finishPicker);
+    } else {
+      // A pending camera prompt must not revive capture after removal.
+      const guest = b.locator('.group-room');
+      await guest.locator('button[title="Stop video"]').click();
+      await expect(guest.locator('video[data-source=self]')).toHaveCount(0);
+      await expect(a.locator('video[data-source=camera]')).toHaveCount(0);
+      await expect(display).toBeInViewport();
+      await b.evaluate(() => {
+        const devices = navigator.mediaDevices;
+        const acquire = devices.getUserMedia.bind(devices);
+        devices.getUserMedia = async constraints => {
+          if (!constraints?.video) return acquire(constraints);
+          await new Promise<void>(resolve => { (window as any).finishCamera = resolve; });
+          const stream = await acquire(constraints);
+          (window as any).lateCamera = stream;
+          return stream;
+        };
+      });
+      await guest.locator('button[title="Camera"]').click();
+      await b.waitForFunction(() => !!(window as any).finishCamera);
     }
     a.once('dialog', d => d.accept());
     const removed = a.waitForResponse(r => r.url().endsWith('/call/control') && r.ok());
@@ -1615,6 +1635,10 @@ if (process.env.LOOM_TEST_SFU_SECRET) for (const run of [1, 2]) test(`MLS group 
       (window as any).displayInput = null;
       (window as any).finishPicker();
     });
+    if (run === 2) {
+      await b.evaluate(() => (window as any).finishCamera());
+      await expect.poll(() => b.evaluate(() => (window as any).lateCamera?.active)).toBe(false);
+    }
     await expect.poll(() => b.evaluate(() => (window as any).displayInput?.active)).toBe(false);
     await expect(display).toHaveCount(0);
     await expect(a.locator('.room-video audio, .room-video video[data-source=camera]')).toHaveCount(0);

@@ -149,25 +149,41 @@ export function roomMedia(host: HTMLElement) {
 
 // A chooser can outlive the room or a moderator's grant. Never hand a late
 // capture to the publisher, even if the participant has since rejoined.
-export async function publishDisplay(room: Room, signal: AbortSignal) {
+export function publishDisplay(room: Room, signal: AbortSignal) {
+  return publishCapture(room, 'screen_share', signal);
+}
+
+export async function stopInput(room: Room, source: 'microphone' | 'camera') {
+  const local = room.localParticipant;
+  const pub = [...local.trackPublications.values()].find(p => p.source === source);
+  if (pub?.track) await local.unpublishTrack(pub.track, true);
+}
+
+export async function publishCapture(room: Room, source: 'microphone' | 'camera' | 'screen_share', signal: AbortSignal) {
   const local = room.localParticipant;
   const valid = () => !signal.aborted && room.state === 'connected' && room.isE2EEEnabled;
   if (!valid()) return;
-  const tracks = await local.createScreenTracks({ audio: false });
-  const video = tracks.find(t => t.kind === 'video' && t.source === 'screen_share');
-  for (const track of tracks) if (track !== video) track.stop();
-  if (!video) throw Error('Missing display video');
-  const stop = () => video.stop();
+  // Acquire separately from publication so a stale permission response
+  // cannot briefly publish to a room that has already revoked the grant.
+  const mic = source === 'microphone';
+  const tracks = source === 'screen_share'
+    ? await local.createScreenTracks({ audio: false })
+    : await local.createTracks({ audio: mic, video: !mic });
+  const selected = tracks.find(t => t.kind === (mic ? 'audio' : 'video') && t.source === source);
+  for (const track of tracks) if (track !== selected) track.stop();
+  if (!selected) throw Error('Missing requested media input');
+  const stop = () => selected.stop();
   if (!valid()) return stop();
   signal.addEventListener('abort', stop, { once: true });
   try {
-    await local.publishTrack(video, { source: video.source, videoCodec: 'vp8', simulcast: false });
+    await local.publishTrack(selected, mic ? { source: selected.source }
+      : { source: selected.source, videoCodec: 'vp8', simulcast: false });
     if (!valid()) {
       if (!signal.aborted) stop();
-      await local.unpublishTrack(video);
+      await local.unpublishTrack(selected, false);
     }
   } catch (error) {
-    stop();
+    if (!signal.aborted) stop();
     throw error;
   } finally {
     signal.removeEventListener('abort', stop);
