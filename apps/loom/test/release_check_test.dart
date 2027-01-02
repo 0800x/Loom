@@ -43,4 +43,43 @@ void main() {
     expect(newerLoomRelease(releases, '0.6.10'), isNull);
     expect(newerLoomRelease(releases, '0.7.0'), isNull);
   });
+
+  test('desktop updates skip Android-only hotfixes and preview packages', () {
+    Map<String, Object> release(String version, String suffix) => {
+      'tag_name': 'v$version',
+      'draft': false,
+      'prerelease': false,
+      'assets': [
+        {'name': 'Loom-$version-$suffix', 'state': 'uploaded'},
+      ],
+    };
+    const windows = 'windows-x64-installer.exe';
+    final releases = [
+      release('0.8.6', 'arm64-v8a.apk'),
+      release('0.8.5', windows),
+      release('0.8.4', windows),
+      release('0.8.3', 'macos-arm64-adhoc.dmg'),
+      {...release('0.8.7', windows), 'prerelease': true},
+      {...release('0.8.8', windows), 'draft': true},
+      {...release('0.8.9', windows), 'tag_name': 'preview-0.8.9-0123456789ab'},
+      {...release('0.8.10', windows), 'assets': null},
+    ];
+    expect(
+      newerDesktopRelease(releases.reversed, '0.8.2', Abi.windowsX64)?.version,
+      '0.8.5',
+    );
+    final update = newerDesktopRelease(releases, '0.8.4+75', Abi.windowsX64);
+    expect(update?.version, '0.8.5');
+    expect(update?.url.pathSegments.last, 'Loom-0.8.5-$windows');
+    expect(update?.asset['name'], update?.url.pathSegments.last);
+    expect(
+      newerDesktopRelease(releases.reversed, '0.8.5', Abi.windowsX64),
+      isNull,
+    );
+    expect(
+      newerDesktopRelease(releases, '0.8.2', Abi.macosArm64)?.version,
+      '0.8.3',
+    );
+    expect(newerDesktopRelease(releases, '0.8.2', Abi.linuxX64), isNull);
+  });
 }

@@ -68,6 +68,29 @@ Uri? loomClientAsset(List<dynamic> releases, String version, Abi abi) {
   return null;
 }
 
+/// A newer Android-only hotfix must not mask a compatible desktop update.
+/// Keep legacy tag parsing separate from the public update channel.
+({String version, Uri url, Map asset})? newerDesktopRelease(
+  Iterable<Object?> releases,
+  String installed,
+  Abi abi,
+) {
+  ({String version, Uri url, Map asset})? best;
+  for (final entry in releases.whereType<Map>()) {
+    if (entry['draft'] != false || entry['prerelease'] != false) continue;
+    final version = newerLoomRelease([entry], best?.version ?? installed);
+    if (version == null || entry['tag_name'] != 'v$version') continue;
+    final url = loomClientAsset([entry], version, abi);
+    if (url == null) continue;
+    final asset = (entry['assets'] as List).whereType<Map>().singleWhere(
+      (item) =>
+          item['name'] == url.pathSegments.last && item['state'] == 'uploaded',
+    );
+    best = (version: version, url: url, asset: asset);
+  }
+  return best;
+}
+
 abstract final class LoomDesktopUpdates {
   static ({Uri url, int size, String digest})? _asset;
   static bool _downloading = false;
@@ -183,22 +206,14 @@ abstract final class LoomDesktopUpdates {
           .join()
           .timeout(const Duration(seconds: 15));
       final releases = jsonDecode(body) as List;
-      final version = newerLoomRelease(releases, loomReleaseVersion);
-      if (version == null) return null;
-      final url = loomClientAsset(releases, version, Abi.current());
-      if (url == null) throw const HttpException('No compatible Loom client');
-      final tag = url.pathSegments[url.pathSegments.length - 2];
-      final record = releases
-          .whereType<Map>()
-          .where((entry) => entry['tag_name'] == tag && entry['draft'] != true)
-          .expand((entry) => (entry['assets'] as List).whereType<Map>())
-          .firstWhere(
-            (entry) =>
-                entry['name'] == url.pathSegments.last &&
-                entry['state'] == 'uploaded',
-          );
-      final size = record['size'];
-      final digest = record['digest'];
+      final update = newerDesktopRelease(
+        releases,
+        loomReleaseVersion,
+        Abi.current(),
+      );
+      if (update == null) return null;
+      final size = update.asset['size'];
+      final digest = update.asset['digest'];
       if (size is! int ||
           size < 1 ||
           size > 1024 * 1024 * 1024 ||
@@ -206,8 +221,8 @@ abstract final class LoomDesktopUpdates {
           !RegExp(r'^sha256:[0-9a-f]{64}$').hasMatch(digest)) {
         throw const HttpException('Missing asset integrity metadata');
       }
-      _asset = (url: url, size: size, digest: digest.substring(7));
-      return version;
+      _asset = (url: update.url, size: size, digest: digest.substring(7));
+      return update.version;
     } finally {
       client.close(force: true);
     }

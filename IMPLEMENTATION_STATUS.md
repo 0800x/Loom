@@ -16,6 +16,8 @@
 
 ## After publication on main
 
+- [x] Desktop update selection now checks each public release for an uploaded package matching the current ABI before ranking versions. The Android-only 0.8.6 release no longer masks 0.8.5 desktop assets in this source. Existing installed binaries retain the old behavior. Added mixed-feed regression coverage for Windows, Linux and macOS.
+
 - [x] Both guides include the checksum list digest and all 25 direct package and checksum links. Five Chromium screenshots use synthetic media. The mixed album test now checks photo order after reload and original bytes after navigating back from video.
 - [ ] [Gateway test on c4b7ed2](https://github.com/0800x/Loom/actions/runs/53219409295/job/164806223505) saw a live but transport-muted camera on the owner for 20 seconds. Web group rooms now use a single VP8 camera layer with a 540p capture target and explicit roster subscriptions independent of tile layout. This can increase inbound bandwidth for small or hidden tiles. The Web build and 69 local tests passed. Verify repeated SFU joins, background behavior, bandwidth and physical Android interoperability. This change is outside the published packages.
 
