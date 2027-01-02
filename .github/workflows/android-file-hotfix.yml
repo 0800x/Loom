@@ -1,0 +1,137 @@
+name: Verify and publish Android file hotfix
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/android-file-hotfix.yml]
+permissions: {}
+env:
+  REVISION: 61843af3b4e11e8703de3ba3ea9bd79572932df7
+  GH_REPO: 0800x/Loom
+jobs:
+  upgrade:
+    if: github.repository == '0800x/Loom' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Publish Android file hotfix 0.8.6')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Require approved Android build, emulator and Flutter test results
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for pair in android:53221499646 asr-device:53221499667; do
+            gh api "repos/$GH_REPO/actions/runs/${pair#*:}" | jq -e --arg rev "$REVISION" --arg path ".github/workflows/${pair%:*}.yml" '.path == $path and .head_branch == "main" and .event == "push" and .head_sha == $rev and .conclusion == "success"'
+          done
+          gh api "repos/$GH_REPO/actions/jobs/164813108214" | jq -e --arg rev "$REVISION" '.head_sha == $rev and .name == "messenger" and .conclusion == "success"'
+          gh api "repos/$GH_REPO/actions/artifacts/18435180597/zip" > signed.zip
+          echo '69af58cbb225809373970e2b3da52db68295ccd8bc2f13400e07828b467f5286  signed.zip' | sha256sum -c
+          unzip -q signed.zip -d dist
+          cd dist
+          grep -F "$REVISION" BUILD.txt
+          sha256sum --check SHA256SUMS
+          for abi in armeabi-v7a arm64-v8a x86_64; do
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "Loom-0.8.6-$abi.apk"
+          done
+          cp Loom-0.8.6-x86_64.apk ../candidate.apk
+          cd ..
+          curl --retry 3 -fsSL "https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-x86_64.apk" -o previous.apk
+          echo 'e2dc80ed031315f881203ccaba761c61b5251ed669298d1e0cfea770731eccb3  previous.apk' | sha256sum -c
+          sudo apt-get update -qq
+          sudo apt-get install -y libpulse0 libxkbcommon-x11-0 libxcb-cursor0
+      - name: Boot API 35 with a bounded wait
+        timeout-minutes: 7
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          sudo chown "$USER" /dev/kvm
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          sdkmanager 'system-images;android-35;google_apis;x86_64' emulator
+          echo no | avdmanager create avd --force -n loom -k 'system-images;android-35;google_apis;x86_64'
+          df -h .
+          emulator -list-avds
+          emulator -accel-check
+          adb start-server
+          for gpu in swiftshader auto off; do
+            nohup emulator -avd loom -no-window -no-boot-anim -no-snapshot -gpu "$gpu" -no-audio -camera-back none -memory 2048 -cores 2 -no-metrics > "$RUNNER_TEMP/emulator.log" 2>&1 </dev/null &
+            pid=$!
+            for attempt in {1..60}; do
+              kill -0 "$pid" 2>/dev/null || break
+              if timeout 4 adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then exit 0; fi
+              sleep 2
+            done
+            tail -60 "$RUNNER_TEMP/emulator.log"
+            kill "$pid" || true
+            sleep 3
+          done
+          exit 1
+      - name: Install 76 and update in place to 77 without clearing the app
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          trap 'adb emu kill || true' EXIT
+          adb shell input keyevent 82
+          app=app.loom.messenger
+          launch() {
+            adb shell am start -W -n "$app/.MainActivity"
+            sleep 8
+            adb shell pidof "$app"
+            adb shell dumpsys package "$app" > pkg.txt
+            grep -F "versionName=$1" pkg.txt
+            grep -F 'versionCode=' pkg.txt
+            adb shell pm list packages -U "$app" | grep -F "package:$app uid:" > "$1.uid"
+          }
+          adb install previous.apk
+          launch 0.8.5
+          adb install -r candidate.apk
+          launch 0.8.6
+          cmp 0.8.5.uid 0.8.6.uid
+          echo 'Signed update preserved the package UID and launched the new app'
+  publish:
+    needs: upgrade
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Require successful repository checks on the publication commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for i in {1..70}; do
+            result=$(gh api "repos/$GH_REPO/actions/workflows/checks.yml/runs?head_sha=$GITHUB_SHA&event=push" --jq '.workflow_runs[0].conclusion // "pending"')
+            case "$result" in
+              success) exit 0 ;;
+              pending) sleep 20 ;;
+              *) echo "Repository checks concluded with $result"; exit 1 ;;
+            esac
+          done
+          exit 1
+      - name: Publish only the pinned signed Android binaries and verify their digests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GH_REPO"
+          test "$(gh api "$repo/branches/main" --jq .commit.sha)" = "$GITHUB_SHA"
+          test "$(gh api "$repo/releases/latest" --jq .tag_name)" = v0.8.5
+          gh api "$repo/actions/artifacts/18435180597/zip" > signed.zip
+          echo '69af58cbb225809373970e2b3da52db68295ccd8bc2f13400e07828b467f5286  signed.zip' | sha256sum -c
+          unzip -q signed.zip -d dist
+          gh api -H 'Accept: application/vnd.github.raw+json' "$repo/contents/release/ANDROID-0.8.6.md?ref=$GITHUB_SHA" > notes.md
+          grep -q '^# Loom 0.8.6' notes.md
+          cd dist
+          sha256sum --check SHA256SUMS
+          test "$(gh api "$repo/git/matching-refs/tags/v0.8.6" --jq '[.[] | select(.ref=="refs/tags/v0.8.6")] | length')" = 0
+          gh release create v0.8.6 Loom-0.8.6-{arm64-v8a,armeabi-v7a,x86_64}.apk SHA256SUMS --target "$REVISION" --title "Loom 0.8.6 · Android file hotfix" --notes-file ../notes.md --latest
+          gh api "$repo/releases/latest" > ../published.json
+          jq -e '.tag_name=="v0.8.6" and (.draft|not) and (.prerelease|not) and (.assets|length==4)' ../published.json
+          for f in *.apk SHA256SUMS; do
+            jq -e --arg name "$f" --arg hash "sha256:$(sha256sum "$f" | cut -d" " -f1)" 'any(.assets[]; .name==$name and .state=="uploaded" and .digest==$hash)' ../published.json
+          done
+          test "$(gh api "$repo/git/ref/tags/v0.8.6" --jq .object.sha)" = "$REVISION"
