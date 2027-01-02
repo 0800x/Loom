@@ -132,6 +132,7 @@ describe('Loom TypeScript round-trips and security checks', () => {
     const clear = utf8('binary payload for attachment');
     const media = await encryptMediaBytes(clear);
     expect(media.bytes.length).toBe(clear.length + 28);
+    expect(media.key).toMatch(/^[A-Za-z0-9_-]{43}=$/);
     expect(await decryptMediaBytes(media.bytes, media.key, clear.length)).toEqual(clear);
 
     const ids = createDeviceLinkIds();

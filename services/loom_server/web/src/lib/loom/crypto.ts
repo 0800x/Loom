@@ -506,7 +506,7 @@ export async function encryptMediaBytes(clear: Uint8Array): Promise<{ bytes: Uin
   if (!clear.length || clear.length > 128 * 1024 * 1024) throw new Error('Media size outside supported limit');
   const key = randomBytes(32);
   const box = await aesGcmEncrypt(key, clear, utf8('loom.media.v1'));
-  return { bytes: concatBytes(box.nonce, box.ciphertext, box.mac), key: toBase64Url(key) };
+  return { bytes: concatBytes(box.nonce, box.ciphertext, box.mac), key: toBase64Url(key) + '=' };
 }
 
 export async function decryptMediaBytes(encrypted: Uint8Array, encodedKey: string, expectedBytes: number): Promise<Uint8Array<ArrayBuffer>> {

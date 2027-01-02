@@ -149,7 +149,7 @@ class LoomEncryptedMedia {
     final box = await _cipher.encrypt(clear, secretKey: key, aad: _aad);
     return (
       bytes: Uint8List.fromList(box.concatenation()),
-      key: base64UrlEncode(await key.extractBytes()).replaceAll('=', ''),
+      key: base64UrlEncode(await key.extractBytes()),
     );
   }
 

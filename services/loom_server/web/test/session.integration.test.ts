@@ -134,6 +134,7 @@ describe('LoomSession end-to-end against a real LoomNodeServer', () => {
     const mediaMsg = bob.visibleMessages(bConv).find((m) => m.content.attachment)!;
     const media = mediaMsg.content.attachment as { url: string; key: string; bytes: number; name?: string };
     expect(media.name).toBe('notes.txt');
+    expect(media.key).toMatch(/^[A-Za-z0-9_-]{43}=$/);
     expect(new URL(media.url).host).toBe(domain);
     const attId = media.url.split('/').pop()!;
     const encryptedDownload = await bob.api.downloadAttachment(attId);

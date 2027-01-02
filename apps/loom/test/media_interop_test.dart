@@ -30,7 +30,7 @@ void main() {
         );
       }
       final sealed = await LoomEncryptedMedia.encrypt(clear);
-      expect(sealed.key, matches(RegExp(r'^[A-Za-z0-9_-]{43}$')));
+      expect(sealed.key, matches(RegExp(r'^[A-Za-z0-9_-]{43}=$')));
       final tampered = Uint8List.fromList(encrypted)
         ..[encrypted.length - 1] ^= 1;
       await expectLater(

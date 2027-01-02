@@ -17,6 +17,7 @@
   "compatibilityEpoch": 1,
   "acceptsEarlierNamespace": false,
   "protocolNamespace": "Loom",
+  "mediaKeyEncoding": "base64url-padded",
   "hotfixFor": "0.8.6",
   "previousClient": "0.8.6+77"
 }

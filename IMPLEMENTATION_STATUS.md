@@ -1,6 +1,6 @@
 ## 0.8.7 media interoperability hotfix
 
-- [x] Confirmed deployed Flutter padded attachment keys were rejected by Web. Accept only canonical padded/unpadded 32-byte media keys, preserving strict token parsing and AES-GCM authentication.
+- [x] Confirmed deployed Flutter padded attachment keys were rejected by Web. Dart 3.14.5 independently reproduced rejection of an unpadded Web key. Both senders now emit padded keys so deployed Flutter can receive new files. Both upgraded readers accept only canonical padded/unpadded 32-byte media keys, preserving strict token parsing and AES-GCM authentication.
 - [x] Web descriptors now keep waveform within prior Flutter limits and put video MIME in an additive field. Flutter recognizes old Web MIME and waveforms. Preserve full sender authority including local HTTPS ports. Publish the attachment URL using the configured Node endpoint.
 - [x] Shared fixture generated with independent Python AES-GCM; Web tests passed 83/83 including legacy key decoding and tamper rejection. Real Node integration tests validate advertised authority and actual downloaded bytes.
 - [ ] Verify on the installed Android and Windows browser using the same node. Existing cross-node forwarded attachment URLs and mismatched advertised authorities may still need resending. No certificate bypass or arbitrary origin fetch.
