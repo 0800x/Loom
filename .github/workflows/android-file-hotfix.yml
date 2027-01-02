@@ -81,13 +81,13 @@ jobs:
             adb shell pidof "$app"
             adb shell dumpsys package "$app" > pkg.txt
             grep -F "versionName=$1" pkg.txt
-            grep -F 'versionCode=' pkg.txt
+            grep -F "versionCode=$2 " pkg.txt
             adb shell pm list packages -U "$app" | grep -F "package:$app uid:" > "$1.uid"
           }
           adb install previous.apk
-          launch 0.8.5
+          launch 0.8.5 4076
           adb install -r candidate.apk
-          launch 0.8.6
+          launch 0.8.6 4077
           cmp 0.8.5.uid 0.8.6.uid
           echo 'Signed update preserved the package UID and launched the new app'
   publish:

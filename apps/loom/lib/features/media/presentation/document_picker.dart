@@ -93,8 +93,9 @@ class _LoomDocumentPickerState extends State<LoomDocumentPicker> {
         if (ticket != generation) return;
         if (entry is! File && entry is! Directory) continue;
         final name = _name(entry);
-        if (name.startsWith('.') || (path == root && name == 'Android'))
+        if (name.startsWith('.') || (path == root && name == 'Android')) {
           continue;
+        }
         items.add(entry);
       }
     } on FileSystemException {
