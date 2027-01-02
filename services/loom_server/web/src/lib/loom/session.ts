@@ -14,7 +14,7 @@ import {
   LoomApi, LoomApiError, normalizeLoomAddress, type ConversationRecord, type ResolvedPeer, type ServerInfo, type SyncEventPayload, type UserProfile,
 } from './api';
 import {
-  createBrowserStore, MemoryStore, type LoomBrowserStore, type OutboxItem, type StoredContact, type StoredSyncEvent, type StoredVault,
+  createBrowserStore, MemoryStore, VaultRemovedError, type LoomBrowserStore, type OutboxItem, type StoredContact, type StoredSyncEvent, type StoredVault,
 } from './storage';
 import { fromBase64, randomBytes, toBase64, toBase64Url, utf8 } from './encoding';
 
@@ -411,8 +411,15 @@ export class LoomSession {
       accessTokenExpiresAtMs: vault.accessTokenExpiresAtMs, signingSeed: fromBase64(vault.signingSeed),
       onTokensUpdated: async (tokens) => {
         if (this.vault !== vault) return;
-        Object.assign(vault, tokens);
-        if (this.rememberSession && this.vault) await this.store.setVault(this.vault);
+        if (this.rememberSession) {
+          try {
+            await this.store.updateVaultTokens(vault, tokens);
+          } catch (error) {
+            if (error instanceof VaultRemovedError && this.vault === vault) this.onAccountWiped();
+            throw error;
+          }
+        }
+        if (this.vault === vault) Object.assign(vault, tokens);
       },
     });
 
@@ -429,19 +436,28 @@ export class LoomSession {
     for (const contact of this.contacts) this.peerNames.set(contact.address.toLowerCase(), contact.displayName);
     this.cursor = await this.store.kvGet<string>(`cursor:${vault.accountId}`);
 
+    if (this.closed || this.vault !== vault) return;
     this.phase = 'ready';
     this.syncStatus = 'syncing';
     this.emit();
 
     // Rebuild plaintext views in memory from stored ciphertext events only.
     const stored = await this.store.getEvents(vault.accountId);
-    for (const event of stored) await this.applyStoredEvent(event,true);
+    for (const event of stored) {
+      if (this.closed || this.vault !== vault) return;
+      await this.applyStoredEvent(event,true);
+    }
+    if (this.closed || this.vault !== vault) return;
     this.emit();
 
-    try { this.selfProfile = await this.api.getProfile(); } catch { this.selfProfile = null; }
+    const profile = await this.api.getProfile().catch(() => null);
+    if (this.closed || this.vault !== vault) return;
+    this.selfProfile = profile;
     await this.syncNow();
+    if (this.closed || this.vault !== vault) return;
     void this.loadOwnDevices(true);
     await this.flushOutbox();
+    if (this.closed || this.vault !== vault) return;
     this.connectRealtime();
     if(typeof window!=='undefined'){
       window.addEventListener('online',this.resume);
@@ -486,12 +502,6 @@ export class LoomSession {
     this.lastEventOrder = 0;
   }
 
-  private async persistVaultTokens(tokens: { accessToken: string; refreshToken: string; accessTokenExpiresAtMs: number }): Promise<void> {
-    if (!this.vault) return;
-    Object.assign(this.vault, tokens);
-    if (this.rememberSession) await this.store.setVault(this.vault);
-  }
-
   async logout(wipeLocalData = true): Promise<void> {
     if (typeof localStorage !== 'undefined') {
       const slot = pushSlot();
@@ -503,6 +513,28 @@ export class LoomSession {
       void dismissAlerts(slot);
     }
     const departing = this.vault;
+    this.clearLocalSession();
+    if (wipeLocalData && departing) {
+      await this.store.wipeAccount(departing.accountId, departing.deviceId);
+      if (this.rememberSession) clearMusicHistory(departing.accountId);
+    }
+    this.phase = 'auth';
+    await this.refreshPublicServerInfo().catch(() => {});
+    this.emit();
+  }
+
+  // Other tabs have already lost their persisted session. Drop playback
+  // and in-memory credentials without issuing a second wipe or network call.
+  onAccountWiped() {
+    if (!this.rememberSession || !this.vault) return;
+    const accountId = this.vault.accountId;
+    this.clearLocalSession();
+    clearMusicHistory(accountId);
+    this.phase = 'auth';
+    this.emit();
+  }
+
+  private clearLocalSession() {
     this.error = null;
     this.stopRuntime();
     this.api.setAuth(null);
@@ -517,13 +549,6 @@ export class LoomSession {
     this.outbox = [];
     this.outboxCount = 0;
     this.resetInMemoryState();
-    if (wipeLocalData && departing) {
-      await this.store.wipeAccount(departing.accountId, departing.deviceId);
-      if (this.rememberSession) clearMusicHistory(departing.accountId);
-    }
-    this.phase = 'auth';
-    await this.refreshPublicServerInfo().catch(() => {});
-    this.emit();
   }
 
   private retryTimer?:ReturnType<typeof setTimeout>;

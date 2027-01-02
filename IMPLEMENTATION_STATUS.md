@@ -16,6 +16,8 @@
 
 ## After publication on main
 
+- [x] A remembered Web account now stops playback and drops its session in sibling tabs after a successful logout. Token updates recheck account, device and previous refresh token under the existing vault lock. No storage format change. Local build and 82 Vitest cases passed. Chromium verified playback cleanup with another account still signed in and a delayed real Node token rotation after a wipe with the storage event suppressed. These are browser tests, not handset evidence.
+- [x] [Hosted Chrome on 3e8bdd0](https://github.com/0800x/Loom/actions/runs/53275092667/job/164984566887) passed both mobile album cases and both encrypted gateway scenarios.
 - [x] Web A album editing preserves a bounded undo and redo history per file. Thumbnails reflect committed edits. Removed and acknowledged tiles release their layer bitmaps. Local production build, 81 Vitest tests and four Chromium editor and gallery cases passed. At 360 × 780 the new case cancelled upload two, retried without resending the first photo and verified the Persian caption and decoded dimensions of all three images after reload. Synthetic media, no physical handset.
 - [x] [Checks on c3d1299](https://github.com/0800x/Loom/actions/runs/53269827810/job/164967687257) passed the direct SFU test and both encrypted gateway scenarios, including a camera grant delayed until after removal. Continue monitoring intermittent connectivity on devices.
 - [ ] [Gateway on 8a309ed](https://github.com/0800x/Loom/actions/runs/53268687308/job/164963989777) recorded 402 encoded guest frames but a second connection still connecting with no inbound RTP. Use the supported /rtc gateway directly and request full ICE checks. Verify recurrence and Android interoperability.

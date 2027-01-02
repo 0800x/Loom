@@ -49,9 +49,22 @@ export interface StoredContact {
   addedAt: number;
 }
 
+export class VaultRemovedError extends Error {}
+
+type VaultTokens = Pick<StoredVault, 'accessToken' | 'refreshToken' | 'accessTokenExpiresAtMs'>;
+
+function refreshedVault(current: StoredVault | null, expected: StoredVault, tokens: VaultTokens): StoredVault {
+  if (!current || current.accountId !== expected.accountId || current.deviceId !== expected.deviceId)
+    throw new VaultRemovedError('Session changed. Reload Loom.');
+  if (current.refreshToken !== expected.refreshToken) throw Error('Session changed. Reload Loom.');
+  return { ...current, accessToken: tokens.accessToken, refreshToken: tokens.refreshToken,
+    accessTokenExpiresAtMs: tokens.accessTokenExpiresAtMs };
+}
+
 export interface LoomBrowserStore {
   getVault(): Promise<StoredVault | null>;
   setVault(vault: StoredVault): Promise<void>;
+  updateVaultTokens(expected: StoredVault, tokens: VaultTokens): Promise<void>;
   wipeAccount(accountId: string, deviceId: string): Promise<void>;
   putEvents(accountId: string, events: StoredSyncEvent[]): Promise<void>;
   getEvents(accountId: string): Promise<StoredSyncEvent[]>;
@@ -170,6 +183,21 @@ export class IndexedDbStore implements LoomBrowserStore {
       await this.write(this.lockKey ? await seal(vault, this.lockKey) : vault);
     });
   }
+  async updateVaultTokens(expected: StoredVault, tokens: VaultTokens) {
+    // Check under the same lock as wipe and passcode changes. A delayed
+    // refresh must never create a vault or revive a previous device.
+    await navigator.locks.request('loom-vault', async () => {
+      const row = await this.row();
+      if (!row) throw new VaultRemovedError('Session changed. Reload Loom.');
+      if ('sealed' in row) {
+        if (!this.lockKey) throw Error('Unlock Loom first.');
+        const current = await open(row, this.lockKey);
+        await this.write(await seal(refreshedVault(current, expected, tokens), this.lockKey));
+      } else {
+        await this.write(refreshedVault(row, expected, tokens));
+      }
+    });
+  }
   async wipeAccount(accountId: string, deviceId: string) {
     const db = await this.dbPromise;
     await navigator.locks.request('loom-vault', async () => {
@@ -256,6 +284,9 @@ export class MemoryStore implements LoomBrowserStore {
   }
   async setVault(vault: StoredVault) {
     this.vault = structuredClone(vault);
+  }
+  async updateVaultTokens(expected: StoredVault, tokens: VaultTokens) {
+    this.vault = refreshedVault(this.vault, expected, tokens);
   }
   async wipeAccount(accountId: string, deviceId: string) {
     if (this.vault && (this.vault.accountId !== accountId || this.vault.deviceId !== deviceId))

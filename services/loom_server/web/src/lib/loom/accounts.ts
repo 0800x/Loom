@@ -22,6 +22,16 @@ export function selectSlot(id: Slot) {
 export function registered(id: Slot) {
   return localStorage.getItem(key + '.' + id) === '1';
 }
+export function onSlotRemoved(callback: () => void) {
+  const marker = key + '.' + currentSlot();
+  const removed = (event: StorageEvent) => {
+    if (event.storageArea === localStorage && event.key === marker && event.newValue === null &&
+        localStorage.getItem(marker) === null) callback();
+  };
+  window.addEventListener('storage', removed);
+  return () => window.removeEventListener('storage', removed);
+}
+
 export function registerSlot(present: boolean) {
   const id = currentSlot();
   sessionStorage.setItem(key, String(id));

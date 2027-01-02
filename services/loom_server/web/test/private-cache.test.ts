@@ -77,3 +77,20 @@ it('wipes device journals and recent emoji only for the departing device and acc
   expect(await store.kvGet('mls1:tablet')).toBe('value');
   expect(await store.kvGet('emojiRecent:bob')).toBe('value');
 });
+
+it('refresh updates only the current vault and cannot recreate a wiped session', async () => {
+  const store = new MemoryStore();
+  const old = { ...vault, deviceId: 'original', refreshToken: 'first', username: 'before' };
+  const tokens = { accessToken: 'new', refreshToken: 'second', accessTokenExpiresAtMs: 42 };
+  await store.setVault({ ...old, username: 'after' });
+  await store.updateVaultTokens(old, tokens);
+  expect(await store.getVault()).toEqual({ ...old, username: 'after', ...tokens });
+  await expect(store.updateVaultTokens(old, tokens)).rejects.toThrow('Session changed');
+  await store.wipeAccount(old.accountId, old.deviceId);
+  await expect(store.updateVaultTokens(old, tokens)).rejects.toThrow('Session changed');
+  expect(await store.getVault()).toBeNull();
+  const replacement = { ...old, deviceId: 'replacement' };
+  await store.setVault(replacement);
+  await expect(store.updateVaultTokens(old, tokens)).rejects.toThrow('Session changed');
+  expect(await store.getVault()).toEqual(replacement);
+});

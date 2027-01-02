@@ -2375,3 +2375,79 @@ test('Notification routing removes only the signed-out account alerts', async ({
   await expect(page.getByRole('heading', { name: 'Sign in to Loom' })).toBeVisible();
   await expect.poll(tags).toEqual(['loom-inbox-1', 'loom-unread-1']);
 });
+
+test('Music queue stops on logout in a sibling tab without logging out another slot', async ({ context, page }) => {
+  await page.setViewportSize({width:360,height:780});
+  await registerThroughUi(page,'music_sibling','Sibling session','LoomDemoPassword!2');
+  await confirmBackupAndCreate(page);
+  await page.getByRole('button',{name:'Open chat Saved Messages'}).click();
+  await page.locator('.composer input[type=file]').setInputFiles({
+    name:'Resume.wav', mimeType:'audio/wav', buffer:silentWave(40),
+  });
+  const sent = page.waitForResponse(r => r.url().endsWith('/api/v1/messages')
+    && r.request().method() === 'POST' && r.ok());
+  await page.locator('.studio').getByRole('button',{name:'Send',exact:true}).click();
+  await sent;
+  const sibling = await context.newPage();
+  await sibling.goto('/web/');
+  await sibling.getByRole('button',{name:'Open chat Saved Messages'}).click();
+  const other = await context.newPage();
+  await other.addInitScript(() => sessionStorage.setItem('loom.web.account','1'));
+  await registerThroughUi(other,'music_other','Other slot','LoomDemoPassword!2');
+  await confirmBackupAndCreate(other);
+  const ready = other.getByRole('button',{name:'Open chat Saved Messages'});
+  await expect(ready).toBeVisible();
+  await sibling.bringToFront();
+  await sibling.getByLabel('Play music').click();
+  await expect(sibling.locator('.track-title')).toContainText('0:40');
+  await sibling.getByLabel('Seek audio').fill('12');
+  const bookmarks = () => sibling.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('loom.music.')).length);
+  await expect.poll(bookmarks).toBe(1);
+  const audio = await sibling.locator('audio').evaluateHandle(el => el as HTMLAudioElement);
+  expect(await audio.evaluate(el => el.paused)).toBe(false);
+  await page.bringToFront();
+  await page.getByLabel('Back to chats').click();
+  await page.getByLabel('Main menu').click();
+  await page.getByText('Log out',{exact:true}).click();
+  await page.getByText('Log out & wipe keys',{exact:true}).click();
+  await expect(sibling.getByRole('heading',{name:'Sign in to Loom'})).toBeVisible();
+  expect(await audio.evaluate(el => el.paused && !el.hasAttribute('src'))).toBe(true);
+  await expect(ready).toBeVisible();
+  await sibling.reload();
+  await expect(sibling.getByRole('heading',{name:'Sign in to Loom'})).toBeVisible();
+  expect(await bookmarks()).toBe(0);
+  expect(await profileRows(sibling)).toBe(0);
+});
+
+test('Legacy cache cannot be restored by a late token refresh after another tab wipes the vault', async ({ context, page }) => {
+  await registerThroughUi(page,'late_rotation','Delayed refresh','LoomDemoPassword!2');
+  await confirmBackupAndCreate(page);
+  const stale = await context.newPage();
+  // Model a suspended tab that misses the logout message. The storage
+  // transaction must still reject a real rotation issued before the wipe.
+  await stale.addInitScript(() => window.addEventListener('storage', event => {
+    if (event.key === 'loom.web.account.0') event.stopImmediatePropagation();
+  }, true));
+  await stale.route('**/api/v1/profile', route => route.fulfill({ status: 401, json: { error: 'expired' } }), { times: 1 });
+  const rotated = Promise.withResolvers<number>();
+  const release = Promise.withResolvers<void>();
+  await stale.route('**/api/v1/auth/refresh', async route => {
+    const response = await route.fetch();
+    rotated.resolve(response.status());
+    await release.promise;
+    await route.fulfill({response});
+  });
+  await stale.goto('/web/');
+  try {
+    expect(await rotated.promise).toBe(200);
+    await page.getByLabel('Main menu').click();
+    await page.getByText('Log out',{exact:true}).click();
+    await page.getByText('Log out & wipe keys',{exact:true}).click();
+    await expect(page.getByRole('heading',{name:'Sign in to Loom'})).toBeVisible();
+    expect(await profileRows(page)).toBe(0);
+  } finally { release.resolve(); }
+  await expect(stale.getByRole('heading',{name:'Sign in to Loom'})).toBeVisible();
+  expect(await profileRows(stale)).toBe(0);
+  await stale.reload();
+  await expect(stale.getByRole('heading',{name:'Sign in to Loom'})).toBeVisible();
+});

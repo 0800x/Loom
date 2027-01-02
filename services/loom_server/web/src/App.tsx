@@ -1,5 +1,5 @@
 import { Accounts } from './components/messenger/Accounts';
-import { acceptNotificationSlot, currentSlot, notificationSlot, registered, registerSlot } from './lib/loom/accounts';
+import { acceptNotificationSlot, currentSlot, notificationSlot, onSlotRemoved, registered, registerSlot } from './lib/loom/accounts';
 import { Calls } from './components/messenger/Calls';
 import { IndexedDbStore } from './lib/loom/storage';
 import { useEffect, useRef, useState } from 'react';
@@ -45,6 +45,7 @@ export default function App() {
 
 function SessionApp() {
   const session = useSession(getSession());
+  useEffect(() => onSlotRemoved(() => session.onAccountWiped()), [session]);
   useEffect(() => {
     if (session.phase === 'ready' && session.savedSession) registerSlot(true);
   }, [session, session.phase]);
