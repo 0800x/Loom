@@ -104,8 +104,43 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
   }
   const picker = useRef<AbortController | null>(null);
   const [choosing, setChoosing] = useState(false);
+  type Input = 'microphone' | 'camera';
+  const opening = useRef<{ source: Input; revoked: boolean } | null>(null);
+  const [publishing, setPublishing] = useState(false);
+  async function toggleInput(room: Room, source: Input, enable: boolean) {
+    // Avoid competing initial negotiations. Mute and stop must still work
+    // while the browser is waiting for permission for the other input.
+    if (active.current?.room !== room || (enable && (!me?.[source] || opening.current || picker.current))) return;
+    const pending = { source, revoked: false };
+    if (enable) {
+      opening.current = pending;
+      setPublishing(true);
+    }
+    const local = room.localParticipant;
+    const apply = (on: boolean) => source === 'microphone'
+      ? local.setMicrophoneEnabled(on)
+      : local.setCameraEnabled(on);
+    try {
+      await apply(enable);
+      if (enable && (active.current?.room !== room || pending.revoked)) await apply(false);
+    } catch {
+      if (active.current?.room === room) {
+        if (!enable || pending.revoked) leave();
+        session.setError(source === 'microphone' ? 'Microphone unavailable' : 'Camera unavailable');
+      }
+    } finally {
+      if (opening.current === pending) {
+        opening.current = null;
+        setPublishing(false);
+      }
+      if (active.current?.room === room) {
+        M(local.isMicrophoneEnabled);
+        V(local.isCameraEnabled);
+      }
+    }
+  }
   async function toggleShare(room: Room) {
-    if (picker.current || active.current?.room !== room) return;
+    if (picker.current || active.current?.room !== room || (opening.current && !room.localParticipant.isScreenShareEnabled)) return;
     const pending = new AbortController();
     picker.current = pending;
     setChoosing(true);
@@ -127,6 +162,8 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
     const a = active.current;
     if (!a) return;
     active.current = null;
+    opening.current = null;
+    setPublishing(false);
     picker.current?.abort();
     picker.current = null;
     setChoosing(false);
@@ -217,6 +254,7 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
         policy = next;
         update(next);
         own(self);
+        if (opening.current && !self[opening.current.source]) opening.current.revoked = true;
         if (!self.microphone && a.room?.localParticipant.isMicrophoneEnabled) {
           M(false);
           void a.room.localParticipant.setMicrophoneEnabled(false).catch(() => {
@@ -471,7 +509,7 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
               call?.kind === 'video' &&
               me?.camera &&
               typeof navigator.mediaDevices?.getDisplayMedia === 'function' && (
-                <button disabled={choosing} onClick={() => room && void toggleShare(room)}>
+                <button disabled={choosing || (publishing && !sharing)} onClick={() => room && void toggleShare(room)}>
                   {sharing ? 'Stop sharing' : 'Share screen'}
                 </button>
               )}
@@ -577,15 +615,8 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
                   className={panel.actionButton + (mic ? '' : ' ' + panel.muted)}
                   title={mic ? 'Mute' : 'Unmute'}
                   aria-pressed={mic}
-                  disabled={!ready || !me?.microphone}
-                  onClick={() =>
-                    void room?.localParticipant
-                      .setMicrophoneEnabled(!mic)
-                      .then(() => {
-                        if (active.current?.room === room) M(!mic);
-                      })
-                      .catch(() => session.setError('Microphone unavailable'))
-                  }
+                  disabled={!ready || !me?.microphone || (!mic && (publishing || choosing))}
+                  onClick={() => room && void toggleInput(room, 'microphone', !mic)}
                 >
                   <Icon name={mic ? 'microphone' : 'microphone-outline'} />
                 </button>
@@ -595,15 +626,8 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
                   title={video ? 'Stop video' : 'Camera'}
                   aria-pressed={video}
                   className={panel.actionButton}
-                  disabled={!ready || !me?.camera}
-                  onClick={() =>
-                    void room?.localParticipant
-                      .setCameraEnabled(!video)
-                      .then(() => {
-                        if (active.current?.room === room) V(!video);
-                      })
-                      .catch(() => session.setError('Camera unavailable'))
-                  }
+                  disabled={!ready || !me?.camera || (!video && (publishing || choosing))}
+                  onClick={() => room && void toggleInput(room, 'camera', !video)}
                 >
                   <Icon name={video ? 'video' : 'video-stop'} />
                 </button>

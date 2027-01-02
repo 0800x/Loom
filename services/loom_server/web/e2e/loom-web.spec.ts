@@ -1426,6 +1426,34 @@ test('Legacy cache and vault survive an aborted logout transaction', async ({pag
 if (process.env.LOOM_TEST_SFU_SECRET) for (const run of [1, 2]) test(`MLS group media through the Node gateway and removal ${run}`, async ({ browser }) => {
   const { a, b } = await createMlsPair(browser, '_call' + run);
   try {
+    for (const page of [a, b]) await page.evaluate((delayMic) => {
+      const connections = new Set<RTCPeerConnection>();
+      const original = RTCPeerConnection.prototype.setLocalDescription;
+      RTCPeerConnection.prototype.setLocalDescription = function (...args) {
+        connections.add(this);
+        return original.apply(this, args);
+      };
+      (window as any).sampleRoomStats = async () => Promise.all(
+        [...connections].filter(pc => pc.connectionState !== 'closed').map(async pc => {
+          const streams: object[] = [];
+          (await pc.getStats()).forEach(stat => {
+            if (stat.type !== 'inbound-rtp' && stat.type !== 'outbound-rtp') return;
+            const { type, kind, packetsSent, packetsReceived, framesEncoded, framesDecoded, keyFramesDecoded } = stat;
+            streams.push({ type, kind, packetsSent, packetsReceived, framesEncoded, framesDecoded, keyFramesDecoded });
+          });
+          return { state: pc.connectionState, streams };
+        }),
+      );
+      if (delayMic) {
+        const devices = navigator.mediaDevices;
+        const acquire = devices.getUserMedia.bind(devices);
+        const permission = new Promise<void>(resolve => { (window as any).grantMic = resolve; });
+        devices.getUserMedia = async constraints => {
+          if (constraints?.audio) await permission;
+          return acquire(constraints);
+        };
+      }
+    }, run === 2);
     await a.locator('.room-strip button').click();
     await a.getByRole('button', { name: 'Start video chat' }).click();
     await expect(a.locator('.group-room')).toContainText('Media E2EE enabled');
@@ -1439,6 +1467,10 @@ if (process.env.LOOM_TEST_SFU_SECRET) for (const run of [1, 2]) test(`MLS group 
     for (const page of [a, b]) {
       const room = page.locator('.group-room');
       await room.locator('button[title="Unmute"]').click({timeout: 20000});
+      if (run === 2) {
+        await expect(room.locator('button[title="Camera"]')).toBeDisabled();
+        await page.evaluate(() => (window as any).grantMic());
+      }
       await room.locator('button[title="Camera"]').click({timeout: 20000});
       await expect(room.locator('video[data-source=self]')).toBeVisible();
     }
@@ -1472,6 +1504,7 @@ if (process.env.LOOM_TEST_SFU_SECRET) for (const run of [1, 2]) test(`MLS group 
       } catch (error) {
         // Only playback counters and flags. No SDP, participant or track identifiers.
         console.error('Remote camera startup', JSON.stringify(startup));
+        console.error('RTP counters', JSON.stringify(await page.evaluate(() => (window as any).sampleRoomStats())));
         throw error;
       }
       await expect.poll(async () => {
