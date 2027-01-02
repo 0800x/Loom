@@ -574,7 +574,10 @@ class _LoomGroupsScreenState extends State<LoomGroupsScreen>
       final session = LoomMessagingSessionScope.maybeOf(context);
       final authorized = session?.captureSendAuthorization();
       final document = kind == 'file'
-          ? await pickLoomDocument(context, session?.mediaUploadLimit ?? 33554432)
+          ? await pickLoomDocument(
+              context,
+              session?.mediaUploadLimit ?? 33554432,
+            )
           : null;
       if (document != null && document.owned) ownedDocument = document.file;
       final XFile? selected = switch (kind) {
@@ -668,7 +671,9 @@ class _LoomGroupsScreenState extends State<LoomGroupsScreen>
           ],
         ),
       );
-      if (confirmed != true || !mounted || _selected != id ||
+      if (confirmed != true ||
+          !mounted ||
+          _selected != id ||
           authorized?.call() == false) {
         return;
       }

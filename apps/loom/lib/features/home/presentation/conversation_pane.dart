@@ -837,7 +837,10 @@ class _ConversationPaneState extends State<_ConversationPane>
       if (choice == 'file') {
         final receipt = messaging.onboarding.receipt;
         final node = messaging.onboarding.nodes.selectedEndpoint;
-        final selected = await pickLoomDocument(context, messaging.mediaUploadLimit);
+        final selected = await pickLoomDocument(
+          context,
+          messaging.mediaUploadLimit,
+        );
         if (selected == null) return;
         if (receipt == null ||
             messaging.onboarding.receipt?.accountId != receipt.accountId ||
@@ -855,7 +858,8 @@ class _ConversationPaneState extends State<_ConversationPane>
           kind: 'file',
           owned: selected.owned,
         );
-        if (mounted && widget.conversation?.id == conversation.id &&
+        if (mounted &&
+            widget.conversation?.id == conversation.id &&
             !LoomAppLock.instance.locked) {
           await _previewPendingMedia();
         }
@@ -1031,10 +1035,14 @@ class _ConversationPaneState extends State<_ConversationPane>
       }
     } catch (_) {
       if (mounted && choice == 'file') {
-        _showComingSoon(context, tr(context,
-          'Could not open file. Check access and file size.',
-          'فایل باز نشد. دسترسی و حجم فایل را بررسی کنید.',
-        ));
+        _showComingSoon(
+          context,
+          tr(
+            context,
+            'Could not open file. Check access and file size.',
+            'فایل باز نشد. دسترسی و حجم فایل را بررسی کنید.',
+          ),
+        );
         return;
       }
       if (mounted && choice == 'gif') {
@@ -1090,7 +1098,9 @@ class _ConversationPaneState extends State<_ConversationPane>
           message: pending.file.uri.pathSegments.last,
           confirmLabel: tr(context, 'Send', 'ارسال'),
         );
-        if (!mounted || !authorized() || messaging.pendingMedia != pending ||
+        if (!mounted ||
+            !authorized() ||
+            messaging.pendingMedia != pending ||
             widget.conversation?.id != conversation.id) {
           return;
         }
@@ -1109,16 +1119,21 @@ class _ConversationPaneState extends State<_ConversationPane>
         if (ok && messaging.pendingMedia == pending) {
           messaging.discardPendingMedia();
         }
-        if (!mounted || !authorized() ||
+        if (!mounted ||
+            !authorized() ||
             widget.conversation?.id != conversation.id) {
           return;
         }
         if (ok && composer.text == submitted.text) composer.clear();
         if (!ok) {
-          _showComingSoon(context, tr(context,
-            'File was not sent. Tap the attachment to retry.',
-            'فایل ارسال نشد. برای تلاش دوباره روی پیوست بزنید.',
-          ));
+          _showComingSoon(
+            context,
+            tr(
+              context,
+              'File was not sent. Tap the attachment to retry.',
+              'فایل ارسال نشد. برای تلاش دوباره روی پیوست بزنید.',
+            ),
+          );
         }
       } finally {
         _mediaPreviewOpen = false;

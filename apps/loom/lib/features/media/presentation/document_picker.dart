@@ -93,7 +93,8 @@ class _LoomDocumentPickerState extends State<LoomDocumentPicker> {
         if (ticket != generation) return;
         if (entry is! File && entry is! Directory) continue;
         final name = _name(entry);
-        if (name.startsWith('.') || (path == root && name == 'Android')) continue;
+        if (name.startsWith('.') || (path == root && name == 'Android'))
+          continue;
         items.add(entry);
       }
     } on FileSystemException {
@@ -118,10 +119,14 @@ class _LoomDocumentPickerState extends State<LoomDocumentPicker> {
       final file = File(item.path);
       final size = await file.length();
       tooLarge = size > widget.limit;
-      if (size > 0 && !tooLarge && await file.resolveSymbolicLinks() == file.path) {
+      if (size > 0 &&
+          !tooLarge &&
+          await file.resolveSymbolicLinks() == file.path) {
         final handle = await file.open();
         await handle.close();
-        if (mounted && ticket == generation && ModalRoute.of(context)!.isCurrent) {
+        if (mounted &&
+            ticket == generation &&
+            ModalRoute.of(context)!.isCurrent) {
           Navigator.pop(context, file.path);
         }
         return;
@@ -130,16 +135,30 @@ class _LoomDocumentPickerState extends State<LoomDocumentPicker> {
       // The file may have moved or become inaccessible.
     }
     if (!mounted || ticket != generation) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
-      tooLarge
-          ? tr(context, 'File exceeds the node limit', 'حجم فایل بیشتر از سقف نود است')
-          : tr(context, 'Cannot read this file', 'خواندن این فایل ممکن نیست'),
-    )));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          tooLarge
+              ? tr(
+                  context,
+                  'File exceeds the node limit',
+                  'حجم فایل بیشتر از سقف نود است',
+                )
+              : tr(
+                  context,
+                  'Cannot read this file',
+                  'خواندن این فایل ممکن نیست',
+                ),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final files = entries.where((e) => _name(e).toLowerCase().contains(query)).toList();
+    final files = entries
+        .where((e) => _name(e).toLowerCase().contains(query))
+        .toList();
     final nested = current != null && current != root;
     return PopScope<String>(
       canPop: !nested,
@@ -148,57 +167,93 @@ class _LoomDocumentPickerState extends State<LoomDocumentPicker> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(nested ? current!.split('/').last : tr(context, 'Files', 'فایل‌ها')),
+          title: Text(
+            nested ? current!.split('/').last : tr(context, 'Files', 'فایل‌ها'),
+          ),
         ),
-        body: SafeArea(child: Column(children: [
-          if (shared)
-            ListTile(
-              leading: const Icon(LoomIcons.attachment),
-              title: Text(tr(context, 'Shared file', 'فایل اشتراکی')),
-              onTap: () => Navigator.pop(context, 'import'),
-              trailing: IconButton(
-                icon: const Icon(LoomIcons.close),
-                tooltip: tr(context, 'Discard', 'حذف'),
-                onPressed: () async {
-                  await _documents.invokeMethod<void>('discard');
-                  await _refreshShare();
-                },
+        body: SafeArea(
+          child: Column(
+            children: [
+              if (shared)
+                ListTile(
+                  leading: const Icon(LoomIcons.attachment),
+                  title: Text(tr(context, 'Shared file', 'فایل اشتراکی')),
+                  onTap: () => Navigator.pop(context, 'import'),
+                  trailing: IconButton(
+                    icon: const Icon(LoomIcons.close),
+                    tooltip: tr(context, 'Discard', 'حذف'),
+                    onPressed: () async {
+                      await _documents.invokeMethod<void>('discard');
+                      await _refreshShare();
+                    },
+                  ),
+                ),
+              ListTile(
+                leading: const Icon(LoomIcons.folder_open),
+                title: Text(
+                  tr(context, 'Android file picker', 'فایل‌منیجر اندروید'),
+                ),
+                subtitle: Text(
+                  tr(
+                    context,
+                    'For other files, share to Loom from another app.',
+                    'برای فایل‌های دیگر از برنامهٔ مبدأ اشتراک‌گذاری با لوم را بزنید.',
+                  ),
+                ),
+                onTap: () => Navigator.pop(context, 'browse'),
               ),
-            ),
-          ListTile(
-            leading: const Icon(LoomIcons.folder_open),
-            title: Text(tr(context, 'Android file picker', 'فایل‌منیجر اندروید')),
-            subtitle: Text(tr(context, 'For other files, share to Loom from another app.',
-                'برای فایل‌های دیگر از برنامهٔ مبدأ اشتراک‌گذاری با لوم را بزنید.')),
-            onTap: () => Navigator.pop(context, 'browse'),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: TextField(
-              key: ValueKey(current),
-              decoration: InputDecoration(
-                prefixIcon: const Icon(LoomIcons.search_rounded),
-                hintText: tr(context, 'Search this folder', 'جستجو در این پوشه'),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: TextField(
+                  key: ValueKey(current),
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(LoomIcons.search_rounded),
+                    hintText: tr(
+                      context,
+                      'Search this folder',
+                      'جستجو در این پوشه',
+                    ),
+                  ),
+                  onChanged: (value) =>
+                      setState(() => query = value.toLowerCase()),
+                ),
               ),
-              onChanged: (value) => setState(() => query = value.toLowerCase()),
-            ),
+              Expanded(
+                child: loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : files.isEmpty
+                    ? Center(
+                        child: Text(
+                          tr(
+                            context,
+                            'No visible files',
+                            'فایل قابل‌نمایشی نیست',
+                          ),
+                        ),
+                      )
+                    : ListView.builder(
+                        itemCount: files.length,
+                        itemBuilder: (_, index) {
+                          final item = files[index];
+                          return ListTile(
+                            leading: Icon(
+                              item is Directory
+                                  ? LoomIcons.folder_outlined
+                                  : LoomIcons.insert_drive_file_outlined,
+                            ),
+                            title: Text(
+                              _name(item),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            onTap: () => _open(item),
+                          );
+                        },
+                      ),
+              ),
+            ],
           ),
-          Expanded(child: loading
-              ? const Center(child: CircularProgressIndicator())
-              : files.isEmpty
-              ? Center(child: Text(tr(context, 'No visible files', 'فایل قابل‌نمایشی نیست')))
-              : ListView.builder(
-                  itemCount: files.length,
-                  itemBuilder: (_, index) {
-                    final item = files[index];
-                    return ListTile(
-                      leading: Icon(item is Directory ? LoomIcons.folder_outlined : LoomIcons.insert_drive_file_outlined),
-                      title: Text(_name(item), maxLines: 2, overflow: TextOverflow.ellipsis),
-                      onTap: () => _open(item),
-                    );
-                  },
-                )),
-        ])),
+        ),
       ),
     );
   }

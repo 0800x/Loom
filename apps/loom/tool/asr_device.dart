@@ -29,10 +29,14 @@ Future<void> main() async {
       }
       final sealed = await LoomEncryptedMedia.encrypt(bytes);
       final clear = await LoomEncryptedMedia.decrypt(
-        sealed.bytes, sealed.key, original.length,
+        sealed.bytes,
+        sealed.key,
+        original.length,
       );
       if (!listEquals(clear, original)) throw StateError('Attachment mismatch');
-      debugPrint('ASR_DEVICE Android share import and attachment round trip OK');
+      debugPrint(
+        'ASR_DEVICE Android share import and attachment round trip OK',
+      );
     } finally {
       await file.delete();
     }
