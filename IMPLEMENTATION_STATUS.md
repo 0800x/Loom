@@ -1,5 +1,8 @@
 ## 0.8.6+77 Android file hotfix
 
+- [x] [Published Android 0.8.6](https://github.com/0800x/Loom/releases/tag/v0.8.6) from 61843af3b4e11e8703de3ba3ea9bd79572932df7. All three public downloads matched SHA256SUMS. Desktop and Node downloads remain on 0.8.5.
+- [x] [Upgrade on Android 15 x86_64](https://github.com/0800x/Loom/actions/runs/53223519930/job/164819588408) retained UID across 4076 → 4077 on a clean emulator. Subsequent Dart formatting and a braces-only change passed [repository checks](https://github.com/0800x/Loom/actions/runs/53223519974). The Flutter suite passed 612 tests with 25 skipped. The Web guest camera test timed out once and passed on retry. Physical-device validation remains open.
+
 - [x] Open a searchable local file list in Loom first. Keep Android Documents optional. Accept single content shares with explicit selection and confirmation. No broad storage permission.
 - [x] [API 35](https://github.com/0800x/Loom/actions/runs/53221499667/job/164813118182) imported a MediaStore content URI from an Android SEND intent. The file matched before and after authenticated attachment encryption. [All three APKs](https://github.com/0800x/Loom/actions/runs/53221499646/job/164817166678) matched the approved signer. [Flutter](https://github.com/0800x/Loom/actions/runs/53221499636/job/164813108214) tested local folder navigation, filtering and selection with a Persian filename. The separate suite stopped on Dart formatting. Applied the formatter to all five files.
 - [ ] Verify on the affected handset. Android scoped storage can hide downloads. From another app share a file to Loom, then open a chat and select Attach → File → Shared file.

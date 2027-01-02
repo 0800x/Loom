@@ -107,8 +107,9 @@
 <a id="download"></a>
 
 <details dir="rtl">
-<summary>دریافت نسخهٔ ۰٫۸٫۵، بیلد ۷۶ و بسته‌های آفلاین</summary>
-<p><b>اندروید با امضای قبلی</b> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-arm64-v8a.apk">arm64-v8a</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-armeabi-v7a.apk">armeabi-v7a</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-x86_64.apk">x86_64</a></p>
+<summary>اندروید ۰٫۸٫۶ و بسته‌های دسکتاپ و نود ۰٫۸٫۵</summary>
+<p><a href="https://github.com/0800x/Loom/releases/tag/v0.8.6">اندروید ۰٫۸٫۶، بیلد ۷۷</a> · برای مرور فایل‌ها داخل لوم «پیوست ← فایل» را بزنید. اگر فایل دیده نمی‌شود، در برنامهٔ مبدأ اشتراک‌گذاری با لوم را بزنید و در گفتگوی مقصد «فایل اشتراکی» را انتخاب کنید. <a href="https://github.com/0800x/Loom/releases/download/v0.8.6/SHA256SUMS">هش بسته‌های اندروید</a></p>
+<p><b>اندروید با امضای قبلی</b> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.6/Loom-0.8.6-arm64-v8a.apk">arm64-v8a</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.6/Loom-0.8.6-armeabi-v7a.apk">armeabi-v7a</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.6/Loom-0.8.6-x86_64.apk">x86_64</a></p>
 <p><b>دسکتاپ</b> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-windows-x64-installer.exe">Windows</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-linux-x64.tar.gz">Linux</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-macos-arm64-adhoc.dmg">macOS ARM64 (ad hoc)</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-macos-x64-adhoc.dmg">macOS Intel (ad hoc)</a></p>
 <p><b>نود ۰٫۱۰٫۲۷ با وب ۰٫۸٫۵</b> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-node-linux-amd64-offline.zip">Linux amd64 offline</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-node-linux-arm64-offline.zip">Linux arm64 offline</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-node-windows-x64-portable.zip">Windows portable</a></p>
 <p><b>لینوکس آسان</b> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-node-linux-amd64-easy.tar.gz">amd64</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-node-linux-arm64-easy.tar.gz">arm64</a> &nbsp; | &nbsp; <b>مک، فایل ZIP</b> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-macos-arm64-adhoc.zip">Apple Silicon</a> · <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-macos-x64-adhoc.zip">Intel</a></p>
@@ -117,7 +118,7 @@
 <p>شبیه‌ساز اندروید ۱۵ در RC6 پیام‌های صوتی کوتاه فارسی و انگلیسی را به متن تبدیل کرد. پیش از ارتقا پشتیبان بگیرید. تماس اندروید با وب روی دستگاه فیزیکی هنوز تأیید نشده است.</p>
 </details>
 
-<h2 dir="rtl"><img src="https://api.iconify.design/lucide/download.svg?color=%23087F74" width="22" height="22" align="absmiddle" alt="" />&nbsp; دانلود کلاینت‌ها · بتای <code>0.8.5</code> (بیلد ۷۶)</h2>
+<h2 dir="rtl"><img src="https://api.iconify.design/lucide/download.svg?color=%23087F74" width="22" height="22" align="absmiddle" alt="" />&nbsp; دانلود کلاینت‌ها · اندروید ۰٫۸٫۶ و دسکتاپ ۰٫۸٫۵</h2>
 
 <table dir="rtl" width="100%">
   <tr>
@@ -140,9 +141,9 @@
     <tr>
       <td align="right" nowrap><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/android/android-original.svg" width="20" height="20" align="absmiddle" alt="Android" />&nbsp; <strong>اندروید (Android)</strong></td>
       <td align="right">
-        <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-arm64-v8a.apk"><img src="https://api.iconify.design/lucide/smartphone.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>ARM64</strong> (<code>.apk</code>)</a> &nbsp;·&nbsp;
-        <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-armeabi-v7a.apk"><img src="https://api.iconify.design/lucide/smartphone.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>ARMv7</strong> (<code>.apk</code>)</a> &nbsp;·&nbsp;
-        <a href="https://github.com/0800x/Loom/releases/download/v0.8.5/Loom-0.8.5-x86_64.apk"><img src="https://api.iconify.design/lucide/cpu.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>x86_64</strong> (<code>.apk</code>)</a>
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.6/Loom-0.8.6-arm64-v8a.apk"><img src="https://api.iconify.design/lucide/smartphone.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>ARM64</strong> (<code>.apk</code>)</a> &nbsp;·&nbsp;
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.6/Loom-0.8.6-armeabi-v7a.apk"><img src="https://api.iconify.design/lucide/smartphone.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>ARMv7</strong> (<code>.apk</code>)</a> &nbsp;·&nbsp;
+        <a href="https://github.com/0800x/Loom/releases/download/v0.8.6/Loom-0.8.6-x86_64.apk"><img src="https://api.iconify.design/lucide/cpu.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" /> <strong>x86_64</strong> (<code>.apk</code>)</a>
       </td>
       <td align="right" nowrap><img src="https://api.iconify.design/lucide/badge-check.svg?color=%23087F74" width="15" height="15" align="absmiddle" alt="" />&nbsp; امضای انتشار</td>
     </tr>
