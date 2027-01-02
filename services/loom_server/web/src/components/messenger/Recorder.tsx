@@ -30,6 +30,7 @@ export function Recorder({ choose, error, insert, sendRecording }: { sendRecordi
   const hold = useRef<number | undefined>(undefined);
   const mounted = useRef(false);
   const finishing = useRef(false);
+  const reviewOnHide = useRef<(() => void) | null>(null);
   const pending = useRef(false);
   function resetPress() {
     clearTimeout(hold.current);
@@ -41,6 +42,7 @@ export function Recorder({ choose, error, insert, sendRecording }: { sendRecordi
   function cancel() {
     request.current?.abort();
     request.current = null;
+    reviewOnHide.current = null;
     setCapture(undefined);
     setMode(undefined);
     setPaused(false);
@@ -53,9 +55,22 @@ export function Recorder({ choose, error, insert, sendRecording }: { sendRecordi
     const escape = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && request.current) { e.stopPropagation(); cancel(); }
     };
+    const background = () => {
+      // Pointer-up may never arrive after an app switch. Never start a
+      // delayed permission grant in the background or treat it as Send.
+      if (reviewOnHide.current) {
+        resetPress();
+        reviewOnHide.current();
+      } else if (request.current || pending.current) cancel();
+    };
+    const visibility = () => { if (document.hidden) background(); };
+    document.addEventListener('visibilitychange', visibility);
+    window.addEventListener('pagehide', background);
     window.addEventListener('keydown', escape, true);
     return () => {
       mounted.current = false;
+      document.removeEventListener('visibilitychange', visibility);
+      window.removeEventListener('pagehide', background);
       window.removeEventListener('keydown', escape, true);
       resetPress();
       request.current?.abort();
@@ -63,7 +78,7 @@ export function Recorder({ choose, error, insert, sendRecording }: { sendRecordi
   }, []);
 
   async function start(video: boolean) {
-    if (request.current) return;
+    if (request.current || document.hidden) return;
     finishing.current = false;
     const controller = request.current = new AbortController();
     const { signal } = controller;
@@ -80,13 +95,17 @@ export function Recorder({ choose, error, insert, sendRecording }: { sendRecordi
       signal.addEventListener('abort', stopTracks, { once: true });
       const interrupted = () => fail('Recording interrupted. Try again.');
       raw.getTracks().forEach(t => t.addEventListener('ended', interrupted, { signal }));
-      const camera = video ? await videoStream(raw, signal, interrupted) : undefined;
+      // Stop an in-flight camera switch independently of the queued
+      // MediaRecorder data and stop events needed to create the preview.
+      const inputs = new AbortController();
+      signal.addEventListener('abort', () => inputs.abort(), { once: true });
+      const camera = video ? await videoStream(raw, inputs.signal, interrupted) : undefined;
       const stream = camera?.stream ?? raw;
       const switchCamera = camera && (async () => {
         try {
           await camera.switchCamera();
         } catch {
-          if (!signal.aborted) error('Could not switch cameras. Recording continues with the current camera.');
+          if (!inputs.signal.aborted) error('Could not switch cameras. Recording continues with the current camera.');
         }
       });
       if (signal.aborted) return;
@@ -140,6 +159,12 @@ export function Recorder({ choose, error, insert, sendRecording }: { sendRecordi
         });
       };
       recorder.start();
+      reviewOnHide.current = () => {
+        finish();
+        // Do not wait for the queued stop event: the page may freeze.
+        inputs.abort();
+        stopTracks();
+      };
       setCapture({ recorder, switchCamera, elapsed, progress: () => Math.min(1, elapsed() / limit), toggle, finish });
 
     } catch (e) {

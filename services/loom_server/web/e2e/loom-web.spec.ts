@@ -2158,3 +2158,74 @@ test('Notification routing wakes a stopped worker with no Loom windows', async (
   });
   await cdp.detach();
 });
+
+test('Mobile recording review stops background capture and discards late permission grants', async ({page}) => {
+  await page.setViewportSize({width:360,height:780});
+  await registerThroughUi(page,'background_clip','Background clip','LoomDemoPassword!2');
+  await confirmBackupAndCreate(page);
+  await page.getByRole('button',{name:'Open chat Saved Messages'}).click();
+  const uploads: string[] = [];
+  page.on('request', request => {
+    if (request.method() === 'POST' && request.url().endsWith('/api/v1/attachments')) uploads.push(request.url());
+  });
+  // Delay delivery of a real browser stream. Only the permission timing
+  // and lifecycle event are injected, not MediaRecorder or the review UI.
+  await page.evaluate(() => {
+    const devices = navigator.mediaDevices;
+    const get = devices.getUserMedia.bind(devices);
+    const streams: MediaStream[] = [];
+    (window as any).captureStreams = streams;
+    devices.getUserMedia = async constraints => {
+      const stream = await get(constraints);
+      streams.push(stream);
+      if (streams.length <= 2) await new Promise(resolve => { (window as any).grant = resolve; });
+      return stream;
+    };
+  });
+  const mic = page.getByLabel('Record voice message');
+  const bar = page.getByTestId('voice-record-bar');
+  const stopped = () => page.evaluate(() => (window as any).captureStreams.every(
+    (stream: MediaStream) => stream.getTracks().every(track => track.readyState === 'ended')));
+  for (const hide of [false, true]) {
+    await mic.hover();
+    await page.mouse.down();
+    await expect.poll(() => page.evaluate(() => typeof (window as any).grant)).toBe('function');
+    if (hide) await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')));
+    await page.mouse.up();
+    await page.evaluate(() => {
+      (window as any).grant();
+      delete (window as any).grant;
+    });
+    await expect.poll(stopped).toBe(true);
+    await expect(bar).toHaveCount(0);
+    await expect(page.locator('.record-review')).toHaveCount(0);
+  }
+
+  for (const kind of ['voice','video']) {
+    if (kind === 'video') await mic.click();
+    await page.getByLabel('Record ' + kind + ' message').hover();
+    await page.mouse.down();
+    await expect(bar).toBeVisible();
+    await page.waitForTimeout(900);
+    if (kind === 'video') {
+      const box = (await page.getByLabel('Finish recording').boundingBox())!;
+      await page.mouse.move(box.x + 12, box.y - 100);
+      await page.mouse.up();
+    }
+    expect(await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', {configurable:true, value:true});
+      document.dispatchEvent(new Event('visibilitychange'));
+      Reflect.deleteProperty(document, 'hidden');
+      return (window as any).captureStreams.at(-1).getTracks().every(
+        (track: MediaStreamTrack) => track.readyState === 'ended');
+    })).toBe(true);
+    if (kind === 'voice') await page.mouse.up();
+    const review = page.locator('.record-review');
+    await expect(review).toBeVisible();
+    await review.getByLabel('Play preview').click();
+    await expect(review.getByLabel('Pause preview')).toBeVisible();
+    await review.getByLabel('Cancel attachment').click();
+    await expect(review).toHaveCount(0);
+  }
+  expect(uploads).toEqual([]);
+});
