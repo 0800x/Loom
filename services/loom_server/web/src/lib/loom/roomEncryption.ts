@@ -16,13 +16,14 @@ export async function frameProvider(bytes: Uint8Array<ArrayBuffer>) {
   return provider;
 }
 
-export function encryptedRoom(keyProvider: ExternalE2EEKeyProvider, fail: () => void) {
+export function encryptedRoom(keyProvider: ExternalE2EEKeyProvider, fail: () => void,
+    transport: 'direct' | 'gateway' = 'direct') {
   const worker = new Worker(workerURL, { type: 'module' });
   try {
     const room = new Room({
       encryption: { keyProvider, worker },
       // Loom admits /rtc. Avoid a rejected /rtc/v1 attempt on every join.
-      singlePeerConnection: false,
+      singlePeerConnection: transport === 'direct',
       // A receiver waiting for its first frame can stay transport-muted
       // when the initial layout suppresses the adaptive layer. Subscribe
       // explicitly through the roster and send one bounded camera stream.

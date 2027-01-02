@@ -311,7 +311,7 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
         if (active.current !== a) return;
         leave();
         session.setError('Media encryption failed. Call closed.');
-      });
+      }, 'gateway');
       a.worker = worker;
       a.room = room;
       const allowed = () => mediaPolicy(room, policy.participants, joined.participantId);
