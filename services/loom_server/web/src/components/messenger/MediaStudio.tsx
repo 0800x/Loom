@@ -5,13 +5,13 @@ import './MediaStudio.scss';
 import type { EditorLayer, TintState, CurveChannel, CurvesState } from '../../../web-a/types/mediaEditor';
 import { closeLayerFrames, drawLayers, type LayerFrames } from '../../../web-a/components/ui/mediaEditor/render/layers';
 import { createAxisSnap, getLayerHalfExtents, getSnapInset } from '../../../web-a/components/ui/mediaEditor/canvas/snapLayer';
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useMemo } from 'react';
 import { PreviewPlayback } from './PreviewPlayback';
 import { AttachmentStrip } from '../../../web-a/components/middle/composer/AttachmentModalItem';
 import { VideoTrim, exportClip } from './VideoTrim';
 import type { MediaTrim } from '../../../web-a/components/ui/mediaEditor/video/TrimTimeline';
 import useHistoryBack from '../../../web-a/hooks/useHistoryBack';
-import useEditHistory from '../../../web-a/components/ui/mediaEditor/hooks/useEditHistory';
+import useEditHistory, { type History } from '../../../web-a/components/ui/mediaEditor/hooks/useEditHistory';
 import { renderActionsToCanvas } from '../../../web-a/components/ui/mediaEditor/render/drawActions';
 import type { DrawTool } from '../../../web-a/types/mediaEditor';
 import { WebA } from './WebA';
@@ -110,7 +110,7 @@ function paint(canvas: HTMLCanvasElement, img: HTMLImageElement, e: Edit, progra
   drawLayers(c, e.layers, canvas, { frames: e.frames });
 }
 
-type Draft = { edit: Edit; caption: string; trim?: MediaTrim };
+type Draft = { history: History<Edit>; thumbnail?: string; edit: Edit; caption: string; trim?: MediaTrim };
 type Album = { albumId: string; albumIndex: number; albumCount: number };
 type StudioProps = {
   file: File;
@@ -148,11 +148,25 @@ export function MediaStudio(props: StudioProps) {
   const [batchState] = useState(() => ({id: crypto.randomUUID(), sent: 0, count: 0}));
   const [error, fail] = useState('');
   const [drafts] = useState(() => new Map<File, Draft>());
-  const [frames] = useState<LayerFrames>(() => ({}));
-  useEffect(() => () => closeLayerFrames(frames), [frames]);
+  const [items] = useState(() => new Map<File, { id: string; frames: LayerFrames }>());
   const file = props.files?.includes(selected) ? selected : props.file;
-  const [ids] = useState(() => new Map((props.files ?? [props.file]).map((f,i) => [f,i])));
-  return <StudioItem key={ids.get(file)} {...props} file={file} {...{select, drafts, frames, error, fail, batchState}} />;
+  const tile = useMemo(() => items.get(file) ?? {id: crypto.randomUUID(), frames: {} as LayerFrames}, [file, items]);
+  useLayoutEffect(() => { items.set(file, tile); }, [file, tile, items]);
+  // A partial send removes only the acknowledged prefix. Retain the remaining
+  // tiles' undo stacks, but release bitmap memory for removed and sent tiles.
+  useEffect(() => {
+    const keep = new Set(props.files ?? [props.file]);
+    for (const [source, item] of items) {
+      if (keep.has(source)) continue;
+      closeLayerFrames(item.frames);
+      items.delete(source);
+      drafts.delete(source);
+    }
+    if (!keep.has(selected)) select(props.file);
+  }, [props.files, props.file, selected, items, drafts]);
+  useEffect(() => () => items.forEach(item => closeLayerFrames(item.frames)), [items]);
+  const {id, frames} = tile;
+  return <StudioItem key={id} {...props} file={file} {...{select, drafts, frames, error, fail, batchState}} />;
 }
 
 function StudioItem({
@@ -186,8 +200,11 @@ function StudioItem({
     setProgram(renderer);
     return () => renderer?.dispose();
   }, [img]);
-  const { doc: edit, canUndo, canRedo, commit, undo, redo, reset, getDoc, preview } = useEditHistory(draft?.edit ?? initial);
-  useLayoutEffect(() => { drafts.set(file, {edit, caption, trim}); }, [file, edit, caption, trim, drafts]);
+  const { history: edits, doc: edit, canUndo, canRedo, commit, undo, redo, reset, getDoc, preview } = useEditHistory(initial, draft?.history);
+  const [thumbnail, setThumbnail] = useState(draft?.thumbnail);
+  useLayoutEffect(() => {
+    drafts.set(file, {history: edits, thumbnail, edit, caption, trim});
+  }, [file, edits, thumbnail, edit, caption, trim, drafts]);
   const sliding = useRef(false);
   const stroke = useRef<Mark | null>(null),
     canvas = useRef<HTMLCanvasElement>(null);
@@ -208,6 +225,24 @@ function StudioItem({
   useEffect(() => {
     if (img && canvas.current) paint(canvas.current, img, edit, program);
   }, [edit, img, program]);
+  useEffect(() => {
+    // The full-size canvas has just been painted. Avoid re-encoding it or
+    // drawing selection handles into the strip during a continuous gesture.
+    if (!img || !canvas.current || count < 2 || edits.draft) return;
+    if (edit === initial) {
+      setThumbnail(undefined);
+      return;
+    }
+    const source = canvas.current;
+    const thumb = document.createElement('canvas');
+    const scale = Math.min(1, 128 / Math.max(source.width, source.height));
+    thumb.width = Math.max(1, Math.round(source.width * scale));
+    thumb.height = Math.max(1, Math.round(source.height * scale));
+    const context = thumb.getContext('2d');
+    if (!context) return;
+    context.drawImage(source, 0, 0, thumb.width, thumb.height);
+    setThumbnail(thumb.toDataURL('image/webp', .85));
+  }, [count, edit, edits.draft, img, program]);
   function update(change: Partial<Edit>) {
     if (progress !== null || exporting.current) return;
     const doc = { ...getDoc(), ...change };
@@ -484,7 +519,10 @@ function StudioItem({
           onLostPointerCapture={finishSlide}
           onBlurCapture={finishSlide}
         >
-          {files && updateFiles && files.length > 1 && <AttachmentStrip files={files} update={updateFiles} active={file} select={select} />}
+          {files && updateFiles && files.length > 1 && <AttachmentStrip
+            thumbnailFor={source => source === file ? thumbnail : drafts.get(source)?.thumbnail}
+            files={files} update={updateFiles} active={file} select={select}
+          />}
           {video && player.current && Number.isFinite(duration) && duration > 1 &&
             <VideoTrim player={player.current} duration={duration} trim={trim} change={setTrim} />}
           {image && (

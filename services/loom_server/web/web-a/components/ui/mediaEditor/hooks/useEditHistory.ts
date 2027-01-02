@@ -2,15 +2,15 @@
 // Alexander Zinchuk and telegram-tt contributors, GPL-3.0-or-later.
 import { useRef, useState } from 'react';
 
-type History<MediaEditDocument> = {
+export type History<MediaEditDocument> = {
   past: MediaEditDocument[];
   present: MediaEditDocument;
   future: MediaEditDocument[];
   draft?: MediaEditDocument;
 };
 
-export default function useEditHistory<MediaEditDocument>(initialDocument: MediaEditDocument) {
-  const [history, setHistory] = useState<History<MediaEditDocument>>({ past: [], present: initialDocument, future: [] });
+export default function useEditHistory<MediaEditDocument>(initialDocument: MediaEditDocument, saved?: History<MediaEditDocument>) {
+  const [history, setHistory] = useState<History<MediaEditDocument>>(saved ?? { past: [], present: initialDocument, future: [] });
   const historyRef = useRef(history);
 
   const updateHistory = (next: History<MediaEditDocument>) => {
@@ -53,6 +53,7 @@ export default function useEditHistory<MediaEditDocument>(initialDocument: Media
   };
 
   return {
+    history,
     doc: history.draft || history.present,
     presentDoc: history.present,
     canUndo: history.past.length > 0,

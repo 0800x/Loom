@@ -919,16 +919,7 @@ test('Remembered account is sealed and map providers load only on request', asyn
   await expect(page.locator('.location-card')).toContainText('35.72000');
 });
 
-test('Mobile album keeps its identity after a partial upload and fits the chat after reload',async ({page}, testInfo)=>{
-  await page.setViewportSize({width:360,height:780});
-  await registerThroughUi(page,'album_mobile_'+testInfo.repeatEachIndex,'Album Mobile','LoomDemoPassword!2');
-  await confirmBackupAndCreate(page);
-  await page.getByRole('button',{name:'Open chat Saved Messages'}).click();
-  let requests=0;
-  await page.route('**/api/v1/attachments',route=>{
-    requests++;
-    return requests===2 ? route.fulfill({status:413,json:{error:'test_limit'}}) : route.continue();
-  });
+async function chooseAlbumPhotos(page: Page) {
   const files=await page.evaluate(()=>[ [80,140], [140,80], [100,100] ].map(([w,h],i)=>{
     const canvas=document.createElement('canvas');
     canvas.width=w; canvas.height=h;
@@ -940,6 +931,84 @@ test('Mobile album keeps its identity after a partial upload and fits the chat a
   await page.locator('.composer input[type=file]').setInputFiles(files.map((data,i)=>({
     name:'photo'+i+'.png',mimeType:'image/png',buffer:Buffer.from(data,'base64'),
   })));
+}
+
+test('Mobile album preserves independent edits, thumbnails and captions across cancellation',async ({page}, testInfo)=>{
+  await page.setViewportSize({width:360,height:780});
+  await registerThroughUi(page,'album_cancel_'+testInfo.repeatEachIndex,'Album Mobile','LoomDemoPassword!2');
+  await confirmBackupAndCreate(page);
+  await page.getByRole('button',{name:'Open chat Saved Messages'}).click();
+  let requests=0;
+  const blocked = Promise.withResolvers<void>();
+  await page.route('**/api/v1/attachments',async route=>{
+    requests++;
+    if (requests !== 2) return route.continue();
+    await blocked.promise;
+    await route.abort();
+  });
+  await chooseAlbumPhotos(page);
+  const tile = (index: number) => page.getByRole('button',{name:'Edit photo' + index + '.png',exact:true});
+  const action = (name: string) => page.locator('.studio').getByRole('button',{name,exact:true});
+  const caption = page.getByPlaceholder('Add a caption…');
+  const shape = (index: number) => tile(index).locator('img').evaluate((el: HTMLImageElement) =>
+    [el.naturalWidth, el.naturalHeight]);
+  await tile(1).click();
+  await caption.fill('تصویر دوم');
+  await action('Crop').click();
+  await action('Rotate').click();
+  await expect.poll(() => shape(1)).toEqual([73,128]);
+  await tile(2).click();
+  await expect(action('Undo')).toBeDisabled();
+  await expect(caption).toHaveValue('');
+  await action('Crop').click();
+  await action('16:9').click();
+  await expect.poll(() => shape(2)).toEqual([100,56]);
+  await action('Undo').click();
+  await tile(1).click();
+  await expect(caption).toHaveValue('تصویر دوم');
+  await action('Undo').click();
+  await expect.poll(() => shape(1)).toEqual([140,80]);
+  await action('Redo').click();
+  await tile(0).click();
+  await expect(action('Undo')).toBeDisabled();
+  await expect.poll(() => shape(1)).toEqual([73,128]);
+  await page.getByRole('button',{name:'Send 3',exact:true}).click();
+  try {
+    await expect.poll(() => requests).toBe(2);
+    await action('Cancel upload').click();
+    await expect(page.locator('.studio [role=alert]')).toContainText('Sent 1 of 3. Upload cancelled.');
+  } finally { blocked.resolve(); }
+  await expect(caption).toHaveValue('تصویر دوم');
+  await expect(action('Undo')).toBeEnabled();
+  await tile(2).click();
+  await action('Redo').click();
+  await expect.poll(() => shape(2)).toEqual([100,56]);
+  await page.getByRole('button',{name:'Send 2',exact:true}).click();
+  const album=page.getByRole('group',{name:'Album of 3 items'});
+  await expect(album.locator('img.media-image')).toHaveCount(3);
+  expect(requests).toBe(4);
+  await expect(page.locator('.message-row.own')).toHaveCount(3);
+  await expect(page.locator('.message-row.own[data-message-id^="local:"]')).toHaveCount(0);
+  await page.reload();
+  await page.getByRole('button',{name:'Open chat Saved Messages'}).click();
+  await expect(album.locator('img.media-image')).toHaveCount(3);
+  await expect(album).toContainText('تصویر دوم');
+  await expect.poll(() => album.locator('img.media-image').evaluateAll(nodes =>
+    nodes.map(el => [(el as HTMLImageElement).naturalWidth, (el as HTMLImageElement).naturalHeight])))
+    .toEqual([[80,140],[80,140],[100,56]]);
+});
+
+test('Mobile album keeps its identity after a partial upload and fits the chat after reload',async ({page}, testInfo)=>{
+  await page.setViewportSize({width:360,height:780});
+  await registerThroughUi(page,'album_mobile_'+testInfo.repeatEachIndex,'Album Mobile','LoomDemoPassword!2');
+  await confirmBackupAndCreate(page);
+  await page.getByRole('button',{name:'Open chat Saved Messages'}).click();
+  let requests=0;
+  await page.route('**/api/v1/attachments',route=>{
+    requests++;
+    return requests===2 ? route.fulfill({status:413,json:{error:'test_limit'}}) : route.continue();
+  });
+  await chooseAlbumPhotos(page);
   await page.getByRole('button',{name:'Send 3',exact:true}).click();
   await expect(page.locator('.studio [role=alert]')).toContainText('Sent 1 of 3');
   await page.getByRole('button',{name:'Send 2',exact:true}).click();
