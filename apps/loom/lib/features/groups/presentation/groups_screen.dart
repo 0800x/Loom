@@ -1,3 +1,4 @@
+import '../../media/presentation/document_picker.dart';
 import 'group_sender.dart';
 import 'dart:async';
 import 'dart:io';
@@ -568,7 +569,14 @@ class _LoomGroupsScreenState extends State<LoomGroupsScreen>
     );
     if (kind == null || !mounted) return;
     setState(() => _uploading = true);
+    File? ownedDocument;
     try {
+      final session = LoomMessagingSessionScope.maybeOf(context);
+      final authorized = session?.captureSendAuthorization();
+      final document = kind == 'file'
+          ? await pickLoomDocument(context, session?.mediaUploadLimit ?? 33554432)
+          : null;
+      if (document != null && document.owned) ownedDocument = document.file;
       final XFile? selected = switch (kind) {
         'image' => await ImagePicker().pickImage(source: ImageSource.gallery),
         'video' => await ImagePicker().pickVideo(source: ImageSource.gallery),
@@ -581,20 +589,11 @@ class _LoomGroupsScreenState extends State<LoomGroupsScreen>
             ),
           ],
         ),
-        _ => await openFile(),
+        _ => document == null ? null : XFile(document.file.path),
       };
       if (selected == null || !mounted) return;
-      final mediaKind = kind != 'file'
-          ? kind
-          : selected.mimeType?.startsWith('video/') == true ||
-                RegExp(
-                  r'\.(mp4|mov|mkv|webm|m4v|avi|3gp|mpeg|mpg)$',
-                  caseSensitive: false,
-                ).hasMatch(selected.name)
-          ? 'video'
-          : selected.name.toLowerCase().endsWith('.gif')
-          ? 'image'
-          : 'file';
+      if (_selected != id || authorized?.call() == false) return;
+      final mediaKind = kind;
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -669,7 +668,8 @@ class _LoomGroupsScreenState extends State<LoomGroupsScreen>
           ],
         ),
       );
-      if (confirmed != true || !mounted) return;
+      if (confirmed != true || !mounted || _selected != id ||
+          authorized?.call() == false) return;
       final previous =
           groups.messages[id]?.map((m) => m.operationId).toSet() ?? <String>{};
       final caption = _text.text;
@@ -714,6 +714,13 @@ class _LoomGroupsScreenState extends State<LoomGroupsScreen>
         );
       }
     } finally {
+      if (ownedDocument != null) {
+        try {
+          await ownedDocument.delete();
+        } on FileSystemException {
+          // Android can already have evicted the cache entry.
+        }
+      }
       if (mounted) setState(() => _uploading = false);
     }
   }

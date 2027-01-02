@@ -835,61 +835,29 @@ class _ConversationPaneState extends State<_ConversationPane>
         return;
       }
       if (choice == 'file') {
-        final selected = await openFile();
-        if (selected == null ||
-            !mounted ||
-            LoomAppLock.instance.locked ||
-            widget.conversation?.id != conversation.id) {
+        final receipt = messaging.onboarding.receipt;
+        final node = messaging.onboarding.nodes.selectedEndpoint;
+        final selected = await pickLoomDocument(context, messaging.mediaUploadLimit);
+        if (selected == null) return;
+        if (receipt == null ||
+            messaging.onboarding.receipt?.accountId != receipt.accountId ||
+            messaging.onboarding.receipt?.deviceId != receipt.deviceId ||
+            messaging.onboarding.nodes.selectedEndpoint != node) {
+          if (selected.owned) {
+            await selected.file.delete();
+          }
           return;
         }
-        final submitted = composer.value;
-        final confirmed = await showLoomConfirmDialog(
-          context: context,
-          title: tr(context, 'Send file', 'ارسال فایل'),
-          message: selected.name,
-          confirmLabel: tr(context, 'Send', 'ارسال'),
+        messaging.stagePickedMedia(
+          conversation.id,
+          selected.file,
+          false,
+          kind: 'file',
+          owned: selected.owned,
         );
-        if (confirmed != true ||
-            !mounted ||
-            widget.conversation?.id != conversation.id ||
-            LoomAppLock.instance.locked) {
-          return;
-        }
-        setState(() => sending = true);
-        try {
-          final ok = await messaging.sendMedia(
-            conversation.id,
-            File(selected.path),
-            selected.mimeType?.startsWith('video/') == true ||
-                    RegExp(
-                      r'\.(mp4|mov|mkv|webm|m4v|avi|3gp|mpeg|mpg)$',
-                      caseSensitive: false,
-                    ).hasMatch(selected.name)
-                ? 'video'
-                : selected.name.toLowerCase().endsWith('.gif')
-                ? 'image'
-                : 'file',
-            caption: submitted.text,
-            reply: widget.drafts.replies[conversation.id],
-          );
-          if (ok &&
-              mounted &&
-              widget.conversation?.id == conversation.id &&
-              composer.text == submitted.text) {
-            composer.clear();
-          }
-          if (!ok && mounted) {
-            _showComingSoon(
-              context,
-              tr(
-                context,
-                'File was not sent. Your draft is kept.',
-                'فایل ارسال نشد؛ پیش‌نویس حفظ شد.',
-              ),
-            );
-          }
-        } finally {
-          if (mounted) setState(() => sending = false);
+        if (mounted && widget.conversation?.id == conversation.id &&
+            !LoomAppLock.instance.locked) {
+          await _previewPendingMedia();
         }
         return;
       }
@@ -1062,6 +1030,13 @@ class _ConversationPaneState extends State<_ConversationPane>
         await _previewPendingMedia();
       }
     } catch (_) {
+      if (mounted && choice == 'file') {
+        _showComingSoon(context, tr(context,
+          'Could not open file. Check access and file size.',
+          'فایل باز نشد. دسترسی و حجم فایل را بررسی کنید.',
+        ));
+        return;
+      }
       if (mounted && choice == 'gif') {
         setState(() {
           expressionsOpen = true;
@@ -1105,6 +1080,48 @@ class _ConversationPaneState extends State<_ConversationPane>
       return;
     }
     _mediaPreviewOpen = true;
+    if (pending.kind == 'file') {
+      final submitted = composer.value;
+      final authorized = messaging.captureSendAuthorization();
+      try {
+        final confirmed = await showLoomConfirmDialog(
+          context: context,
+          title: tr(context, 'Send file', 'ارسال فایل'),
+          message: pending.file.uri.pathSegments.last,
+          confirmLabel: tr(context, 'Send', 'ارسال'),
+        );
+        if (!mounted || !authorized() || messaging.pendingMedia != pending ||
+            widget.conversation?.id != conversation.id) return;
+        if (confirmed != true) {
+          messaging.discardPendingMedia();
+          return;
+        }
+        setState(() => sending = true);
+        final ok = await messaging.sendMedia(
+          conversation.id,
+          pending.file,
+          'file',
+          caption: submitted.text,
+          reply: widget.drafts.replies[conversation.id],
+        );
+        if (ok && messaging.pendingMedia == pending) {
+          messaging.discardPendingMedia();
+        }
+        if (!mounted || !authorized() ||
+            widget.conversation?.id != conversation.id) return;
+        if (ok && composer.text == submitted.text) composer.clear();
+        if (!ok) {
+          _showComingSoon(context, tr(context,
+            'File was not sent. Tap the attachment to retry.',
+            'فایل ارسال نشد. برای تلاش دوباره روی پیوست بزنید.',
+          ));
+        }
+      } finally {
+        _mediaPreviewOpen = false;
+        if (mounted) setState(() => sending = false);
+      }
+      return;
+    }
     var file = pending.file;
     final video = pending.video;
     final voice = pending.kind == 'audio';

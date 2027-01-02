@@ -21,6 +21,7 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : AudioServiceActivity() {
+    private val documents = LoomDocuments(this)
     private var wallpaperMotion: LoomWallpaperMotion? = null
     private var wallpaperMotionChannel: EventChannel? = null
     private var recoveryExport: LoomRecoveryExportBridge? = null
@@ -55,6 +56,7 @@ class MainActivity : AudioServiceActivity() {
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         super.onCreate(savedInstanceState)
+        documents.receive(intent)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -62,6 +64,7 @@ class MainActivity : AudioServiceActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "loom/projection").setMethodCallHandler { call, result ->
             ProjectionService.handle(this, call.method, result)
         }
+        documents.bind(flutterEngine.dartExecutor.binaryMessenger)
         tinySpeech = LoomTinyAsr(this, flutterEngine.dartExecutor.binaryMessenger)
         val health = getSharedPreferences("loom_health", MODE_PRIVATE)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "loom/music_art").setMethodCallHandler { call, result ->
@@ -289,6 +292,7 @@ class MainActivity : AudioServiceActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        documents.receive(intent)
         intent.dataString?.takeIf { it.startsWith("loom://group/join?") }?.let { link ->
             if (groupLinkReady) {
                 groupLinkChannel?.invokeMethod("link", link)
@@ -325,6 +329,7 @@ class MainActivity : AudioServiceActivity() {
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (documents.onResult(requestCode, resultCode, data)) return
         if (attachmentExport?.onActivityResult(requestCode, resultCode, data) == true) return
         if (recoveryExport?.onActivityResult(requestCode, resultCode, data) == true) return
         if (bleBridge?.onActivityResult(requestCode, resultCode, data) == true) return
@@ -334,6 +339,7 @@ class MainActivity : AudioServiceActivity() {
     }
 
     override fun onDestroy() {
+        documents.dispose()
         tinySpeech?.dispose()
         tinySpeech = null
         earAudio.update(false, false)

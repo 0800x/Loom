@@ -1,3 +1,9 @@
+## 0.8.6+77 Android file hotfix
+
+- [x] Open a searchable local file list in Loom first. Keep Android Documents optional. Accept single content shares with explicit selection and confirmation. No broad storage permission.
+- [ ] Verify on the affected handset. Android scoped storage can hide downloads. From another app share a file to Loom, then open a chat and select Attach → File → Shared file.
+- [ ] Confirm encrypted delivery and retry on two physical devices. Node 0.10.27 remains compatible.
+
 ## 0.8.5 public release
 
 - [x] [Published as Latest](https://github.com/0800x/Loom/actions/runs/53214943288) at 840094590687c566d958672b513983bbd6b074b2. Verified 40 assets. Only BUILD-MANIFEST.json and SHA256SUMS differ from RC6. The build input in version.json records RC6. The published tag and source revision are in preview.json.
