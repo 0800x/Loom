@@ -1439,9 +1439,11 @@ if (process.env.LOOM_TEST_SFU_SECRET) for (const run of [1, 2]) test(`MLS group 
     await Promise.all([a, b].map(async page => {
       const remote = page.locator('.room-video video[data-source=camera]');
       await expect(remote).toBeInViewport();
+      await remote.evaluate(el => el.setAttribute('data-initial-camera', 'true'));
       const sample = () => remote.evaluate((v: HTMLVideoElement) => {
         const track = (v.srcObject as MediaStream | null)?.getVideoTracks()[0];
         return {
+          initial: v.hasAttribute('data-initial-camera'),
           frames: v.getVideoPlaybackQuality().totalVideoFrames,
           time: v.currentTime,
           width: v.videoWidth,
@@ -1453,8 +1455,19 @@ if (process.env.LOOM_TEST_SFU_SECRET) for (const run of [1, 2]) test(`MLS group 
         };
       });
       const first = await sample();
-      await expect.poll(sample, { message: 'Remote camera on ' + (page === a ? 'owner' : 'guest') })
-        .toMatchObject({ live: 'live', muted: false, paused: false, width: expect.any(Number) });
+      const startup: Array<Awaited<ReturnType<typeof sample>>> = [];
+      try {
+        await expect.poll(async () => {
+          const state = await sample();
+          startup.push(state);
+          return state;
+        }, { message: 'Remote camera on ' + (page === a ? 'owner' : 'guest') })
+          .toMatchObject({ live: 'live', muted: false, paused: false, width: expect.any(Number) });
+      } catch (error) {
+        // Only playback counters and flags. No SDP, participant or track identifiers.
+        console.error('Remote camera startup', JSON.stringify(startup));
+        throw error;
+      }
       await expect.poll(async () => {
         const now = await sample();
         return { ...now, advancing: now.width > 0 && now.time > first.time && now.frames > first.frames + 5 };

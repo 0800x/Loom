@@ -16,6 +16,8 @@
 
 ## After publication on main
 
+- [x] [Flutter regression test](https://github.com/0800x/Loom/actions/runs/53250683266/job/164907014386) passed for mixed desktop and Android releases. The [Web gateway test](https://github.com/0800x/Loom/actions/runs/53250683266/job/164907014112) still saw a muted guest camera. Allow up to two authorized resubscriptions per continuous video stall and capture playback flags on test failure. Local Web build and 69 tests passed. Physical camera and background playback remain unverified.
+
 - [x] Desktop update selection now checks each public release for an uploaded package matching the current ABI before ranking versions. The Android-only 0.8.6 release no longer masks 0.8.5 desktop assets in this source. Existing installed binaries retain the old behavior. Added mixed-feed regression coverage for Windows, Linux and macOS.
 
 - [x] Both guides include the checksum list digest and all 25 direct package and checksum links. Five Chromium screenshots use synthetic media. The mixed album test now checks photo order after reload and original bytes after navigating back from video.

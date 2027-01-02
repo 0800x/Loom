@@ -25,11 +25,12 @@ export function mediaPolicy(room: Room, participants: Admission[], self: string)
 }
 
 // The SFU can acknowledge a subscription while the browser track remains
-// transport-muted. Give startup time, then drop that subscription once.
+// transport-muted. A replacement receiver can also start muted. Limit
+// recovery to two attempts until an unmuted receiver is observed.
 // Only a subsequent roster reconciliation may request it again.
 export function videoRecovery() {
   const mutedSince = new WeakMap<RemoteTrackPublication, number>();
-  const retried = new WeakSet<RemoteTrackPublication>();
+  const retries = new WeakMap<RemoteTrackPublication, number>();
   return (pub: RemoteTrackPublication, now: number, visible: boolean) => {
     const track = pub.track;
     if (!visible || !pub.isSubscribed || !pub.isEnabled || pub.isMuted ||
@@ -39,17 +40,18 @@ export function videoRecovery() {
     }
     if (!track.mediaStreamTrack.muted) {
       mutedSince.delete(pub);
-      retried.delete(pub);
+      retries.delete(pub);
       return false;
     }
-    if (retried.has(pub)) return false;
+    const attempts = retries.get(pub) ?? 0;
+    if (attempts >= 2) return false;
     const since = mutedSince.get(pub);
     if (since === undefined || now - since > 12000) {
       mutedSince.set(pub, now);
       return false;
     }
-    if (now - since < 5000) return false;
-    retried.add(pub);
+    if (now - since < (attempts === 0 ? 3500 : 4500)) return false;
+    retries.set(pub, attempts + 1);
     mutedSince.delete(pub);
     return true;
   };

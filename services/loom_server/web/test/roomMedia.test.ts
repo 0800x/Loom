@@ -141,36 +141,41 @@ test.each(['leave', 'encryption', 'disconnect', 'publishing', 'failure', 'succes
     expect(localParticipant.unpublishTrack).toHaveBeenCalledTimes(mode === 'publishing' ? 1 : 0);
   });
 
-test('retries a transport-muted video once per stall and never on intentional pause', () => {
+test('bounds transport recovery across replacement receivers and respects intentional pause', () => {
   const recover = videoRecovery();
   const stream = { readyState: 'live', muted: true };
   const pub = { isSubscribed: true, isEnabled: true, isMuted: false,
     track: { kind: 'video', mediaStreamTrack: stream } };
   const check = (now: number, visible = true) => recover(pub as unknown as Parameters<typeof recover>[0], now, visible);
   expect(check(0)).toBe(false);
-  expect(check(4999)).toBe(false);
+  expect(check(3499)).toBe(false);
   expect(check(5000)).toBe(true);
   pub.isSubscribed = false;
   expect(check(7500)).toBe(false);
   pub.isSubscribed = true;
+  pub.track = {kind: 'video', mediaStreamTrack: {...stream}};
   expect(check(10000)).toBe(false);
-  expect(check(16000)).toBe(false);
+  expect(check(14499)).toBe(false);
+  expect(check(14500)).toBe(true);
+  pub.track = {kind: 'video', mediaStreamTrack: stream};
+  expect(check(15000)).toBe(false);
+  expect(check(21000)).toBe(false);
   stream.muted = false;
-  expect(check(17000)).toBe(false);
+  expect(check(27000)).toBe(false);
   stream.muted = true;
-  expect(check(18000)).toBe(false);
-  expect(check(24000, false)).toBe(false);
-  expect(check(25000)).toBe(false);
+  expect(check(28000)).toBe(false);
+  expect(check(34000, false)).toBe(false);
+  expect(check(35000)).toBe(false);
   pub.isMuted = true;
-  expect(check(31000)).toBe(false);
+  expect(check(41000)).toBe(false);
   pub.isMuted = false;
-  expect(check(32000)).toBe(false);
+  expect(check(42000)).toBe(false);
   pub.isEnabled = false;
-  expect(check(38000)).toBe(false);
+  expect(check(48000)).toBe(false);
   pub.isEnabled = true;
-  expect(check(39000)).toBe(false);
-  expect(check(55000)).toBe(false);
-  expect(check(60000)).toBe(true);
+  expect(check(49000)).toBe(false);
+  expect(check(65000)).toBe(false);
+  expect(check(70000)).toBe(true);
 });
 
 test('revoked publications can never enter video recovery', () => {
