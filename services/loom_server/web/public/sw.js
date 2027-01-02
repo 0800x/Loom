@@ -54,7 +54,7 @@ self.addEventListener('push', event => {
 
 // A locked, loading or old tab cannot receive a chat link. Probe without
 // sending a conversation identifier and keep the click activation short.
-function readySlot(client) {
+function requestReply(client, message) {
   return new Promise(resolve => {
     const { port1, port2 } = new MessageChannel();
     const finish = slot => {
@@ -65,7 +65,7 @@ function readySlot(client) {
     const timer = setTimeout(() => finish(null), 350);
     port1.onmessage = event => finish(event.data);
     try {
-      client.postMessage({ kind: 'loom-inbox-probe' }, [port2]);
+      client.postMessage(message, [port2]);
     } catch { finish(null); }
   });
 }
@@ -80,13 +80,15 @@ async function openInbox(data) {
     return self.clients.openWindow('/web/');
   }
   const hash = '#' + new URLSearchParams({ chat: data.chat, slot: String(data.slot) });
-  const slots = await Promise.all(windows.map(readySlot));
+  const slots = await Promise.all(windows.map(client =>
+    requestReply(client, { kind: 'loom-inbox-probe-v2' })));
   for (const [index, client] of windows.entries()) {
     if (slots[index] !== data.slot) continue;
     try {
       await client.focus();
-      client.postMessage({ kind: 'open-chat', hash });
-      return;
+      // A tab can lock or switch accounts while focus is pending. A
+      // successful postMessage alone does not mean the link was accepted.
+      if (await requestReply(client, { kind: 'open-chat', hash }) === true) return;
     } catch { /* try another tab or launch the app */ }
   }
   return self.clients.openWindow('/web/' + hash);

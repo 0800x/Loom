@@ -58,13 +58,19 @@ export function useChatLinks(session:LoomSession) {
     };
     const clicked=(event:MessageEvent) => {
       if (!event.source || event.source !== navigator.serviceWorker.controller) return;
-      if (event.data?.kind === 'loom-inbox-probe') {
+      if (event.data?.kind === 'loom-inbox-probe' || event.data?.kind === 'loom-inbox-probe-v2') {
         event.ports[0]?.postMessage(currentSlot());
         return;
       }
-      if (event.data?.kind !== 'open-chat' || typeof event.data.hash !== 'string' ||
-          !event.data.hash.startsWith('#chat=') || notificationSlot(event.data.hash) !== currentSlot()) return;
-      history.replaceState(history.state,'',event.data.hash);
+      if (event.data?.kind !== 'open-chat') return;
+      const reply = event.ports[0];
+      const hash = event.data.hash;
+      if (typeof hash !== 'string' || !hash.startsWith('#chat=') || notificationSlot(hash) !== currentSlot()) {
+        reply?.postMessage(false);
+        return;
+      }
+      history.replaceState(history.state, '', hash);
+      reply?.postMessage(true);
       open();
     };
     open();

@@ -1069,14 +1069,18 @@ test('Notification routing selects a ready account tab and cold links restore th
     { tag: 'loom-inbox-0', body: 'New messages' },
     { tag: 'loom-inbox-1', body: 'New messages' },
   ]);
-  const route = (slot: number, action = 'open') => worker.evaluate(async ({ slot, chat, action }) => {
+  const route = (slot: number, action = 'open', loseListener = false) => worker.evaluate(async ({ slot, chat, action, loseListener }) => {
     const sw = self as any;
     const proto = sw.WindowClient.prototype;
     const focus = proto.focus;
     const open = sw.clients.openWindow;
     let launched = '';
     try {
-      proto.focus = async function () { return this; };
+      proto.focus = async function () {
+        // Simulate a tab losing its listener after the account probe.
+        if (loseListener) this.postMessage = () => {};
+        return this;
+      };
       sw.clients.openWindow = async (url: string) => { launched = url; };
       const tasks: Promise<unknown>[] = [];
       sw.dispatchEvent(Object.assign(new Event('notificationclick'), {
@@ -1090,7 +1094,9 @@ test('Notification routing selects a ready account tab and cold links restore th
       proto.focus = focus;
       sw.clients.openWindow = open;
     }
-  }, { slot, chat, action });
+  }, { slot, chat, action, loseListener });
+  expect(await route(0, 'open', true)).toBe('/web/#' + new URLSearchParams({chat, slot: '0'}));
+  await expect(page.getByLabel('Message text')).toHaveCount(0);
   expect(await route(0)).toBe('');
   await expect(page.getByLabel('Message text')).toBeVisible();
   await expect(other.getByLabel('Message text')).toHaveCount(0);
@@ -2104,4 +2110,51 @@ test('Mobile recording review cancels a pending voice decode and ignores stale c
   await expect(button).toHaveAccessibleName('Transcribe');
   await page.evaluate(() => (window as any).pending[2](new Error('late after timeout')));
   await expect(status).toHaveText('Loading audio timed out. Try again.');
+});
+
+test('Notification routing wakes a stopped worker with no Loom windows', async ({ context, page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Push injection requires Chromium DevTools');
+  // Observe from outside the application scope. No Loom page handles the push.
+  const observer = await context.newPage();
+  await observer.goto('/healthz');
+  const origin = new URL(observer.url()).origin;
+  await context.grantPermissions(['notifications'], {origin});
+  expect(await observer.evaluate(() => Notification.permission)).toBe('granted');
+  const cdp = await context.newCDPSession(observer);
+  let registrationId = '', versionId = '', status = '';
+  cdp.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => {
+    for (const reg of registrations) {
+      if (reg.scopeURL === origin + '/web/') registrationId = reg.registrationId;
+    }
+  });
+  cdp.on('ServiceWorker.workerVersionUpdated', ({ versions }) => {
+    for (const version of versions) {
+      if (version.scriptURL !== origin + '/web/sw.js') continue;
+      versionId = version.versionId;
+      status = version.runningStatus;
+    }
+  });
+  await cdp.send('ServiceWorker.enable');
+  await page.goto('/web/');
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await expect.poll(() => Boolean(registrationId && versionId)).toBe(true);
+  await page.close();
+  expect(context.pages()).toEqual([observer]);
+  await cdp.send('ServiceWorker.stopWorker', { versionId });
+  await expect.poll(() => status).toBe('stopped');
+  // Inject at the browser push boundary. No provider, OS click or hardware.
+  await cdp.send('ServiceWorker.deliverPushMessage', {
+    origin, registrationId, data: JSON.stringify({slot:2,chat:'opaque-id',text:'private'}),
+  });
+  await expect.poll(() => status).toBe('running');
+  await expect.poll(() => observer.evaluate(async () => {
+    const reg = await navigator.serviceWorker.getRegistration('/web/');
+    const alerts = await reg!.getNotifications();
+    return alerts.map(n => ({title:n.title,body:n.body,tag:n.tag,data:n.data}));
+  })).toEqual([{title:'Loom',body:'New messages',tag:'loom-inbox-2',data:{slot:2,chat:'opaque-id'}}]);
+  await observer.evaluate(async () => {
+    const reg = await navigator.serviceWorker.getRegistration('/web/');
+    for (const n of await reg!.getNotifications()) n.close();
+  });
+  await cdp.detach();
 });
