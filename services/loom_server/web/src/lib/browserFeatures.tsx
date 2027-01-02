@@ -2,7 +2,7 @@ import type { LoomSession } from './loom/session';
 import { fromBase64Url } from './loom/encoding';
 import { readMessage, stopReading } from '../speech/Reader';
 import { useEffect, useRef, useState } from 'react';
-import { currentSlot, notificationSlot, registered, selectSlot } from './loom/accounts';
+import { currentSlot, dismissAlerts, notificationSlot, registered, selectSlot } from './loom/accounts';
 
 let promptEvent: (Event & { prompt(): Promise<void> }) | undefined;
 window.addEventListener('beforeinstallprompt', event => {
@@ -120,6 +120,7 @@ export function BrowserFeatures({session}:{session:LoomSession}) {
           const next = !alerts && await Notification.requestPermission() === 'granted';
           localStorage.setItem(key('alerts'), next ? '1' : '0');
           enable(next);
+          if (!next) void dismissAlerts(currentSlot(), 'unread');
           if (!next && 'clearAppBadge' in navigator) void navigator.clearAppBadge().catch(() => {});
           report(!alerts && !next ? 'Allow notifications in browser settings.' : '');
         } catch { report('Notifications unavailable in this browser.'); }
@@ -139,6 +140,7 @@ export function BrowserFeatures({session}:{session:LoomSession}) {
           await session.api.request('POST',path,{subscription,slot:currentSlot()});
           localStorage.setItem(key('push'), background?'0':'1');
           setBackground(!background);
+          if (background) void dismissAlerts(currentSlot(), 'inbox');
           report('');
         } catch {report('Push registration failed. Check this node and browser permissions.');}
         finally {setBusy(false);}

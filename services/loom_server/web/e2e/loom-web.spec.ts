@@ -1441,7 +1441,7 @@ if (process.env.LOOM_TEST_SFU_SECRET) for (const run of [1, 2]) test(`MLS group 
             const { type, kind, packetsSent, packetsReceived, framesEncoded, framesDecoded, keyFramesDecoded } = stat;
             streams.push({ type, kind, packetsSent, packetsReceived, framesEncoded, framesDecoded, keyFramesDecoded });
           });
-          return { state: pc.connectionState, streams };
+          return { state: pc.connectionState, ice: pc.iceConnectionState, gathering: pc.iceGatheringState, streams };
         }),
       );
       if (delayMic) {
@@ -2285,4 +2285,24 @@ test('Mobile recording review stops background capture and discards late permiss
     await expect(review).toHaveCount(0);
   }
   expect(uploads).toEqual([]);
+});
+
+test('Notification routing removes only the signed-out account alerts', async ({ context, page, baseURL }) => {
+  await context.grantPermissions(['notifications'], { origin: new URL(baseURL!).origin });
+  await registerThroughUi(page, 'notify_logout', 'Alert cleanup', 'LoomDemoPassword!2');
+  await confirmBackupAndCreate(page);
+  await page.evaluate(async () => {
+    const reg = await navigator.serviceWorker.ready;
+    for (const slot of [0, 1]) for (const kind of ['inbox', 'unread']) {
+      await reg.showNotification('Loom', { tag: 'loom-' + kind + '-' + slot });
+    }
+  });
+  const tags = () => page.evaluate(async () =>
+    (await (await navigator.serviceWorker.ready).getNotifications()).map(n => n.tag).sort());
+  await expect.poll(tags).toEqual(['loom-inbox-0', 'loom-inbox-1', 'loom-unread-0', 'loom-unread-1']);
+  await page.getByLabel('Main menu').click();
+  await page.getByText('Log out', { exact: true }).click();
+  await page.getByText('Log out & wipe keys', { exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in to Loom' })).toBeVisible();
+  await expect.poll(tags).toEqual(['loom-inbox-1', 'loom-unread-1']);
 });

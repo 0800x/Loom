@@ -377,6 +377,9 @@ export function GroupRoom({ session, id }: { session: LoomSession; id: string })
       if (active.current !== a) return;
       await room.connect(url.toString(), joined.token, {
         autoSubscribe: false,
+        // A working publisher does not imply the subscriber has an ICE
+        // path. Ask the SFU to initiate connectivity checks as well.
+        disableIceLite: true,
         rtcConfig: joined.relay?.length ? { iceServers: joined.relay } : undefined,
       });
       if (active.current !== a) {

@@ -44,3 +44,19 @@ export function acceptNotificationSlot(slot: Slot) {
   sessionStorage.setItem(key, String(slot));
   return true;
 }
+
+// A registration is shared by all four accounts. Close only alerts for the
+// departing slot, without unsubscribing another account's browser endpoint.
+export async function dismissAlerts(slot: Slot, kind?: 'inbox' | 'unread') {
+  if (typeof navigator === 'undefined' || !navigator.serviceWorker) return;
+  try {
+    const registration = await navigator.serviceWorker.getRegistration('/web/');
+    if (!registration?.getNotifications) return;
+    const tags = (kind ? [kind] : ['inbox', 'unread']).map(name => 'loom-' + name + '-' + slot);
+    for (const notification of await registration.getNotifications()) {
+      if (tags.includes(notification.tag)) notification.close();
+    }
+  } catch {
+    // A denied notification permission must not interrupt local key deletion.
+  }
+}

@@ -1,6 +1,6 @@
 import { clearMusicHistory } from './playback';
 import { PrivateCache } from './privateCache';
-import { currentSlot as pushSlot } from './accounts';
+import { currentSlot as pushSlot, dismissAlerts } from './accounts';
 import {mediaKind,isMusic,inspectMedia,voiceBars,recordingPeaks,recordingDuration,audioDuration} from './media';
 import {
   DIRECT_PROTOCOL, SELF_PROTOCOL, createDeviceBundle, createDeviceLinkIds,
@@ -494,11 +494,13 @@ export class LoomSession {
 
   async logout(wipeLocalData = true): Promise<void> {
     if (typeof localStorage !== 'undefined') {
-      const pushKey = 'loom.web.'+pushSlot()+'.push';
+      const slot = pushSlot();
+      const pushKey = 'loom.web.'+slot+'.push';
       if (localStorage.getItem(pushKey) === '1') {
         await this.api.request('POST','/api/v1/web/push',{subscription:null},{timeoutMs:4000}).catch(()=>{});
         localStorage.removeItem(pushKey);
       }
+      void dismissAlerts(slot);
     }
     const departing = this.vault;
     this.error = null;

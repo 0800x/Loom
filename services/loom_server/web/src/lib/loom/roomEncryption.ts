@@ -21,6 +21,8 @@ export function encryptedRoom(keyProvider: ExternalE2EEKeyProvider, fail: () => 
   try {
     const room = new Room({
       encryption: { keyProvider, worker },
+      // Loom admits /rtc. Avoid a rejected /rtc/v1 attempt on every join.
+      singlePeerConnection: false,
       // A receiver waiting for its first frame can stay transport-muted
       // when the initial layout suppresses the adaptive layer. Subscribe
       // explicitly through the roster and send one bounded camera stream.
